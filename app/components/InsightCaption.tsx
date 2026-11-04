@@ -1,6 +1,9 @@
 import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react";
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
-import type { DatasetDetails } from "@/app/types/chat";
+import {
+  DATASET_CARD_BY_ID,
+  type DatasetCardConfig,
+} from "@/app/constants/datasets";
+import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
@@ -63,7 +66,7 @@ function DatasetNameButton({
   card,
 }: {
   name: string;
-  card: DatasetDetails;
+  card: DatasetCardConfig;
 }) {
   const { open, onOpen, onClose } = useDisclosure();
   return (
@@ -89,7 +92,11 @@ function DatasetNameButton({
       >
         {name}
       </Box>
-      <DatasetInfoModal isOpen={open} onClose={onClose} dataset={card} />
+      <DatasetInfoModal
+        isOpen={open}
+        onClose={onClose}
+        {...datasetCardInfo(card)}
+      />
     </>
   );
 }

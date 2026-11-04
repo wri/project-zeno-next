@@ -73,6 +73,15 @@ export interface EyebrowSpec {
   iconWeight?: IconWeight;
 }
 
+/** The eyebrow's type (mono capitals), for any text that reads as one. */
+export const EYEBROW_TEXT_STYLE = {
+  fontFamily: "mono",
+  fontSize: "10px",
+  lineHeight: "16px",
+  letterSpacing: "0.5px",
+  textTransform: "uppercase",
+} as const;
+
 /**
  * An analysis card's eyebrow says both what it is and how it was made, in
  * one badge, on every surface: a green check for a curated (direct-query)

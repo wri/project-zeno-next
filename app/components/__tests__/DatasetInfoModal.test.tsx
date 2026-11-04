@@ -11,8 +11,9 @@
  * same copy as the backend catalog entry.
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DatasetDetails, DatasetInfo } from "@/app/types/chat";
 import { DATASET_CARDS } from "@/app/constants/datasets";
@@ -21,10 +22,18 @@ import { DatasetInfoModal } from "../DatasetInfoModal";
 
 const LGMS_DATASET_ID = 12;
 
-function renderModal(dataset: DatasetInfo | DatasetDetails) {
+function renderModal(
+  dataset: DatasetInfo | DatasetDetails,
+  props: Partial<ComponentProps<typeof DatasetInfoModal>> = {}
+) {
   render(
     <ChakraProvider value={defaultSystem}>
-      <DatasetInfoModal isOpen onClose={() => {}} dataset={dataset} />
+      <DatasetInfoModal
+        isOpen
+        onClose={() => {}}
+        dataset={dataset}
+        {...props}
+      />
     </ChakraProvider>
   );
 }
@@ -159,5 +168,95 @@ describe("links in catalog prose", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
     }
+  });
+});
+
+describe("the header and facts row", () => {
+  const dataset: DatasetDetails = {
+    dataset_name: "Tree cover loss",
+    summary: "Annual maps of tree cover removal",
+    description: "A description",
+    resolution: "30 m",
+    cadence: "annual",
+    geographic_coverage: "global",
+    provider: "UMD",
+  };
+
+  it("shows each fact under its label", () => {
+    renderModal(dataset);
+
+    const facts = document.querySelector("dl");
+    expect(facts?.textContent).toBe(
+      "Resolution30 mUpdatedannualCoverageglobalProviderUMD"
+    );
+  });
+
+  it("leaves out the facts a dataset does not declare", () => {
+    renderModal({ dataset_name: "Sparse", provider: "WRI" });
+
+    expect(screen.getByText("Provider")).toBeTruthy();
+    expect(screen.queryByText("Resolution")).toBeNull();
+    expect(screen.queryByText("Updated")).toBeNull();
+  });
+
+  it("has no facts row when a dataset declares no facts", () => {
+    renderModal({ dataset_name: "Bare", description: "A description" });
+
+    expect(document.querySelector("dl")).toBeNull();
+  });
+
+  it("shows the card image beside the name", () => {
+    renderModal(dataset, { img: "/tcl.webp" });
+
+    expect(document.querySelector('img[src="/tcl.webp"]')).not.toBeNull();
+  });
+
+  it.each([
+    ["the catalog or chat", {}, "DATA"],
+    ["the legend", { onMap: {} }, "DATA · On the map"],
+  ])("reads %s's eyebrow", (_, props, eyebrow) => {
+    renderModal(dataset, props);
+    expect(screen.getByText(eyebrow)).toBeTruthy();
+  });
+
+  it("puts the legend row's note first, as On this map", () => {
+    renderModal(dataset, {
+      onMap: { note: "Loss is restricted to natural forest." },
+    });
+
+    const headings = screen.getAllByRole("heading").map((h) => h.textContent);
+    expect(headings).toEqual(["Tree cover loss", "On this map", "Description"]);
+    expect(
+      screen.getByText("Loss is restricted to natural forest.")
+    ).toBeTruthy();
+  });
+});
+
+describe("Copy citation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("copies the citation as plain text", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
+    renderModal({
+      dataset_name: "Some dataset",
+      citation:
+        "Hansen et al. 2013. *Science* 342. Data: [https://example.org/data](https://example.org/data)",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Copy citation" }));
+
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(
+      "Hansen et al. 2013. Science 342. Data: https://example.org/data"
+    );
+  });
+
+  it("is only offered with a citation", () => {
+    renderModal({ dataset_name: "Some dataset", description: "A description" });
+
+    expect(screen.queryByRole("button", { name: "Copy citation" })).toBeNull();
   });
 });
