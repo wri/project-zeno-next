@@ -8,13 +8,12 @@ import {
   Collapsible,
 } from "@chakra-ui/react";
 import {
-  InfoIcon,
   XIcon,
   CircleHalfIcon,
   CaretDownIcon,
   ArrowBendDownRightIcon,
 } from "@phosphor-icons/react";
-import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import { LegendInfoButton } from "./LegendInfoButton";
 import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import type {
   LegendLayer,
@@ -47,7 +46,6 @@ export function LayerEntry(
     opacity,
     hideOpacityControl,
     onLayerAction,
-    info,
     expanded = false,
     onToggleExpand,
   } = props;
@@ -102,7 +100,7 @@ export function LayerEntry(
             },
           }}
         >
-          {info && <LayerInfoButton info={info} label={`About ${title}`} />}
+          <LegendInfoButton entry={props} />
           {!hideOpacityControl && (
             <OpacityControl
               value={opacity}
@@ -203,12 +201,7 @@ function ContextLayerRow(props: {
           flexShrink={0}
           css={{ "& button": { h: 5, minW: 5 } }}
         >
-          {contextLayer.info && (
-            <LayerInfoButton
-              info={contextLayer.info}
-              label={`About ${contextLayer.title}`}
-            />
-          )}
+          <LegendInfoButton entry={contextLayer} />
           <OpacityControl
             value={contextLayer.opacity}
             onValueChange={(value) =>
