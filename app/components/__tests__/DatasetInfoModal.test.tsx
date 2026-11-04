@@ -7,8 +7,9 @@
  * The Data Catalog builds this modal straight from the static card
  * (a DatasetCardConfig passed as DatasetDetails) rather than from an agent
  * response, and it is the only LGMS panel a regular user can open — the agent
- * hides LGMS behind the experimental profile. So the card has to carry the
- * same copy as the backend catalog entry.
+ * hides LGMS behind the experimental profile. So the card carries the
+ * approved copy, and the backend catalog entry should take it too (see
+ * lgms-metadata.ts).
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
