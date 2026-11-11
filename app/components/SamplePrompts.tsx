@@ -5,6 +5,7 @@ import useChatStore from "../store/chatStore";
 import { useRouter, usePathname } from "@/src/shared/lib/router";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { firstMessageRedirectPath } from "../utils/threadNavigation";
+import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 
 const SAMPLE_COUNT = 3;
 
@@ -44,7 +45,14 @@ export default function SamplePrompts() {
   };
 
   return (
-    <Box display="flex" flexDir="column" gap={2} mt={4} mb={2}>
+    <Box
+      display="flex"
+      flexDir="column"
+      gap={2}
+      mt={4}
+      mb={2}
+      {...tourAnchor(TOUR_ANCHORS.samplePrompts)}
+    >
       {prompts.map((prompt) => (
         <Box
           key={prompt}
