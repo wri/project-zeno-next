@@ -12,6 +12,12 @@ import { DatasetInfoModal } from "./DatasetInfoModal";
 const AI_DISCLAIMER =
   "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";
 
+/** The caption's two labels. The onboarding tour's copy imports them, so a rename reaches both. */
+export const INSIGHT_CAPTION_LABELS = {
+  sourceData: "SOURCE DATA",
+  aiAssisted: "AI-ASSISTED",
+} as const;
+
 // A curated chart can sit beside text the model wrote, so the note
 // vouches for the charts and figures only, never the whole answer.
 function sourceDataNote(datasetName: string | undefined, linked: boolean) {
@@ -149,7 +155,7 @@ export default function InsightCaption({
         whiteSpace="nowrap"
       >
         {!curated ? (
-          "AI-ASSISTED"
+          INSIGHT_CAPTION_LABELS.aiAssisted
         ) : name ? (
           <>
             {"SOURCE: "}
@@ -162,7 +168,7 @@ export default function InsightCaption({
             )}
           </>
         ) : (
-          "SOURCE DATA"
+          INSIGHT_CAPTION_LABELS.sourceData
         )}
         {showLearnMore && (
           // Paper cannot hover, so the whole "Learn more" part is hidden in print.
@@ -173,11 +179,14 @@ export default function InsightCaption({
               content={
                 curated ? (
                   <CaptionTooltip
-                    heading="SOURCE DATA"
+                    heading={INSIGHT_CAPTION_LABELS.sourceData}
                     body={sourceDataNote(name, !!card)}
                   />
                 ) : (
-                  <CaptionTooltip heading="AI-ASSISTED" body={AI_DISCLAIMER} />
+                  <CaptionTooltip
+                    heading={INSIGHT_CAPTION_LABELS.aiAssisted}
+                    body={AI_DISCLAIMER}
+                  />
                 )
               }
               showArrow
