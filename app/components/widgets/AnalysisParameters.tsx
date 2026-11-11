@@ -7,6 +7,9 @@ import { buildChips, ParamChipData } from "./analysis-params-utils";
 /** What an analysis whose inputs the backend did not record shows instead. */
 export const INPUTS_NOT_RECORDED = "Inputs were not recorded for this analysis";
 
+/** The toggle's text. The onboarding tour's copy imports it, so a rename reaches both. */
+export const WHAT_WAS_ANALYZED_LABEL = "What was analyzed";
+
 interface AnalysisParametersToggleProps {
   expanded: boolean;
   onToggle: () => void;
@@ -39,7 +42,7 @@ export default function AnalysisParametersToggle({
       cursor="pointer"
     >
       <Text as="span" textDecoration="underline" textDecorationStyle="solid">
-        What was analyzed
+        {WHAT_WAS_ANALYZED_LABEL}
       </Text>
       <CaretDownIcon
         size={10}

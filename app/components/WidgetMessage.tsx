@@ -66,6 +66,17 @@ import {
   type NetFluxVariant,
 } from "@/src/features/net-flux";
 
+/**
+ * Card controls the onboarding tour's copy names. It imports these, so a
+ * rename reaches both.
+ */
+export const WIDGET_CONTROL_LABELS = {
+  chart: "Chart",
+  table: "Table",
+  fullScreen: "Full-screen",
+  showWorking: "Show working",
+} as const;
+
 interface WidgetMessageProps {
   widget: InsightWidget;
   inWorkspace?: boolean;
@@ -332,7 +343,7 @@ export default function WidgetMessage({
                   aria-pressed={!showAsTable}
                 >
                   <ChartBarIcon size={14} />
-                  Chart
+                  {WIDGET_CONTROL_LABELS.chart}
                 </Button>
                 <Button
                   size="xs"
@@ -345,7 +356,7 @@ export default function WidgetMessage({
                   aria-pressed={showAsTable}
                 >
                   <TableIcon size={14} />
-                  Table
+                  {WIDGET_CONTROL_LABELS.table}
                 </Button>
               </Flex>
             )}
@@ -378,7 +389,7 @@ export default function WidgetMessage({
                 color="neutral.500"
               >
                 <ArrowsOutIcon size={14} />
-                Full-screen
+                {WIDGET_CONTROL_LABELS.fullScreen}
               </Button>
             )}
           </Flex>
@@ -466,7 +477,7 @@ export default function WidgetMessage({
                   aria-label="View how this was generated"
                 >
                   <Microscope size={12} />
-                  Show working
+                  {WIDGET_CONTROL_LABELS.showWorking}
                 </Button>
               </Tooltip>
             )}
