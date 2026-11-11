@@ -2,6 +2,7 @@ import { Image, useDisclosure } from "@chakra-ui/react";
 
 import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { datasetMeta } from "@/app/utils/datasetMeta";
+import type { TourAnchorId } from "@/src/shared/lib/tour-anchors";
 import { EntityCard, type CardInteraction } from "@/src/shared/ui/entity-card";
 
 import { DatasetInfoModal } from "./DatasetInfoModal";
@@ -15,7 +16,7 @@ export interface DatasetRowProps extends DatasetCardInfo {
   /** Static (chat) when omitted; a show-on-map switch in the panels and picker. */
   interaction?: CardInteraction;
   /** Marks the row as a guided-tour target (see `EntityCard`). */
-  tourAnchorId?: string;
+  tourAnchorId?: TourAnchorId;
 }
 
 /**
