@@ -21,7 +21,7 @@ import {
   InfoIcon,
 } from "@phosphor-icons/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { useState, useEffect, useId, useRef } from "react";
+import { useState, useEffect, useId, useRef, type ReactNode } from "react";
 import PreviewInfoPanel from "./PreviewInfoPanel";
 import PromptQuotaMeter from "./PromptQuotaMeter";
 import WhatsNewModal from "./WhatsNewModal";
@@ -51,7 +51,15 @@ const DISCLAIMER_STORAGE_KEY = "gnw_disclaimer_dismissed_v2";
  * items (quota meter, What's new), the language selector and the avatar on
  * the right.
  */
-function PageHeader() {
+function PageHeader({
+  actions,
+}: {
+  /**
+   * A page's own controls (desktop only), first among the state items. A
+   * slot, so the header imports no feature that puts something here.
+   */
+  actions?: ReactNode;
+}) {
   const { t } = useTranslation();
   const isPrototype = import.meta.env.NEXT_PUBLIC_PROTOTYPE_MODE === "true";
   const { userEmail, isAuthenticated } = useAuthStore();
@@ -277,6 +285,7 @@ function PageHeader() {
       <Flex gap="4" alignItems="center" hideBelow="md">
         {/* State items (quota meter, What's new) and the language selector
             sit left of the avatar. */}
+        {actions}
         <PromptQuotaMeter />
         {whatsNewUnread && (
           <Tooltip content={t("nav.whatsNew")} showArrow>
