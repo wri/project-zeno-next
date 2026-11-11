@@ -34,7 +34,6 @@ import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link } from "@/src/shared/lib/router";
 import { usePathname } from "@/src/shared/lib/router";
 import { useTranslation } from "@/src/shared/lib/i18n";
-import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 import { useLogout } from "@/app/hooks/useLogout";
 import { openWhatsNew, useWhatsNewUnread } from "@/app/hooks/useWhatsNew";
 import { mapTabHref } from "@/app/utils/threadNavigation";
@@ -152,7 +151,6 @@ function PageHeader() {
               _focusVisible={focusRing}
               onClick={() => setMenuOpen(true)}
               aria-label={t("header.menu.open")}
-              {...tourAnchor(TOUR_ANCHORS.menuButton)}
             >
               <ListIcon size={16} />
             </IconButton>

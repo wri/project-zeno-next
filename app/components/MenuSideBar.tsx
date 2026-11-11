@@ -39,6 +39,7 @@ import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import {
   ONBOARDING_FEATURE_FLAG,
+  TAKE_THE_TOUR_LABEL,
   startTourHref,
 } from "@/src/features/onboarding";
 
@@ -272,7 +273,7 @@ export default function MenuSideBar() {
                 />
                 {onboardingEnabled && (
                   <MenuItem
-                    label="Take the tour"
+                    label={TAKE_THE_TOUR_LABEL}
                     icon={CompassIcon}
                     onClick={() =>
                       router.push(startTourHref(window.location.search))
