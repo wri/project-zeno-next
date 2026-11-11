@@ -7,6 +7,7 @@ The architecture **fitness function** — see [ADR 0010](../../docs/architecture
 - `fsd-allowlist.ts` — data only: today's violations, each tagged with the migration ticket that removes it (`TODO(fsd)`). Tests fail on new violations _and_ on stale entries, so it only shrinks. See [ADR 0012](../../docs/architecture/decisions/0012-fsd-layer-and-same-layer-rules.md).
 - `architecture.test.ts` — per-slice segment rules for every slice in features, entities, widgets and pages, plus a source scan for global `fetch`/`XMLHttpRequest` (which the import graph can't see).
 - `layers.test.ts`, `same-layer.test.ts`, `cycles.test.ts` — layer direction, same-layer imports and import cycles (slice-level and file-level). Each test file runs on its own and imports no other test.
+- `tour-contract.test.ts` — the onboarding tour's contract with the UI it points at, checked statically (TypeScript AST, no components imported): each `TOUR_ANCHORS` id is set where `ANCHOR_HOMES` says and used by a step; step targets go through `anchorTarget`; a `tourAnchorId` prop is forwarded; the catalogue row the tour switches on is listed by default; every label constant the tour copy imports (from `@/app/components/…` or another feature) is still rendered by its component, and the copy never repeats it as text; the onboarding slice is in no import cycle. When it fails because you moved an anchor or renamed a label, check the tour step it names, then update the table or the constant.
 
 Run with `pnpm test:arch` (also runs in CI).
 
