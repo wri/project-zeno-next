@@ -35,12 +35,12 @@ vi.mock("@/app/hooks/useErrorHandler", () => ({
 
 // getAuthHeaders reads localStorage, which the node test environment lacks —
 // stub a signed-in user so the origin gating is observable either way.
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   getAuthHeaders: () => ({ Authorization: "Bearer test-token" }),
 }));
 
 import { showImageryTool } from "../showImagery";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 import type { ImageryInfo, StreamMessage } from "@/app/types/chat";
 
 const timestamp = new Date().toISOString();

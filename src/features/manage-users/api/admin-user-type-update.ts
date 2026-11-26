@@ -14,7 +14,7 @@ import {
   type ListUsersResponse,
   type UserModel,
 } from "@/app/schemas/api/admin/users/get";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { ADMIN_USERS_QUERY_KEY } from "./admin-users-list";
 import { responseError } from "./http";
 

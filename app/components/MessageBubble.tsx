@@ -32,7 +32,7 @@ import { useTranslation } from "@/src/shared/lib/i18n";
 import { WarningIcon } from "@phosphor-icons/react";
 import useChatStore from "../store/chatStore";
 import { toaster } from "./ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import CopySelectionTooltip from "./CopySelectionTooltip";
 import ChatNudge from "./ChatNudge";
 import AnalyseNudge from "./AnalyseNudge";

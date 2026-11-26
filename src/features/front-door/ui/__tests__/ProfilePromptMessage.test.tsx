@@ -17,7 +17,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
@@ -30,14 +30,16 @@ vi.mock("@/app/components/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
-vi.mock("@/app/lib/ortto", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/lib/ortto")>()),
+vi.mock("@/src/shared/lib/analytics/ortto", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/src/shared/lib/analytics/ortto")
+  >()),
   submitOrttoProfile: vi.fn(),
 }));
 
 import system from "@/app/theme";
 import MessageBubble from "@/app/components/MessageBubble";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { showApiError } from "@/app/hooks/useErrorHandler";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";

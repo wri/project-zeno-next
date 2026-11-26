@@ -22,8 +22,11 @@ import {
 } from "@phosphor-icons/react";
 import { PatchProfileRequestSchema } from "@/app/schemas/api/auth/profile/patch";
 import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
-import { orttoTopicLabels, submitOrttoProfile } from "@/app/lib/ortto";
+import { apiFetch } from "@/src/shared/api/api-client";
+import {
+  orttoTopicLabels,
+  submitOrttoProfile,
+} from "@/src/shared/lib/analytics/ortto";
 import { parseAuthMe } from "@/app/lib/auth-me";
 import type { ProfileConfig } from "@/app/schemas/api/profile/config";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";

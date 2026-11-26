@@ -37,7 +37,7 @@ NEXT_PUBLIC_LANDING_PAGE_VERSION=    # "closed" | "limited" | "public"
 NEXT_PUBLIC_ENABLE_DEBUG_TOOLS=      # Set to true to enable /chart-debug
 ```
 
-Env vars keep the `NEXT_PUBLIC_` prefix: Vite only exposes variables matching `envPrefix` in `vite.config.ts`, and reads them via `import.meta.env`. `.env.example` also lists optional overrides, e.g. `NEXT_PUBLIC_API_HOST` for the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `app/config/api.ts`), useful when running the backend locally.
+Env vars keep the `NEXT_PUBLIC_` prefix: Vite only exposes variables matching `envPrefix` in `vite.config.ts`, and reads them via `import.meta.env`. `.env.example` also lists optional overrides, e.g. `NEXT_PUBLIC_API_HOST` for the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `src/shared/config/api.ts`), useful when running the backend locally.
 
 ## Chart Debug Page
 
@@ -78,7 +78,7 @@ All state lives in Zustand stores under `app/store/`:
 
 ### API Client
 
-`app/lib/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly. The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
+`src/shared/api/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly. The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
 
 ### Chat Stream Pipeline
 

@@ -1,7 +1,7 @@
 /**
  * Domain constants for the trace-analytics slice. API hosts intentionally do
  * NOT live here — the model segment must stay env-free; adapters in api/ read
- * the host from @/app/config/api.
+ * the host from @/src/shared/config/api.
  */
 
 /** Zeno list/sessions endpoints cap `limit` at 200. */

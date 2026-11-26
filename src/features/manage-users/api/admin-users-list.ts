@@ -4,7 +4,7 @@ import {
   type ListUsersResponse,
   type UserModel,
 } from "@/app/schemas/api/admin/users/get";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { toManagedUser } from "../lib/managed-user";
 import { responseError } from "./http";
 

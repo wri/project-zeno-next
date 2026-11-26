@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 // layerManagerSlice lazily imports chatStore to fold layer changes into the
 // sent context; stub it so that import can't outlive the test environment.
 vi.mock("@/app/store/chatStore", () => ({
   default: { getState: () => ({ includeLayerInContext: () => {} }) },
 }));
 
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import useMapStore from "@/app/store/mapStore";
 import type { UserAoi } from "@/src/entities/user-aoi";
 import {

@@ -13,7 +13,7 @@ import {
 } from "./schemas";
 import type { AoiSearchResult } from "@/src/entities/aoi";
 import { readJson } from "./http";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { toAlertsSummary, type AlertsSummary } from "../lib/alerts-summary";
 import { aoiToDashboardCreateRequest } from "../lib/aoi";
 

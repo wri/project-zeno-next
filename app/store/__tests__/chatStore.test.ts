@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
 }));
 
@@ -26,7 +26,7 @@ import useAgentProfileStore from "../agentProfileStore";
 import useMapStore from "../mapStore";
 import { findRegistryEntry } from "../layerManagerSlice";
 import useInsightStore from "../insightStore";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { queryClient } from "@/app/lib/query-client";
 import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
 import { agentTextLine, humanLine, ndjsonResponse } from "./stream-fixtures";

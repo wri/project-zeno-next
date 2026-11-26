@@ -6,7 +6,7 @@ import { jwtDecode } from "jwt-decode";
 import theme from "@/app/theme";
 import { Toaster } from "@/app/components/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
-import { getToken, clearToken, apiFetch } from "@/app/lib/api-client";
+import { getToken, clearToken, apiFetch } from "@/src/shared/api/api-client";
 import { parseAuthMe } from "@/app/lib/auth-me";
 import { queryClient } from "@/app/lib/query-client";
 import { uiLocale } from "@/app/utils/uiLocale";

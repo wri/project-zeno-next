@@ -1,4 +1,4 @@
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 const AUTH_TOKEN_KEY = "auth_token";
 

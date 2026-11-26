@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Center, Spinner, Text, VStack } from "@chakra-ui/react";
-import { setToken } from "@/app/lib/api-client";
+import { setToken } from "@/src/shared/api/api-client";
 
 const REDIRECT_URL_KEY = "redirectUrl";
 

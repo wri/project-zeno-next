@@ -9,7 +9,7 @@ import {
   showApiError,
   showServiceUnavailableError,
 } from "@/app/hooks/useErrorHandler";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 
 import { UserAoiSchema, type UserAoi } from "../model/user-aoi";
 import { fetchUserAois } from "./fetch-user-aois";

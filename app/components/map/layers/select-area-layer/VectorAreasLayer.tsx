@@ -15,7 +15,7 @@ import {
   LayerId,
   selectLayerOptions,
 } from "@/app/types/map";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 import useMapStore from "@/app/store/mapStore";
 

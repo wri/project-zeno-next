@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import type { ProfileSuggestion } from "../model/profile-card";
 
 // ── Wire types: GET /api/auth/profile/prefill exactly as the backend sends it ──
