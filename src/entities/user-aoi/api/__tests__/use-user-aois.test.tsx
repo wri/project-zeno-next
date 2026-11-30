@@ -4,13 +4,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 vi.mock("@/app/components/ui/toaster", () => ({
   toaster: { create: vi.fn() },
 }));
 
 import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { queryClient as appQueryClient } from "@/app/lib/query-client";
 import {
   USER_AOIS_QUERY_KEY,

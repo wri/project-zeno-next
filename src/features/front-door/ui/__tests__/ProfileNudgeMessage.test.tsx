@@ -3,7 +3,7 @@ import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));

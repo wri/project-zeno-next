@@ -39,18 +39,18 @@ vi.mock("@/app/hooks/useThreadsInfinite", () => ({
   useThreadsInfinite: () => ({ threads: [] }),
 }));
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(async () => ({ ok: false })),
   clearToken: vi.fn(),
 }));
 
-vi.mock("@/app/lib/ortto", () => ({
+vi.mock("@/src/shared/lib/analytics/ortto", () => ({
   orttoTopicLabels: (codes: string[]) => codes,
   submitOrttoProfile: vi.fn(async () => undefined),
 }));
 
 import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import UserProfilePage from "../page";
 
 function renderPage() {

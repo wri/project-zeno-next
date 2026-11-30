@@ -12,8 +12,8 @@
  */
 
 import { z } from "zod";
-import { API_CONFIG } from "@/app/config/api";
-import { getAuthHeaders } from "@/app/lib/api-client";
+import { API_CONFIG } from "@/src/shared/config/api";
+import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { MAX_PAGE_SIZE } from "../model/config";
 import { requestJson } from "./http";
 

@@ -16,7 +16,7 @@ vi.mock("@/app/components/ui/toaster", () => ({
   Toaster: () => null,
 }));
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 // The static-map thumbnail reads the map store (maplibre); stub it out so the
 // picker renders without the map stack.
@@ -90,7 +90,7 @@ vi.mock("@/app/hooks/useCustomAreasMutations", () => ({
 }));
 
 import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { NewDashboardScreen } from "../NewDashboardScreen";
 
 function renderScreen(): RenderResult {

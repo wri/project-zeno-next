@@ -4,7 +4,7 @@ import {
   type CreateCustomAreaResponse,
 } from "../schemas/api/custom_areas/post";
 import { useErrorHandler } from "./useErrorHandler";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 
 async function createCustomArea(

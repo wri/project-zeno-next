@@ -1,5 +1,5 @@
 import { FeatureCollection } from "geojson";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 
 export interface GeometryResponse {
   geometry: FeatureCollection;

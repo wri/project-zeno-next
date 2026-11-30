@@ -1,7 +1,10 @@
 import { toaster } from "@/app/components/ui/toaster";
 import { showApiError } from "@/app/hooks/useErrorHandler";
-import { orttoTopicLabels, submitOrttoProfile } from "@/app/lib/ortto";
-import { trackEvent } from "@/app/lib/track-event";
+import {
+  orttoTopicLabels,
+  submitOrttoProfile,
+} from "@/src/shared/lib/analytics/ortto";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { queryClient } from "@/app/lib/query-client";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";

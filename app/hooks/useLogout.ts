@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toaster } from "@/app/components/ui/toaster";
-import { clearToken } from "@/app/lib/api-client";
-import { API_CONFIG } from "@/app/config/api";
+import { clearToken } from "@/src/shared/api/api-client";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 export function useLogout() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);

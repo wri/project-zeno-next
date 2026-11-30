@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { Box, CloseButton, Flex, Icon, Link, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
-import { PREVIEW_LINKS } from "@/app/constants/preview-content";
+import { PREVIEW_LINKS } from "@/src/shared/config/preview-content";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import PreviewSupportLinks from "./PreviewSupportLinks";
 import {
   SYSTEM_BANNER_DISMISSED_EVENT,
   SYSTEM_BANNER_STORAGE_KEY,
-} from "@/app/constants/system-banner";
+} from "@/src/shared/config/system-banner";
 
 const STORAGE_KEY = "gnw_disclaimer_dismissed_v2";
 

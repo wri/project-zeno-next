@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 import { type UserType } from "@/app/schemas/api/admin/users/get";
 
 interface AuthState {

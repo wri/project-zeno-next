@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Box, Button, Flex, Icon, Link, Text } from "@chakra-ui/react";
 import { CookieIcon, XIcon } from "@phosphor-icons/react";
 import useCookieStore from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 
 export default function CookieBanner() {
   const { consentStatus, hydrated, hydrate, acceptAll, rejectNonEssential } =

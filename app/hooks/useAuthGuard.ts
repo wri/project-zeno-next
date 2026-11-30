@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
-import { getToken } from "@/app/lib/api-client";
+import { getToken } from "@/src/shared/api/api-client";
 import useAuthStore from "@/app/store/authStore";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 /**
  * The Resource Watch login URL that returns to `redirectTo` through

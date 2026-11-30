@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { pickChartColors } from "@/app/utils/pickChartColors";
 import {
   chartId,

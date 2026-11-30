@@ -1,7 +1,7 @@
 import { StreamMessage } from "@/app/types/chat";
 import useMapStore from "../mapStore";
-import { API_CONFIG } from "@/app/config/api";
-import { getAuthHeaders } from "@/app/lib/api-client";
+import { API_CONFIG } from "@/src/shared/config/api";
+import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { showApiError } from "@/app/hooks/useErrorHandler";
 import {
   imageryAttribution,

@@ -8,7 +8,7 @@ vi.mock("@/app/components/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -19,7 +19,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 }));
 
 import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import useAuthStore from "@/app/store/authStore";
 import SubscriptionsPage from "../SubscriptionsPage";
 

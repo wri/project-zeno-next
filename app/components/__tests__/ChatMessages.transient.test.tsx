@@ -18,7 +18,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 }));
 
 // Nothing here may reach the network.
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(() => new Promise(() => {})),
   getToken: () => null,
 }));

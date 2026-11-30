@@ -27,11 +27,11 @@ import {
   type ContextKeys,
 } from "@/app/utils/messageContext";
 import { enrichMapViewContext } from "@/app/utils/viewContext";
-import { readDataStream } from "@/app/lib/read-data-stream";
+import { readDataStream } from "@/src/shared/lib/ndjson/read-data-stream";
 import { parseStreamMessage } from "@/app/lib/parse-stream-message";
 import { buildInsightChatMessages } from "@/app/lib/insight-chat-messages";
 import { mergeCitedArticlesIntoMap } from "@/app/lib/blog-citations";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { getToolErrorMessage, isKnownTool } from "@/app/lib/tool-display";
 import { generateInsightsTool } from "./chat-tools/generateInsights";
 import { pickAoiTool } from "./chat-tools/pickAoi";

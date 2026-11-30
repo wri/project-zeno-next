@@ -1,7 +1,7 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 
 import useChatStore from "@/app/store/chatStore";
-import { trackEvent } from "@/app/lib/track-event";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { useDashboard } from "./dashboardQueries";
 

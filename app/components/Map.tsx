@@ -22,7 +22,7 @@ import {
 import { ListDashesIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import useMapStore from "@/app/store/mapStore";
 import useCookieStore from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 import MapAreaControls from "./MapAreaControls";
 import { basemapOptions } from "./map/BasemapSelector";
 import DynamicTileLayers, {

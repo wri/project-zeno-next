@@ -31,6 +31,10 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/router/` — the only routing API (`Link`, `useRouter`, `useSearchParams`, `usePathname`, `useParams`),
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
   imports are lint errors outside it and `src/app/main.tsx`.
+- `api/api-client.ts` — the backend transport: `apiFetch`, `getAuthHeaders`, and the `auth_token` helpers (`getToken`/`setToken`/`clearToken`). Import from `@/src/shared/api/api-client`.
+- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`. Import each from `@/src/shared/config/<name>`.
+- `lib/analytics/` — `track-event.ts` (generic event tracking) and `ortto.ts` (Ortto profile submit). Import from `@/src/shared/lib/analytics/<name>`.
+- `lib/ndjson/` — `readDataStream`, the generic NDJSON stream reader. Import from `@/src/shared/lib/ndjson/read-data-stream`.
 - `ui/Pill.tsx` — the "Label: value ▾" dropdown pill: the mono-labelled DETAIL/MEASURE pills of the
   net-flux and flux-tree curated charts (`variant="mono"`, the default) and the text-labelled
   Confidence/Intersects filters of the alerts widget (`variant="text"`). Typed on the option value.

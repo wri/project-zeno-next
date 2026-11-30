@@ -8,7 +8,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import system from "@/app/theme";
-import { SYSTEM_BANNER_STORAGE_KEY } from "@/app/constants/system-banner";
+import { SYSTEM_BANNER_STORAGE_KEY } from "@/src/shared/config/system-banner";
 import { catalogs, i18n } from "@/src/shared/lib/i18n";
 
 import DisclaimerPanel from "../DisclaimerPanel";
