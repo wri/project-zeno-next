@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { usePromptQuota } from "@/app/hooks/usePromptQuota";
 import useChatStore from "@/app/store/chatStore";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";

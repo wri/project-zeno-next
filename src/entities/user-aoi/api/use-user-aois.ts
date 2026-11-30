@@ -8,8 +8,9 @@ import {
 import {
   showApiError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
+} from "@/src/shared/lib/notify/error-handler";
 import { apiFetch } from "@/src/shared/api/api-client";
+import { registerQueryErrorHandler } from "@/src/shared/api/query-client";
 
 import { UserAoiSchema, type UserAoi } from "../model/user-aoi";
 import { fetchUserAois } from "./fetch-user-aois";
@@ -36,6 +37,8 @@ export function showUserAoisLoadError(error: Error): void {
     showApiError(error, { title: "Unable to Load Areas" });
   }
 }
+
+registerQueryErrorHandler(USER_AOIS_QUERY_KEY[0], showUserAoisLoadError);
 
 export function useUserAoisSuspense() {
   return useSuspenseQuery({

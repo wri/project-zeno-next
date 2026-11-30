@@ -1,4 +1,4 @@
-import theme from "@/app/theme";
+import theme from "@/src/shared/ui/theme";
 
 /**
  * Retrieves an ordered array of chart colors from the Chakra UI theme.

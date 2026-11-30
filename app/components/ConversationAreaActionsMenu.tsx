@@ -1,13 +1,13 @@
 import { Menu } from "@chakra-ui/react";
 import { FloppyDiskIcon, XIcon } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import { listSavableAreas } from "@/app/utils/savableAreas";
 import { useSaveUserAoi, useUserAois } from "@/src/entities/user-aoi";
 
-import { AreaCardMenu } from "./AreaCardMenu";
+import { AreaCardMenu } from "@/src/shared/ui/AreaCardMenu";
 
 /**
  * Kebab (⋮) menu for an "in this conversation" area card: save the area to the

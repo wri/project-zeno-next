@@ -9,13 +9,13 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { i18n } from "@/src/shared/lib/i18n";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));

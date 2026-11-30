@@ -13,11 +13,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useAuthStore from "@/app/store/authStore";
 import { catalogs, i18n, rememberLocale } from "@/src/shared/lib/i18n";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -49,7 +49,7 @@ vi.mock("@/src/shared/lib/analytics/ortto", () => ({
   submitOrttoProfile: vi.fn(async () => undefined),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import UserProfilePage from "../page";
 

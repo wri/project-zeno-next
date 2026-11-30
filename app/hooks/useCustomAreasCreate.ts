@@ -3,7 +3,7 @@ import {
   type CreateCustomAreaRequest,
   type CreateCustomAreaResponse,
 } from "../schemas/api/custom_areas/post";
-import { useErrorHandler } from "./useErrorHandler";
+import { useErrorHandler } from "@/src/shared/lib/notify/error-handler";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 

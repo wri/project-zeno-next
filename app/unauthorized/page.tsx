@@ -9,7 +9,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect } from "react";
 import useAuthStore from "../store/authStore";
-import { useErrorHandler } from "../hooks/useErrorHandler";
+import { useErrorHandler } from "@/src/shared/lib/notify/error-handler";
 
 const LANDING_PAGE_VERSION = import.meta.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
 

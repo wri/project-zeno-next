@@ -21,7 +21,7 @@ vi.mock("../../api/analytics", () => ({
   fetchIntegratedAlertsFreshness: vi.fn(),
 }));
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
 }));
 
@@ -32,7 +32,7 @@ vi.mock("../scrollToSection", () => ({
   scrollToSectionWhenRendered: vi.fn(),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { fetchIntegratedAlertsFreshness } from "../../api/analytics";
 import {
   applyAnalysisTemplate,

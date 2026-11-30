@@ -10,7 +10,7 @@ import {
 import { BellIcon, CaretDownIcon, InfoIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";

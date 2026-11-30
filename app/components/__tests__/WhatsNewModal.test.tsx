@@ -11,7 +11,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
 import { openWhatsNew } from "@/app/hooks/useWhatsNew";
 import useAuthStore from "@/app/store/authStore";

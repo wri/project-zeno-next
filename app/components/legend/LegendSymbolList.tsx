@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Flex, Box, ColorSwatch } from "@chakra-ui/react";
 
-import { SymbolColorValue } from "./types";
+import { SymbolColorValue } from "@/src/shared/ui/legend-primitives/types";
 
 export type LegendSymbolItem = SymbolColorValue &
   (

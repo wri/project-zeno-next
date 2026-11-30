@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { applyAnalysisTemplate } from "../api/dashboards";
 import { dashboardKeys } from "../hooks/dashboardKeys";
 import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";

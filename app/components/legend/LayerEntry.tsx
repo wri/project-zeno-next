@@ -15,13 +15,13 @@ import {
   ArrowBendDownRightIcon,
 } from "@phosphor-icons/react";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import { OpacityControl } from "./OpacityControl";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import type {
   LegendLayer,
   LegendContextLayer,
   LayerActionHandler,
 } from "./types";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
 
 /**
  * LayerEntry component displaying details, controls, and legend swatches for a

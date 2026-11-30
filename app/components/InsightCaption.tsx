@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 const AI_DISCLAIMER =
   "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";

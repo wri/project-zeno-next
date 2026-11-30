@@ -16,10 +16,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useSidebarStore from "@/app/store/sidebarStore";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));

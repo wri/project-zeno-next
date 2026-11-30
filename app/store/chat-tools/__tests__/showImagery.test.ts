@@ -29,7 +29,7 @@ vi.mock("@/app/store/mapStore", () => ({
 }));
 
 const showApiError = vi.fn();
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: (...args: unknown[]) => showApiError(...args),
 }));
 

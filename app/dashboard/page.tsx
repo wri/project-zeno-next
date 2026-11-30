@@ -21,7 +21,7 @@ import {
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { PatchProfileRequestSchema } from "@/app/schemas/api/auth/profile/patch";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import {
   orttoTopicLabels,
@@ -35,7 +35,7 @@ import SettingsShell from "@/app/components/SettingsShell";
 import { isProfileFieldRequired } from "@/app/config/profile-fields";
 import { getSettingsFormSchema } from "@/app/dashboard/schema";
 import RequirementHint from "@/app/components/RequirementHint";
-import { TopicPills, toggleTopic } from "@/app/components/TopicPills";
+import { TopicPills, toggleTopic } from "@/src/shared/ui/TopicPills";
 import { ACCOUNT_DELETION_URL } from "@/app/dashboard/account-deletion";
 import { followPreferredLocale, useTranslation } from "@/src/shared/lib/i18n";
 

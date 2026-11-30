@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toggleTopic } from "../TopicPills";
+import { toggleTopic } from "@/src/shared/ui/TopicPills";
 
 describe("toggleTopic", () => {
   it("adds and removes a topic without changing the old list", () => {

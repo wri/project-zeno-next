@@ -13,7 +13,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { Dashboard } from "../api/schemas";
 import { useDeleteDashboard, useRenameDashboard } from "./dashboardQueries";
 

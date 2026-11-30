@@ -1,4 +1,4 @@
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 
 export interface ErrorHandlerOptions {
   title?: string;

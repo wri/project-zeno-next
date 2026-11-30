@@ -1,8 +1,8 @@
 import { Image } from "@chakra-ui/react";
 import { CrosshairIcon, PolygonIcon } from "@phosphor-icons/react";
 import { AOISelection } from "@/app/types/chat";
-import { Tooltip } from "./ui/tooltip";
-import { InfoCard } from "./InfoCard";
+import { Tooltip } from "@/src/shared/ui/tooltip";
+import { InfoCard } from "@/src/shared/ui/InfoCard";
 import useMapStore from "@/app/store/mapStore";
 import {
   aoiFeatureRef,

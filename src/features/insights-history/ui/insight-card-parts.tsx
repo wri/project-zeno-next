@@ -19,7 +19,7 @@ import {
   netFluxRollups,
   useNetFluxDetail,
 } from "@/src/features/net-flux";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
 import type {
   AnalysisInputs,

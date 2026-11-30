@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Box, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 /**
  * The info icon that opens a dark tooltip, shared by the curated chart titles

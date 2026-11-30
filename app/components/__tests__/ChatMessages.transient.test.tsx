@@ -22,13 +22,13 @@ vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(() => new Promise(() => {})),
   getToken: () => null,
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
-import system from "@/app/theme";
-import { queryClient } from "@/app/lib/query-client";
+import system from "@/src/shared/ui/theme";
+import { queryClient } from "@/src/shared/api/query-client";
 import useChatStore from "@/app/store/chatStore";
 import {
   profileOptionsQuery,

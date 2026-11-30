@@ -7,7 +7,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useChatStore from "@/app/store/chatStore";
 
 vi.mock("@/src/shared/lib/router", async (importOriginal) => ({

@@ -14,7 +14,7 @@ import {
   ShareIcon,
 } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import type { Dashboard } from "../api/schemas";
 import { wasJustCreated } from "../lib/dates";

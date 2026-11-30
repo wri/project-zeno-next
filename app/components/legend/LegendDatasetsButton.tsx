@@ -1,4 +1,4 @@
-import ContextButton from "@/app/components/ContextButton";
+import ContextButton from "@/src/shared/ui/ContextButton";
 import useSidebarStore from "@/app/store/sidebarStore";
 
 /**

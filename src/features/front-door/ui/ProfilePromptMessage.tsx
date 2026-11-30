@@ -2,7 +2,7 @@
 
 import { memo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "@/app/store/authStore";
 import { profileOptionsQuery, profilePrefillQuery } from "../api/queries";
 import { personNames } from "../lib/person-names";

@@ -20,14 +20,14 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import { OpacityControl } from "./OpacityControl";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import { ImageryInfoDialog } from "./ImageryInfoDialog";
 import type {
   ImageryLegendCapture,
   ImageryLegendGroup,
   LayerActionHandler,
 } from "./types";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2

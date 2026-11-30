@@ -1,6 +1,6 @@
 import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { XIcon } from "@phosphor-icons/react";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip-basic";
 
 export type ParamChipColorScheme = "blue" | "green" | "purple";
 

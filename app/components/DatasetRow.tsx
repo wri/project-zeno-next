@@ -5,7 +5,7 @@ import { datasetMeta } from "@/app/utils/datasetMeta";
 import { EntityCard, type CardInteraction } from "@/src/shared/ui/entity-card";
 
 import { DatasetInfoModal } from "./DatasetInfoModal";
-import { ViewOnlyBadge } from "./ViewOnlyBadge";
+import { ViewOnlyBadge } from "@/src/shared/ui/ViewOnlyBadge";
 
 export interface DatasetRowProps {
   dataset: DatasetDetails;

@@ -8,7 +8,7 @@ import {
   useCustomAreasDelete,
   useCustomAreasUpdate,
 } from "@/app/hooks/useCustomAreasMutations";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   AOI_SEARCH_DEBOUNCE_MS,
   AOI_SEARCH_MIN_CHARS,

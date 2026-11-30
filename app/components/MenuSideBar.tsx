@@ -23,7 +23,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import AvailablePromptsCard from "./AvailablePromptsCard";
 import { WHATS_NEW_FEATURES } from "./whatsNewFeatures";
 import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
