@@ -16,7 +16,7 @@ import {
   CaretRightIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
-import { Tooltip } from "@/src/shared/ui/tooltip-basic";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import GlobalHeader from "../../../components/GlobalHeader";
 import SystemBanner from "../../../components/SystemBanner";
 

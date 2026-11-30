@@ -59,7 +59,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   from `@/src/shared/ui/entity-card`.
 - `lib/notify/error-handler.ts` — `showError`, `showApiError`, `showServiceUnavailableError` and the `useErrorHandler` hook: error toasts any layer can raise. Import from `@/src/shared/lib/notify/error-handler`.
 - `api/query-client.ts` — the app's React Query `queryClient`, plus `registerQueryErrorHandler(queryKey0, fn)`: a slice registers the toast for its own query key at module load, so the client imports no slice. Import from `@/src/shared/api/query-client`.
-- `ui/toaster.tsx` — the Chakra toaster and `toaster.create`. `ui/tooltip.tsx` is the dark app tooltip; `ui/tooltip-basic.tsx` is the lighter basic one. They look different and stay separate.
+- `ui/toaster.tsx` — the Chakra toaster and `toaster.create`. `ui/tooltip.tsx` is the app tooltip; pass `variant="dark"` for the dark style.
 - `ui/theme/` — the Chakra system (`index.tsx`, default export), `globalCss.tsx` and `popup.css`. Import from `@/src/shared/ui/theme`.
 - `ui/legend-primitives/` — `ColorBar`, `OpacityControl`, `makeColorRamp` and the `SymbolColor`/`SymbolColorValue` types they share with the legends.
 - `ui/` also holds generic presentational components with no business dependencies: `ParamChip`, `carousel`, `AIProviderIcons`, `LclLogo`, `InfoCard`, `BottomSheet`, `DatePicker`, `TopicPills`, `ContextButton`, `ContextTag`, `ChatDisclaimer`, `ViewOnlyBadge`, `VisualizationDisclaimer`, `CopySelectionTooltip`, `ChatStatusInfo`, `PanelSearchInput`, `AreaCardMenu`, `ChartCardSkeleton`, `ScrollableTableWrapper`, `WidgetErrorBoundary` and `DownloadMenu`. Import each from `@/src/shared/ui/<name>`; there is no barrel, so prerendered pages pull in only what they use.

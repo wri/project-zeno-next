@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/src/shared/api/api-client";
+import { registerQueryErrorHandler } from "@/src/shared/api/query-client";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "@/app/store/authStore";
 
 const PAGE_SIZE = 100;
@@ -64,6 +66,10 @@ async function fetchThreadsPage(cursor?: string): Promise<ThreadsPage> {
 
   return { threads, nextCursor };
 }
+
+registerQueryErrorHandler("threads", (error) =>
+  showApiError(error, { title: "Failed to load data." })
+);
 
 export function useThreadsInfinite({ enabled = true } = {}) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);

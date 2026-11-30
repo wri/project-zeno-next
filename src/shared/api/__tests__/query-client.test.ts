@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/shared/ui/toaster", () => ({
-  toaster: { create: vi.fn() },
-}));
-
-import { toaster } from "@/src/shared/ui/toaster";
 import { queryClient, registerQueryErrorHandler } from "../query-client";
 
 const fail = (key: string) =>
@@ -19,12 +14,6 @@ const fail = (key: string) =>
 describe("queryClient", () => {
   beforeEach(() => {
     queryClient.clear();
-    vi.mocked(toaster.create).mockReset();
-  });
-
-  it("toasts a failed threads load", async () => {
-    await fail("threads");
-    expect(toaster.create).toHaveBeenCalledTimes(1);
   });
 
   it("calls the handler registered for the key, and only that one", async () => {
@@ -33,6 +22,6 @@ describe("queryClient", () => {
     await fail("registered");
     await fail("unregistered");
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(toaster.create).not.toHaveBeenCalled();
+    expect(handler).toHaveBeenCalledWith(new Error("boom"));
   });
 });

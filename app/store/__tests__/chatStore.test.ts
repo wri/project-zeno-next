@@ -4,7 +4,7 @@ vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
 }));
 
-// useErrorHandler pulls in the Chakra toaster (.tsx/JSX), which the node test
+// error-handler pulls in the Chakra toaster (.tsx/JSX), which the node test
 // environment can't transform. We only care about message state here, not toasts.
 vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
