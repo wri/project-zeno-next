@@ -129,7 +129,6 @@ describe("useAreaPickerRows", () => {
       "KBA-1",
       "area-1",
     ]);
-    expect(result.current.rows[2].typeLabel).toBe("Custom area");
   });
 
   it("lists a saved area once in 'all', with the user's label in the reference row's place", async () => {

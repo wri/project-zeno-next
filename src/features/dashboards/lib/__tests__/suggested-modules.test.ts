@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CURATED_ANALYSES } from "@/src/features/analysis";
-import { createI18n, type MessageKey } from "@/src/shared/lib/i18n";
+import { englishT } from "@/src/shared/lib/i18n";
 import {
   CURATED_SUGGESTED_MODULES,
   curatedTileStatus,
@@ -10,16 +10,12 @@ import {
   SUMMARISE_DASHBOARD_MODULE,
 } from "../suggested-modules";
 
-// The keys as an English reader sees them.
-const en = createI18n("en");
-const text = (key: MessageKey | undefined) => key && en.t(key);
-
 describe("SUGGESTED_MODULES", () => {
   it("gives every card a unique id and a non-empty label and icon", () => {
     const ids = SUGGESTED_MODULES.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const card of SUGGESTED_MODULES) {
-      expect(text(card.label)?.trim()).not.toBe("");
+      expect(englishT(card.label).trim()).not.toBe("");
       expect(card.icon).toBeTruthy();
     }
   });
@@ -39,10 +35,10 @@ describe("SUGGESTED_MODULES", () => {
     const byId = new Map(
       CURATED_SUGGESTED_MODULES.map((m) => [m.datasetId, m])
     );
-    expect(text(byId.get(4)?.label)).toBe("Tree cover loss analysis");
-    expect(text(byId.get(8)?.label)).toBe("Tree cover loss by driver");
-    expect(text(byId.get(11)?.label)).toBe("Monitor disturbance alerts");
-    expect(text(byId.get(12)?.label)).toBe("Land GHG net flux");
+    expect(englishT(byId.get(4)!.label)).toBe("Tree cover loss analysis");
+    expect(englishT(byId.get(8)!.label)).toBe("Tree cover loss by driver");
+    expect(englishT(byId.get(11)!.label)).toBe("Monitor disturbance alerts");
+    expect(englishT(byId.get(12)!.label)).toBe("Land GHG net flux");
   });
 
   it("carries no gate of its own — the catalogue entry is the only one", () => {
@@ -62,7 +58,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
       "recent-satellite-imagery",
     ]);
     for (const card of SUGGESTED_PROMPT_MODULES) {
-      expect(text(card.prompt)?.trim()).not.toBe("");
+      expect(englishT(card.prompt).trim()).not.toBe("");
     }
   });
 
@@ -72,7 +68,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
     );
     expect(analysisCards.length).toBeGreaterThan(0);
     for (const card of analysisCards) {
-      const prompt = en.t(card.prompt).toLowerCase();
+      const prompt = englishT(card.prompt).toLowerCase();
       expect(prompt).toContain("this area");
       expect(prompt).toContain("text block");
       expect(prompt).toContain("map");
@@ -89,7 +85,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
   it("has the dashboard-summary card ask for a text block, but not a fresh analysis", () => {
     const summary = SUMMARISE_DASHBOARD_MODULE;
     expect(summary.promptKind).toBe("action");
-    expect(en.t(summary.prompt).toLowerCase()).toContain("text block");
+    expect(englishT(summary.prompt).toLowerCase()).toContain("text block");
   });
 
   it("keeps the dashboard-summary card out of the lime modules", () => {

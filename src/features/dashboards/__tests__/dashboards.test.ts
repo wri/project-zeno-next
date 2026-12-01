@@ -5,7 +5,7 @@ vi.mock("@/src/shared/api/api-client", () => ({
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
-import { createI18n } from "@/src/shared/lib/i18n";
+import { createI18n, type Locale, type Message } from "@/src/shared/lib/i18n";
 import {
   ALERTS_SUMMARY_MAX_IDS,
   addSection,
@@ -145,29 +145,33 @@ describe("dashboard AOI helpers", () => {
 });
 
 describe("dashboard date helpers", () => {
-  const en = createI18n("en");
+  /** A helper's message as a reader of `locale` sees it. */
+  const read = (message: Message, locale: Locale = "en") =>
+    createI18n(locale).t(message.key, message.values);
 
   it("uses a neutral updated label for invalid or future timestamps", () => {
-    expect(updatedLabel("not-a-date", en)).toBe("Updated recently");
-    expect(updatedLabel("2999-01-01T00:00:00Z", en)).toBe("Updated recently");
+    expect(read(updatedLabel("not-a-date", "en"))).toBe("Updated recently");
+    expect(read(updatedLabel("2999-01-01T00:00:00Z", "en"))).toBe(
+      "Updated recently"
+    );
   });
 
   it("dates the export with a calendar date", () => {
     // Midday UTC, so the calendar day is the same in any test runner's zone.
-    expect(updatedOnLabel("2026-07-01T12:00:00Z", en)).toBe(
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "en"))).toBe(
       "Updated 1 July 2026"
     );
-    expect(updatedOnLabel("not-a-date", en)).toBe("Updated recently");
+    expect(read(updatedOnLabel("not-a-date", "en"))).toBe("Updated recently");
   });
 
   it("dates the export in the chosen language", () => {
-    expect(updatedOnLabel("2026-07-01T12:00:00Z", createI18n("es"))).toBe(
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "es"), "es")).toBe(
       "Actualizado el 1 de julio de 2026"
     );
-    expect(updatedOnLabel("2026-07-01T12:00:00Z", createI18n("fr"))).toBe(
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "fr"), "fr")).toBe(
       "Mis à jour le 1 juillet 2026"
     );
-    expect(updatedLabel("not-a-date", createI18n("pt"))).toBe(
+    expect(read(updatedLabel("not-a-date", "pt"), "pt")).toBe(
       "Atualizado recentemente"
     );
   });

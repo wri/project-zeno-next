@@ -3,13 +3,12 @@ import { useEffect, useState } from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { saveUrl } from "@/src/shared/lib/download";
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import {
   prepareAlertLocations,
   type AlertLocationsRequest,
 } from "../api/alert-locations";
 import { LOCATION_FORMATS } from "../lib/alertsWidgets";
-import { localeOf } from "../lib/dates";
 
 /** One file in preparation: the view it follows, its abort and its toast. */
 interface Job {
@@ -34,7 +33,8 @@ interface Job {
 export function useAlertLocationsDownload(): (
   request: AlertLocationsRequest
 ) => void {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [inFlight] = useState(() => new Set<AbortController>());
   useEffect(
     () => () => inFlight.forEach((controller) => controller.abort()),
@@ -52,9 +52,7 @@ export function useAlertLocationsDownload(): (
         type: "success",
         title: t("dashboards.alertsList.locations.saved", {
           count: file.pointCount,
-          formatted: new Intl.NumberFormat(localeOf(i18n)).format(
-            file.pointCount
-          ),
+          formatted: new Intl.NumberFormat(locale).format(file.pointCount),
         }),
         description: file.truncated
           ? t("dashboards.alertsList.locations.truncated")

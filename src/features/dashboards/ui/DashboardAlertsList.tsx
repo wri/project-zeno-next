@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { TFunction } from "i18next";
 import { Box, Button, Flex, Skeleton, Table, Text } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
@@ -7,14 +6,17 @@ import InsightCaption from "@/app/components/InsightCaption";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import {
+  useLocale,
+  useMessageText,
   useTranslation,
   type Locale,
-  type MessageKey,
+  type Message,
 } from "@/src/shared/lib/i18n";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { Pill } from "@/src/shared/ui/Pill";
 import { isRetryable, type AlertsListError } from "../api/alerts";
 import {
+  ALERTS_CHIP_LABELS,
   estimateAlertPoints,
   formatAlertDate,
   formatHa,
@@ -26,6 +28,7 @@ import {
   rowsSummary,
   rowTierIds,
   sinceRange,
+  TIERS,
   type AlertDay,
   type AlertLocationsFormat,
   type AlertsChip,
@@ -33,7 +36,6 @@ import {
   type AlertsHeadline,
   type AlertsLandFilter,
 } from "../lib/alertsWidgets";
-import { localeOf } from "../lib/dates";
 import { pageNumbers, paginate } from "../lib/pagination";
 import { INTEGRATED_ALERTS_DATASET_ID } from "../lib/widgets";
 import { TWO_COLUMN_QUERY } from "./gridLayout";
@@ -41,22 +43,11 @@ import { CustomPeriodPill, pillProps } from "./PeriodPills";
 
 const PAGE_SIZE = 10;
 
-const CHIP_LABELS: Record<Exclude<AlertsChip, "custom">, MessageKey> = {
-  "new-week": "dashboards.alertsList.chip.newWeek",
-  "last-30-days": "dashboards.alertsChart.last30Days",
-};
+const PILLS = Object.keys(
+  ALERTS_CHIP_LABELS
+) as (keyof typeof ALERTS_CHIP_LABELS)[];
 
-/** Each confidence choice in words, in the toggle and the table. */
-const TIER_LABELS: Record<AlertsConfidence, MessageKey> = {
-  all: "dashboards.alertsList.tier.all",
-  high: "dashboards.alertsList.tier.high",
-  highest: "dashboards.alertsList.tier.highest",
-};
-
-/** The preset period pills, in the toolbar's order; Custom follows them. */
-const PILLS: Exclude<AlertsChip, "custom">[] = ["new-week", "last-30-days"];
-
-const CONFIDENCES: AlertsConfidence[] = ["all", "high", "highest"];
+const CONFIDENCES = Object.keys(TIERS) as AlertsConfidence[];
 
 const LAND_FILTER_VALUES = Object.keys(LAND_FILTERS) as AlertsLandFilter[];
 
@@ -72,11 +63,14 @@ export type AlertsFailure = Pick<AlertsListError, "kind" | "detail">;
  * failed job (a 422 or 502 `detail`), a sign-in prompt, else the generic
  * line.
  */
-function failureMessage(failure: AlertsFailure, t: TFunction): string {
+function failureMessage(failure: AlertsFailure): Message | string {
   if (failure.detail) return failure.detail;
-  return failure.kind === "unauthenticated"
-    ? t("dashboards.alertsList.signIn")
-    : t("dashboards.alertsList.loadFailed");
+  return {
+    key:
+      failure.kind === "unauthenticated"
+        ? "dashboards.alertsList.signIn"
+        : "dashboards.alertsList.loadFailed",
+  };
 }
 
 /**
@@ -86,19 +80,21 @@ function failureMessage(failure: AlertsFailure, t: TFunction): string {
 function explainer(
   range: DateRange,
   land: AlertsLandFilter,
-  locale: Locale,
-  t: TFunction
-): string {
+  locale: Locale
+): Message {
   return range.start === range.end
-    ? t("dashboards.alertsList.explainer.day", {
-        date: formatAlertDate(range.start, locale),
-        land,
-      })
-    : t("dashboards.alertsList.explainer.span", {
-        start: formatAlertDate(range.start, locale),
-        end: formatAlertDate(range.end, locale),
-        land,
-      });
+    ? {
+        key: "dashboards.alertsList.explainer.day",
+        values: { date: formatAlertDate(range.start, locale), land },
+      }
+    : {
+        key: "dashboards.alertsList.explainer.span",
+        values: {
+          start: formatAlertDate(range.start, locale),
+          end: formatAlertDate(range.end, locale),
+          land,
+        },
+      };
 }
 
 /**
@@ -165,7 +161,7 @@ function Kpi({
   period: string;
   tone: "new" | "since";
 } & React.ComponentProps<typeof Flex>) {
-  const { i18n } = useTranslation();
+  const locale = useLocale();
   return (
     <Flex role="group" aria-label={name} direction="column" gap="2px" {...rest}>
       <Flex align="center" gap="8px">
@@ -186,7 +182,7 @@ function Kpi({
           color={tone === "new" ? "#B91C1C" : "#172B7A"}
           css={{ fontVariantNumeric: "tabular-nums" }}
         >
-          {formatHa(ha, localeOf(i18n))}
+          {formatHa(ha, locale)}
         </Text>
         <Text
           as="span"
@@ -213,8 +209,8 @@ function Kpi({
 
 /** The headline over the list: the new week and the 30 days to the latest alert date. */
 function Headline({ headline }: { headline: AlertsHeadline }) {
-  const { t, i18n } = useTranslation();
-  const locale = localeOf(i18n);
+  const { t } = useTranslation();
+  const locale = useLocale();
   const { newWeek, since } = headline;
   return (
     <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
@@ -252,6 +248,8 @@ function FailureNotice({
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
+  const text = useMessageText();
+  const message = failureMessage(failure);
   return (
     <Flex
       role="alert"
@@ -266,7 +264,7 @@ function FailureNotice({
       borderRadius="sm"
     >
       <Text flex="1" minW={0} fontSize="12px" color="fg">
-        {failureMessage(failure, t)}
+        {typeof message === "string" ? message : text(message)}
       </Text>
       {isRetryable(failure.kind) && (
         <Button size="xs" variant="outline" bg="white" onClick={onRetry}>
@@ -406,8 +404,9 @@ export default function DashboardAlertsList({
   onDownloadLocations?: (format: AlertLocationsFormat) => void;
   onRetry: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = localeOf(i18n);
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const ready = view.kind === "ready";
   const range = ready ? view.range : undefined;
 
@@ -473,7 +472,7 @@ export default function DashboardAlertsList({
                   aria-hidden
                 />
               )}
-              {t(CHIP_LABELS[value])}
+              {t(ALERTS_CHIP_LABELS[value])}
             </Button>
           );
         })}
@@ -492,7 +491,7 @@ export default function DashboardAlertsList({
           value={confidence}
           options={CONFIDENCES.map((value) => ({
             value,
-            label: t(TIER_LABELS[value]),
+            label: t(TIERS[value].label),
           }))}
           onSelect={onConfidence}
         />
@@ -502,7 +501,7 @@ export default function DashboardAlertsList({
           value={landFilter}
           options={LAND_FILTER_VALUES.map((value) => ({
             value,
-            label: t(LAND_FILTERS[value].label),
+            label: t(LAND_FILTERS[value]),
           }))}
           onSelect={onLandFilter}
         />
@@ -510,7 +509,7 @@ export default function DashboardAlertsList({
 
       {range && (
         <Text fontSize="12px" lineHeight="16px" color="#565E7B">
-          {explainer(range, landFilter, locale, t)}
+          {text(explainer(range, landFilter, locale))}
         </Text>
       )}
 
@@ -582,7 +581,7 @@ export default function DashboardAlertsList({
                       <BodyCell>{formatAlertDate(row.date, locale)}</BodyCell>
                       <BodyCell>
                         {rowTierIds(row, confidence)
-                          .map((tier) => t(TIER_LABELS[tier]))
+                          .map((tier) => t(TIERS[tier].label))
                           .join(" · ")}
                       </BodyCell>
                       <BodyCell numeric>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createI18n } from "@/src/shared/lib/i18n";
+import { createI18n, type Locale, type Message } from "@/src/shared/lib/i18n";
 import { IntegratedAlertsLatestResponseSchema } from "../../api/schemas";
 import {
   alertsStripAction,
@@ -15,7 +15,9 @@ import {
   toAlertsSummary,
 } from "../alerts-summary";
 
-const en = createI18n("en");
+/** A helper's message as a reader of `locale` sees it. */
+const read = (message: Message | undefined, locale: Locale = "en") =>
+  message && createI18n(locale).t(message.key, message.values);
 
 const wire = {
   start_date: "2026-10-05",
@@ -131,7 +133,7 @@ describe("in another language", () => {
 
   it("phrases the data dates in the locale", () => {
     const both = { latestAlertDate: "2026-11-13", updatedOn: "2026-11-15" };
-    expect(plain(formatFreshness(both, createI18n("es")))).toBe(
+    expect(plain(read(formatFreshness(both, "es"), "es"))).toBe(
       "Datos actualizados el 15 nov · alertas hasta el 13 nov 2026"
     );
   });
@@ -198,46 +200,46 @@ describe("formatFreshness", () => {
   };
 
   it("puts the release first and the year once, at the end", () => {
-    expect(formatFreshness(both, en)).toBe(
+    expect(read(formatFreshness(both, "en"))).toBe(
       "Data updated Nov 15 · alerts to Nov 13, 2026"
     );
-    expect(formatFreshness(both, en, "day-first")).toBe(
+    expect(read(formatFreshness(both, "en", "day-first"))).toBe(
       "Data updated 15 Nov · alerts to 13 Nov 2026"
     );
   });
 
   it("gives both dates their year when they fall in different ones", () => {
-    expect(formatFreshness(acrossYears, en)).toBe(
+    expect(read(formatFreshness(acrossYears, "en"))).toBe(
       "Data updated Jan 2, 2027 · alerts to Dec 31, 2026"
     );
-    expect(formatFreshness(acrossYears, en, "day-first")).toBe(
+    expect(read(formatFreshness(acrossYears, "en", "day-first"))).toBe(
       "Data updated 2 Jan 2027 · alerts to 31 Dec 2026"
     );
   });
 
   it("prints the one date it has", () => {
-    expect(formatFreshness({ latestAlertDate: "2026-11-13" }, en)).toBe(
+    expect(read(formatFreshness({ latestAlertDate: "2026-11-13" }, "en"))).toBe(
       "Alerts to Nov 13, 2026"
     );
-    expect(formatFreshness({ updatedOn: "2026-11-15" }, en, "day-first")).toBe(
-      "Data updated 15 Nov 2026"
-    );
+    expect(
+      read(formatFreshness({ updatedOn: "2026-11-15" }, "en", "day-first"))
+    ).toBe("Data updated 15 Nov 2026");
   });
 
   it("prints nothing without either date", () => {
-    expect(formatFreshness({}, en)).toBeUndefined();
+    expect(read(formatFreshness({}, "en"))).toBeUndefined();
   });
 });
 
 describe("formatDataUpdated", () => {
   it("dates the release without a year, like the period before it", () => {
-    expect(formatDataUpdated("2026-11-15", en, "2026-11-13")).toBe(
+    expect(read(formatDataUpdated("2026-11-15", "en", "2026-11-13"))).toBe(
       "Data updated Nov 15"
     );
   });
 
   it("gives the release its year when it falls after the period's year", () => {
-    expect(formatDataUpdated("2027-01-02", en, "2026-12-31")).toBe(
+    expect(read(formatDataUpdated("2027-01-02", "en", "2026-12-31"))).toBe(
       "Data updated Jan 2, 2027"
     );
   });

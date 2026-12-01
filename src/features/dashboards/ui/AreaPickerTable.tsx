@@ -20,15 +20,14 @@ import {
 import { AreaThumbnail } from "@/app/components/AreaThumbnail";
 import type { AOISelection } from "@/app/types/chat";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 import type { AreaPickerRow } from "../model/area-picker-rows";
 import {
   areaRowKey,
-  areaTypeKey,
   flattenAreaTree,
   type AreaTreeNode,
 } from "../model/area-tree";
-import { subtypeText } from "./areaLabels";
+import { areaTypeText, subtypeText } from "./areaLabels";
 
 const ACTION_COLOR = "#0049AA";
 const MUTED_TEXT = "#656E7B";
@@ -213,6 +212,7 @@ interface RowProps extends Omit<AreaPickerTableProps, "nodes" | "isLoading"> {
 
 function AreaNameCell(props: RowProps) {
   const { t } = useTranslation();
+  const text = useMessageText();
   const { node, searchTerm } = props;
   const { row } = node;
   const isCustom = row.source === "custom";
@@ -296,7 +296,7 @@ function AreaNameCell(props: RowProps) {
                   overflow="hidden"
                   textOverflow="ellipsis"
                 >
-                  {subtypeText(row.subtype, t)}
+                  {text(subtypeText(row.subtype))}
                 </Text>
               )
             )}
@@ -385,13 +385,13 @@ function AreaActionsCell(props: RowProps) {
 
 function AreaPickerRowView(props: RowProps) {
   const { t } = useTranslation();
+  const text = useMessageText();
   const { node, creatingRowKey, renamingId } = props;
   const { row } = node;
   const key = areaRowKey(row);
   const isRenamingThisRow =
     row.source === "custom" && renamingId === row.src_id;
   const isCreatingThisRow = creatingRowKey === key;
-  const typeKey = areaTypeKey(row);
 
   return (
     <Table.Row
@@ -430,7 +430,7 @@ function AreaPickerRowView(props: RowProps) {
     >
       <AreaNameCell {...props} />
       <Table.Cell py="8px">
-        <Text {...cellTextStyle}>{typeKey ? t(typeKey) : row.typeLabel}</Text>
+        <Text {...cellTextStyle}>{text(areaTypeText(row))}</Text>
       </Table.Cell>
       <Table.Cell py="8px">
         <Text {...cellTextStyle}>{row.previousAnalyses}</Text>

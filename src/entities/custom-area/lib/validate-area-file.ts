@@ -10,7 +10,7 @@ import {
 } from "../model/upload-limits";
 import { calculateAreaKm2 } from "@/app/utils/calculateAreaKm2";
 import { formatAreaWithUnits } from "@/app/utils/formatArea";
-import type { MessageKey } from "@/src/shared/lib/i18n";
+import type { Message } from "@/src/shared/lib/i18n";
 
 export type AreaFileErrorType =
   | "file-too-large"
@@ -28,13 +28,8 @@ export type AreaFileValidation =
       ok: false;
       errorType: AreaFileErrorType;
       /** The catalog's sentence for the problem; the UI words it. */
-      error: AreaFileError;
+      error: Message;
     };
-
-export interface AreaFileError {
-  key: MessageKey;
-  values?: Record<string, string | number>;
-}
 
 function extractPolygonFeatures(
   geoJsonData: GeoJSON.GeoJSON

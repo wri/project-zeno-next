@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { catalogs } from "@/src/shared/lib/i18n";
+import { englishT } from "@/src/shared/lib/i18n";
 import {
   alertsCsv,
   alertsCsvFilename,
@@ -9,7 +9,7 @@ import {
   alertsWidgetSpec,
   chipRange,
   LAND_FILTERS,
-  confidenceLabel,
+  confidenceTiers,
   customRangeProblem,
   estimateAlertPoints,
   formatAlertDate,
@@ -161,8 +161,7 @@ describe("alertsWidgetSpec", () => {
 
 describe("land filters", () => {
   it("labels each Intersects option in English", () => {
-    const label = (id: keyof typeof LAND_FILTERS) =>
-      catalogs.en[LAND_FILTERS[id].label];
+    const label = (id: keyof typeof LAND_FILTERS) => englishT(LAND_FILTERS[id]);
     expect(label("any")).toBe("Any");
     expect(label("natural_lands")).toBe("Natural lands");
     expect(label("natural_forests")).toBe("Natural forests");
@@ -499,10 +498,10 @@ describe("tiers", () => {
     expect(rowArea(both, "highest")).toBe(3);
   });
 
-  it("names the tiers in the shown rows for the badge row", () => {
-    expect(confidenceLabel("all")).toBe("High · Highest");
-    expect(confidenceLabel("high")).toBe("High");
-    expect(confidenceLabel("highest")).toBe("Highest");
+  it("lists the tiers in the shown rows for the badge row", () => {
+    expect(confidenceTiers("all")).toEqual(["high", "highest"]);
+    expect(confidenceTiers("high")).toEqual(["high"]);
+    expect(confidenceTiers("highest")).toEqual(["highest"]);
   });
 });
 

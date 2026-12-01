@@ -1,7 +1,6 @@
-import { format, isValid, parseISO } from "date-fns";
-import type { i18n as I18n } from "i18next";
+import { isValid, parseISO } from "date-fns";
 
-import type { Locale } from "@/src/shared/lib/i18n";
+import type { Locale, Message } from "@/src/shared/lib/i18n";
 
 import type {
   DashboardAlertsSummaryResponse,
@@ -12,7 +11,7 @@ import {
   templateStatus,
   type TemplateStatus,
 } from "./analysis-templates";
-import { formatDate, formatDateSpan, localeOf } from "./dates";
+import { formatDate, formatDateSpan, type DateOrder } from "./dates";
 
 /**
  * The alerts summary as the dashboards pages consume it, settled once from
@@ -90,15 +89,10 @@ export function formatPeriodRange(
 ): string {
   const start = parseISO(startIso);
   const end = parseISO(endIso);
-  const acrossYears = start.getFullYear() !== end.getFullYear();
-  if (locale !== "en") return formatDateSpan(start, end, locale, acrossYears);
-  if (acrossYears) {
-    return `${format(start, "MMM d, yyyy")} – ${format(end, "MMM d, yyyy")}`;
-  }
-  if (start.getMonth() !== end.getMonth()) {
-    return `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
-  }
-  return `${format(start, "MMM d")}–${format(end, "d")}`;
+  return formatDateSpan(start, end, locale, {
+    withYear: start.getFullYear() !== end.getFullYear(),
+    order: "month-first",
+  });
 }
 
 /**
@@ -106,13 +100,28 @@ export function formatPeriodRange(
  * ("0.5 ha") so a dashboard flagged for new alerts never reads as 0 ha.
  */
 export function formatAlertArea(areaHa: number, locale: Locale): string {
-  if (areaHa < 0.05) return `<${new Intl.NumberFormat(locale).format(0.1)} ha`;
   const digits = areaHa < 10 ? 1 : 0;
-  const number = new Intl.NumberFormat(locale, {
+  return `${formatHectares(areaHa, locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  });
-  return `${number.format(areaHa)} ha`;
+  })} ha`;
+}
+
+/**
+ * Hectares in the locale's number format. A positive area that rounds to
+ * nothing at the shown precision reads "<0.1", never "0".
+ */
+export function formatHectares(
+  ha: number,
+  locale: Locale,
+  options: Intl.NumberFormatOptions
+): string {
+  const number = new Intl.NumberFormat(locale, options);
+  const text = number.format(ha);
+  if (ha > 0 && text === number.format(0)) {
+    return `<${new Intl.NumberFormat(locale).format(0.1)}`;
+  }
+  return text;
 }
 
 /**
@@ -156,11 +165,10 @@ export function awaitingPeriodData(
 }
 
 /**
- * Month first ("Nov 15") on the dashboards list and banner, day first
- * ("15 Nov") in the alerts widget, matching the dates already on each.
+ * English patterns per order: month first ("Nov 15") on the dashboards list
+ * and banner, day first ("15 Nov") in the alerts widget, matching the dates
+ * already on each.
  */
-export type DateOrder = "month-first" | "day-first";
-
 const DAY_FORMATS: Record<DateOrder, { day: string; dayYear: string }> = {
   "month-first": { day: "MMM d", dayYear: "MMM d, yyyy" },
   "day-first": { day: "d MMM", dayYear: "d MMM yyyy" },
@@ -177,24 +185,22 @@ export function formatFreshness(
     latestAlertDate,
     updatedOn,
   }: { latestAlertDate?: string; updatedOn?: string },
-  i18n: I18n,
+  locale: Locale,
   order: DateOrder = "month-first"
-): string | undefined {
-  const { dayYear } = DAY_FORMATS[order];
-  const alertsTo = latestAlertDate ? parseISO(latestAlertDate) : undefined;
-  const alertsToText =
-    alertsTo && formatDate(alertsTo, dayYear, localeOf(i18n));
-  if (updatedOn && alertsToText) {
-    return i18n.t("dashboards.alerts.freshness.both", {
-      updated: formatDataUpdated(updatedOn, i18n, latestAlertDate, order),
-      date: alertsToText,
-    });
+): Message | undefined {
+  const date =
+    latestAlertDate &&
+    formatDate(parseISO(latestAlertDate), DAY_FORMATS[order].dayYear, locale);
+  if (updatedOn && date) {
+    const updated = releaseDate(updatedOn, locale, latestAlertDate, order);
+    return {
+      key: "dashboards.alerts.freshness.both",
+      values: { updated, date },
+    };
   }
-  if (updatedOn) return formatDataUpdated(updatedOn, i18n, undefined, order);
-  if (alertsToText) {
-    return i18n.t("dashboards.alerts.freshness.alertsTo", {
-      date: alertsToText,
-    });
+  if (updatedOn) return formatDataUpdated(updatedOn, locale, undefined, order);
+  if (date) {
+    return { key: "dashboards.alerts.freshness.alertsTo", values: { date } };
   }
   return undefined;
 }
@@ -207,18 +213,29 @@ export function formatFreshness(
  */
 export function formatDataUpdated(
   updatedOn: string,
-  i18n: I18n,
+  locale: Locale,
   against?: string,
   order: DateOrder = "month-first"
+): Message {
+  return {
+    key: "dashboards.alerts.freshness.updated",
+    values: { date: releaseDate(updatedOn, locale, against, order) },
+  };
+}
+
+/** `formatDataUpdated`'s date on its own. */
+function releaseDate(
+  updatedOn: string,
+  locale: Locale,
+  against: string | undefined,
+  order: DateOrder
 ): string {
   const { day, dayYear } = DAY_FORMATS[order];
   const updated = parseISO(updatedOn);
   const sameYear =
     against !== undefined &&
     updated.getFullYear() === parseISO(against).getFullYear();
-  return i18n.t("dashboards.alerts.freshness.updated", {
-    date: formatDate(updated, sameYear ? day : dayYear, localeOf(i18n)),
-  });
+  return formatDate(updated, sameYear ? day : dayYear, locale);
 }
 
 /**

@@ -1,17 +1,12 @@
 import {
   format,
   formatDistanceToNowStrict,
+  isSameDay,
   type Locale as DateFnsLocale,
 } from "date-fns";
 import { es, fr, id, ptBR, zhCN } from "date-fns/locale";
-import type { i18n as I18n } from "i18next";
 
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/src/shared/lib/i18n";
-
-/** The i18n instance's language as a shipped locale (English otherwise). */
-export function localeOf(i18n: Pick<I18n, "language">): Locale {
-  return isLocale(i18n.language) ? i18n.language : DEFAULT_LOCALE;
-}
+import type { Locale, Message } from "@/src/shared/lib/i18n";
 
 const DATE_FNS_LOCALES: Record<Exclude<Locale, "en">, DateFnsLocale> = {
   es,
@@ -20,6 +15,12 @@ const DATE_FNS_LOCALES: Record<Exclude<Locale, "en">, DateFnsLocale> = {
   id,
   zh: zhCN,
 };
+
+/**
+ * Which part leads in English: "Nov 15" (the dashboards list and banners) or
+ * "15 Nov" (the alerts widget). Other locales always use their own order.
+ */
+export type DateOrder = "month-first" | "day-first";
 
 function intlDateParts(pattern: string): Intl.DateTimeFormatOptions {
   return {
@@ -44,45 +45,65 @@ export function formatDate(
 }
 
 /**
- * A span of days in a locale other than English, which writes each part
- * once where the two ends share it ("5–11 oct.", "10月5日至11日").
+ * A span of days, writing each part once where the two ends share it and a
+ * single date when they are the same day. English keeps the designed forms
+ * (`order` picks which: "Oct 5–11" and "Oct 26 – Nov 1", or "11 – 17 Oct
+ * 2026" and "28 Sep – 4 Oct 2026"); every other locale gets Intl's ("5–11
+ * oct.", "10月5日至11日").
  */
 export function formatDateSpan(
   start: Date,
   end: Date,
-  locale: Exclude<Locale, "en">,
-  withYear: boolean
+  locale: Locale,
+  { withYear, order }: { withYear: boolean; order: DateOrder }
 ): string {
-  return new Intl.DateTimeFormat(
-    locale,
-    intlDateParts(withYear ? "d MMM yyyy" : "d MMM")
-  ).formatRange(start, end);
+  if (locale !== "en") {
+    return new Intl.DateTimeFormat(
+      locale,
+      intlDateParts(withYear ? "d MMM yyyy" : "d MMM")
+    ).formatRange(start, end);
+  }
+  const [day, dayYear] =
+    order === "month-first"
+      ? ["MMM d", "MMM d, yyyy"]
+      : ["d MMM", "d MMM yyyy"];
+  const endText = format(end, withYear ? dayYear : day);
+  if (isSameDay(start, end)) return endText;
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const sameMonth = sameYear && start.getMonth() === end.getMonth();
+  if (sameMonth && order === "month-first") {
+    return `${format(start, day)}–${format(end, withYear ? "d, yyyy" : "d")}`;
+  }
+  const startText = !sameYear
+    ? format(start, withYear ? dayYear : day)
+    : format(start, sameMonth ? "d" : day);
+  return `${startText} – ${endText}`;
 }
 
-export function updatedLabel(isoDate: string, i18n: I18n): string {
+export function updatedLabel(isoDate: string, locale: Locale): Message {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime()) || date.getTime() > Date.now()) {
-    return i18n.t("dashboards.updated.recently");
+    return { key: "dashboards.updated.recently" };
   }
-  const locale = localeOf(i18n);
   const when = formatDistanceToNowStrict(date, {
     addSuffix: true,
     locale: locale === "en" ? undefined : DATE_FNS_LOCALES[locale],
   });
-  return i18n.t("dashboards.updated.relative", { when });
+  return { key: "dashboards.updated.relative", values: { when } };
 }
 
 /**
  * The export's dateline. A calendar date, not `updatedLabel`'s relative one:
  * a PDF outlives "3 days ago".
  */
-export function updatedOnLabel(isoDate: string, i18n: I18n): string {
+export function updatedOnLabel(isoDate: string, locale: Locale): Message {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime()))
-    return i18n.t("dashboards.updated.recently");
-  return i18n.t("dashboards.updated.on", {
-    date: formatDate(date, "d MMMM yyyy", localeOf(i18n)),
-  });
+    return { key: "dashboards.updated.recently" };
+  return {
+    key: "dashboards.updated.on",
+    values: { date: formatDate(date, "d MMMM yyyy", locale) },
+  };
 }
 
 /** How long the header shows the "Created just now" pill instead of "Updated …". */

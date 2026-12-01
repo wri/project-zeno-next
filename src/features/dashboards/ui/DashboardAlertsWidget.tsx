@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Box } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
 
 import {
   areaChip,
@@ -23,7 +27,8 @@ import {
   alertsMapLayer,
   alertsWidgetSpec,
   chipRange,
-  confidenceLabel,
+  confidenceTiers,
+  TIERS,
   rowsInRange,
   sinceRange,
   visibleRows,
@@ -140,7 +145,9 @@ function AlertsCard({
   onRename,
   onRemove,
 }: { spec: AlertsWidgetSpec } & CardProps) {
-  const { i18n } = useTranslation();
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const [chip, setChip] = useState<AlertsChip>("new-week");
   const [confidence, setConfidence] = useState<AlertsConfidence>("all");
   const [landFilter, setLandFilter] = useState<AlertsLandFilter>("any");
@@ -175,14 +182,15 @@ function AlertsCard({
   // list (the day its rows end on); each shows as soon as it is known, and a
   // failed freshness call leaves just the alerts date.
   const { data: freshness } = useIntegratedAlertsFreshness();
-  const dataDates = formatFreshness(
+  const dataDatesMessage = formatFreshness(
     {
       latestAlertDate: list?.latestAlertDate,
       updatedOn: freshness?.updatedOn,
     },
-    i18n,
+    locale,
     "day-first"
-  )?.toUpperCase();
+  );
+  const dataDates = dataDatesMessage && text(dataDatesMessage).toUpperCase();
 
   const range = list ? chipRange(chip, list, custom) : undefined;
   const settledRange = useMemo(
@@ -243,11 +251,13 @@ function AlertsCard({
       datasetChip("Integrated alerts"),
       {
         label: "CONFIDENCE",
-        value: confidenceLabel(confidence),
+        value: confidenceTiers(confidence)
+          .map((tier) => t(TIERS[tier].label))
+          .join(" · "),
         colorScheme: "purple",
       },
     ],
-    [aoi.name, confidence]
+    [aoi.name, confidence, t]
   );
 
   // The rows as the table shows them: the chip's period and the tier applied

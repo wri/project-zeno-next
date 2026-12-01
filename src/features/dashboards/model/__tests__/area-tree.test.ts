@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { AreaPickerRow } from "../area-picker-rows";
-import {
-  areaRowKey,
-  areaTypeKey,
-  buildAreaPickerTree,
-  flattenAreaTree,
-} from "../area-tree";
+import { areaRowKey, buildAreaPickerTree, flattenAreaTree } from "../area-tree";
 
 const row = (over: Partial<AreaPickerRow>): AreaPickerRow => ({
   source: "gadm",
   src_id: "",
   subtype: "state-province",
   name: "",
-  typeLabel: "Administrative areas",
   previousAnalyses: 0,
   ...over,
 });
@@ -82,7 +76,6 @@ describe("buildAreaPickerTree", () => {
       src_id: "PAN.2_1",
       subtype: "site",
       name: "Some KBA",
-      typeLabel: "Key biodiversity areas",
     });
     const tree = buildAreaPickerTree([pan, kba]);
     expect(tree.map((n) => n.row)).toEqual([pan, kba]);
@@ -139,29 +132,5 @@ describe("flattenAreaTree", () => {
   it("hides only the deeper subtree when a mid-level node is collapsed", () => {
     const flat = flattenAreaTree(tree, new Set(["gadm:PAN.2_1"]));
     expect(flat.map((n) => n.row.name)).toEqual(["Panama", "Panamá"]);
-  });
-});
-
-describe("areaTypeKey", () => {
-  it("labels GADM countries as Country", () => {
-    expect(areaTypeKey(pan)).toBe("dashboards.picker.type.country");
-  });
-
-  it("labels other GADM levels as Administrative area", () => {
-    expect(areaTypeKey(panama)).toBe("dashboards.picker.type.adminArea");
-    expect(areaTypeKey(panamaCity)).toBe("dashboards.picker.type.adminArea");
-  });
-
-  it("labels other sources by source, in either case", () => {
-    expect(
-      areaTypeKey(row({ source: "wdpa", subtype: "protected-area" }))
-    ).toBe("dashboards.picker.type.wdpa");
-    expect(areaTypeKey(row({ source: "KBA", subtype: "site" }))).toBe(
-      "dashboards.picker.type.kba"
-    );
-  });
-
-  it("has no key for an unknown source, which keeps the row's own label", () => {
-    expect(areaTypeKey(row({ source: "other", subtype: "x" }))).toBeNull();
   });
 });

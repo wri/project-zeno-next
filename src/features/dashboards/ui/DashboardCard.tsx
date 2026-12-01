@@ -9,7 +9,7 @@ import {
 } from "@chakra-ui/react";
 import { LockIcon, PolygonIcon } from "@phosphor-icons/react";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { useLocale, useMessageText } from "@/src/shared/lib/i18n";
 
 import type { Dashboard } from "../api/schemas";
 import { updatedLabel } from "../lib/dates";
@@ -32,7 +32,8 @@ export default function DashboardCard({
   dashboard: Dashboard;
   alerts: CardAlerts;
 }) {
-  const { i18n } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const primaryAoi = dashboard.aois[0];
 
   return (
@@ -79,7 +80,7 @@ export default function DashboardCard({
             </Heading>
             <Flex align="center" gap={2} color="fg.muted" fontSize="xs">
               {!dashboard.is_public && <LockIcon size={16} />}
-              <Text>{updatedLabel(dashboard.updated_at, i18n)}</Text>
+              <Text>{text(updatedLabel(dashboard.updated_at, locale))}</Text>
             </Flex>
             {/* Pinned to the card's bottom-left per the Figma cards list, away
                 from the top-aligned text. */}

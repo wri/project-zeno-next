@@ -1,6 +1,10 @@
 import { Box, Flex, Skeleton, Text } from "@chakra-ui/react";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
 
 import {
   awaitingPeriodData,
@@ -10,7 +14,6 @@ import {
   type AlertsFreshness,
   type AlertsSummary,
 } from "../lib/alerts-summary";
-import { localeOf } from "../lib/dates";
 import { AlertsDataDates } from "./AlertsDataDates";
 
 /** The row's height, held whenever the row is silent so the cards never jump. */
@@ -44,7 +47,9 @@ export default function DashboardsAlertsOverview({
    */
   loading: boolean;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   if (loading) {
     // Widths roughly those of the text each bar stands in for.
     return (
@@ -67,12 +72,9 @@ export default function DashboardsAlertsOverview({
   }
 
   const total = dashboardIds.length;
-  const period = formatPeriodRange(
-    summary.startDate,
-    summary.endDate,
-    localeOf(i18n)
-  );
-  const freshnessLabel = freshness && formatFreshness(freshness, i18n);
+  const period = formatPeriodRange(summary.startDate, summary.endDate, locale);
+  const freshnessMessage = freshness && formatFreshness(freshness, locale);
+  const freshnessLabel = freshnessMessage && text(freshnessMessage);
 
   return (
     <Flex

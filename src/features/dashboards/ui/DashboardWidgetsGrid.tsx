@@ -2,7 +2,11 @@ import { Fragment, useEffect, useMemo, useRef } from "react";
 import { Box, type BoxProps, Flex, Text } from "@chakra-ui/react";
 
 import useAuthStore from "@/app/store/authStore";
-import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
+import {
+  useMessageText,
+  useTranslation,
+  type Message,
+} from "@/src/shared/lib/i18n";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import {
   computeSectionMove,
@@ -60,29 +64,27 @@ import {
 interface StandaloneBody {
   map?: MapWidgetLayer;
   text?: string;
-  placeholder?: string;
+  placeholder?: Message;
 }
 
-function standaloneBody(
-  widget: DashboardWidget,
-  t: (key: MessageKey, values?: Record<string, string>) => string
-): StandaloneBody {
+function standaloneBody(widget: DashboardWidget): StandaloneBody {
   if (widget.widget_type === "map") {
     const map = mapWidgetLayer(widget.config);
     return map
       ? { map }
-      : { placeholder: t("dashboards.widget.placeholder.map") };
+      : { placeholder: { key: "dashboards.widget.placeholder.map" } };
   }
   if (widget.widget_type === "text") {
     const text = widgetText(widget.config);
     return text
       ? { text }
-      : { placeholder: t("dashboards.widget.placeholder.emptyNote") };
+      : { placeholder: { key: "dashboards.widget.placeholder.emptyNote" } };
   }
   return {
-    placeholder: t("dashboards.widget.placeholder.unsupported", {
-      type: widget.widget_type,
-    }),
+    placeholder: {
+      key: "dashboards.widget.placeholder.unsupported",
+      values: { type: widget.widget_type },
+    },
   };
 }
 
@@ -219,6 +221,7 @@ function ContainerGrid({
   print: boolean;
 }) {
   const { t } = useTranslation();
+  const text = useMessageText();
   const updateWidget = useUpdateWidget(dashboard.id);
   const deleteWidget = useDeleteWidget(dashboard.id);
 
@@ -254,7 +257,8 @@ function ContainerGrid({
     const body =
       widget.widget_type === "insight" || widget.widget_type === "alerts"
         ? null
-        : standaloneBody(widget, t);
+        : standaloneBody(widget);
+    const placeholderText = body?.placeholder && text(body.placeholder);
     const lifted = drag?.id === widget.id ? drag : null;
     const armDrag = (event: React.PointerEvent) => onDragStart(event, widget);
     // What a map or placeholder cell shows, on the dashboard and on paper.
@@ -267,7 +271,7 @@ function ContainerGrid({
       viewportBbox: body?.map
         ? mapWidgetViewportBbox(widget.config)
         : undefined,
-      placeholder: body?.placeholder,
+      placeholder: placeholderText,
       isDouble: size === "double",
     };
 
@@ -323,13 +327,13 @@ function ContainerGrid({
               <DashboardNoteDocument
                 text={body?.text ?? null}
                 source={noteSource(widget.config)}
-                placeholder={body?.placeholder ?? null}
+                placeholder={placeholderText ?? null}
               />
             ) : (
               <DashboardTextWidgetCard
                 text={body?.text ?? null}
                 source={noteSource(widget.config)}
-                placeholder={body?.placeholder ?? null}
+                placeholder={placeholderText ?? null}
                 isOwner={isOwner}
                 isDouble={standalone.isDouble}
                 onArmDrag={armDrag}

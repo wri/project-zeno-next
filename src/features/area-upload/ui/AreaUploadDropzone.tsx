@@ -6,7 +6,7 @@ import {
   MAX_FILE_SIZE_MB,
   UPLOAD_FILE_TYPES,
 } from "@/src/entities/custom-area";
-import { Trans, useTranslation } from "@/src/shared/lib/i18n";
+import { Trans, useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 
 import type { AreaUpload } from "./useAreaUpload";
 
@@ -23,7 +23,7 @@ export function AreaUploadDropzone({
     "file" | "error" | "isUploading" | "selectFile" | "clear"
   >;
 }) {
-  const { t } = useTranslation();
+  const text = useMessageText();
   const { file, error, isUploading, selectFile, clear } = upload;
 
   return (
@@ -45,11 +45,7 @@ export function AreaUploadDropzone({
           maxH="160px"
           overflowY="auto"
         >
-          <Text>
-            {"text" in error.message
-              ? error.message.text
-              : t(error.message.key, error.message.values)}
-          </Text>
+          <Text>{text(error.message)}</Text>
           {error.details.length > 0 && (
             <Box as="ul" pl="4" listStyleType="disc">
               {error.details.map((detail, i) => (

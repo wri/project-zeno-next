@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createI18n } from "@/src/shared/lib/i18n";
+import { englishText } from "@/src/shared/lib/i18n";
 import {
   validateAreaFile,
   type AreaFileValidation,
 } from "../validate-area-file";
 
 // The rejection as an English reader sees it.
-const en = createI18n("en");
 const errorText = (result: AreaFileValidation) =>
-  result.ok ? undefined : en.t(result.error.key, result.error.values);
+  result.ok ? undefined : englishText(result.error);
 
 const VALID_POLYGON = {
   type: "Feature" as const,

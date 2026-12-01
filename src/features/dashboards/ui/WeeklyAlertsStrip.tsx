@@ -1,7 +1,11 @@
 import { Box, Button, Flex, IconButton, Text } from "@chakra-ui/react";
 import { XIcon } from "@phosphor-icons/react";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
 
 import type { Dashboard } from "../api/schemas";
 import { useDashboardAlertsSummary } from "../hooks/useDashboardAlertsSummary";
@@ -15,7 +19,6 @@ import {
   type AlertsSummary,
 } from "../lib/alerts-summary";
 import { NRT_MONITORING } from "../lib/analysis-templates";
-import { localeOf } from "../lib/dates";
 import { firstAlertsWidgetId } from "../lib/widgets";
 import { useAnalysisTemplates } from "./dashboardQueries";
 import { scrollToWidgetWhenRendered } from "./scrollToSection";
@@ -94,8 +97,9 @@ function AlertsNotice({
   areaHa: number;
   onDismiss: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = localeOf(i18n);
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const { data: freshness } = useIntegratedAlertsFreshness();
   const alertsWidgetId = firstAlertsWidgetId(dashboard);
   // The template uses the dashboard's first area; without one it would fail.
@@ -141,7 +145,7 @@ function AlertsNotice({
           })}
         </Text>
         <Text fontSize="13px" color="#565E7B">
-          {`· ${t("dashboards.alertsStrip.confidence")}${freshness ? ` · ${formatDataUpdated(freshness.updatedOn, i18n, summary.endDate)}` : ""}`}
+          {`· ${t("dashboards.alertsStrip.confidence")}${freshness ? ` · ${text(formatDataUpdated(freshness.updatedOn, locale, summary.endDate))}` : ""}`}
         </Text>
       </Flex>
       {action.kind === "view" && (

@@ -1,6 +1,8 @@
+import { areaSourceKey, areaSourceLabel } from "@/app/utils/areaSourceLabel";
 import { subtypeLabel } from "@/src/entities/aoi";
-import type { MessageKey } from "@/src/shared/lib/i18n";
+import type { Message, MessageKey } from "@/src/shared/lib/i18n";
 
+import type { AreaPickerRow } from "../model/area-picker-rows";
 import type { AreaPickerSectionId } from "../model/dashboard-area";
 
 /** The new-dashboard screen's category pills, in words. */
@@ -32,10 +34,22 @@ const SUBTYPE_KEYS: Record<string, MessageKey> = {
  * A row's subtype line: the catalog's words for a known subtype, else the
  * backend's own spelled out (`ward_level` → "Ward level").
  */
-export function subtypeText(
-  subtype: string,
-  t: (key: MessageKey) => string
-): string {
+export function subtypeText(subtype: string): Message | string {
   const key = SUBTYPE_KEYS[subtype];
-  return key ? t(key) : subtypeLabel(subtype);
+  return key ? { key } : subtypeLabel(subtype);
+}
+
+/**
+ * A row's Type column: GADM rows read "Country"/"Administrative area"
+ * (singular, per the nested-area design), other rows their source, and a
+ * source with no words of its own is spelled out.
+ */
+export function areaTypeText(
+  row: Pick<AreaPickerRow, "source" | "subtype">
+): Message | string {
+  if (row.source === "gadm" && row.subtype === "country") {
+    return { key: "dashboards.picker.type.country" };
+  }
+  const key = areaSourceKey(row.source);
+  return key ? { key } : areaSourceLabel(row.source);
 }

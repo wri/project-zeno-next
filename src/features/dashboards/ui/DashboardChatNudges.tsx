@@ -4,7 +4,7 @@ import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import useViewContextStore from "@/app/store/viewContextStore";
 import {
-  catalogs,
+  englishT,
   useTranslation,
   type MessageKey,
 } from "@/src/shared/lib/i18n";
@@ -114,7 +114,7 @@ export default function DashboardChatNudges({
                   trackEvent({
                     event: "nudge_click",
                     nudge_type: "dashboard_chip",
-                    chip_text: catalogs.en[chip],
+                    chip_text: englishT(chip),
                   });
                   void sendMessage(t(chip));
                 }}

@@ -9,17 +9,18 @@ import {
   AreaUploadError,
   uploadCustomAreasFile,
   validateAreaFile,
-  type AreaFileError,
 } from "@/src/entities/custom-area";
+
+import type { Message } from "@/src/shared/lib/i18n";
 
 import type { UploadedAreas } from "../model/uploaded-areas";
 
 export interface AreaUploadErrorState {
   /**
-   * The sentence above the details: a catalog key the dropzone words in the
-   * language on show, or the backend's own text (`{ text }`), kept as sent.
+   * The sentence above the details: a catalog message the dropzone words in
+   * the language on show, or the backend's own text, kept as sent.
    */
-  message: AreaFileError | { text: string };
+  message: Message | string;
   /** Per-row problems the backend reported for a rejected CSV/shapefile. */
   details: string[];
 }
@@ -140,7 +141,6 @@ function uploadErrorState(err: unknown): AreaUploadErrorState {
   if (!(err instanceof AreaUploadError) || err.kind === "unknown") {
     return { message: { key: "areaUpload.error.uploadFailed" }, details: [] };
   }
-  if (err.kind === "server")
-    return { message: { text: err.message }, details: [] };
+  if (err.kind === "server") return { message: err.message, details: [] };
   return { message: { key: "areaUpload.error.fixRows" }, details: err.details };
 }

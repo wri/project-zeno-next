@@ -11,7 +11,11 @@ import {
 import { ArrowLeftIcon, PrinterIcon } from "@phosphor-icons/react";
 
 import { useDocumentTitle } from "@/app/hooks/useDocumentTitle";
-import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
 import { Link, useParams } from "@/src/shared/lib/router";
 import { updatedOnLabel } from "../lib/dates";
 import { useDashboard } from "./dashboardQueries";
@@ -171,7 +175,9 @@ function SaveAsPdfButton({ disabled }: { disabled: boolean }) {
  * itself off the printout. The page never prints on its own.
  */
 export default function DashboardReportPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const params = useParams<{ id: string }>();
   const dashboardId = params?.id ?? "";
   const { data: dashboard, isLoading, isError } = useDashboard(dashboardId);
@@ -257,7 +263,7 @@ export default function DashboardReportPage() {
                   lineHeight="16px"
                   color="rgba(19,22,25,0.7)"
                 >
-                  {updatedOnLabel(dashboard.updated_at, i18n)}
+                  {text(updatedOnLabel(dashboard.updated_at, locale))}
                 </Text>
                 {dashboard.aois[0]?.name && (
                   <Text mt="4px" fontSize="12px" color="#565E7B">

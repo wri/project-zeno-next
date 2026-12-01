@@ -33,7 +33,7 @@ import { CATEGORY_KEYS } from "./areaLabels";
 
 const CATEGORY_PILLS: (AreaPickerSectionId | "all")[] = [
   "all",
-  ...AREA_PICKER_SECTIONS.map((section) => section.id),
+  ...AREA_PICKER_SECTIONS,
 ];
 
 function rowToDashboardAoi(row: AreaPickerRow) {

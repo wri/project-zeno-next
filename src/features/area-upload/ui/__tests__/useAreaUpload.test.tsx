@@ -124,7 +124,28 @@ describe("useAreaUpload", () => {
 
     expect(uploaded).toBeUndefined();
     expect(result.current.file).toBeNull();
-    expect(result.current.error?.details).toEqual(["row 2: geom is empty"]);
+    expect(result.current.error).toEqual({
+      message: { key: "areaUpload.error.fixRows" },
+      details: ["row 2: geom is empty"],
+    });
+  });
+
+  it.each([
+    // The backend's own sentence for a refused file stays as sent.
+    [
+      jsonResponse(413, { detail: "file too large for this endpoint" }),
+      "File too large for this endpoint",
+    ],
+    // Anything else gets the catalog's generic line.
+    [jsonResponse(500, {}), { key: "areaUpload.error.uploadFailed" }],
+  ])("words a %# failed upload", async (response, message) => {
+    mockedFetch.mockResolvedValue(response);
+    const { result } = setup();
+    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
+    await act(async () => {
+      await result.current.upload();
+    });
+    expect(result.current.error).toEqual({ message, details: [] });
   });
 
   it("ignores a second upload and clear while one is in flight", async () => {

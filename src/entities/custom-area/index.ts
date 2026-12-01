@@ -18,7 +18,6 @@ export {
 } from "./model/upload-limits";
 export { validateAreaFile } from "./lib/validate-area-file";
 export type {
-  AreaFileError,
   AreaFileErrorType,
   AreaFileValidation,
 } from "./lib/validate-area-file";
