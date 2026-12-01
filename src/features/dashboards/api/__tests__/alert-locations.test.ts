@@ -155,6 +155,14 @@ describe("prepareAlertLocations", () => {
     });
   });
 
+  it("asks for a protected area's alerts by its type and id", async () => {
+    fetchMock.mockResolvedValueOnce(created()).mockResolvedValueOnce(saved());
+    await run({
+      area: { kind: "named", aoiType: "protected_area", id: "351784" },
+    });
+    expect(sentBody().aoi).toEqual({ type: "protected_area", ids: ["351784"] });
+  });
+
   it.each([
     ["all", ["high", "highest"]],
     ["high", ["high"]],

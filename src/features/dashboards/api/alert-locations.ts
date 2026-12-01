@@ -14,9 +14,9 @@ import { landFilterBody } from "./alerts";
 
 /**
  * The alert locations download (project-zeno-data-infra #323, PZB-1603): one
- * row per alert pixel in a GADM area or saved custom area, as CSV or a zipped
- * shapefile. It runs as a job, like the analytics endpoints. The POST answers
- * 202 with a link. The link reports `pending` until the file is written, then
+ * row per alert pixel in a GADM area, saved custom area, protected area, KBA
+ * or indigenous land, as CSV or a zipped shapefile. It runs as a job, like
+ * the analytics endpoints. The POST answers 202 with a link. The link reports `pending` until the file is written, then
  * a presigned S3 URL that lasts an hour.
  *
  * A plain `fetch`, as for `/latest`: the user's token is for the GNW backend
@@ -149,6 +149,7 @@ function exportBody(request: AlertLocationsRequest) {
 function aoiBody(area: PointsArea) {
   if (area.kind === "custom")
     return { type: "custom_aoi", ids: [area.customAreaId] };
+  if (area.kind === "named") return { type: area.aoiType, ids: [area.id] };
   return {
     type: "admin",
     ids: [area.gadmId],

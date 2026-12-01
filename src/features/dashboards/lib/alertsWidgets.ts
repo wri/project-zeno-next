@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 
+import type { ReferenceAoiSource } from "@/src/entities/aoi";
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { normalizeGadmId } from "../model/area-tree";
@@ -31,10 +32,21 @@ export interface AlertsAoi {
   name: string;
 }
 
+/** The analytics API's type for each reference source it knows by name. */
+const NAMED_AOI_TYPES = {
+  wdpa: "protected_area",
+  kba: "key_biodiversity_area",
+  landmark: "indigenous_land",
+} as const satisfies Record<Exclude<ReferenceAoiSource, "gadm">, string>;
+
+type NamedAoiSource = keyof typeof NAMED_AOI_TYPES;
+type NamedAoiType = (typeof NAMED_AOI_TYPES)[NamedAoiSource];
+
 /** The area as the analytics API's points endpoints name it. */
 export type PointsArea =
   | { kind: "gadm"; gadmId: string }
-  | { kind: "custom"; customAreaId: string };
+  | { kind: "custom"; customAreaId: string }
+  | { kind: "named"; aoiType: NamedAoiType; id: string };
 
 /** A `widget_type: "alerts"` config, parsed and settled. */
 export interface AlertsWidgetSpec {
@@ -51,9 +63,8 @@ export interface AlertsWidgetSpec {
    */
   overlays: Partial<Record<AlertsLandFilter, MapWidgetLayer>>;
   /**
-   * The area for the alert locations download. Absent for any other area:
-   * the download serves GADM countries, states and districts, and saved
-   * custom areas.
+   * The area for the alert locations download. Absent for an area the
+   * points endpoints don't take, such as a concession.
    */
   pointsArea?: PointsArea;
 }
@@ -171,8 +182,9 @@ const SINCE_DAYS = 30;
 
 /**
  * Select the area the analytics API's points endpoints know: a GADM area by
- * its id without the version suffix, or a custom area by the id it was saved
- * under, which is its GNW id. Undefined for any other area.
+ * its id without the version suffix, a custom area by the id it was saved
+ * under, which is its GNW id, or a protected area, KBA or indigenous land by
+ * its type and source id. Undefined for any other area.
  */
 function selectPointsArea(
   source: string,
@@ -181,6 +193,10 @@ function selectPointsArea(
   if (source === "custom") return { kind: "custom", customAreaId: srcId };
   if (source === "gadm")
     return { kind: "gadm", gadmId: normalizeGadmId(srcId) };
+  if (Object.hasOwn(NAMED_AOI_TYPES, source)) {
+    const aoiType = NAMED_AOI_TYPES[source as NamedAoiSource];
+    return { kind: "named", aoiType, id: srcId };
+  }
   return undefined;
 }
 

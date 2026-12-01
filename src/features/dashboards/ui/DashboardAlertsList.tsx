@@ -365,8 +365,7 @@ export default function DashboardAlertsList({
   /**
    * Prepares and saves the alert locations on show, in `format`; a toast
    * follows the file, not the menu. Given only for an area with alert
-   * locations (a GADM country, state or district); without it the location
-   * items are disabled, with the reason.
+   * locations; without it the location items are disabled, with the reason.
    */
   onDownloadLocations?: (format: AlertLocationsFormat) => void;
   onRetry: () => void;
@@ -644,7 +643,7 @@ export default function DashboardAlertsList({
               label: LOCATION_FORMATS[format].label,
               description: onDownloadLocations
                 ? `${LOCATION_FORMATS[format].about} About ${estimateAlertPoints(summary.ha)} in this period.`
-                : "Available for countries, states and districts only.",
+                : "Not available for this area.",
               disabled: !onDownloadLocations,
               onSelect: () => onDownloadLocations?.(format),
             }))}

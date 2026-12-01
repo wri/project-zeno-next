@@ -118,10 +118,26 @@ describe("alertsWidgetSpec", () => {
       "municipality",
       { kind: "gadm", gadmId: "BRA.16.137.1" },
     ],
-    ["kba", "12345", "key-biodiversity-area", undefined],
-    ["wdpa", "555", "protected-area", undefined],
-    ["landmark", "88", "indigenous-and-community-land", undefined],
+    [
+      "kba",
+      "12345",
+      "key-biodiversity-area",
+      { kind: "named", aoiType: "key_biodiversity_area", id: "12345" },
+    ],
+    [
+      "wdpa",
+      "555",
+      "protected-area",
+      { kind: "named", aoiType: "protected_area", id: "555" },
+    ],
+    [
+      "landmark",
+      "BRA1038",
+      "indigenous-and-community-land",
+      { kind: "named", aoiType: "indigenous_land", id: "BRA1038" },
+    ],
     ["custom", "a1b2", "custom-area", { kind: "custom", customAreaId: "a1b2" }],
+    ["logging", "77", "logging-concession", undefined],
   ])(
     "names a %s %s (%s) as the points API's area %j",
     (source, srcId, subtype, pointsArea) => {
