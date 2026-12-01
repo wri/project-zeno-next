@@ -3,6 +3,7 @@ import { Box, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 
 import { Tooltip } from "@/src/shared/ui/tooltip";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * The info icon that opens a dark tooltip, shared by the curated chart titles
@@ -12,7 +13,7 @@ import { Tooltip } from "@/src/shared/ui/tooltip";
  */
 export function InfoTooltip({
   children,
-  about = "this chart",
+  about,
   size = 16,
 }: {
   children: ReactNode;
@@ -26,6 +27,7 @@ export function InfoTooltip({
    */
   size?: number;
 }) {
+  const { t } = useTranslation();
   return (
     <Tooltip
       content={children}
@@ -46,7 +48,9 @@ export function InfoTooltip({
         // announcing one would promise a press that does nothing.
         tabIndex={0}
         role="img"
-        aria-label={`About ${about}`}
+        aria-label={t("infoTooltip.about", {
+          about: about ?? t("infoTooltip.thisChart"),
+        })}
       >
         <InfoIcon size={size} color="#737C94" />
       </Box>

@@ -1,6 +1,8 @@
 import { Box, Button, Flex, IconButton, Text } from "@chakra-ui/react";
 import { XIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import type { Dashboard } from "../api/schemas";
 import { useDashboardAlertsSummary } from "../hooks/useDashboardAlertsSummary";
 import { useDismissedAlertsWeek } from "../hooks/useDismissedAlertsWeek";
@@ -13,6 +15,7 @@ import {
   type AlertsSummary,
 } from "../lib/alerts-summary";
 import { NRT_MONITORING } from "../lib/analysis-templates";
+import { localeOf } from "../lib/dates";
 import { firstAlertsWidgetId } from "../lib/widgets";
 import { useAnalysisTemplates } from "./dashboardQueries";
 import { scrollToWidgetWhenRendered } from "./scrollToSection";
@@ -91,6 +94,8 @@ function AlertsNotice({
   areaHa: number;
   onDismiss: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = localeOf(i18n);
   const { data: freshness } = useIntegratedAlertsFreshness();
   const alertsWidgetId = firstAlertsWidgetId(dashboard);
   // The template uses the dashboard's first area; without one it would fail.
@@ -126,10 +131,17 @@ function AlertsNotice({
       />
       <Flex flex="1" minW={0} align="center" gap="12px" wrap="wrap">
         <Text fontSize="14px" fontWeight="medium" color="#B91C1C">
-          {`${formatAlertArea(areaHa)} of new integrated alerts, ${formatPeriodRange(summary.startDate, summary.endDate)}`}
+          {t("dashboards.alertsStrip.headline", {
+            area: formatAlertArea(areaHa, locale),
+            period: formatPeriodRange(
+              summary.startDate,
+              summary.endDate,
+              locale
+            ),
+          })}
         </Text>
         <Text fontSize="13px" color="#565E7B">
-          {`· High and Highest confidence alerts${freshness ? ` · ${formatDataUpdated(freshness.updatedOn, summary.endDate)}` : ""}`}
+          {`· ${t("dashboards.alertsStrip.confidence")}${freshness ? ` · ${formatDataUpdated(freshness.updatedOn, i18n, summary.endDate)}` : ""}`}
         </Text>
       </Flex>
       {action.kind === "view" && (
@@ -137,7 +149,7 @@ function AlertsNotice({
           {...ACTION_BUTTON_PROPS}
           onClick={() => scrollToWidgetWhenRendered(action.widgetId)}
         >
-          View alerts list
+          {t("dashboards.alertsStrip.view")}
         </Button>
       )}
       {action.kind === "add" && (
@@ -146,11 +158,13 @@ function AlertsNotice({
           disabled={action.state !== "idle"}
           onClick={() => apply.mutate(NRT_MONITORING)}
         >
-          {action.state === "building" ? "Adding…" : "Add monitoring section"}
+          {action.state === "building"
+            ? t("dashboards.alertsStrip.adding")
+            : t("dashboards.alertsStrip.add")}
         </Button>
       )}
       <IconButton
-        aria-label="Dismiss alerts notice"
+        aria-label={t("dashboards.alertsStrip.dismiss")}
         size="xs"
         variant="ghost"
         color="#B91C1C"

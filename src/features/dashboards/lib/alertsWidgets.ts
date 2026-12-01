@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 
 import { rowsToCsv } from "@/src/shared/lib/csv";
+import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { normalizeGadmId } from "../model/area-tree";
 import { periodRangeProblem } from "./alertsChart";
@@ -10,6 +11,7 @@ import {
   withTileDates,
   type MapWidgetLayer,
 } from "./mapWidgets";
+import { formatDate, formatDateSpan } from "./dates";
 
 /**
  * The `widget_type: "alerts"` widget (PZB-1468): a live list of integrated
@@ -127,10 +129,20 @@ const SPLIT_TIERS = [TIERS.high, TIERS.highest];
  * or the one tier on show.
  */
 export function rowTiers(row: AlertDay, confidence: AlertsConfidence): string {
-  if (confidence !== "all") return TIERS[confidence].name;
-  return SPLIT_TIERS.filter((tier) => row[tier.field] > 0)
-    .map((tier) => tier.name)
+  return rowTierIds(row, confidence)
+    .map((tier) => TIERS[tier].name)
     .join(" · ");
+}
+
+/** `rowTiers` as the tiers' ids, for the table to word in the UI's language. */
+export function rowTierIds(
+  row: AlertDay,
+  confidence: AlertsConfidence
+): Exclude<AlertsConfidence, "all">[] {
+  if (confidence !== "all") return [confidence];
+  return (["high", "highest"] as const).filter(
+    (tier) => row[TIERS[tier].field] > 0
+  );
 }
 
 /** The table's TOTAL AREA cell: the day's area in the shown tier. */
@@ -145,14 +157,11 @@ export type AlertsLandOverlay = (typeof LAND_OVERLAYS)[number];
 /** The Intersects choice: no restriction, or one of the land classes. */
 export type AlertsLandFilter = "any" | AlertsLandOverlay;
 
-/** Each Intersects choice's label and how the explainer says it (nothing for "any"). */
-export const LAND_FILTERS: Record<
-  AlertsLandFilter,
-  { label: string; phrase?: string }
-> = {
-  any: { label: "Any" },
-  natural_lands: { label: "Natural lands", phrase: "on natural lands" },
-  natural_forests: { label: "Natural forests", phrase: "on natural forests" },
+/** Each Intersects choice's label; the explainer words the choice itself. */
+export const LAND_FILTERS: Record<AlertsLandFilter, { label: MessageKey }> = {
+  any: { label: "dashboards.alertsList.land.any" },
+  natural_lands: { label: "dashboards.alertsList.land.naturalLands" },
+  natural_forests: { label: "dashboards.alertsList.land.naturalForests" },
 };
 
 /** The badge row's CONFIDENCE value: the tiers in the shown rows. */
@@ -384,13 +393,13 @@ export function alertsHeadline(
 // ── Formatting ─────────────────────────────────────────────────────────────
 
 /** "26 Sep 2026" — the table and explainer form. */
-export function formatAlertDate(iso: string): string {
-  return format(parseISO(iso), "d MMM yyyy");
+export function formatAlertDate(iso: string, locale: Locale): string {
+  return formatDate(parseISO(iso), "d MMM yyyy", locale);
 }
 
 /** "7 Oct" — the headline's "alerts since" day. */
-export function formatSinceDay(iso: string): string {
-  return format(parseISO(iso), "d MMM");
+export function formatSinceDay(iso: string, locale: Locale): string {
+  return formatDate(parseISO(iso), "d MMM", locale);
 }
 
 /**
@@ -398,9 +407,16 @@ export function formatSinceDay(iso: string): string {
  * the headline's mono sublabel, naming each part of the date only where the
  * two ends differ in it; a single day is "16 OCT 2026".
  */
-export function formatRangeCaps(range: DateRange): string {
+export function formatRangeCaps(range: DateRange, locale: Locale): string {
   const start = parseISO(range.start);
   const end = parseISO(range.end);
+  if (locale !== "en") {
+    return (
+      range.start === range.end
+        ? formatDate(end, "d MMM yyyy", locale)
+        : formatDateSpan(start, end, locale, true)
+    ).toUpperCase();
+  }
   const endText = format(end, "d MMM yyyy");
   if (range.start === range.end) return endText.toUpperCase();
   const startText =
@@ -452,18 +468,21 @@ export function alertsCsvFilename(areaName: string, range: DateRange): string {
  * menu's order: the menu's label and description, and the file's name in
  * the preparing toast.
  */
-export const LOCATION_FORMATS = {
+export const LOCATION_FORMATS: Record<
+  "csv" | "shp",
+  { label: MessageKey; about: MessageKey; file: MessageKey }
+> = {
   csv: {
-    label: "Alert locations (CSV)",
-    about: "Lat, lon of each alert pixel.",
-    file: "CSV file",
+    label: "dashboards.alertsList.locations.csv",
+    about: "dashboards.alertsList.locations.csv.about",
+    file: "dashboards.alertsList.locations.csv.file",
   },
   shp: {
-    label: "Alert locations (shapefile)",
-    about: "A point for each alert pixel, zipped for GIS.",
-    file: "shapefile",
+    label: "dashboards.alertsList.locations.shp",
+    about: "dashboards.alertsList.locations.shp.about",
+    file: "dashboards.alertsList.locations.shp.file",
   },
-} as const;
+};
 export type AlertLocationsFormat = keyof typeof LOCATION_FORMATS;
 
 /**
@@ -475,23 +494,20 @@ export type AlertLocationsFormat = keyof typeof LOCATION_FORMATS;
  */
 const POINTS_PER_HA = 81;
 
-const ESTIMATE_FORMAT = new Intl.NumberFormat("en-US", {
-  maximumSignificantDigits: 2,
-});
-
 /**
  * About how many alert locations the hectares on show hold, to two
  * significant figures. On Pacajá, Pará, 1,947.2 ha predicted 158,500 and the
  * export held 158,507.
  */
-export function estimateAlertPoints(ha: number): string {
-  return ESTIMATE_FORMAT.format(Math.round(ha * POINTS_PER_HA));
+export function estimateAlertPoints(ha: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(
+    Math.round(ha * POINTS_PER_HA)
+  );
 }
 
-const HA_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-
 /** Hectares to one decimal; a positive sliver reads "<0.1" rather than "0". */
-export function formatHa(ha: number): string {
-  if (ha > 0 && ha < 0.1) return "<0.1";
-  return HA_FORMAT.format(ha);
+export function formatHa(ha: number, locale: Locale): string {
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  if (ha > 0 && ha < 0.1) return `<${number.format(0.1)}`;
+  return number.format(ha);
 }

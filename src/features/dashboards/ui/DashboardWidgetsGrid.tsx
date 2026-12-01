@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef } from "react";
 import { Box, type BoxProps, Flex, Text } from "@chakra-ui/react";
 
 import useAuthStore from "@/app/store/authStore";
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import {
   computeSectionMove,
@@ -62,19 +63,26 @@ interface StandaloneBody {
   placeholder?: string;
 }
 
-function standaloneBody(widget: DashboardWidget): StandaloneBody {
+function standaloneBody(
+  widget: DashboardWidget,
+  t: (key: MessageKey, values?: Record<string, string>) => string
+): StandaloneBody {
   if (widget.widget_type === "map") {
     const map = mapWidgetLayer(widget.config);
     return map
       ? { map }
-      : { placeholder: "This map widget can't be displayed." };
+      : { placeholder: t("dashboards.widget.placeholder.map") };
   }
   if (widget.widget_type === "text") {
     const text = widgetText(widget.config);
-    return text ? { text } : { placeholder: "This note is empty." };
+    return text
+      ? { text }
+      : { placeholder: t("dashboards.widget.placeholder.emptyNote") };
   }
   return {
-    placeholder: `This ${widget.widget_type} widget isn't supported here yet.`,
+    placeholder: t("dashboards.widget.placeholder.unsupported", {
+      type: widget.widget_type,
+    }),
   };
 }
 
@@ -210,6 +218,7 @@ function ContainerGrid({
   /** The export rendering (see `DashboardWidgetsGrid`). */
   print: boolean;
 }) {
+  const { t } = useTranslation();
   const updateWidget = useUpdateWidget(dashboard.id);
   const deleteWidget = useDeleteWidget(dashboard.id);
 
@@ -245,7 +254,7 @@ function ContainerGrid({
     const body =
       widget.widget_type === "insight" || widget.widget_type === "alerts"
         ? null
-        : standaloneBody(widget);
+        : standaloneBody(widget, t);
     const lifted = drag?.id === widget.id ? drag : null;
     const armDrag = (event: React.PointerEvent) => onDragStart(event, widget);
     // What a map or placeholder cell shows, on the dashboard and on paper.
@@ -384,7 +393,7 @@ function ContainerGrid({
     // widget can be put back into — it just holds the space.
     return container.section ? (
       <Text fontSize="14px" color="fg.muted">
-        Nothing in this section yet.
+        {t("dashboards.section.empty")}
       </Text>
     ) : (
       <Box minH="48px" />

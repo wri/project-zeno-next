@@ -13,6 +13,8 @@ import {
 } from "@chakra-ui/react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import { useDashboardAlertsSummary } from "../hooks/useDashboardAlertsSummary";
 import { useIntegratedAlertsFreshness } from "../hooks/useIntegratedAlertsFreshness";
 import { hasNewAlerts } from "../lib/alerts-summary";
@@ -60,6 +62,7 @@ function useElapsed(ms: number): boolean {
 }
 
 export default function DashboardsPage() {
+  const { t } = useTranslation();
   const { data: dashboards = [], isLoading, isError } = useDashboards();
   const [requestedPage, setRequestedPage] = useState(1);
 
@@ -100,7 +103,7 @@ export default function DashboardsPage() {
           <Box>
             <Box mb={6}>
               <Heading as="h1" size="lg" fontWeight="normal" mb={0}>
-                My dashboards
+                {t("dashboards.list.title")}
               </Heading>
               {(isLoading || ordered.length > 0) && (
                 <DashboardsAlertsOverview
@@ -112,7 +115,7 @@ export default function DashboardsPage() {
               )}
             </Box>
             {isError ? (
-              <Text color="fg.error">Could not load dashboards.</Text>
+              <Text color="fg.error">{t("dashboards.list.error")}</Text>
             ) : !isLoading && ordered.length === 0 ? (
               <Box
                 bg="white"
@@ -121,15 +124,14 @@ export default function DashboardsPage() {
                 borderRadius="sm"
                 p={6}
               >
-                <Text color="fg.muted">
-                  You have no dashboards yet. Search for an area below to create
-                  one, or ask the Assistant to help you get started.
-                </Text>
+                <Text color="fg.muted">{t("dashboards.list.empty")}</Text>
               </Box>
             ) : (
               <>
                 {showCardSkeletons && (
-                  <VisuallyHidden>Loading dashboards...</VisuallyHidden>
+                  <VisuallyHidden>
+                    {t("dashboards.list.loading")}
+                  </VisuallyHidden>
                 )}
                 {/* Fixed-width cards per the Figma; as many as fit per row. */}
                 <Grid
@@ -165,14 +167,20 @@ export default function DashboardsPage() {
                     mt={6}
                   >
                     <Flex align="center" justify="space-between" gap={4}>
-                      <Pagination.PageText
-                        format="long"
-                        fontSize="xs"
-                        color="fg.muted"
-                      />
+                      <Text fontSize="xs" color="fg.muted">
+                        {t("dashboards.list.pagination.range", {
+                          start: (page - 1) * PAGE_SIZE + 1,
+                          end: Math.min(page * PAGE_SIZE, ordered.length),
+                          total: ordered.length,
+                        })}
+                      </Text>
                       <ButtonGroup variant="ghost" size="sm">
                         <Pagination.PrevTrigger asChild>
-                          <IconButton aria-label="Previous page">
+                          <IconButton
+                            aria-label={t(
+                              "dashboards.list.pagination.previous"
+                            )}
+                          >
                             <CaretLeftIcon />
                           </IconButton>
                         </Pagination.PrevTrigger>
@@ -182,14 +190,18 @@ export default function DashboardsPage() {
                               variant={
                                 pageItem.value === page ? "outline" : "ghost"
                               }
-                              aria-label={`Page ${pageItem.value}`}
+                              aria-label={t("dashboards.list.pagination.page", {
+                                page: pageItem.value,
+                              })}
                             >
                               {pageItem.value}
                             </IconButton>
                           )}
                         />
                         <Pagination.NextTrigger asChild>
-                          <IconButton aria-label="Next page">
+                          <IconButton
+                            aria-label={t("dashboards.list.pagination.next")}
+                          >
                             <CaretRightIcon />
                           </IconButton>
                         </Pagination.NextTrigger>
@@ -203,7 +215,7 @@ export default function DashboardsPage() {
 
           <Box>
             <Heading as="h2" size="md" fontWeight="normal" mb={5}>
-              Create new dashboard
+              {t("dashboards.list.create")}
             </Heading>
             <NewDashboardScreen />
           </Box>

@@ -2,11 +2,16 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { createI18n, type MessageKey } from "@/src/shared/lib/i18n";
 import {
   ANALYSIS_TEMPLATE_CARDS,
   templateErrorMessage,
   templateStatus,
 } from "../analysis-templates";
+
+// The keys as an English reader sees them.
+const en = createI18n("en");
+const text = (key: MessageKey | undefined) => key && en.t(key);
 
 const withStatus = (status: number) =>
   Object.assign(new Error("x"), { status });
@@ -16,7 +21,7 @@ describe("ANALYSIS_TEMPLATE_CARDS", () => {
     const names = ANALYSIS_TEMPLATE_CARDS.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
     for (const card of ANALYSIS_TEMPLATE_CARDS) {
-      expect(card.label.trim()).not.toBe("");
+      expect(text(card.label)?.trim()).not.toBe("");
       expect(card.image).toMatch(/^\//);
       // The thumbnail ships under /public, or the card shows a broken image.
       expect(existsSync(join("public", card.image))).toBe(true);
@@ -25,37 +30,41 @@ describe("ANALYSIS_TEMPLATE_CARDS", () => {
 
   it("offers the post-2020 forest loss template", () => {
     expect(
-      ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "post-2020-forest-loss")
-        ?.label
+      text(
+        ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "post-2020-forest-loss")
+          ?.label
+      )
     ).toBe("Post-2020 forest loss");
   });
 
   it("offers the forest loss and drivers template", () => {
     expect(
-      ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "forest-loss-drivers")
-        ?.label
+      text(
+        ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "forest-loss-drivers")
+          ?.label
+      )
     ).toBe("Forest loss and its drivers");
   });
 });
 
 describe("templateErrorMessage", () => {
   it("names the cause for each documented status", () => {
-    expect(templateErrorMessage(withStatus(422)).description).toContain(
+    expect(text(templateErrorMessage(withStatus(422)).description)).toContain(
       "no area"
     );
-    expect(templateErrorMessage(withStatus(404)).description).toContain(
+    expect(text(templateErrorMessage(withStatus(404)).description)).toContain(
       "isn't yours"
     );
-    expect(templateErrorMessage(withStatus(502)).title).toBe(
+    expect(text(templateErrorMessage(withStatus(502)).title)).toBe(
       "Couldn't get the data for this template"
     );
   });
 
   it("falls back to a retry for anything else", () => {
-    expect(templateErrorMessage(new Error("offline")).description).toBe(
+    expect(text(templateErrorMessage(new Error("offline")).description)).toBe(
       "Please try again."
     );
-    expect(templateErrorMessage(undefined).description).toBe(
+    expect(text(templateErrorMessage(undefined).description)).toBe(
       "Please try again."
     );
   });

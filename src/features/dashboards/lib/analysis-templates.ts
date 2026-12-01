@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/src/shared/lib/i18n";
+
 /**
  * The Near real-time monitoring template's registry name: its alerts chart
  * carries the pills (the Analyses pane's does not), and the alerts banner
@@ -8,18 +10,18 @@ export const NRT_MONITORING = "nrt-monitoring";
 /**
  * A card in the "Add an analysis template" row (Figma node 3938:12209).
  * `name` is the backend registry name (`GET /api/analysis-templates`), which
- * is what the card applies. `label` is the design's copy.
+ * is what the card applies. `label` is the design's copy, as a catalog key.
  */
 export interface AnalysisTemplateCard {
   name: string;
-  label: string;
+  label: MessageKey;
   /** Thumbnail under /public. */
   image: string;
 }
 
 /** The line above the template cards, in the footer and the Analyses pane. */
-export const ANALYSIS_TEMPLATES_BLURB =
-  "These templates are built from real data and curated by WRI to help you get started with common analysis workflows.";
+export const ANALYSIS_TEMPLATES_BLURB: MessageKey =
+  "dashboards.templates.blurb";
 
 /**
  * The template cards, in display order. Only the templates the backend
@@ -29,17 +31,17 @@ export const ANALYSIS_TEMPLATES_BLURB =
 export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
   {
     name: NRT_MONITORING,
-    label: "Near real-time monitoring",
+    label: "dashboards.templates.nrtMonitoring",
     image: "/analysis_template_nrt_monitoring.jpg",
   },
   {
     name: "post-2020-forest-loss",
-    label: "Post-2020 forest loss",
+    label: "dashboards.templates.post2020ForestLoss",
     image: "/analysis_template_post_2020_forest_loss.jpg",
   },
   {
     name: "forest-loss-drivers",
-    label: "Forest loss and its drivers",
+    label: "dashboards.templates.forestLossDrivers",
     image: "/analysis_template_forest_loss_drivers.jpg",
   },
 ];
@@ -60,36 +62,35 @@ export function templateStatus(
 
 /**
  * The toast for a template request that failed, keyed on the statuses the
- * endpoint documents. Mapped by status rather than read from the message: a
- * 422 for bad args carries a list of validation errors, not a string.
+ * endpoint documents, as catalog keys. Mapped by status rather than read from
+ * the message: a 422 for bad args carries a list of validation errors, not a
+ * string.
  */
 export function templateErrorMessage(error: unknown): {
-  title: string;
-  description: string;
+  title: MessageKey;
+  description: MessageKey;
 } {
   const status = (error as { status?: number } | null)?.status;
   switch (status) {
     case 422:
       return {
-        title: "Couldn't apply this template",
-        description:
-          "This dashboard has no area to analyse, or the template's settings were not accepted.",
+        title: "dashboards.templates.error.title",
+        description: "dashboards.templates.error.invalid",
       };
     case 404:
       return {
-        title: "Couldn't apply this template",
-        description: "This dashboard no longer exists, or it isn't yours.",
+        title: "dashboards.templates.error.title",
+        description: "dashboards.templates.error.notFound",
       };
     case 502:
       return {
-        title: "Couldn't get the data for this template",
-        description:
-          "The analysis failed, so nothing was added. Please try again in a moment.",
+        title: "dashboards.templates.error.data.title",
+        description: "dashboards.templates.error.data",
       };
     default:
       return {
-        title: "Couldn't apply this template",
-        description: "Please try again.",
+        title: "dashboards.templates.error.title",
+        description: "dashboards.tryAgain",
       };
   }
 }

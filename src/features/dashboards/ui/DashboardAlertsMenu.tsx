@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { useWithFlags } from "@/src/shared/lib/feature-flags";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import BetaTag from "./BetaTag";
@@ -30,11 +31,12 @@ export default function DashboardAlertsMenu({
   areaName: string;
   emailEnabled: boolean;
 }) {
+  const { t } = useTranslation();
   const withFlags = useWithFlags();
   const setEmail = useSetEmailSubscription((error) =>
     toaster.create({
-      title: "Couldn't update alerts",
-      description: httpDetail(error) ?? "Please try again.",
+      title: t("dashboards.alertsMenu.failed"),
+      description: httpDetail(error) ?? t("dashboards.tryAgain"),
       type: "error",
       duration: 4000,
     })
@@ -60,7 +62,7 @@ export default function DashboardAlertsMenu({
           }}
         >
           <BellIcon size={16} />
-          Alerts
+          {t("dashboards.alertsMenu.button")}
           <Box as="span" bg="white" rounded="lg" px="6px">
             <Text
               as="span"
@@ -68,7 +70,9 @@ export default function DashboardAlertsMenu({
               fontWeight="normal"
               color="neutral.600"
             >
-              {emailEnabled ? "Email" : "Off"}
+              {emailEnabled
+                ? t("dashboards.alertsMenu.email")
+                : t("dashboards.alertsMenu.off")}
             </Text>
           </Box>
           <CaretDownIcon size={12} />
@@ -85,10 +89,11 @@ export default function DashboardAlertsMenu({
           <Popover.Body p="16px">
             <Flex direction="column" gap="14px">
               <Text fontSize="14px" fontWeight="semibold" color="neutral.900">
-                Alerts for {areaName}
+                {t("dashboards.alertsMenu.title", { area: areaName })}
               </Text>
               <AlertRow
-                label="Email"
+                label={t("dashboards.alertsMenu.email")}
+                switchLabel={t("dashboards.alertsMenu.email.switch")}
                 beta
                 checked={emailEnabled}
                 disabled={setEmail.isPending}
@@ -96,8 +101,7 @@ export default function DashboardAlertsMenu({
                   setEmail.mutate({ id: dashboardId, enabled: on })
                 }
               >
-                One weekly email after each data update, only when there are new
-                alerts.
+                {t("dashboards.alertsMenu.email.description")}
               </AlertRow>
               <Box h="1px" bg="neutral.300" />
               <Flex gap="8px" align="flex-start" color="neutral.500">
@@ -105,8 +109,7 @@ export default function DashboardAlertsMenu({
                   <InfoIcon size={16} />
                 </Box>
                 <Text fontSize="12px" lineHeight="17px">
-                  Also following this area on myGFW? You may get two emails
-                  about the same alerts.
+                  {t("dashboards.alertsMenu.myGfw")}
                 </Text>
               </Flex>
               <ChakraLink
@@ -116,7 +119,7 @@ export default function DashboardAlertsMenu({
                 color="primary.600"
               >
                 <Link href={withFlags("/subscriptions")}>
-                  Manage all subscriptions
+                  {t("dashboards.alertsMenu.manage")}
                 </Link>
               </ChakraLink>
             </Flex>
@@ -129,6 +132,7 @@ export default function DashboardAlertsMenu({
 
 function AlertRow({
   label,
+  switchLabel,
   beta = false,
   checked,
   disabled,
@@ -136,6 +140,8 @@ function AlertRow({
   children,
 }: {
   label: string;
+  /** The switch's accessible name, e.g. "Email alerts". */
+  switchLabel: string;
   beta?: boolean;
   checked: boolean;
   disabled: boolean;
@@ -150,7 +156,7 @@ function AlertRow({
         onCheckedChange={(e) => onChange(e.checked)}
         disabled={disabled}
         colorPalette="primary"
-        aria-label={`${label} alerts`}
+        aria-label={switchLabel}
       >
         <Switch.HiddenInput />
         <Switch.Control>

@@ -1,4 +1,7 @@
 import { format, isValid, parseISO } from "date-fns";
+import type { i18n as I18n } from "i18next";
+
+import type { Locale } from "@/src/shared/lib/i18n";
 
 import type {
   DashboardAlertsSummaryResponse,
@@ -9,6 +12,7 @@ import {
   templateStatus,
   type TemplateStatus,
 } from "./analysis-templates";
+import { formatDate, formatDateSpan, localeOf } from "./dates";
 
 /**
  * The alerts summary as the dashboards pages consume it, settled once from
@@ -79,10 +83,16 @@ export function countWithNewAlerts(
  * The period as the design writes it: "Oct 5–11" within one month, "Oct 26 –
  * Nov 1" across months, and with years when the period straddles a year end.
  */
-export function formatPeriodRange(startIso: string, endIso: string): string {
+export function formatPeriodRange(
+  startIso: string,
+  endIso: string,
+  locale: Locale
+): string {
   const start = parseISO(startIso);
   const end = parseISO(endIso);
-  if (start.getFullYear() !== end.getFullYear()) {
+  const acrossYears = start.getFullYear() !== end.getFullYear();
+  if (locale !== "en") return formatDateSpan(start, end, locale, acrossYears);
+  if (acrossYears) {
     return `${format(start, "MMM d, yyyy")} – ${format(end, "MMM d, yyyy")}`;
   }
   if (start.getMonth() !== end.getMonth()) {
@@ -91,20 +101,18 @@ export function formatPeriodRange(startIso: string, endIso: string): string {
   return `${format(start, "MMM d")}–${format(end, "d")}`;
 }
 
-const WHOLE_HA = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
-const TENTHS_HA = new Intl.NumberFormat("en", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 /**
  * "1,458 ha" for areas of ten hectares and up; smaller weeks keep a decimal
  * ("0.5 ha") so a dashboard flagged for new alerts never reads as 0 ha.
  */
-export function formatAlertArea(areaHa: number): string {
-  if (areaHa < 0.05) return "<0.1 ha";
-  if (areaHa < 10) return `${TENTHS_HA.format(areaHa)} ha`;
-  return `${WHOLE_HA.format(areaHa)} ha`;
+export function formatAlertArea(areaHa: number, locale: Locale): string {
+  if (areaHa < 0.05) return `<${new Intl.NumberFormat(locale).format(0.1)} ha`;
+  const digits = areaHa < 10 ? 1 : 0;
+  const number = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `${number.format(areaHa)} ha`;
 }
 
 /**
@@ -169,15 +177,25 @@ export function formatFreshness(
     latestAlertDate,
     updatedOn,
   }: { latestAlertDate?: string; updatedOn?: string },
+  i18n: I18n,
   order: DateOrder = "month-first"
 ): string | undefined {
   const { dayYear } = DAY_FORMATS[order];
   const alertsTo = latestAlertDate ? parseISO(latestAlertDate) : undefined;
-  if (updatedOn && alertsTo) {
-    return `${formatDataUpdated(updatedOn, latestAlertDate, order)} · alerts to ${format(alertsTo, dayYear)}`;
+  const alertsToText =
+    alertsTo && formatDate(alertsTo, dayYear, localeOf(i18n));
+  if (updatedOn && alertsToText) {
+    return i18n.t("dashboards.alerts.freshness.both", {
+      updated: formatDataUpdated(updatedOn, i18n, latestAlertDate, order),
+      date: alertsToText,
+    });
   }
-  if (updatedOn) return formatDataUpdated(updatedOn, undefined, order);
-  if (alertsTo) return `Alerts to ${format(alertsTo, dayYear)}`;
+  if (updatedOn) return formatDataUpdated(updatedOn, i18n, undefined, order);
+  if (alertsToText) {
+    return i18n.t("dashboards.alerts.freshness.alertsTo", {
+      date: alertsToText,
+    });
+  }
   return undefined;
 }
 
@@ -189,6 +207,7 @@ export function formatFreshness(
  */
 export function formatDataUpdated(
   updatedOn: string,
+  i18n: I18n,
   against?: string,
   order: DateOrder = "month-first"
 ): string {
@@ -197,7 +216,9 @@ export function formatDataUpdated(
   const sameYear =
     against !== undefined &&
     updated.getFullYear() === parseISO(against).getFullYear();
-  return `Data updated ${format(updated, sameYear ? day : dayYear)}`;
+  return i18n.t("dashboards.alerts.freshness.updated", {
+    date: formatDate(updated, sameYear ? day : dayYear, localeOf(i18n)),
+  });
 }
 
 /**

@@ -1,8 +1,14 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 vi.mock("@/src/shared/ui/toaster", () => ({
@@ -11,6 +17,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
+import { i18n } from "@/src/shared/lib/i18n";
 import { AreaUploadDialog } from "../AreaUploadDialog";
 import { fileOfSize, jsonResponse } from "./fixtures";
 
@@ -33,8 +40,8 @@ function renderDialog() {
   return { onOpenChange, onUploaded };
 }
 
-async function pickFile(file: File) {
-  fireEvent.change(screen.getByLabelText("Area file"), {
+async function pickFile(file: File, inputLabel = "Area file") {
+  fireEvent.change(screen.getByLabelText(inputLabel), {
     target: { files: [file] },
   });
   await screen.findByText(new RegExp(file.name));
@@ -101,5 +108,47 @@ describe("AreaUploadDialog", () => {
       })
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  describe("in another language", () => {
+    beforeEach(async () => {
+      await act(() => i18n.changeLanguage("es"));
+    });
+    afterEach(async () => {
+      await act(() => i18n.changeLanguage("en"));
+    });
+
+    it("words the dialog, the limits and the terms in the chosen language", () => {
+      renderDialog();
+      expect(screen.getByText("Subir área")).toBeTruthy();
+      expect(screen.getByText(/\.geojson de hasta 1 MB, o \.csv/)).toBeTruthy();
+      expect(
+        screen.getByRole("link", { name: "términos de uso" })
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+      expect(screen.getByLabelText("Archivo del área")).toBeTruthy();
+    });
+
+    it("words a rejected file, but keeps the backend's row errors as sent", async () => {
+      mockedFetch.mockResolvedValue(
+        jsonResponse(422, { detail: { errors: ["row 2: geom is empty"] } })
+      );
+      renderDialog();
+      await pickFile(fileOfSize("areas.csv", 10), "Archivo del área");
+      fireEvent.click(screen.getByRole("button", { name: /subir$/i }));
+
+      await screen.findByText("row 2: geom is empty");
+      expect(
+        screen.getByText(/No se pudo subir el archivo\. Corrige/)
+      ).toBeTruthy();
+    });
+
+    it("words a client-side rejection", async () => {
+      renderDialog();
+      fireEvent.change(screen.getByLabelText("Archivo del área"), {
+        target: { files: [fileOfSize("area.kml", 10)] },
+      });
+      await screen.findByText("Solo se admiten archivos .geojson, .csv, .zip");
+    });
   });
 });

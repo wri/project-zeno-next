@@ -1,10 +1,16 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { Box, Button, Flex, Skeleton, Table, Text } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import {
+  useTranslation,
+  type Locale,
+  type MessageKey,
+} from "@/src/shared/lib/i18n";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { Pill } from "@/src/shared/ui/Pill";
 import { isRetryable, type AlertsListError } from "../api/alerts";
@@ -18,9 +24,8 @@ import {
   LOCATION_FORMATS,
   rowArea,
   rowsSummary,
-  rowTiers,
+  rowTierIds,
   sinceRange,
-  TIERS,
   type AlertDay,
   type AlertLocationsFormat,
   type AlertsChip,
@@ -28,6 +33,7 @@ import {
   type AlertsHeadline,
   type AlertsLandFilter,
 } from "../lib/alertsWidgets";
+import { localeOf } from "../lib/dates";
 import { pageNumbers, paginate } from "../lib/pagination";
 import { INTEGRATED_ALERTS_DATASET_ID } from "../lib/widgets";
 import { TWO_COLUMN_QUERY } from "./gridLayout";
@@ -35,10 +41,16 @@ import { CustomPeriodPill, pillProps } from "./PeriodPills";
 
 const PAGE_SIZE = 10;
 
-const CHIP_LABELS: Record<AlertsChip, string> = {
-  "new-week": "New alerts",
-  "last-30-days": "Last 30 days",
-  custom: "Custom",
+const CHIP_LABELS: Record<Exclude<AlertsChip, "custom">, MessageKey> = {
+  "new-week": "dashboards.alertsList.chip.newWeek",
+  "last-30-days": "dashboards.alertsChart.last30Days",
+};
+
+/** Each confidence choice in words, in the toggle and the table. */
+const TIER_LABELS: Record<AlertsConfidence, MessageKey> = {
+  all: "dashboards.alertsList.tier.all",
+  high: "dashboards.alertsList.tier.high",
+  highest: "dashboards.alertsList.tier.highest",
 };
 
 /** The preset period pills, in the toolbar's order; Custom follows them. */
@@ -46,9 +58,7 @@ const PILLS: Exclude<AlertsChip, "custom">[] = ["new-week", "last-30-days"];
 
 const CONFIDENCES: AlertsConfidence[] = ["all", "high", "highest"];
 
-const LAND_FILTER_OPTIONS = (
-  Object.keys(LAND_FILTERS) as AlertsLandFilter[]
-).map((value) => ({ value, label: LAND_FILTERS[value].label }));
+const LAND_FILTER_VALUES = Object.keys(LAND_FILTERS) as AlertsLandFilter[];
 
 const LOCATION_FORMAT_ORDER = Object.keys(
   LOCATION_FORMATS
@@ -62,11 +72,33 @@ export type AlertsFailure = Pick<AlertsListError, "kind" | "detail">;
  * failed job (a 422 or 502 `detail`), a sign-in prompt, else the generic
  * line.
  */
-function failureMessage(failure: AlertsFailure): string {
+function failureMessage(failure: AlertsFailure, t: TFunction): string {
   if (failure.detail) return failure.detail;
   return failure.kind === "unauthenticated"
-    ? "Sign in to see the alerts list."
-    : "Couldn't load the alerts.";
+    ? t("dashboards.alertsList.signIn")
+    : t("dashboards.alertsList.loadFailed");
+}
+
+/**
+ * The line under the toolbar: the period on show, the land filter and how
+ * to read the table.
+ */
+function explainer(
+  range: DateRange,
+  land: AlertsLandFilter,
+  locale: Locale,
+  t: TFunction
+): string {
+  return range.start === range.end
+    ? t("dashboards.alertsList.explainer.day", {
+        date: formatAlertDate(range.start, locale),
+        land,
+      })
+    : t("dashboards.alertsList.explainer.span", {
+        start: formatAlertDate(range.start, locale),
+        end: formatAlertDate(range.end, locale),
+        land,
+      });
 }
 
 /**
@@ -86,14 +118,9 @@ export type AlertsListView =
       failure?: AlertsFailure;
     };
 
-function rangeLabel(range: DateRange): string {
-  return range.start === range.end
-    ? `on ${formatAlertDate(range.start)}`
-    : `from ${formatAlertDate(range.start)} to ${formatAlertDate(range.end)}`;
-}
-
 /** The design's NEW pill: red on a pale red ground, with a dot. */
 function NewBadge() {
+  const { t } = useTranslation();
   return (
     <Flex
       as="span"
@@ -113,7 +140,7 @@ function NewBadge() {
       lineHeight="14px"
     >
       <Box as="span" boxSize="6px" rounded="full" bg="#B91C1C" aria-hidden />
-      NEW
+      {t("dashboards.alertsList.newBadge")}
     </Flex>
   );
 }
@@ -138,6 +165,7 @@ function Kpi({
   period: string;
   tone: "new" | "since";
 } & React.ComponentProps<typeof Flex>) {
+  const { i18n } = useTranslation();
   return (
     <Flex role="group" aria-label={name} direction="column" gap="2px" {...rest}>
       <Flex align="center" gap="8px">
@@ -158,7 +186,7 @@ function Kpi({
           color={tone === "new" ? "#B91C1C" : "#172B7A"}
           css={{ fontVariantNumeric: "tabular-nums" }}
         >
-          {formatHa(ha)}
+          {formatHa(ha, localeOf(i18n))}
         </Text>
         <Text
           as="span"
@@ -185,23 +213,29 @@ function Kpi({
 
 /** The headline over the list: the new week and the 30 days to the latest alert date. */
 function Headline({ headline }: { headline: AlertsHeadline }) {
+  const { t, i18n } = useTranslation();
+  const locale = localeOf(i18n);
   const { newWeek, since } = headline;
   return (
     <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
       <Kpi
-        name="New alerts"
+        name={t("dashboards.alertsList.kpi.new")}
         ha={newWeek.ha}
-        label="ha of new alerts"
-        period={`DETECTED ${formatRangeCaps(newWeek.range)}`}
+        label={t("dashboards.alertsList.kpi.new.unit")}
+        period={t("dashboards.alertsList.kpi.detected", {
+          range: formatRangeCaps(newWeek.range, locale),
+        })}
         tone="new"
         pr="24px"
       />
       <Box w="1px" bg="#DDE2F5" aria-hidden />
       <Kpi
-        name="Alerts since"
+        name={t("dashboards.alertsList.kpi.since")}
         ha={since.ha}
-        label={`ha of alerts since ${formatSinceDay(since.range.start)}`}
-        period={formatRangeCaps(since.range)}
+        label={t("dashboards.alertsList.kpi.since.unit", {
+          date: formatSinceDay(since.range.start, locale),
+        })}
+        period={formatRangeCaps(since.range, locale)}
         tone="since"
         px="24px"
       />
@@ -217,6 +251,7 @@ function FailureNotice({
   failure: AlertsFailure;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex
       role="alert"
@@ -231,11 +266,11 @@ function FailureNotice({
       borderRadius="sm"
     >
       <Text flex="1" minW={0} fontSize="12px" color="fg">
-        {failureMessage(failure)}
+        {failureMessage(failure, t)}
       </Text>
       {isRetryable(failure.kind) && (
         <Button size="xs" variant="outline" bg="white" onClick={onRetry}>
-          Retry
+          {t("dashboards.alertsList.retry")}
         </Button>
       )}
     </Flex>
@@ -371,6 +406,8 @@ export default function DashboardAlertsList({
   onDownloadLocations?: (format: AlertLocationsFormat) => void;
   onRetry: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = localeOf(i18n);
   const ready = view.kind === "ready";
   const range = ready ? view.range : undefined;
 
@@ -384,8 +421,7 @@ export default function DashboardAlertsList({
 
   const paged = paginate(rows, page, PAGE_SIZE);
   const summary = rowsSummary(rows, confidence);
-  const alertDays = `${summary.days} alert ${summary.days === 1 ? "day" : "days"}`;
-  const land = LAND_FILTERS[landFilter];
+  const alertDays = t("dashboards.alertsList.days", { count: summary.days });
 
   return (
     <Flex
@@ -437,7 +473,7 @@ export default function DashboardAlertsList({
                   aria-hidden
                 />
               )}
-              {CHIP_LABELS[value]}
+              {t(CHIP_LABELS[value])}
             </Button>
           );
         })}
@@ -452,28 +488,29 @@ export default function DashboardAlertsList({
         <Box w="1px" h="20px" bg="#DDE2F5" aria-hidden />
         <Pill
           variant="text"
-          label="Confidence"
+          label={t("dashboards.alertsList.confidence")}
           value={confidence}
           options={CONFIDENCES.map((value) => ({
             value,
-            label: TIERS[value].name,
+            label: t(TIER_LABELS[value]),
           }))}
           onSelect={onConfidence}
         />
         <Pill
           variant="text"
-          label="Intersects"
+          label={t("dashboards.alertsList.intersects")}
           value={landFilter}
-          options={LAND_FILTER_OPTIONS}
+          options={LAND_FILTER_VALUES.map((value) => ({
+            value,
+            label: t(LAND_FILTERS[value].label),
+          }))}
           onSelect={onLandFilter}
         />
       </Flex>
 
       {range && (
         <Text fontSize="12px" lineHeight="16px" color="#565E7B">
-          Alert days {rangeLabel(range)}
-          {land.phrase ? `, ${land.phrase}` : ""}, newest first. Area is the
-          disturbed area detected on that day.
+          {explainer(range, landFilter, locale, t)}
         </Text>
       )}
 
@@ -496,7 +533,11 @@ export default function DashboardAlertsList({
       >
         <Flex direction="column" gap="12px" flex="1 1 0" minW={0}>
           {view.kind === "loading" ? (
-            <Flex direction="column" gap="8px" aria-label="Loading alerts">
+            <Flex
+              direction="column"
+              gap="8px"
+              aria-label={t("dashboards.alertsList.loading")}
+            >
               <Skeleton h="14px" w="60%" />
               <Skeleton h="14px" w="90%" />
               <Skeleton h="14px" w="80%" />
@@ -505,7 +546,7 @@ export default function DashboardAlertsList({
             <FailureNotice failure={view.failure} onRetry={onRetry} />
           ) : rows.length === 0 ? (
             <Text fontSize="14px" color="fg.muted" py="8px">
-              No alerts detected in this period.
+              {t("dashboards.alertsList.empty")}
             </Text>
           ) : (
             <Box
@@ -518,24 +559,34 @@ export default function DashboardAlertsList({
                 size="sm"
                 variant="line"
                 bg="transparent"
-                aria-label="Alert days"
+                aria-label={t("dashboards.alertsList.table")}
               >
                 <Table.Header>
                   <Table.Row>
                     <HeaderCell />
-                    <HeaderCell>Alert date</HeaderCell>
-                    <HeaderCell>Confidence</HeaderCell>
-                    <HeaderCell numeric>Total area (ha)</HeaderCell>
+                    <HeaderCell>
+                      {t("dashboards.alertsList.column.date")}
+                    </HeaderCell>
+                    <HeaderCell>
+                      {t("dashboards.alertsList.confidence")}
+                    </HeaderCell>
+                    <HeaderCell numeric>
+                      {t("dashboards.alertsList.column.area")}
+                    </HeaderCell>
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {paged.items.map((row) => (
                     <Table.Row key={row.date} bg="transparent">
                       <BodyCell w="76px">{row.isNew && <NewBadge />}</BodyCell>
-                      <BodyCell>{formatAlertDate(row.date)}</BodyCell>
-                      <BodyCell>{rowTiers(row, confidence)}</BodyCell>
+                      <BodyCell>{formatAlertDate(row.date, locale)}</BodyCell>
+                      <BodyCell>
+                        {rowTierIds(row, confidence)
+                          .map((tier) => t(TIER_LABELS[tier]))
+                          .join(" · ")}
+                      </BodyCell>
                       <BodyCell numeric>
-                        {formatHa(rowArea(row, confidence))}
+                        {formatHa(rowArea(row, confidence), locale)}
                       </BodyCell>
                     </Table.Row>
                   ))}
@@ -548,19 +599,26 @@ export default function DashboardAlertsList({
             <Flex align="center" justify="space-between" gap="8px" wrap="wrap">
               <Text fontSize="12px" lineHeight="16px" color="#565E7B">
                 {paged.totalPages > 1
-                  ? `Showing ${(paged.page - 1) * PAGE_SIZE + 1}–${Math.min(
-                      paged.page * PAGE_SIZE,
-                      summary.days
-                    )} of ${summary.days} alert days`
+                  ? t("dashboards.alertsList.showing", {
+                      start: (paged.page - 1) * PAGE_SIZE + 1,
+                      end: Math.min(paged.page * PAGE_SIZE, summary.days),
+                      total: summary.days,
+                    })
                   : alertDays}
                 {" · "}
-                {formatHa(summary.ha)} ha in this period
+                {t("dashboards.alertsList.periodArea", {
+                  area: formatHa(summary.ha, locale),
+                })}
               </Text>
               {paged.totalPages > 1 && (
-                <Flex align="center" gap="10px" aria-label="Pages">
+                <Flex
+                  align="center"
+                  gap="10px"
+                  aria-label={t("dashboards.alertsList.pages")}
+                >
                   <Button
                     {...pagerArrowProps}
-                    aria-label="Previous page"
+                    aria-label={t("dashboards.list.pagination.previous")}
                     disabled={paged.page === 1}
                     onClick={() => setPage(paged.page - 1)}
                   >
@@ -591,7 +649,9 @@ export default function DashboardAlertsList({
                             entry === paged.page ? "medium" : "normal"
                           }
                           color={entry === paged.page ? "#0049AA" : "#565E7B"}
-                          aria-label={`Page ${entry}`}
+                          aria-label={t("dashboards.list.pagination.page", {
+                            page: entry,
+                          })}
                           aria-current={
                             entry === paged.page ? "page" : undefined
                           }
@@ -603,7 +663,7 @@ export default function DashboardAlertsList({
                   )}
                   <Button
                     {...pagerArrowProps}
-                    aria-label="Next page"
+                    aria-label={t("dashboards.list.pagination.next")}
                     disabled={paged.page === paged.totalPages}
                     onClick={() => setPage(paged.page + 1)}
                   >
@@ -635,16 +695,21 @@ export default function DashboardAlertsList({
         <Flex gap="8px" align="center">
           <DownloadMenu
             onCsv={onDownloadCsv}
-            csvLabel="Daily totals (CSV)"
-            csvDescription={`The ${alertDays} on show.`}
+            csvLabel={t("dashboards.alertsList.download.csv")}
+            csvDescription={t("dashboards.alertsList.download.csv.about", {
+              days: alertDays,
+            })}
             disabled={rows.length === 0}
             requestItems={LOCATION_FORMAT_ORDER.map((format) => ({
               value: `locations-${format}`,
               icon: <MapPinIcon size={14} />,
-              label: LOCATION_FORMATS[format].label,
+              label: t(LOCATION_FORMATS[format].label),
               description: onDownloadLocations
-                ? `${LOCATION_FORMATS[format].about} About ${estimateAlertPoints(summary.ha)} in this period.`
-                : "Available for countries, states and districts only.",
+                ? `${t(LOCATION_FORMATS[format].about)} ${t(
+                    "dashboards.alertsList.download.estimate",
+                    { points: estimateAlertPoints(summary.ha, locale) }
+                  )}`
+                : t("dashboards.alertsList.download.unavailable"),
               disabled: !onDownloadLocations,
               onSelect: () => onDownloadLocations?.(format),
             }))}

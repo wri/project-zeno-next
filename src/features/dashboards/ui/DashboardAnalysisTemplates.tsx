@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Box, Flex, Grid, Image, Text, type GridProps } from "@chakra-ui/react";
 import { ShapesIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import {
   ANALYSIS_TEMPLATE_CARDS,
@@ -57,20 +58,17 @@ function TemplateCard({
   compact: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   const building = status === "building";
   const idle = status === "idle";
   return (
     <Flex
       as="button"
       // The label alone names the control; the caption changes with the state.
-      aria-label={card.label}
+      aria-label={t(card.label)}
       aria-disabled={!idle}
       aria-busy={building}
-      title={
-        building
-          ? "Building the section. This can take up to a minute."
-          : undefined
-      }
+      title={building ? t("dashboards.templates.building.title") : undefined}
       onClick={idle ? onClick : undefined}
       align="center"
       gap="20px"
@@ -122,7 +120,9 @@ function TemplateCard({
             textTransform="uppercase"
             truncate
           >
-            {building ? "Building..." : "Analysis template"}
+            {building
+              ? t("dashboards.templates.building")
+              : t("dashboards.templates.caption")}
           </Text>
         </Flex>
         <Text
@@ -130,7 +130,7 @@ function TemplateCard({
           lineHeight="1.25"
           color="#393E29"
         >
-          <WordWrapped text={card.label} />
+          <WordWrapped text={t(card.label)} />
         </Text>
       </Flex>
     </Flex>
@@ -207,15 +207,18 @@ export default function DashboardAnalysisTemplates({
 }: {
   dashboard: Dashboard;
 }) {
+  const { t } = useTranslation();
   const cards = useTemplateCards();
 
   if (cards.length === 0) return null;
 
   return (
     <Flex direction="column" gap="16px">
-      <DashboardFooterHeading>Add an analysis template</DashboardFooterHeading>
+      <DashboardFooterHeading>
+        {t("dashboards.templates.heading")}
+      </DashboardFooterHeading>
       <Text fontSize="14px" lineHeight="1.5" color="#565E7B">
-        {ANALYSIS_TEMPLATES_BLURB}
+        {t(ANALYSIS_TEMPLATES_BLURB)}
       </Text>
       <AnalysisTemplateCards
         dashboard={dashboard}

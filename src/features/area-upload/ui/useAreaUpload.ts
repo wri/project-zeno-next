@@ -9,12 +9,17 @@ import {
   AreaUploadError,
   uploadCustomAreasFile,
   validateAreaFile,
+  type AreaFileError,
 } from "@/src/entities/custom-area";
 
 import type { UploadedAreas } from "../model/uploaded-areas";
 
 export interface AreaUploadErrorState {
-  message: string;
+  /**
+   * The sentence above the details: a catalog key the dropzone words in the
+   * language on show, or the backend's own text (`{ text }`), kept as sent.
+   */
+  message: AreaFileError | { text: string };
   /** Per-row problems the backend reported for a rejected CSV/shapefile. */
   details: string[];
 }
@@ -64,7 +69,7 @@ export function useAreaUpload(): AreaUpload {
     if (!validation.ok) {
       setFile(null);
       setPolygons(null);
-      setError({ message: validation.errorMessage, details: [] });
+      setError({ message: validation.error, details: [] });
       return;
     }
     setFile(next);
@@ -97,7 +102,7 @@ export function useAreaUpload(): AreaUpload {
         } catch (err) {
           console.error("Upload error:", err);
           setError({
-            message: "Failed to process file. Please try again.",
+            message: { key: "areaUpload.error.processFailed" },
             details: [],
           });
           return;
@@ -108,14 +113,7 @@ export function useAreaUpload(): AreaUpload {
           result = { kind: "batch", areas: response.areas };
         } catch (err) {
           console.error("Upload error:", err);
-          setError(
-            err instanceof AreaUploadError
-              ? { message: err.message, details: err.details }
-              : {
-                  message: "Failed to upload file. Please try again.",
-                  details: [],
-                }
-          );
+          setError(uploadErrorState(err));
           // The file must be fixed before a retry, so go back to the drop
           // zone, which shows the errors.
           setFile(null);
@@ -135,4 +133,14 @@ export function useAreaUpload(): AreaUpload {
   }, [file, polygons, createAreaAsync, queryClient]);
 
   return { file, error, isUploading, selectFile, clear, upload };
+}
+
+/** The dropzone's error for a failed CSV/shapefile upload. */
+function uploadErrorState(err: unknown): AreaUploadErrorState {
+  if (!(err instanceof AreaUploadError) || err.kind === "unknown") {
+    return { message: { key: "areaUpload.error.uploadFailed" }, details: [] };
+  }
+  if (err.kind === "server")
+    return { message: { text: err.message }, details: [] };
+  return { message: { key: "areaUpload.error.fixRows" }, details: err.details };
 }

@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { validateAreaFile } from "../validate-area-file";
+import { createI18n } from "@/src/shared/lib/i18n";
+import {
+  validateAreaFile,
+  type AreaFileValidation,
+} from "../validate-area-file";
+
+// The rejection as an English reader sees it.
+const en = createI18n("en");
+const errorText = (result: AreaFileValidation) =>
+  result.ok ? undefined : en.t(result.error.key, result.error.values);
 
 const VALID_POLYGON = {
   type: "Feature" as const,
@@ -73,8 +82,8 @@ describe("validateAreaFile", () => {
     expect(result).toMatchObject({
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "Invalid JSON format",
     });
+    expect(errorText(result)).toBe("Invalid JSON format");
   });
 
   it("rejects unsupported file extensions", async () => {
@@ -83,8 +92,10 @@ describe("validateAreaFile", () => {
     expect(result).toMatchObject({
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "Only .geojson, .csv, .zip files are supported",
     });
+    expect(errorText(result)).toBe(
+      "Only .geojson, .csv, .zip files are supported"
+    );
   });
 
   it("rejects empty files", async () => {
@@ -124,8 +135,10 @@ describe("validateAreaFile", () => {
     );
     expect(result).toMatchObject({
       ok: false,
-      errorMessage: "No valid Polygon or MultiPolygon features found",
     });
+    expect(errorText(result)).toBe(
+      "No valid Polygon or MultiPolygon features found"
+    );
   });
 
   // The backend sets no minimum, so neither does the upload.
@@ -169,8 +182,8 @@ describe("validateAreaFile", () => {
     expect(result).toMatchObject({
       ok: false,
       errorType: "file-too-large",
-      errorMessage: "File size exceeds 1MB limit",
     });
+    expect(errorText(result)).toBe("File size exceeds 1MB limit");
   });
 
   it.each(["areas.csv", "AREAS.ZIP"])(
@@ -195,8 +208,8 @@ describe("validateAreaFile", () => {
     expect(result).toMatchObject({
       ok: false,
       errorType: "file-too-large",
-      errorMessage: "File size exceeds 10MB limit",
     });
+    expect(errorText(result)).toBe("File size exceeds 10MB limit");
   });
 
   it("rejects empty CSV files", async () => {

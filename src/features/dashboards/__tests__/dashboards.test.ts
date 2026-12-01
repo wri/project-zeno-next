@@ -5,6 +5,7 @@ vi.mock("@/src/shared/api/api-client", () => ({
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
+import { createI18n } from "@/src/shared/lib/i18n";
 import {
   ALERTS_SUMMARY_MAX_IDS,
   addSection,
@@ -144,15 +145,31 @@ describe("dashboard AOI helpers", () => {
 });
 
 describe("dashboard date helpers", () => {
+  const en = createI18n("en");
+
   it("uses a neutral updated label for invalid or future timestamps", () => {
-    expect(updatedLabel("not-a-date")).toBe("Updated recently");
-    expect(updatedLabel("2999-01-01T00:00:00Z")).toBe("Updated recently");
+    expect(updatedLabel("not-a-date", en)).toBe("Updated recently");
+    expect(updatedLabel("2999-01-01T00:00:00Z", en)).toBe("Updated recently");
   });
 
   it("dates the export with a calendar date", () => {
     // Midday UTC, so the calendar day is the same in any test runner's zone.
-    expect(updatedOnLabel("2026-07-01T12:00:00Z")).toBe("Updated 1 July 2026");
-    expect(updatedOnLabel("not-a-date")).toBe("Updated recently");
+    expect(updatedOnLabel("2026-07-01T12:00:00Z", en)).toBe(
+      "Updated 1 July 2026"
+    );
+    expect(updatedOnLabel("not-a-date", en)).toBe("Updated recently");
+  });
+
+  it("dates the export in the chosen language", () => {
+    expect(updatedOnLabel("2026-07-01T12:00:00Z", createI18n("es"))).toBe(
+      "Actualizado el 1 de julio de 2026"
+    );
+    expect(updatedOnLabel("2026-07-01T12:00:00Z", createI18n("fr"))).toBe(
+      "Mis à jour le 1 juillet 2026"
+    );
+    expect(updatedLabel("not-a-date", createI18n("pt"))).toBe(
+      "Atualizado recentemente"
+    );
   });
 
   it("treats a dashboard as just created within the 10-minute window", () => {

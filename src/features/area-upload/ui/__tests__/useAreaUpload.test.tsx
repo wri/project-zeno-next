@@ -45,7 +45,10 @@ describe("useAreaUpload", () => {
     await act(() => result.current.selectFile(fileOfSize("areas.kml", 10)));
     expect(result.current.file).toBeNull();
     expect(result.current.error).toEqual({
-      message: "Only .geojson, .csv, .zip files are supported",
+      message: {
+        key: "areaUpload.error.unsupportedType",
+        values: { types: ".geojson, .csv, .zip" },
+      },
       details: [],
     });
   });

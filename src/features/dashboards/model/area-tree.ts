@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/src/shared/lib/i18n";
 import type { AreaPickerRow } from "./area-picker-rows";
 
 /**
@@ -118,11 +119,32 @@ export function flattenAreaTree(
   ]);
 }
 
-/** Type-column label: GADM rows read "Country"/"Administrative area" (singular,
- * per the nested-area design); other sources keep their source label. */
-export function areaTypeLabel(
-  row: Pick<AreaPickerRow, "source" | "subtype" | "typeLabel">
-): string {
-  if (row.source !== "gadm") return row.typeLabel;
-  return row.subtype === "country" ? "Country" : "Administrative area";
+/** The Type column's words for each non-GADM source the backend sends. */
+const SOURCE_TYPE_KEYS: Record<string, MessageKey> = {
+  kba: "dashboards.picker.type.kba",
+  wdpa: "dashboards.picker.type.wdpa",
+  landmark: "dashboards.picker.type.landmark",
+  oil_palm: "dashboards.picker.type.oilPalm",
+  rspo_oil_palm: "dashboards.picker.type.rspoOilPalm",
+  logging: "dashboards.picker.type.logging",
+  mining: "dashboards.picker.type.mining",
+  wood_fiber: "dashboards.picker.type.woodFiber",
+  custom: "dashboards.picker.type.custom",
+};
+
+/**
+ * Type-column label key: GADM rows read "Country"/"Administrative area"
+ * (singular, per the nested-area design); other sources their source's
+ * label. Null for a source with no words of its own, which keeps the row's
+ * `typeLabel`.
+ */
+export function areaTypeKey(
+  row: Pick<AreaPickerRow, "source" | "subtype">
+): MessageKey | null {
+  if (row.source === "gadm") {
+    return row.subtype === "country"
+      ? "dashboards.picker.type.country"
+      : "dashboards.picker.type.adminArea";
+  }
+  return SOURCE_TYPE_KEYS[row.source.toLowerCase()] ?? null;
 }

@@ -6,6 +6,7 @@ import {
   MAX_FILE_SIZE_MB,
   UPLOAD_FILE_TYPES,
 } from "@/src/entities/custom-area";
+import { Trans, useTranslation } from "@/src/shared/lib/i18n";
 
 import type { AreaUpload } from "./useAreaUpload";
 
@@ -22,6 +23,7 @@ export function AreaUploadDropzone({
     "file" | "error" | "isUploading" | "selectFile" | "clear"
   >;
 }) {
+  const { t } = useTranslation();
   const { file, error, isUploading, selectFile, clear } = upload;
 
   return (
@@ -43,7 +45,11 @@ export function AreaUploadDropzone({
           maxH="160px"
           overflowY="auto"
         >
-          <Text>{error.message}</Text>
+          <Text>
+            {"text" in error.message
+              ? error.message.text
+              : t(error.message.key, error.message.values)}
+          </Text>
           {error.details.length > 0 && (
             <Box as="ul" pl="4" listStyleType="disc">
               {error.details.map((detail, i) => (
@@ -58,6 +64,7 @@ export function AreaUploadDropzone({
 }
 
 function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -102,26 +109,28 @@ function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
       onClick={() => fileInputRef.current?.click()}
     >
       <Text lineHeight="20px">
-        Drag and drop a <strong>polygon data file</strong> here or click to
-        upload.
+        <Trans i18nKey="areaUpload.drop" components={{ strong: <strong /> }} />
       </Text>
       <Text fontSize="xs" lineHeight="16px" textAlign="center">
-        .geojson up to {MAX_FILE_SIZE_MB} MB, or .csv / zipped shapefile (.zip)
-        up to {BATCH_UPLOAD_MAX_FILE_SIZE_MB} MB with one area per row
+        {t("areaUpload.limits", {
+          geojsonMb: MAX_FILE_SIZE_MB,
+          batchMb: BATCH_UPLOAD_MAX_FILE_SIZE_MB,
+        })}
       </Text>
       <Text fontSize="xs" lineHeight="16px" color="fg.muted" textAlign="center">
-        CSV needs a <code>name</code> column and a <code>geom</code> column of
-        WKT polygons in lon/lat. Shapefiles need a <code>.prj</code> file and a{" "}
-        <code>name</code> attribute.
+        <Trans
+          i18nKey="areaUpload.formatHelp"
+          components={{ code: <code /> }}
+        />
       </Text>
       <Button variant="solid" size="2xs" colorPalette="primary">
-        Select File
+        {t("areaUpload.selectFile")}
       </Button>
       <VisuallyHidden>
         <input
           ref={fileInputRef}
           type="file"
-          aria-label="Area file"
+          aria-label={t("areaUpload.fileInput")}
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) onFile(file);
@@ -144,6 +153,7 @@ function SelectedFileBox({
   onClear: () => void;
   disabled: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <Box
       border="1px dashed var(--chakra-colors-secondary-500, #8E9954)"
@@ -162,7 +172,7 @@ function SelectedFileBox({
         colorPalette="red"
         disabled={disabled}
       >
-        Clear
+        {t("areaUpload.clear")}
       </Button>
     </Box>
   );

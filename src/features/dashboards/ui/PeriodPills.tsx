@@ -2,13 +2,26 @@ import { useState } from "react";
 import { Button, Flex, Input, Popover, Portal, Text } from "@chakra-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { periodRangeProblem } from "../lib/alertsChart";
 
 /** The Custom popover's two inputs, each editing one end of the range. */
-const CUSTOM_BOUNDS: { bound: keyof DateRange; label: string }[] = [
-  { bound: "start", label: "Start" },
-  { bound: "end", label: "End" },
+const CUSTOM_BOUNDS: {
+  bound: keyof DateRange;
+  labelKey: MessageKey;
+  ariaKey: MessageKey;
+}[] = [
+  {
+    bound: "start",
+    labelKey: "dashboards.period.start",
+    ariaKey: "dashboards.period.start.label",
+  },
+  {
+    bound: "end",
+    labelKey: "dashboards.period.end",
+    ariaKey: "dashboards.period.end.label",
+  },
 ];
 
 /** The design's filter pill: a rounded 24px chip, solid primary when on. */
@@ -59,6 +72,7 @@ export function CustomPeriodPill({
   onOpen: () => void;
   onChange: (range: DateRange) => void;
 }) {
+  const { t } = useTranslation();
   // The dates open from the pill, which also selects the custom period, so
   // the popover is controlled rather than toggled by its trigger.
   const [open, setOpen] = useState(false);
@@ -99,7 +113,7 @@ export function CustomPeriodPill({
             setOpen(true);
           }}
         >
-          Custom
+          {t("dashboards.period.custom")}
           <CaretDownIcon size={10} />
         </Button>
       </Popover.Anchor>
@@ -110,14 +124,14 @@ export function CustomPeriodPill({
               {custom && bounds && (
                 <Flex direction="column" gap="8px">
                   <Flex gap="8px" align="center" wrap="wrap">
-                    {CUSTOM_BOUNDS.map(({ bound, label }) => (
+                    {CUSTOM_BOUNDS.map(({ bound, labelKey, ariaKey }) => (
                       <Text
                         key={bound}
                         as="label"
                         fontSize="12px"
                         color="#565E7B"
                       >
-                        {label}{" "}
+                        {t(labelKey)}{" "}
                         <Input
                           type="date"
                           size="xs"
@@ -130,7 +144,7 @@ export function CustomPeriodPill({
                           // refused above.
                           min={bound === "start" ? bounds.start : custom.start}
                           max={bound === "start" ? custom.end : bounds.end}
-                          aria-label={`Custom period ${bound}`}
+                          aria-label={t(ariaKey)}
                           onChange={(e) => changeBound(bound, e.target.value)}
                         />
                       </Text>
@@ -138,7 +152,7 @@ export function CustomPeriodPill({
                   </Flex>
                   {inverted && (
                     <Text fontSize="12px" color="#B91C1C" aria-live="polite">
-                      End must be on or after start.
+                      {t("dashboards.period.inverted")}
                     </Text>
                   )}
                 </Flex>

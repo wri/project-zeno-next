@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Box } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import {
   areaChip,
   datasetChip,
@@ -94,6 +96,7 @@ export default function DashboardAlertsWidget({
   print = false,
   ...card
 }: { widget: DashboardWidget; print?: boolean } & CardProps) {
+  const { t } = useTranslation();
   const spec = useMemo(
     () => alertsWidgetSpec(widget.config, card.areaAoi?.name),
     [widget.config, card.areaAoi?.name]
@@ -102,8 +105,8 @@ export default function DashboardAlertsWidget({
   if (print) {
     return (
       <DashboardWidgetDocument
-        title={spec?.title ?? "Integrated alerts"}
-        placeholder="Live integrated alerts: open the dashboard to see the list and map."
+        title={spec?.title ?? t("dashboards.alertsWidget.title")}
+        placeholder={t("dashboards.alertsWidget.printPlaceholder")}
         isDouble={card.isDouble}
       />
     );
@@ -112,8 +115,8 @@ export default function DashboardAlertsWidget({
   if (!spec) {
     return (
       <DashboardWidgetCard
-        title="Integrated alerts"
-        placeholder="This alerts widget can't be displayed."
+        title={t("dashboards.alertsWidget.title")}
+        placeholder={t("dashboards.alertsWidget.placeholder")}
         removeMode="widget"
         isOwner={card.isOwner}
         isDouble={card.isDouble}
@@ -137,6 +140,7 @@ function AlertsCard({
   onRename,
   onRemove,
 }: { spec: AlertsWidgetSpec } & CardProps) {
+  const { i18n } = useTranslation();
   const [chip, setChip] = useState<AlertsChip>("new-week");
   const [confidence, setConfidence] = useState<AlertsConfidence>("all");
   const [landFilter, setLandFilter] = useState<AlertsLandFilter>("any");
@@ -176,6 +180,7 @@ function AlertsCard({
       latestAlertDate: list?.latestAlertDate,
       updatedOn: freshness?.updatedOn,
     },
+    i18n,
     "day-first"
   )?.toUpperCase();
 

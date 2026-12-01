@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AreaPickerRow } from "../area-picker-rows";
 import {
   areaRowKey,
-  areaTypeLabel,
+  areaTypeKey,
   buildAreaPickerTree,
   flattenAreaTree,
 } from "../area-tree";
@@ -142,25 +142,26 @@ describe("flattenAreaTree", () => {
   });
 });
 
-describe("areaTypeLabel", () => {
+describe("areaTypeKey", () => {
   it("labels GADM countries as Country", () => {
-    expect(areaTypeLabel(pan)).toBe("Country");
+    expect(areaTypeKey(pan)).toBe("dashboards.picker.type.country");
   });
 
   it("labels other GADM levels as Administrative area", () => {
-    expect(areaTypeLabel(panama)).toBe("Administrative area");
-    expect(areaTypeLabel(panamaCity)).toBe("Administrative area");
+    expect(areaTypeKey(panama)).toBe("dashboards.picker.type.adminArea");
+    expect(areaTypeKey(panamaCity)).toBe("dashboards.picker.type.adminArea");
   });
 
-  it("keeps the source label for non-GADM rows", () => {
+  it("labels other sources by source, in either case", () => {
     expect(
-      areaTypeLabel(
-        row({
-          source: "wdpa",
-          subtype: "protected-area",
-          typeLabel: "Protected areas",
-        })
-      )
-    ).toBe("Protected areas");
+      areaTypeKey(row({ source: "wdpa", subtype: "protected-area" }))
+    ).toBe("dashboards.picker.type.wdpa");
+    expect(areaTypeKey(row({ source: "KBA", subtype: "site" }))).toBe(
+      "dashboards.picker.type.kba"
+    );
+  });
+
+  it("has no key for an unknown source, which keeps the row's own label", () => {
+    expect(areaTypeKey(row({ source: "other", subtype: "x" }))).toBeNull();
   });
 });

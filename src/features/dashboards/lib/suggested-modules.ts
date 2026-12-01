@@ -16,6 +16,8 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
+import type { MessageKey } from "@/src/shared/lib/i18n";
+
 /**
  * A "Suggested modules" tile that runs one of the backend's curated
  * (deterministic, LLM-free) analyses for the dashboard's area and adds the
@@ -27,7 +29,8 @@ import {
 export interface CuratedSuggestedModule {
   kind: "curated";
   id: string;
-  label: string;
+  /** Catalog key. */
+  label: MessageKey;
   icon: Icon;
   datasetId: number;
 }
@@ -42,9 +45,11 @@ export interface CuratedSuggestedModule {
 export interface PromptSuggestedModule {
   kind: "prompt";
   id: string;
-  label: string;
+  /** Catalog key. */
+  label: MessageKey;
   icon: Icon;
-  prompt: string;
+  /** Catalog key: the prompt follows the UI language, like the sample prompts. */
+  prompt: MessageKey;
   promptKind: "analysis" | "action";
 }
 
@@ -67,95 +72,94 @@ export const SUGGESTED_MODULES: readonly SuggestedModule[] = [
   {
     kind: "curated",
     id: "land-cover-distribution",
-    label: "Land cover distribution",
+    label: "dashboards.modules.landCoverDistribution",
     icon: ChartPieSliceIcon,
     datasetId: 1,
   },
   {
     kind: "curated",
     id: "grassland-extent",
-    label: "Grassland extent analysis",
+    label: "dashboards.modules.grasslandExtent",
     icon: GrainsIcon,
     datasetId: 2,
   },
   {
     kind: "curated",
     id: "natural-lands",
-    label: "Natural lands breakdown",
+    label: "dashboards.modules.naturalLands",
     icon: LeafIcon,
     datasetId: 3,
   },
   {
     kind: "curated",
     id: "tree-cover-loss",
-    label: "Tree cover loss analysis",
+    label: "dashboards.modules.treeCoverLoss",
     icon: LogIcon,
     datasetId: 4,
   },
   {
     kind: "curated",
     id: "tree-cover-gain",
-    label: "Tree cover gain analysis",
+    label: "dashboards.modules.treeCoverGain",
     icon: PlantIcon,
     datasetId: 5,
   },
   {
     kind: "curated",
     id: "forest-carbon-flux",
-    label: "Forest carbon flux",
+    label: "dashboards.modules.forestCarbonFlux",
     icon: CloudIcon,
     datasetId: 6,
   },
   {
     kind: "curated",
     id: "tree-cover-extent",
-    label: "Tree cover extent",
+    label: "dashboards.modules.treeCoverExtent",
     icon: TreeIcon,
     datasetId: 7,
   },
   {
     kind: "curated",
     id: "tree-cover-loss-by-driver",
-    label: "Tree cover loss by driver",
+    label: "dashboards.modules.treeCoverLossByDriver",
     icon: TractorIcon,
     datasetId: 8,
   },
   {
     kind: "curated",
     id: "tree-cover-loss-fires",
-    label: "Fire-related tree cover loss",
+    label: "dashboards.modules.treeCoverLossFires",
     icon: FireIcon,
     datasetId: 10,
   },
   {
     kind: "curated",
     id: "deforestation-alerts",
-    label: "Monitor disturbance alerts",
+    label: "dashboards.modules.deforestationAlerts",
     icon: SirenIcon,
     datasetId: 11,
   },
   {
     kind: "curated",
     id: "land-ghg-net-flux",
-    label: "Land GHG net flux",
+    label: "dashboards.modules.landGhgNetFlux",
     icon: ScalesIcon,
     datasetId: 12,
   },
   {
     kind: "prompt",
     id: "compare-regions",
-    label: "Compare to other regions",
+    label: "dashboards.modules.compareRegions",
     icon: SplitHorizontalIcon,
-    prompt:
-      "Compare this area to another region — start by asking me which area(s) to compare against — then add the comparison, a text block summarizing the insight, and a map to the dashboard.",
+    prompt: "dashboards.modules.compareRegions.prompt",
     promptKind: "analysis",
   },
   {
     kind: "prompt",
     id: "recent-satellite-imagery",
-    label: "Recent satellite imagery",
+    label: "dashboards.modules.recentSatelliteImagery",
     icon: GlobeIcon,
-    prompt: "Add a recent satellite imagery map of this area to the dashboard.",
+    prompt: "dashboards.modules.recentSatelliteImagery.prompt",
     promptKind: "action",
   },
 ];
@@ -169,10 +173,9 @@ export const SUGGESTED_MODULES: readonly SuggestedModule[] = [
 export const SUMMARISE_DASHBOARD_MODULE: PromptSuggestedModule = {
   kind: "prompt",
   id: "summarise-dashboard",
-  label: "Summarize this dashboard",
+  label: "dashboards.modules.summariseDashboard",
   icon: ReadCvLogoIcon,
-  prompt:
-    "Summarize what this dashboard currently shows and add the summary to the dashboard as a text block.",
+  prompt: "dashboards.modules.summariseDashboard.prompt",
   promptKind: "action",
 };
 
