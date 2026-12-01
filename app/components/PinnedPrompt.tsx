@@ -2,7 +2,7 @@ import { Box, Text, chakra } from "@chakra-ui/react";
 import { ChatMessage } from "@/app/types/chat";
 import { PIN_TOP_OFFSET_PX } from "@/app/utils/pinnedPrompt";
 import usePrefersReducedMotion from "@/app/hooks/usePrefersReducedMotion";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 interface PinnedPromptProps {
   message: ChatMessage;

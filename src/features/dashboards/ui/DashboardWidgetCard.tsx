@@ -24,7 +24,7 @@ import AnalysisParametersToggle, {
   AnalysisParamsChips,
 } from "@/app/components/widgets/AnalysisParameters";
 import type { ParamChipData } from "@/app/components/widgets/analysis-params-utils";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { InsightWidget } from "@/app/types/chat";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import DashboardMapFullscreenDialog from "./DashboardMapFullscreenDialog";

@@ -14,9 +14,9 @@ const show = (cycles: Array<string[] | { members: string[] }>) =>
 
 // ADR 0012 rule 2: no import cycles. Checked twice from one graph — between
 // slices, and between files (which also covers shared and cycles inside a
-// slice). The file graph spans the legacy app/ and components/ trees too.
+// slice). The file graph spans the legacy app/ tree too.
 describe("architecture fitness — import cycles (ADR 0012)", async () => {
-  const graph = await cruiseGraph(["src", "app", "components"]);
+  const graph = await cruiseGraph(["src", "app"]);
 
   it("no cycles between slices, beyond the TODO(fsd) allow-list", () => {
     const { unexpected, stale } = applyCycleAllowList(

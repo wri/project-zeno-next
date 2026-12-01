@@ -13,11 +13,11 @@ import {
   CircleHalfIcon,
 } from "@phosphor-icons/react";
 
-import { ColorBar } from "@/app/components/legend/ColorBar";
+import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
-import { OpacityControl } from "@/app/components/legend/OpacityControl";
-import { makeColorRamp } from "@/app/components/legend/makeColorRamp";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
+import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
 import {
   mapLegendFor,

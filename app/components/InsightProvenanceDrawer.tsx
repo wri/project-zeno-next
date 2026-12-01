@@ -26,7 +26,7 @@ import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vs } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   buildProvenanceMarkdown,
   provenanceFilename,

@@ -40,7 +40,7 @@ import { pullDataTool } from "./chat-tools/pullData";
 import { showImageryTool } from "./chat-tools/showImagery";
 import { showBoundaryLayerTool } from "./chat-tools/showBoundaryLayer";
 import { isImageryTool } from "@/app/utils/imagery";
-import { queryClient } from "@/app/lib/query-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import {
   dashboardKeys,
   invalidateAlertsSummaries,
@@ -49,7 +49,7 @@ import {
   showApiError,
   showError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
+} from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "./authStore";
 import useInsightStore from "./insightStore";
 import { chatFeatureFlag } from "@/app/config/feature-flags";

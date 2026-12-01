@@ -4,7 +4,7 @@ import { SpinnerGapIcon } from "@phosphor-icons/react";
 import {
   ChartCardSkeleton,
   skeletonToneCss,
-} from "@/app/components/widgets/ChartCardSkeleton";
+} from "@/src/shared/ui/ChartCardSkeleton";
 import type { PendingInsightWidget } from "../model/pending-insight-widgets-store";
 
 /**

@@ -4,7 +4,7 @@ import {
   type UploadedAreas,
 } from "@/src/features/area-upload";
 import { addCustomAreaToMap } from "../utils/addCustomAreaToMap";
-import { toaster } from "./ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 
 /** The map areas panel's upload dialog: the shared one, plus map side effects. */
 function UploadAreaDialog() {

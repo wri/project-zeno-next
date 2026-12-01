@@ -9,7 +9,7 @@ import {
   Portal,
   Text,
 } from "@chakra-ui/react";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   ArrowSquareOutIcon,
   CaretDownIcon,

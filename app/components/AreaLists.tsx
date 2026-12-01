@@ -3,7 +3,7 @@ import { Flex, IconButton } from "@chakra-ui/react";
 import { CrosshairIcon } from "@phosphor-icons/react";
 import { useShallow } from "zustand/react/shallow";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   findRegistryEntry,
   isAreaLayer,
@@ -27,13 +27,13 @@ import {
 } from "@/src/entities/user-aoi";
 import { ENTITY_KINDS, EntityCard } from "@/src/shared/ui/entity-card";
 
-import { areaActionIconProps } from "./AreaCardMenu";
+import { areaActionIconProps } from "@/src/shared/ui/AreaCardMenu";
 import { AreaThumbnail } from "./AreaThumbnail";
 import ConversationAreaActionsMenu from "./ConversationAreaActionsMenu";
 import UserAoiActionsMenu from "./UserAoiActionsMenu";
 import { UserAoiThumbnail } from "./UserAoiThumbnail";
 import { PanelEmpty, PanelList } from "./PanelList";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 /**
  * The Areas panel's own lists and rows: areas on the map ("In this

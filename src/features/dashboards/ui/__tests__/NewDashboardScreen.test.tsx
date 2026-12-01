@@ -11,7 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -89,7 +89,7 @@ vi.mock("@/app/hooks/useCustomAreasMutations", () => ({
   useCustomAreasDelete: () => ({ deleteAreaAsync, isDeleting: false }),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { NewDashboardScreen } from "../NewDashboardScreen";
 

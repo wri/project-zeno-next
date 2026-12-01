@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -56,7 +56,7 @@ vi.mock("../../api/dashboards", async (importOriginal) => ({
   listAnalysisTemplates: () => listAnalysisTemplates(),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import DashboardWidgetsGrid from "../DashboardWidgetsGrid";
 import type {
   Dashboard,

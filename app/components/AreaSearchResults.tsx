@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Stack, Text } from "@chakra-ui/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useMapStore from "@/app/store/mapStore";
 import {
   addPlaceToMap,

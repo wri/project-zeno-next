@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { addSection } from "../api/dashboards";
 import type { Dashboard } from "../api/schemas";
 import { dashboardKeys } from "../hooks/dashboardKeys";

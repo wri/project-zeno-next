@@ -9,7 +9,7 @@ import {
 
 import { toggleAriaLabel as mapToggleAriaLabel } from "@/src/shared/ui/entity-card";
 
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 export interface CatalogCardProps {
   thumbnail: ReactNode;

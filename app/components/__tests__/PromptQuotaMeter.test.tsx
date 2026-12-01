@@ -7,7 +7,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useAuthStore from "@/app/store/authStore";
 
 import PromptQuotaMeter from "../PromptQuotaMeter";

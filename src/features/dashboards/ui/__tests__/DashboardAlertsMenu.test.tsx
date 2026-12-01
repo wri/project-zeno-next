@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -21,7 +21,7 @@ vi.mock("@/src/shared/lib/feature-flags", async (importOriginal) => ({
   useFeatureFlag: (flag: string) => flagOn && flag === "email-subscriptions",
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import DashboardHeader from "../DashboardHeader";
 import { dashboardKeys, useDashboard } from "../dashboardQueries";

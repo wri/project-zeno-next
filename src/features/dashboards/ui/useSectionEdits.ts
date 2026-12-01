@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { deleteSection, updateSection } from "../api/dashboards";
 import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
 import { withSectionRemoved } from "../model/dashboard-sections";

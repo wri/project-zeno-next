@@ -10,7 +10,7 @@ import {
   createSelectAnalysisSlice,
 } from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
-import { showError } from "@/app/hooks/useErrorHandler";
+import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
   CornerFootprint,

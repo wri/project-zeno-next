@@ -27,7 +27,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   bulletApply,
   headingApply,

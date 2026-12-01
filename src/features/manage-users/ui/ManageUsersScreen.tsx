@@ -14,7 +14,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import useAuthStore from "@/app/store/authStore";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import { useAdminUsersList } from "../api/admin-users-list";
 import { useProfileLabels } from "../api/profile-labels";

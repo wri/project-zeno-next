@@ -32,7 +32,7 @@ import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 
 import { DatasetRow } from "./DatasetRow";
 import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
-import { PanelSearchInput } from "./PanelSearchInput";
+import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 
 /** Matches ChatPanel compact/full-size enter & exit (slide from the left). */
 const catalogPanelSlideTransition = {

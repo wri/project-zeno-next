@@ -24,7 +24,7 @@ import {
   type ConcessionStyle,
   selectLayerOptions,
 } from "@/app/types/map";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,

@@ -13,8 +13,8 @@ import {
   showApiError,
   showError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
-import { toaster } from "@/app/components/ui/toaster";
+} from "@/src/shared/lib/notify/error-handler";
+import { toaster } from "@/src/shared/ui/toaster";
 import { pickAoiTool } from "@/app/store/chat-tools/pickAoi";
 import { pickDatasetTool } from "@/app/store/chat-tools/pickDataset";
 import type { DatasetInfo } from "@/app/types/chat";

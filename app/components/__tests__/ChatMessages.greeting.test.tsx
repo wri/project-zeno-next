@@ -13,7 +13,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import useChatStore from "@/app/store/chatStore";
 import { SAMPLE_PROMPT_KEYS } from "@/app/constants/sample-prompts";
 import { catalogs, i18n, type Locale } from "@/src/shared/lib/i18n";

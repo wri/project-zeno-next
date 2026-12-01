@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { clearToken } from "@/src/shared/api/api-client";
 import { API_CONFIG } from "@/src/shared/config/api";
 

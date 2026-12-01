@@ -3,7 +3,7 @@ import { Box, Button, Flex, Skeleton, Table, Text } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
-import DownloadMenu from "@/app/components/widgets/DownloadMenu";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { Pill } from "@/src/shared/ui/Pill";

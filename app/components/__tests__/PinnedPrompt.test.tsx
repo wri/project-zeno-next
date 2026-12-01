@@ -13,7 +13,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import { ChatMessage } from "@/app/types/chat";
 
 import MessageBubble from "../MessageBubble";

@@ -28,9 +28,9 @@ import {
   AI_PROVIDERS,
   type AIProvider,
 } from "@/app/utils/exportToAI";
-import { toaster } from "@/app/components/ui/toaster";
-import { AI_PROVIDER_ICONS } from "@/app/components/ui/AIProviderIcons";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { toaster } from "@/src/shared/ui/toaster";
+import { AI_PROVIDER_ICONS } from "@/src/shared/ui/AIProviderIcons";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import TableWidget from "./widgets/TableWidget";
 import DatasetCardWidget from "./widgets/DatasetCardWidget";
 import ChartWidget, { AXIS_FIT_TYPES } from "./widgets/ChartWidget";
@@ -44,11 +44,11 @@ import { WidgetIcons } from "../utils/widgetIcons";
 import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
 import { isCuratedWidget } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
-import VisualizationDisclaimer from "./VisualizationDisclaimer";
-import WidgetErrorBoundary from "./widgets/WidgetErrorBoundary";
-import ScrollableTableWrapper from "./widgets/ScrollableTableWrapper";
+import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
+import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
+import ScrollableTableWrapper from "@/src/shared/ui/ScrollableTableWrapper";
 import { AnalysisInputsChips } from "./widgets/AnalysisParameters";
-import DownloadMenu from "./widgets/DownloadMenu";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { exportChartImage } from "@/app/utils/exportChartImage";
 import { csvFilename } from "@/app/utils/csvExport";
 import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";

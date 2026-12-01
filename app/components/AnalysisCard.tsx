@@ -4,7 +4,7 @@ import { InsightWidget } from "@/app/types/chat";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
 import { isCuratedWidget } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
-import { InfoCard } from "./InfoCard";
+import { InfoCard } from "@/src/shared/ui/InfoCard";
 
 function formatRelativeTime(timestamp: string): string | null {
   const date = new Date(timestamp);

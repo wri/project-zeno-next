@@ -9,7 +9,7 @@ import {
   Popover,
   Portal,
 } from "@chakra-ui/react";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { ChatMessage } from "@/app/types/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
@@ -24,16 +24,16 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@phosphor-icons/react";
-import LclLogo from "./LclLogo";
-import ContextTag from "./ContextTag";
+import LclLogo from "@/src/shared/ui/LclLogo";
+import ContextTag from "@/src/shared/ui/ContextTag";
 import { useEffect, useState, useCallback, useMemo, ReactNode } from "react";
 import remarkBreaks from "remark-breaks";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { WarningIcon } from "@phosphor-icons/react";
 import useChatStore from "../store/chatStore";
-import { toaster } from "./ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
-import CopySelectionTooltip from "./CopySelectionTooltip";
+import CopySelectionTooltip from "@/src/shared/ui/CopySelectionTooltip";
 import ChatNudge from "./ChatNudge";
 import AnalyseNudge from "./AnalyseNudge";
 import { ViewAnalysisNudge } from "@/src/features/analysis";

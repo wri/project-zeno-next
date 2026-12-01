@@ -14,8 +14,11 @@ import {
 } from "@chakra-ui/react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
-import { ChatContextType, ChatContextOptions } from "./ContextButton";
-import { DatePicker, DatePickerProps } from "./DatePicker";
+import {
+  ChatContextType,
+  ChatContextOptions,
+} from "@/src/shared/ui/ContextButton";
+import { DatePicker, DatePickerProps } from "@/src/shared/ui/DatePicker";
 import useChatStore from "../store/chatStore";
 import { DatasetRow } from "./DatasetRow";
 
@@ -34,7 +37,7 @@ import {
 } from "../constants/datasets";
 import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useMapStore from "../store/mapStore";
 import { datasetCardLayers } from "../utils/datasetCardLayerContext";
 import { addUserAoiToMap, findUserAoiLayer } from "../utils/userAoiMap";

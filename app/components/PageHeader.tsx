@@ -20,7 +20,7 @@ import {
   UserIcon,
   InfoIcon,
 } from "@phosphor-icons/react";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { useState, useEffect, useId, useRef } from "react";
 import PreviewInfoPanel from "./PreviewInfoPanel";
 import PromptQuotaMeter from "./PromptQuotaMeter";
