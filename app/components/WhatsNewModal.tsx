@@ -163,8 +163,9 @@ const WhatsNewModal = () => {
         position="fixed"
         right={0}
         top={0}
-        h="100vh"
+        h="min(100dvh, 100vh)"
         w="480px"
+        maxW="100vw"
         bg="white"
         display="flex"
         flexDirection="column"
