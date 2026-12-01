@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { csvFilename } from "../csvExport";
+import { csvFilename } from "../csv-export";
 
 describe("csvFilename", () => {
   it("sanitizes the title and appends a YYYYMMDD date stamp", () => {

@@ -1,7 +1,7 @@
 import { DATASET_CARDS } from "@/app/constants/datasets";
 import type { DatasetParameter, ImageryInfo } from "@/app/types/chat";
 import { legendParameters } from "@/app/utils/datasetLayerContext";
-import { patchPrimaryForestTileUrl } from "@/app/utils/primaryForestTileProtocol";
+import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import {
   clientImageryRequest,

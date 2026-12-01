@@ -8,7 +8,7 @@ import {
   aoiFeatureRef,
   findRegistryEntry,
 } from "@/app/store/layerManagerSlice";
-import { unionAoiBboxes } from "@/app/utils/bboxUtils";
+import { unionAoiBboxes } from "@/src/shared/lib/bbox/bbox-utils";
 import { buildStaticMapUrl } from "@/app/utils/areaStaticMapUrl";
 import { useState } from "react";
 

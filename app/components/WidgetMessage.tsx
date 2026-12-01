@@ -51,8 +51,8 @@ import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
 import ScrollableTableWrapper from "@/src/shared/ui/ScrollableTableWrapper";
 import { AnalysisInputsChips } from "./widgets/AnalysisParameters";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
-import { exportChartImage } from "@/app/utils/exportChartImage";
-import { csvFilename } from "@/app/utils/csvExport";
+import { exportChartImage } from "@/src/shared/lib/chart-export/export-chart-image";
+import { csvFilename } from "@/src/shared/lib/chart-export/csv-export";
 import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";
 import { FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
 import {

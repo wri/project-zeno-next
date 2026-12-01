@@ -1,7 +1,7 @@
 import {
   CATALOG_COLUMN_Z_INDEX,
   CATALOG_PANEL_WIDTH_PX,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 /**
  * Shared chrome for the chat panel cards.

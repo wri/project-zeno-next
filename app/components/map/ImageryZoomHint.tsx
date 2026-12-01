@@ -9,7 +9,7 @@ import { useMapZoom } from "@/app/hooks/useMapZoom";
 import {
   EXPLORATION_PANEL_GAP_PX,
   getMapControlsLeftPx,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { imageryZoomTarget } from "@/app/utils/imagery";
 
 /** The legend column's footprint from the map's right edge (Map.tsx: 420px wide, right={3}). */

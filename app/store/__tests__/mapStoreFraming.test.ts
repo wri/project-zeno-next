@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapRef } from "react-map-gl/maplibre";
 
-import { MAP_LEGEND_ATTR } from "@/app/explorationLayout";
+import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 

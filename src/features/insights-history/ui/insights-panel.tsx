@@ -16,11 +16,11 @@ import { useShallow } from "zustand/react/shallow";
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
-} from "@/app/chatPanelShared";
+} from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 import {
   CATALOG_CARD_WIDTH_PX,
   getCatalogLeftPx,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import {
   chartsToWidgets,
   resolveInsightTitle,
@@ -59,7 +59,7 @@ import useSidebarStore from "@/app/store/sidebarStore";
 import useViewContextStore from "@/app/store/viewContextStore";
 import type { InsightWidget } from "@/app/types/chat";
 
-import { CatalogCard } from "@/app/components/CatalogCard";
+import { CatalogCard } from "@/src/shared/ui/catalog-card/CatalogCard";
 
 /** Matches the other exploration panels' enter & exit (slide from the left). */
 const insightsPanelSlideTransition = {

@@ -8,8 +8,8 @@ import {
   MAX_FILE_SIZE_MB,
   UPLOAD_FILE_TYPES,
 } from "../model/upload-limits";
-import { calculateAreaKm2 } from "@/app/utils/calculateAreaKm2";
-import { formatAreaWithUnits } from "@/app/utils/formatArea";
+import { calculateAreaKm2 } from "@/src/shared/lib/calculate-area-km2/calculate-area-km2";
+import { formatAreaWithUnits } from "@/src/shared/lib/format-area/format-area";
 import type { Message } from "@/src/shared/lib/i18n";
 
 export type AreaFileErrorType =

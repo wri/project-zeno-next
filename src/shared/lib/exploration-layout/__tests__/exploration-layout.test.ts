@@ -8,7 +8,7 @@ import {
   getMapControlsLeftPx,
   getMapCoveredLeftPx,
   getMapFitPadding,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 describe("explorationLayout", () => {
   it("docks the catalog flush left when chat is compact", () => {

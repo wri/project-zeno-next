@@ -6,9 +6,15 @@
  */
 import { format, isValid, parseISO } from "date-fns";
 
-import type { LegendParam } from "@/app/components/legend/types";
-
 const EN_DASH = "–";
+
+/** A parameter chip's content; structurally the legend's `LegendParam`. */
+export interface ParamChipValue {
+  label: string;
+  value: string;
+  /** ParamChip passthrough for values wider than the 15ch default (dates). */
+  maxValueWidth?: string;
+}
 
 export interface YearParam {
   label: "YEAR" | "YEARS";
@@ -56,7 +62,7 @@ export function buildYearParam(
 }
 
 /** The DATES chip around an already-formatted date range. */
-export function buildDatesParam(value: string): LegendParam {
+export function buildDatesParam(value: string): ParamChipValue {
   return {
     label: "DATES",
     value,

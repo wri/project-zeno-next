@@ -1,7 +1,7 @@
 import { Button, Stack, Text, Wrap } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 /**
  * A column of cards at the exploration panels' card width, so the cards

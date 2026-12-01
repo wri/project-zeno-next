@@ -1,6 +1,6 @@
 import { Text } from "@chakra-ui/react";
 
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { ANALYSIS_TEMPLATES_BLURB } from "../lib/analysis-templates";
 import {

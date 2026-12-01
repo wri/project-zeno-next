@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { chartImageFilename } from "../exportChartImage";
+import { chartImageFilename } from "../export-chart-image";
 
 describe("chartImageFilename", () => {
   it("sanitizes the title and appends a YYYYMMDD date stamp", () => {
