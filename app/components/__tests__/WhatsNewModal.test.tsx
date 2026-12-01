@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The What's new panel opens by itself while its updates are unread (except
- * on a ?prompt= visit), and closing it marks them as read.
+ * on a ?prompt= visit, or when storage is blocked), and closing it marks them
+ * as read.
  *
  * Its "try it" buttons: a boundary action shows its layer over faded tree
  * cover loss and frames an area (waiting for the map when it isn't loaded),
@@ -128,6 +129,7 @@ describe("WhatsNewModal opening by itself", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     window.history.replaceState({}, "", "/");
   });
 
@@ -139,6 +141,20 @@ describe("WhatsNewModal opening by itself", () => {
 
   it("stays closed once the updates are read", () => {
     localStorage.setItem(WHATS_NEW_STORAGE_KEY, "true");
+
+    renderPanel();
+
+    expect(panelOpen()).toBe(false);
+  });
+
+  it("stays closed when storage is blocked", () => {
+    // happy-dom's localStorage is a Proxy: a spy on it never restores.
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      removeItem: () => {},
+    });
 
     renderPanel();
 

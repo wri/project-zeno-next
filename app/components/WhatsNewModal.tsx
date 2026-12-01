@@ -128,9 +128,11 @@ const WhatsNewModal = () => {
     return () => window.removeEventListener(WHATS_NEW_OPEN_EVENT, handleOpen);
   }, []);
 
-  // Closing marks the updates as read, not opening. The header that mounts
-  // this panel can remount just after the first render (the map layout swaps
-  // its mobile header for the desktop one), and the new panel must open again.
+  // An auto-opened panel marks the updates as read when it closes, not when
+  // it opens: the header that mounts this panel can remount just after the
+  // first render (the map layout swaps its mobile header for the desktop
+  // one), and the new panel must open again. A manual open (openWhatsNew)
+  // marks them as read at once.
   const dismiss = () => {
     markWhatsNewRead();
     setIsOpen(false);
