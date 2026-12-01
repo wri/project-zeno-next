@@ -14,6 +14,7 @@ import type {
   DashboardSectionTemplate,
   DashboardSection as Section,
 } from "../api/schemas";
+import { templateLabelKey } from "../lib/analysis-templates";
 import { useAnalysisTemplates } from "./dashboardQueries";
 import DeleteSectionDialog from "./DeleteSectionDialog";
 import { TEMPLATE_FILL, TEMPLATE_OUTLINE } from "./templateColors";
@@ -32,8 +33,10 @@ const PRINT_HEADING_CSS = { breakAfter: "avoid" } as const;
 /**
  * The lime strip that names the template a section was built from. Its own
  * component so the template registry is only fetched on a dashboard that
- * holds a templated section. Until the labels arrive, or for a template the
- * registry no longer lists, the raw template name stands in.
+ * holds a templated section. A template the cards know reads in the app's
+ * language from the catalog; another takes the registry's label (in the
+ * profile's language) and, until that arrives or for a template the
+ * registry no longer lists, the raw template name.
  */
 function TemplateBanner({
   template,
@@ -43,10 +46,12 @@ function TemplateBanner({
   print: boolean;
 }) {
   const { t } = useTranslation();
-  const { data: templates } = useAnalysisTemplates();
-  const label =
-    templates?.find((entry) => entry.name === template.name)?.label ??
-    template.name;
+  const labelKey = templateLabelKey(template.name);
+  const { data: templates } = useAnalysisTemplates(!labelKey);
+  const label = labelKey
+    ? t(labelKey)
+    : (templates?.find((entry) => entry.name === template.name)?.label ??
+      template.name);
 
   return (
     <Flex

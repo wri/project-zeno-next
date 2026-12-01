@@ -165,16 +165,6 @@ export function awaitingPeriodData(
 }
 
 /**
- * English patterns per order: month first ("Nov 15") on the dashboards list
- * and banner, day first ("15 Nov") in the alerts widget, matching the dates
- * already on each.
- */
-const DAY_FORMATS: Record<DateOrder, { day: string; dayYear: string }> = {
-  "month-first": { day: "MMM d", dayYear: "MMM d, yyyy" },
-  "day-first": { day: "d MMM", dayYear: "d MMM yyyy" },
-};
-
-/**
  * "Data updated Nov 15 · alerts to Nov 13, 2026": the release first, then
  * the newest alert date the periods count back from. The year comes once,
  * at the end, and on both dates when they differ in it. Either date alone
@@ -190,7 +180,11 @@ export function formatFreshness(
 ): Message | undefined {
   const date =
     latestAlertDate &&
-    formatDate(parseISO(latestAlertDate), DAY_FORMATS[order].dayYear, locale);
+    formatDate(
+      parseISO(latestAlertDate),
+      { month: "short", year: true, order },
+      locale
+    );
   if (updatedOn && date) {
     const updated = releaseDate(updatedOn, locale, latestAlertDate, order);
     return {
@@ -230,12 +224,15 @@ function releaseDate(
   against: string | undefined,
   order: DateOrder
 ): string {
-  const { day, dayYear } = DAY_FORMATS[order];
   const updated = parseISO(updatedOn);
   const sameYear =
     against !== undefined &&
     updated.getFullYear() === parseISO(against).getFullYear();
-  return formatDate(updated, sameYear ? day : dayYear, locale);
+  return formatDate(
+    updated,
+    { month: "short", year: !sameYear, order },
+    locale
+  );
 }
 
 /**

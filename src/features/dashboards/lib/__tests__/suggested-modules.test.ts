@@ -15,7 +15,7 @@ describe("SUGGESTED_MODULES", () => {
     const ids = SUGGESTED_MODULES.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const card of SUGGESTED_MODULES) {
-      expect(englishT(card.label).trim()).not.toBe("");
+      expect(englishT(card.labelKey).trim()).not.toBe("");
       expect(card.icon).toBeTruthy();
     }
   });
@@ -35,10 +35,10 @@ describe("SUGGESTED_MODULES", () => {
     const byId = new Map(
       CURATED_SUGGESTED_MODULES.map((m) => [m.datasetId, m])
     );
-    expect(englishT(byId.get(4)!.label)).toBe("Tree cover loss analysis");
-    expect(englishT(byId.get(8)!.label)).toBe("Tree cover loss by driver");
-    expect(englishT(byId.get(11)!.label)).toBe("Monitor disturbance alerts");
-    expect(englishT(byId.get(12)!.label)).toBe("Land GHG net flux");
+    expect(englishT(byId.get(4)!.labelKey)).toBe("Tree cover loss analysis");
+    expect(englishT(byId.get(8)!.labelKey)).toBe("Tree cover loss by driver");
+    expect(englishT(byId.get(11)!.labelKey)).toBe("Monitor disturbance alerts");
+    expect(englishT(byId.get(12)!.labelKey)).toBe("Land GHG net flux");
   });
 
   it("carries no gate of its own — the catalogue entry is the only one", () => {
@@ -58,7 +58,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
       "recent-satellite-imagery",
     ]);
     for (const card of SUGGESTED_PROMPT_MODULES) {
-      expect(englishT(card.prompt).trim()).not.toBe("");
+      expect(englishT(card.promptKey).trim()).not.toBe("");
     }
   });
 
@@ -68,7 +68,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
     );
     expect(analysisCards.length).toBeGreaterThan(0);
     for (const card of analysisCards) {
-      const prompt = englishT(card.prompt).toLowerCase();
+      const prompt = englishT(card.promptKey).toLowerCase();
       expect(prompt).toContain("this area");
       expect(prompt).toContain("text block");
       expect(prompt).toContain("map");
@@ -85,7 +85,7 @@ describe("SUGGESTED_PROMPT_MODULES", () => {
   it("has the dashboard-summary card ask for a text block, but not a fresh analysis", () => {
     const summary = SUMMARISE_DASHBOARD_MODULE;
     expect(summary.promptKind).toBe("action");
-    expect(englishT(summary.prompt).toLowerCase()).toContain("text block");
+    expect(englishT(summary.promptKey).toLowerCase()).toContain("text block");
   });
 
   it("keeps the dashboard-summary card out of the lime modules", () => {

@@ -16,19 +16,20 @@ import type { DateRange } from "@/src/shared/lib/iso-date";
 import { Pill } from "@/src/shared/ui/Pill";
 import { isRetryable, type AlertsListError } from "../api/alerts";
 import {
-  ALERTS_CHIP_LABELS,
+  ALERTS_CHIP_KEYS,
   estimateAlertPoints,
   formatAlertDate,
   formatHa,
   formatRangeCaps,
   formatSinceDay,
-  LAND_FILTERS,
+  LAND_FILTER_KEYS,
   LOCATION_FORMATS,
   rowArea,
   rowsSummary,
   rowTierIds,
   sinceRange,
   TIERS,
+  tierText,
   type AlertDay,
   type AlertLocationsFormat,
   type AlertsChip,
@@ -44,12 +45,12 @@ import { CustomPeriodPill, pillProps } from "./PeriodPills";
 const PAGE_SIZE = 10;
 
 const PILLS = Object.keys(
-  ALERTS_CHIP_LABELS
-) as (keyof typeof ALERTS_CHIP_LABELS)[];
+  ALERTS_CHIP_KEYS
+) as (keyof typeof ALERTS_CHIP_KEYS)[];
 
 const CONFIDENCES = Object.keys(TIERS) as AlertsConfidence[];
 
-const LAND_FILTER_VALUES = Object.keys(LAND_FILTERS) as AlertsLandFilter[];
+const LAND_FILTER_VALUES = Object.keys(LAND_FILTER_KEYS) as AlertsLandFilter[];
 
 const LOCATION_FORMAT_ORDER = Object.keys(
   LOCATION_FORMATS
@@ -472,7 +473,7 @@ export default function DashboardAlertsList({
                   aria-hidden
                 />
               )}
-              {t(ALERTS_CHIP_LABELS[value])}
+              {t(ALERTS_CHIP_KEYS[value])}
             </Button>
           );
         })}
@@ -491,7 +492,7 @@ export default function DashboardAlertsList({
           value={confidence}
           options={CONFIDENCES.map((value) => ({
             value,
-            label: t(TIERS[value].label),
+            label: t(TIERS[value].labelKey),
           }))}
           onSelect={onConfidence}
         />
@@ -501,7 +502,7 @@ export default function DashboardAlertsList({
           value={landFilter}
           options={LAND_FILTER_VALUES.map((value) => ({
             value,
-            label: t(LAND_FILTERS[value]),
+            label: t(LAND_FILTER_KEYS[value]),
           }))}
           onSelect={onLandFilter}
         />
@@ -580,9 +581,7 @@ export default function DashboardAlertsList({
                       <BodyCell w="76px">{row.isNew && <NewBadge />}</BodyCell>
                       <BodyCell>{formatAlertDate(row.date, locale)}</BodyCell>
                       <BodyCell>
-                        {rowTierIds(row, confidence)
-                          .map((tier) => t(TIERS[tier].label))
-                          .join(" · ")}
+                        {tierText(rowTierIds(row, confidence), t)}
                       </BodyCell>
                       <BodyCell numeric>
                         {formatHa(rowArea(row, confidence), locale)}
@@ -702,9 +701,9 @@ export default function DashboardAlertsList({
             requestItems={LOCATION_FORMAT_ORDER.map((format) => ({
               value: `locations-${format}`,
               icon: <MapPinIcon size={14} />,
-              label: t(LOCATION_FORMATS[format].label),
+              label: t(LOCATION_FORMATS[format].labelKey),
               description: onDownloadLocations
-                ? `${t(LOCATION_FORMATS[format].about)} ${t(
+                ? `${t(LOCATION_FORMATS[format].aboutKey)} ${t(
                     "dashboards.alertsList.download.estimate",
                     { points: estimateAlertPoints(summary.ha, locale) }
                   )}`

@@ -156,6 +156,16 @@ describe("dashboard date helpers", () => {
     );
   });
 
+  it("says how long ago, in the largest whole unit", () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    expect(read(updatedLabel(daysAgo(3), "en"))).toBe("Updated 3 days ago");
+    expect(read(updatedLabel(daysAgo(1), "en"))).toBe("Updated yesterday");
+    expect(read(updatedLabel(daysAgo(120), "fr"), "fr")).toBe(
+      "Mis à jour il y a 4 mois"
+    );
+  });
+
   it("dates the export with a calendar date", () => {
     // Midday UTC, so the calendar day is the same in any test runner's zone.
     expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "en"))).toBe(

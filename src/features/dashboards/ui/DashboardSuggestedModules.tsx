@@ -55,22 +55,26 @@ const CARD_LABEL_COLOR = "#0049AA";
 const OUTCOME_TOASTS: Partial<
   Record<
     AddCuratedAnalysisOutcome,
-    { title: MessageKey; description: MessageKey; type: "warning" | "error" }
+    {
+      titleKey: MessageKey;
+      descriptionKey: MessageKey;
+      type: "warning" | "error";
+    }
   >
 > = {
   unavailable: {
-    title: "dashboards.modules.unavailable.title",
-    description: "dashboards.modules.unavailable.description",
+    titleKey: "dashboards.modules.unavailable.title",
+    descriptionKey: "dashboards.modules.unavailable.description",
     type: "warning",
   },
   "no-data": {
-    title: "dashboards.modules.noData.title",
-    description: "dashboards.modules.noData.description",
+    titleKey: "dashboards.modules.noData.title",
+    descriptionKey: "dashboards.modules.noData.description",
     type: "warning",
   },
   error: {
-    title: "dashboards.modules.error.title",
-    description: "dashboards.tryAgain",
+    titleKey: "dashboards.modules.error.title",
+    descriptionKey: "dashboards.tryAgain",
     type: "error",
   },
 };
@@ -176,8 +180,8 @@ function CuratedModuleTile({
     const toast = OUTCOME_TOASTS[outcome];
     if (toast) {
       toaster.create({
-        title: t(toast.title),
-        description: t(toast.description),
+        title: t(toast.titleKey),
+        description: t(toast.descriptionKey),
         type: toast.type,
         duration: 5000,
       });
@@ -194,7 +198,7 @@ function CuratedModuleTile({
           <CheckCircleIcon size={24} />
         ) : undefined
       }
-      label={t(module.label)}
+      label={t(module.labelKey)}
       caption={
         status === "on-dashboard" ? (
           <StatusCaption>{t("dashboards.modules.onDashboard")}</StatusCaption>
@@ -311,7 +315,7 @@ export default function DashboardSuggestedModules({
               <ModuleCard
                 key={module.id}
                 icon={module.icon}
-                label={t(module.label)}
+                label={t(module.labelKey)}
                 caption={<InsightCaption curated showLearnMore={false} />}
                 tone="analysis"
                 disabled
@@ -323,21 +327,21 @@ export default function DashboardSuggestedModules({
             <ModuleCard
               key={card.id}
               icon={card.icon}
-              label={t(card.label)}
+              label={t(card.labelKey)}
               tone="analysis"
               disabled={chatDisabled}
-              onClick={() => void sendMessage(t(card.prompt))}
+              onClick={() => void sendMessage(t(card.promptKey))}
             />
           ))}
         </Flex>
         <Flex wrap="wrap" gap="20px">
           <ModuleCard
             icon={SUMMARISE_DASHBOARD_MODULE.icon}
-            label={t(SUMMARISE_DASHBOARD_MODULE.label)}
+            label={t(SUMMARISE_DASHBOARD_MODULE.labelKey)}
             tone="neutral"
             disabled={chatDisabled}
             onClick={() =>
-              void sendMessage(t(SUMMARISE_DASHBOARD_MODULE.prompt))
+              void sendMessage(t(SUMMARISE_DASHBOARD_MODULE.promptKey))
             }
           />
           <ModuleCard

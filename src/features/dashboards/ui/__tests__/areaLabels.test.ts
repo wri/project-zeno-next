@@ -32,7 +32,7 @@ describe("areaTypeText", () => {
 describe("subtypeText", () => {
   it("uses the catalog for a known subtype", () => {
     expect(subtypeText("protected-area")).toEqual({
-      key: "dashboards.picker.subtype.protectedArea",
+      key: "area.subtype.protectedArea",
     });
   });
 

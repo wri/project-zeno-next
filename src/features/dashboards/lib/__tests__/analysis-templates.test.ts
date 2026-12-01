@@ -6,6 +6,7 @@ import { englishT } from "@/src/shared/lib/i18n";
 import {
   ANALYSIS_TEMPLATE_CARDS,
   templateErrorMessage,
+  templateLabelKey,
   templateStatus,
 } from "../analysis-templates";
 
@@ -17,7 +18,7 @@ describe("ANALYSIS_TEMPLATE_CARDS", () => {
     const names = ANALYSIS_TEMPLATE_CARDS.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
     for (const card of ANALYSIS_TEMPLATE_CARDS) {
-      expect(englishT(card.label).trim()).not.toBe("");
+      expect(englishT(card.labelKey).trim()).not.toBe("");
       expect(card.image).toMatch(/^\//);
       // The thumbnail ships under /public, or the card shows a broken image.
       expect(existsSync(join("public", card.image))).toBe(true);
@@ -28,7 +29,7 @@ describe("ANALYSIS_TEMPLATE_CARDS", () => {
     expect(
       englishT(
         ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "post-2020-forest-loss")!
-          .label
+          .labelKey
       )
     ).toBe("Post-2020 forest loss");
   });
@@ -37,30 +38,42 @@ describe("ANALYSIS_TEMPLATE_CARDS", () => {
     expect(
       englishT(
         ANALYSIS_TEMPLATE_CARDS.find((c) => c.name === "forest-loss-drivers")!
-          .label
+          .labelKey
       )
     ).toBe("Forest loss and its drivers");
+  });
+});
+
+describe("templateLabelKey", () => {
+  it("names a template the cards know from the catalog", () => {
+    expect(englishT(templateLabelKey("nrt-monitoring")!)).toBe(
+      "Near real-time monitoring"
+    );
+  });
+
+  it("has no key for a template the cards do not know", () => {
+    expect(templateLabelKey("land-cover-change")).toBeUndefined();
   });
 });
 
 describe("templateErrorMessage", () => {
   it("names the cause for each documented status", () => {
     expect(
-      englishT(templateErrorMessage(withStatus(422)).description)
+      englishT(templateErrorMessage(withStatus(422)).descriptionKey)
     ).toContain("no area");
     expect(
-      englishT(templateErrorMessage(withStatus(404)).description)
+      englishT(templateErrorMessage(withStatus(404)).descriptionKey)
     ).toContain("isn't yours");
-    expect(englishT(templateErrorMessage(withStatus(502)).title)).toBe(
+    expect(englishT(templateErrorMessage(withStatus(502)).titleKey)).toBe(
       "Couldn't get the data for this template"
     );
   });
 
   it("falls back to a retry for anything else", () => {
     expect(
-      englishT(templateErrorMessage(new Error("offline")).description)
+      englishT(templateErrorMessage(new Error("offline")).descriptionKey)
     ).toBe("Please try again.");
-    expect(englishT(templateErrorMessage(undefined).description)).toBe(
+    expect(englishT(templateErrorMessage(undefined).descriptionKey)).toBe(
       "Please try again."
     );
   });

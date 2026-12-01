@@ -27,6 +27,12 @@ const listAnalysisTemplates = vi.fn().mockResolvedValue([
     args_schema: {},
     widgets: ["chart", "layer", "imagery"],
   },
+  {
+    name: "land-cover-change",
+    label: "Land cover change",
+    args_schema: {},
+    widgets: ["chart"],
+  },
 ]);
 const updateSection = vi
   .fn<
@@ -138,30 +144,41 @@ describe("DashboardWidgetsGrid sections", () => {
     vi.restoreAllMocks();
   });
 
-  it("bands a template-built section with a banner naming the template", async () => {
-    renderGrid(
-      dashboard(
-        [
-          {
-            ...section("s1", "Recent disturbance alerts", 0),
-            template: {
-              name: "nrt-monitoring",
-              args: { days: 14 },
-              start_date: "2026-09-11",
-              end_date: "2026-09-25",
-              built_at: "2026-09-25T10:00:00Z",
-            },
+  /** A dashboard with one section built from `name`, and one made by hand. */
+  const templated = (name: string) =>
+    dashboard(
+      [
+        {
+          ...section("s1", "Recent disturbance alerts", 0),
+          template: {
+            name,
+            args: { days: 14 },
+            start_date: "2026-09-11",
+            end_date: "2026-09-25",
+            built_at: "2026-09-25T10:00:00Z",
           },
-          section("s2", "Hand-made", 1),
-        ],
-        []
-      )
+        },
+        section("s2", "Hand-made", 1),
+      ],
+      []
     );
 
-    // The registry's label replaces the raw name once it arrives.
-    expect(await screen.findByText("Near-real-time monitoring")).toBeTruthy();
+  it("bands a template-built section with a banner naming the template", () => {
+    listAnalysisTemplates.mockClear();
+    renderGrid(templated("nrt-monitoring"));
+
+    // A template the cards know reads from the catalog, in the app's
+    // language, without asking the registry.
+    expect(screen.getByText("Near real-time monitoring")).toBeTruthy();
     expect(screen.getAllByText(/Analysis template:/)).toHaveLength(1);
-    expect(listAnalysisTemplates).toHaveBeenCalledTimes(1);
+    expect(listAnalysisTemplates).not.toHaveBeenCalled();
+  });
+
+  it("names a template the cards don't know from the registry", async () => {
+    renderGrid(templated("land-cover-change"));
+
+    // The raw name stands in until the registry's label arrives.
+    expect(await screen.findByText("Land cover change")).toBeTruthy();
   });
 
   it("does not fetch the template registry when no section is templated", () => {

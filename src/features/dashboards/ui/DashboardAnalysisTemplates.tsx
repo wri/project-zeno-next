@@ -65,7 +65,7 @@ function TemplateCard({
     <Flex
       as="button"
       // The label alone names the control; the caption changes with the state.
-      aria-label={t(card.label)}
+      aria-label={t(card.labelKey)}
       aria-disabled={!idle}
       aria-busy={building}
       title={building ? t("dashboards.templates.building.title") : undefined}
@@ -130,7 +130,7 @@ function TemplateCard({
           lineHeight="1.25"
           color="#393E29"
         >
-          <WordWrapped text={t(card.label)} />
+          <WordWrapped text={t(card.labelKey)} />
         </Text>
       </Flex>
     </Flex>

@@ -29,8 +29,7 @@ import type { MessageKey } from "@/src/shared/lib/i18n";
 export interface CuratedSuggestedModule {
   kind: "curated";
   id: string;
-  /** Catalog key. */
-  label: MessageKey;
+  labelKey: MessageKey;
   icon: Icon;
   datasetId: number;
 }
@@ -45,11 +44,10 @@ export interface CuratedSuggestedModule {
 export interface PromptSuggestedModule {
   kind: "prompt";
   id: string;
-  /** Catalog key. */
-  label: MessageKey;
+  labelKey: MessageKey;
   icon: Icon;
-  /** Catalog key: the prompt follows the UI language, like the sample prompts. */
-  prompt: MessageKey;
+  /** The prompt follows the UI language, like the sample prompts. */
+  promptKey: MessageKey;
   promptKind: "analysis" | "action";
 }
 
@@ -72,94 +70,94 @@ export const SUGGESTED_MODULES: readonly SuggestedModule[] = [
   {
     kind: "curated",
     id: "land-cover-distribution",
-    label: "dashboards.modules.landCoverDistribution",
+    labelKey: "dashboards.modules.landCoverDistribution",
     icon: ChartPieSliceIcon,
     datasetId: 1,
   },
   {
     kind: "curated",
     id: "grassland-extent",
-    label: "dashboards.modules.grasslandExtent",
+    labelKey: "dashboards.modules.grasslandExtent",
     icon: GrainsIcon,
     datasetId: 2,
   },
   {
     kind: "curated",
     id: "natural-lands",
-    label: "dashboards.modules.naturalLands",
+    labelKey: "dashboards.modules.naturalLands",
     icon: LeafIcon,
     datasetId: 3,
   },
   {
     kind: "curated",
     id: "tree-cover-loss",
-    label: "dashboards.modules.treeCoverLoss",
+    labelKey: "dashboards.modules.treeCoverLoss",
     icon: LogIcon,
     datasetId: 4,
   },
   {
     kind: "curated",
     id: "tree-cover-gain",
-    label: "dashboards.modules.treeCoverGain",
+    labelKey: "dashboards.modules.treeCoverGain",
     icon: PlantIcon,
     datasetId: 5,
   },
   {
     kind: "curated",
     id: "forest-carbon-flux",
-    label: "dashboards.modules.forestCarbonFlux",
+    labelKey: "dashboards.modules.forestCarbonFlux",
     icon: CloudIcon,
     datasetId: 6,
   },
   {
     kind: "curated",
     id: "tree-cover-extent",
-    label: "dashboards.modules.treeCoverExtent",
+    labelKey: "dashboards.modules.treeCoverExtent",
     icon: TreeIcon,
     datasetId: 7,
   },
   {
     kind: "curated",
     id: "tree-cover-loss-by-driver",
-    label: "dashboards.modules.treeCoverLossByDriver",
+    labelKey: "dashboards.modules.treeCoverLossByDriver",
     icon: TractorIcon,
     datasetId: 8,
   },
   {
     kind: "curated",
     id: "tree-cover-loss-fires",
-    label: "dashboards.modules.treeCoverLossFires",
+    labelKey: "dashboards.modules.treeCoverLossFires",
     icon: FireIcon,
     datasetId: 10,
   },
   {
     kind: "curated",
     id: "deforestation-alerts",
-    label: "dashboards.modules.deforestationAlerts",
+    labelKey: "dashboards.modules.deforestationAlerts",
     icon: SirenIcon,
     datasetId: 11,
   },
   {
     kind: "curated",
     id: "land-ghg-net-flux",
-    label: "dashboards.modules.landGhgNetFlux",
+    labelKey: "dashboards.modules.landGhgNetFlux",
     icon: ScalesIcon,
     datasetId: 12,
   },
   {
     kind: "prompt",
     id: "compare-regions",
-    label: "dashboards.modules.compareRegions",
+    labelKey: "dashboards.modules.compareRegions",
     icon: SplitHorizontalIcon,
-    prompt: "dashboards.modules.compareRegions.prompt",
+    promptKey: "dashboards.modules.compareRegions.prompt",
     promptKind: "analysis",
   },
   {
     kind: "prompt",
     id: "recent-satellite-imagery",
-    label: "dashboards.modules.recentSatelliteImagery",
+    labelKey: "dashboards.modules.recentSatelliteImagery",
     icon: GlobeIcon,
-    prompt: "dashboards.modules.recentSatelliteImagery.prompt",
+    promptKey: "dashboards.modules.recentSatelliteImagery.prompt",
     promptKind: "action",
   },
 ];
@@ -173,9 +171,9 @@ export const SUGGESTED_MODULES: readonly SuggestedModule[] = [
 export const SUMMARISE_DASHBOARD_MODULE: PromptSuggestedModule = {
   kind: "prompt",
   id: "summarise-dashboard",
-  label: "dashboards.modules.summariseDashboard",
+  labelKey: "dashboards.modules.summariseDashboard",
   icon: ReadCvLogoIcon,
-  prompt: "dashboards.modules.summariseDashboard.prompt",
+  promptKey: "dashboards.modules.summariseDashboard.prompt",
   promptKind: "action",
 };
 

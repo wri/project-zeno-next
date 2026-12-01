@@ -8,8 +8,7 @@ import {
   alertsMapLayer,
   alertsWidgetSpec,
   chipRange,
-  LAND_FILTERS,
-  confidenceTiers,
+  LAND_FILTER_KEYS,
   customRangeProblem,
   estimateAlertPoints,
   formatAlertDate,
@@ -23,6 +22,8 @@ import {
   rowsSummary,
   rowArea,
   rowTiers,
+  TIERS,
+  tierText,
   visibleRows,
   widenedWindow,
   type AlertDay,
@@ -161,7 +162,8 @@ describe("alertsWidgetSpec", () => {
 
 describe("land filters", () => {
   it("labels each Intersects option in English", () => {
-    const label = (id: keyof typeof LAND_FILTERS) => englishT(LAND_FILTERS[id]);
+    const label = (id: keyof typeof LAND_FILTER_KEYS) =>
+      englishT(LAND_FILTER_KEYS[id]);
     expect(label("any")).toBe("Any");
     expect(label("natural_lands")).toBe("Natural lands");
     expect(label("natural_forests")).toBe("Natural forests");
@@ -498,10 +500,10 @@ describe("tiers", () => {
     expect(rowArea(both, "highest")).toBe(3);
   });
 
-  it("lists the tiers in the shown rows for the badge row", () => {
-    expect(confidenceTiers("all")).toEqual(["high", "highest"]);
-    expect(confidenceTiers("high")).toEqual(["high"]);
-    expect(confidenceTiers("highest")).toEqual(["highest"]);
+  it("names the tiers in the shown rows for the badge row", () => {
+    expect(tierText(TIERS.all.levels, englishT)).toBe("High · Highest");
+    expect(tierText(TIERS.high.levels, englishT)).toBe("High");
+    expect(tierText(TIERS.highest.levels, englishT)).toBe("Highest");
   });
 });
 

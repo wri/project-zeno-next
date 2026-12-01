@@ -11,11 +11,16 @@ export {
   AOI_SEARCH_MIN_CHARS,
   AoiSearchResponseSchema,
   AoiSearchResultSchema,
-  REFERENCE_AOI_SOURCE_LABELS,
+  REFERENCE_AOI_SOURCE_KEYS,
   REFERENCE_AOI_SOURCES,
 } from "./model/aoi-search";
 export type { AoiSearchResult, ReferenceAoiSource } from "./model/aoi-search";
 export { fetchAoiPage } from "./api/fetch-aoi-page";
 export type { AoiPage, FetchAoiPageParams } from "./api/fetch-aoi-page";
 export { useAoiSearch } from "./api/use-aoi-search";
-export { placeMeta, placeToAoi, subtypeLabel } from "./lib/place";
+export {
+  AREA_SUBTYPE_KEYS,
+  placeMeta,
+  placeToAoi,
+  subtypeLabel,
+} from "./lib/place";

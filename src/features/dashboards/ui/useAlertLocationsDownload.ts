@@ -87,7 +87,7 @@ export function useAlertLocationsDownload(): (
       type: "loading",
       title: t("dashboards.alertsList.locations.preparing"),
       description: t("dashboards.alertsList.locations.preparing.description", {
-        file: t(LOCATION_FORMATS[request.format].file),
+        file: t(LOCATION_FORMATS[request.format].fileKey),
       }),
       action: {
         label: t("dashboards.action.cancel"),

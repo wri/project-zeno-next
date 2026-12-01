@@ -14,11 +14,17 @@ import { useTranslation } from "@/src/shared/lib/i18n";
 export function InfoTooltip({
   children,
   about,
+  label,
   size = 16,
 }: {
   children: ReactNode;
   /** Names the icon for screen readers: "About DETAIL", "About this chart". */
   about?: string;
+  /**
+   * The icon's whole name, in place of "About {about}", for a subject the
+   * template can't take as is (French "À propos de les …" must read "des").
+   */
+  label?: string;
   /**
    * Glyph size in px. The default matches the headings and pills the icon was
    * introduced on; a caller sitting beside smaller type (the flux tree's 13px
@@ -48,9 +54,12 @@ export function InfoTooltip({
         // announcing one would promise a press that does nothing.
         tabIndex={0}
         role="img"
-        aria-label={t("infoTooltip.about", {
-          about: about ?? t("infoTooltip.thisChart"),
-        })}
+        aria-label={
+          label ??
+          t("infoTooltip.about", {
+            about: about ?? t("infoTooltip.thisChart"),
+          })
+        }
       >
         <InfoIcon size={size} color="#737C94" />
       </Box>

@@ -1,20 +1,6 @@
-import {
-  format,
-  formatDistanceToNowStrict,
-  isSameDay,
-  type Locale as DateFnsLocale,
-} from "date-fns";
-import { es, fr, id, ptBR, zhCN } from "date-fns/locale";
+import { format, isSameDay } from "date-fns";
 
 import type { Locale, Message } from "@/src/shared/lib/i18n";
-
-const DATE_FNS_LOCALES: Record<Exclude<Locale, "en">, DateFnsLocale> = {
-  es,
-  fr,
-  pt: ptBR,
-  id,
-  zh: zhCN,
-};
 
 /**
  * Which part leads in English: "Nov 15" (the dashboards list and banners) or
@@ -22,26 +8,41 @@ const DATE_FNS_LOCALES: Record<Exclude<Locale, "en">, DateFnsLocale> = {
  */
 export type DateOrder = "month-first" | "day-first";
 
-function intlDateParts(pattern: string): Intl.DateTimeFormatOptions {
-  return {
+/** The parts a date shows; every locale draws them in its own order and words. */
+export interface DateParts {
+  month: "short" | "long";
+  year: boolean;
+  /** The English order; other locales ignore it. */
+  order: DateOrder;
+}
+
+/** The English date-fns pattern for `parts` ("MMM d, yyyy", "d MMMM yyyy"). */
+function englishPattern({ month, year, order }: DateParts): string {
+  const mmm = month === "long" ? "MMMM" : "MMM";
+  if (order === "day-first") return year ? `d ${mmm} yyyy` : `d ${mmm}`;
+  return year ? `${mmm} d, yyyy` : `${mmm} d`;
+}
+
+function intlFormat(locale: Locale, { month, year }: DateParts) {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
-    month: pattern.includes("MMMM") ? "long" : "short",
-    ...(pattern.includes("y") ? { year: "numeric" } : {}),
-  };
+    month,
+    ...(year ? { year: "numeric" } : {}),
+  });
 }
 
 /**
- * A calendar date. English keeps the date-fns `pattern` as designed ("15 Nov
- * 2026", "Nov 15"); every other locale shows the same parts (day, month, and
- * the year when the pattern has one) in its own order and month names.
+ * A calendar date. English keeps the designed forms ("15 Nov 2026", "Nov
+ * 15"); every other locale shows the same parts in its own order and month
+ * names.
  */
 export function formatDate(
   date: Date,
-  pattern: string,
+  parts: DateParts,
   locale: Locale
 ): string {
-  if (locale === "en") return format(date, pattern);
-  return new Intl.DateTimeFormat(locale, intlDateParts(pattern)).format(date);
+  if (locale === "en") return format(date, englishPattern(parts));
+  return intlFormat(locale, parts).format(date);
 }
 
 /**
@@ -57,27 +58,43 @@ export function formatDateSpan(
   locale: Locale,
   { withYear, order }: { withYear: boolean; order: DateOrder }
 ): string {
-  if (locale !== "en") {
-    return new Intl.DateTimeFormat(
-      locale,
-      intlDateParts(withYear ? "d MMM yyyy" : "d MMM")
-    ).formatRange(start, end);
-  }
-  const [day, dayYear] =
-    order === "month-first"
-      ? ["MMM d", "MMM d, yyyy"]
-      : ["d MMM", "d MMM yyyy"];
-  const endText = format(end, withYear ? dayYear : day);
+  const parts: DateParts = { month: "short", year: withYear, order };
+  if (locale !== "en") return intlFormat(locale, parts).formatRange(start, end);
+  const endText = format(end, englishPattern(parts));
   if (isSameDay(start, end)) return endText;
   const sameYear = start.getFullYear() === end.getFullYear();
   const sameMonth = sameYear && start.getMonth() === end.getMonth();
   if (sameMonth && order === "month-first") {
-    return `${format(start, day)}–${format(end, withYear ? "d, yyyy" : "d")}`;
+    return `${format(start, englishPattern({ ...parts, year: false }))}–${format(end, withYear ? "d, yyyy" : "d")}`;
   }
   const startText = !sameYear
-    ? format(start, withYear ? dayYear : day)
-    : format(start, sameMonth ? "d" : day);
+    ? format(start, englishPattern(parts))
+    : sameMonth
+      ? format(start, "d")
+      : format(start, englishPattern({ ...parts, year: false }));
   return `${startText} – ${endText}`;
+}
+
+/** Largest first: the unit a span of time is told in, and its length. */
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 60 * 60 * 1000],
+  ["month", 30 * 24 * 60 * 60 * 1000],
+  ["day", 24 * 60 * 60 * 1000],
+  ["hour", 60 * 60 * 1000],
+  ["minute", 60 * 1000],
+  ["second", 1000],
+];
+
+/** "3 days ago", "il y a 4 mois", "yesterday": the largest whole unit, rounded. */
+function timeAgo(date: Date, locale: Locale): string {
+  const elapsed = date.getTime() - Date.now();
+  const [unit, ms] =
+    RELATIVE_UNITS.find(([, length]) => -elapsed >= length) ??
+    RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+    Math.round(elapsed / ms),
+    unit
+  );
 }
 
 export function updatedLabel(isoDate: string, locale: Locale): Message {
@@ -85,11 +102,10 @@ export function updatedLabel(isoDate: string, locale: Locale): Message {
   if (Number.isNaN(date.getTime()) || date.getTime() > Date.now()) {
     return { key: "dashboards.updated.recently" };
   }
-  const when = formatDistanceToNowStrict(date, {
-    addSuffix: true,
-    locale: locale === "en" ? undefined : DATE_FNS_LOCALES[locale],
-  });
-  return { key: "dashboards.updated.relative", values: { when } };
+  return {
+    key: "dashboards.updated.relative",
+    values: { when: timeAgo(date, locale) },
+  };
 }
 
 /**
@@ -100,9 +116,10 @@ export function updatedOnLabel(isoDate: string, locale: Locale): Message {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime()))
     return { key: "dashboards.updated.recently" };
+  const parts: DateParts = { month: "long", year: true, order: "day-first" };
   return {
     key: "dashboards.updated.on",
-    values: { date: formatDate(date, "d MMMM yyyy", locale) },
+    values: { date: formatDate(date, parts, locale) },
   };
 }
 

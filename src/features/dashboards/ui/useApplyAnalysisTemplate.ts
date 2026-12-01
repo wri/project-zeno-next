@@ -50,8 +50,8 @@ export function useApplyAnalysisTemplate(dashboardId: string) {
     onError: (error) => {
       const message = templateErrorMessage(error);
       toaster.create({
-        title: t(message.title),
-        description: t(message.description),
+        title: t(message.titleKey),
+        description: t(message.descriptionKey),
         type: "error",
         duration: 6000,
       });

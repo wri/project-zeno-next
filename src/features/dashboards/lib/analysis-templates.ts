@@ -10,11 +10,11 @@ export const NRT_MONITORING = "nrt-monitoring";
 /**
  * A card in the "Add an analysis template" row (Figma node 3938:12209).
  * `name` is the backend registry name (`GET /api/analysis-templates`), which
- * is what the card applies. `label` is the design's copy, as a catalog key.
+ * is what the card applies. `labelKey` is the design's copy, as a catalog key.
  */
 export interface AnalysisTemplateCard {
   name: string;
-  label: MessageKey;
+  labelKey: MessageKey;
   /** Thumbnail under /public. */
   image: string;
 }
@@ -31,20 +31,29 @@ export const ANALYSIS_TEMPLATES_BLURB: MessageKey =
 export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
   {
     name: NRT_MONITORING,
-    label: "dashboards.templates.nrtMonitoring",
+    labelKey: "dashboards.templates.nrtMonitoring",
     image: "/analysis_template_nrt_monitoring.jpg",
   },
   {
     name: "post-2020-forest-loss",
-    label: "dashboards.templates.post2020ForestLoss",
+    labelKey: "dashboards.templates.post2020ForestLoss",
     image: "/analysis_template_post_2020_forest_loss.jpg",
   },
   {
     name: "forest-loss-drivers",
-    label: "dashboards.templates.forestLossDrivers",
+    labelKey: "dashboards.templates.forestLossDrivers",
     image: "/analysis_template_forest_loss_drivers.jpg",
   },
 ];
+
+/**
+ * A template's name in the app's language: the card's catalog key for a
+ * template the cards know, else undefined and the caller falls back to the
+ * backend's label (which follows the profile language, not the app's).
+ */
+export function templateLabelKey(name: string): MessageKey | undefined {
+  return ANALYSIS_TEMPLATE_CARDS.find((card) => card.name === name)?.labelKey;
+}
 
 /**
  * `building`: this template's request is in flight; `disabled`: another
@@ -67,30 +76,30 @@ export function templateStatus(
  * string.
  */
 export function templateErrorMessage(error: unknown): {
-  title: MessageKey;
-  description: MessageKey;
+  titleKey: MessageKey;
+  descriptionKey: MessageKey;
 } {
   const status = (error as { status?: number } | null)?.status;
   switch (status) {
     case 422:
       return {
-        title: "dashboards.templates.error.title",
-        description: "dashboards.templates.error.invalid",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.templates.error.invalid",
       };
     case 404:
       return {
-        title: "dashboards.templates.error.title",
-        description: "dashboards.templates.error.notFound",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.templates.error.notFound",
       };
     case 502:
       return {
-        title: "dashboards.templates.error.data.title",
-        description: "dashboards.templates.error.data",
+        titleKey: "dashboards.templates.error.data.title",
+        descriptionKey: "dashboards.templates.error.data",
       };
     default:
       return {
-        title: "dashboards.templates.error.title",
-        description: "dashboards.tryAgain",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.tryAgain",
       };
   }
 }

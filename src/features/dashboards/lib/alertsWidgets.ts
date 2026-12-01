@@ -100,7 +100,7 @@ export interface AlertsList {
 export type AlertsChip = "new-week" | "last-30-days" | "custom";
 
 /** The preset period chips in words, in the toolbar's order; Custom follows. */
-export const ALERTS_CHIP_LABELS: Record<
+export const ALERTS_CHIP_KEYS: Record<
   Exclude<AlertsChip, "custom">,
   MessageKey
 > = {
@@ -122,32 +122,36 @@ export const TIERS: Record<
   AlertsConfidence,
   {
     field: "highHa" | "highestHa" | "totalHa";
-    label: MessageKey;
+    labelKey: MessageKey;
     levels: readonly AlertLevel[];
   }
 > = {
   all: {
     field: "totalHa",
-    label: "dashboards.alertsList.tier.all",
+    labelKey: "dashboards.alertsList.tier.all",
     levels: ["high", "highest"],
   },
   high: {
     field: "highHa",
-    label: "dashboards.alertsList.tier.high",
+    labelKey: "dashboards.alertsList.tier.high",
     levels: ["high"],
   },
   highest: {
     field: "highestHa",
-    label: "dashboards.alertsList.tier.highest",
+    labelKey: "dashboards.alertsList.tier.highest",
     levels: ["highest"],
   },
 };
 
-type SplitTier = Exclude<AlertsConfidence, "all">;
-
-/** The tiers a choice is made of: both under "All", else the one. */
-export function confidenceTiers(confidence: AlertsConfidence): SplitTier[] {
-  return confidence === "all" ? ["high", "highest"] : [confidence];
+/**
+ * Tier names as the badge row, the table and the CSV join them: "High ·
+ * Highest". `t` is the screen's, or `englishT` for the CSV.
+ */
+export function tierText(
+  tiers: readonly AlertLevel[],
+  t: (key: MessageKey) => string
+): string {
+  return tiers.map((tier) => t(TIERS[tier].labelKey)).join(" · ");
 }
 
 /**
@@ -157,17 +161,15 @@ export function confidenceTiers(confidence: AlertsConfidence): SplitTier[] {
 export function rowTierIds(
   row: AlertDay,
   confidence: AlertsConfidence
-): SplitTier[] {
-  return confidenceTiers(confidence).filter(
+): AlertLevel[] {
+  return TIERS[confidence].levels.filter(
     (tier) => confidence !== "all" || row[TIERS[tier].field] > 0
   );
 }
 
 /** `rowTierIds` in English words, for the CSV. */
 export function rowTiers(row: AlertDay, confidence: AlertsConfidence): string {
-  return rowTierIds(row, confidence)
-    .map((tier) => englishT(TIERS[tier].label))
-    .join(" · ");
+  return tierText(rowTierIds(row, confidence), englishT);
 }
 
 /** The table's TOTAL AREA cell: the day's area in the shown tier. */
@@ -183,7 +185,7 @@ export type AlertsLandOverlay = (typeof LAND_OVERLAYS)[number];
 export type AlertsLandFilter = "any" | AlertsLandOverlay;
 
 /** Each Intersects choice's label; the explainer words the choice itself. */
-export const LAND_FILTERS: Record<AlertsLandFilter, MessageKey> = {
+export const LAND_FILTER_KEYS: Record<AlertsLandFilter, MessageKey> = {
   any: "dashboards.alertsList.land.any",
   natural_lands: "dashboards.alertsList.land.naturalLands",
   natural_forests: "dashboards.alertsList.land.naturalForests",
@@ -412,12 +414,20 @@ export function alertsHeadline(
 
 /** "26 Sep 2026" — the table and explainer form. */
 export function formatAlertDate(iso: string, locale: Locale): string {
-  return formatDate(parseISO(iso), "d MMM yyyy", locale);
+  return formatDate(
+    parseISO(iso),
+    { month: "short", year: true, order: "day-first" },
+    locale
+  );
 }
 
 /** "7 Oct" — the headline's "alerts since" day. */
 export function formatSinceDay(iso: string, locale: Locale): string {
-  return formatDate(parseISO(iso), "d MMM", locale);
+  return formatDate(
+    parseISO(iso),
+    { month: "short", year: false, order: "day-first" },
+    locale
+  );
 }
 
 /**
@@ -474,17 +484,17 @@ export function alertsCsvFilename(areaName: string, range: DateRange): string {
  */
 export const LOCATION_FORMATS: Record<
   "csv" | "shp",
-  { label: MessageKey; about: MessageKey; file: MessageKey }
+  { labelKey: MessageKey; aboutKey: MessageKey; fileKey: MessageKey }
 > = {
   csv: {
-    label: "dashboards.alertsList.locations.csv",
-    about: "dashboards.alertsList.locations.csv.about",
-    file: "dashboards.alertsList.locations.csv.file",
+    labelKey: "dashboards.alertsList.locations.csv",
+    aboutKey: "dashboards.alertsList.locations.csv.about",
+    fileKey: "dashboards.alertsList.locations.csv.file",
   },
   shp: {
-    label: "dashboards.alertsList.locations.shp",
-    about: "dashboards.alertsList.locations.shp.about",
-    file: "dashboards.alertsList.locations.shp.file",
+    labelKey: "dashboards.alertsList.locations.shp",
+    aboutKey: "dashboards.alertsList.locations.shp.about",
+    fileKey: "dashboards.alertsList.locations.shp.file",
   },
 };
 export type AlertLocationsFormat = keyof typeof LOCATION_FORMATS;

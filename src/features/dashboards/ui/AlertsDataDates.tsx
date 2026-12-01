@@ -28,7 +28,7 @@ export function AlertsDataDates({
       {/* Users read an alert date a week old as data that stopped updating,
           so the tooltip says how often new data arrives. */}
       <InfoTooltip
-        about={t("dashboards.alerts.dataTooltip.about")}
+        label={t("dashboards.alerts.dataTooltip.label")}
         size={s.icon}
       >
         {t("dashboards.alerts.dataTooltip")}

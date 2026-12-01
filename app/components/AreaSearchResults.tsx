@@ -11,7 +11,7 @@ import {
 import {
   AOI_SEARCH_DEBOUNCE_MS,
   AOI_SEARCH_MIN_CHARS,
-  REFERENCE_AOI_SOURCE_LABELS,
+  REFERENCE_AOI_SOURCE_KEYS,
   REFERENCE_AOI_SOURCES,
   placeMeta,
   placeToAoi,
@@ -20,6 +20,7 @@ import {
   type ReferenceAoiSource,
 } from "@/src/entities/aoi";
 import { useUserAoisSuspense } from "@/src/entities/user-aoi";
+import { englishT } from "@/src/shared/lib/i18n";
 import { useDebounced } from "@/src/shared/lib/use-debounced";
 import { EntityCard } from "@/src/shared/ui/entity-card";
 
@@ -31,12 +32,15 @@ import { UserAoisBoundary } from "./UserAoisBoundary";
 /** What a search covers: every boundary set, one of them, or your own areas. */
 type SearchScope = "all" | ReferenceAoiSource | "mine";
 
-/** The boundary sets double as filters: a set is a pill, a place is a row. */
+/**
+ * The boundary sets double as filters: a set is a pill, a place is a row.
+ * English until the Areas panel is translated, so its pills match the rest.
+ */
 const SCOPE_PILLS: { id: SearchScope; label: string }[] = [
   { id: "all", label: "All" },
   ...REFERENCE_AOI_SOURCES.map((source) => ({
     id: source,
-    label: REFERENCE_AOI_SOURCE_LABELS[source],
+    label: englishT(REFERENCE_AOI_SOURCE_KEYS[source]),
   })),
   { id: "mine", label: "My areas" },
 ];

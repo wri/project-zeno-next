@@ -21,21 +21,21 @@ import { useDashboard } from "./dashboardQueries";
  */
 const NUDGE_VARIANTS: Record<
   "build" | "refine",
-  { heading: MessageKey; body: MessageKey; chips: MessageKey[] }
+  { headingKey: MessageKey; bodyKey: MessageKey; chipKeys: MessageKey[] }
 > = {
   build: {
-    heading: "dashboards.nudges.build.heading",
-    body: "dashboards.nudges.build.body",
-    chips: [
+    headingKey: "dashboards.nudges.build.heading",
+    bodyKey: "dashboards.nudges.build.body",
+    chipKeys: [
       "dashboards.nudges.chip.treeCoverLoss",
       "dashboards.nudges.chip.imagery",
       "dashboards.nudges.chip.forestLossDrivers",
     ],
   },
   refine: {
-    heading: "dashboards.nudges.refine.heading",
-    body: "dashboards.nudges.refine.body",
-    chips: [
+    headingKey: "dashboards.nudges.refine.heading",
+    bodyKey: "dashboards.nudges.refine.body",
+    chipKeys: [
       "dashboards.nudges.chip.summarize",
       "dashboards.nudges.chip.landCover",
       "dashboards.nudges.chip.imagery",
@@ -81,9 +81,9 @@ export default function DashboardChatNudges({
           color="#0049AA"
           mb={2}
         >
-          {t(variant.heading)}
+          {t(variant.headingKey)}
         </Heading>
-        <Text fontSize="xs">{t(variant.body)}</Text>
+        <Text fontSize="xs">{t(variant.bodyKey)}</Text>
       </Box>
       {showChips && (
         <Flex direction="column" gap={3}>
@@ -91,7 +91,7 @@ export default function DashboardChatNudges({
             {t("dashboards.nudges.suggestions")}
           </Text>
           <Flex direction="column" gap={2}>
-            {variant.chips.map((chip) => (
+            {variant.chipKeys.map((chip) => (
               <Box
                 as="button"
                 key={chip}

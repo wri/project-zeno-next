@@ -27,8 +27,8 @@ import {
   alertsMapLayer,
   alertsWidgetSpec,
   chipRange,
-  confidenceTiers,
   TIERS,
+  tierText,
   rowsInRange,
   sinceRange,
   visibleRows,
@@ -251,9 +251,7 @@ function AlertsCard({
       datasetChip("Integrated alerts"),
       {
         label: "CONFIDENCE",
-        value: confidenceTiers(confidence)
-          .map((tier) => t(TIERS[tier].label))
-          .join(" · "),
+        value: tierText(TIERS[confidence].levels, t),
         colorScheme: "purple",
       },
     ],
