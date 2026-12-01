@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { chartImageFilename } from "../export-chart-image";
+import { chartImageFilename, csvFilename } from "../export-chart-image";
 
 describe("chartImageFilename", () => {
   it("sanitizes the title and appends a YYYYMMDD date stamp", () => {
@@ -17,5 +17,10 @@ describe("chartImageFilename", () => {
 
   it("falls back to 'chart' when there is no title", () => {
     expect(chartImageFilename(undefined)).toMatch(/^chart_\d{8}\.png$/);
+  });
+
+  it("builds a CSV name the same way, falling back to 'data'", () => {
+    expect(csvFilename("Land GHG flux")).toMatch(/^Land_GHG_flux_\d{8}\.csv$/);
+    expect(csvFilename(undefined)).toMatch(/^data_\d{8}\.csv$/);
   });
 });
