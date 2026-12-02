@@ -1,8 +1,6 @@
 import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react";
-import {
-  DATASET_CARD_BY_ID,
-  type DatasetCardConfig,
-} from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import type { DatasetDetails } from "@/app/types/chat";
 import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
@@ -49,15 +47,52 @@ function CaptionTooltip({ heading, body }: { heading: string; body: string }) {
 const NAME_STYLE = {
   display: "inline-block",
   maxW: "28ch",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
+  truncate: true,
+  color: "#3A4048",
   verticalAlign: "bottom",
   letterSpacing: "0.01em",
 } as const;
 
 // The caption's link look, shared by the dataset name and "Learn more".
-const LINK_STYLE = { color: "#0049AA", textDecoration: "underline" } as const;
+const LINK_STYLE = { color: "fg.link", textDecoration: "underline" } as const;
+
+// The disclosure lives beside its trigger, so only a linked name holds the
+// modal state.
+function DatasetNameButton({
+  name,
+  card,
+}: {
+  name: string;
+  card: DatasetDetails;
+}) {
+  const { open, onOpen, onClose } = useDisclosure();
+  return (
+    <>
+      <Box
+        as="button"
+        {...NAME_STYLE}
+        {...LINK_STYLE}
+        textUnderlineOffset="2px"
+        cursor="pointer"
+        title={name}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        _focusVisible={{
+          outlineWidth: "2px",
+          outlineStyle: "solid",
+          outlineColor: "fg.link",
+          outlineOffset: "2px",
+          borderRadius: "2px",
+        }}
+        // Paper cannot open a modal, so the name prints as plain text.
+        _print={{ color: NAME_STYLE.color, textDecoration: "none" }}
+      >
+        {name}
+      </Box>
+      <DatasetInfoModal isOpen={open} onClose={onClose} dataset={card} />
+    </>
+  );
+}
 
 /**
  * Caption that says where an insight came from, in the map workspace,
@@ -83,13 +118,12 @@ export default function InsightCaption({
   dataset?: AnalyzedDataset;
   showLearnMore?: boolean;
 }) {
-  const { open, onOpen, onClose } = useDisclosure();
   // One rule for an empty name, so the label and the note never disagree.
   const named = curated && dataset?.name ? dataset : undefined;
   const name = named?.name;
   // The card is the one the Data catalog opens; with no card (or no recorded
   // id) the name stays plain text.
-  const card: DatasetCardConfig | undefined =
+  const card =
     named?.id !== undefined ? DATASET_CARD_BY_ID[named.id] : undefined;
   const spec = VERIFICATION_EYEBROW[curated ? "verified" : "ai-generated"];
   const BadgeIcon = spec.Icon;
@@ -113,27 +147,9 @@ export default function InsightCaption({
           <>
             {"SOURCE: "}
             {card ? (
-              <Box
-                as="button"
-                {...NAME_STYLE}
-                {...LINK_STYLE}
-                textUnderlineOffset="2px"
-                cursor="pointer"
-                title={name}
-                aria-haspopup="dialog"
-                onClick={onOpen}
-                _focusVisible={{
-                  outline: "2px solid #0049AA",
-                  outlineOffset: "2px",
-                  borderRadius: "2px",
-                }}
-                // Paper cannot open a modal, so the name prints as plain text.
-                _print={{ color: "#3A4048", textDecoration: "none" }}
-              >
-                {name}
-              </Box>
+              <DatasetNameButton name={name} card={card} />
             ) : (
-              <Box as="span" {...NAME_STYLE} color="#3A4048" title={name}>
+              <Box as="span" {...NAME_STYLE} title={name}>
                 {name}
               </Box>
             )}
@@ -179,9 +195,6 @@ export default function InsightCaption({
           </Box>
         )}
       </Text>
-      {card && (
-        <DatasetInfoModal isOpen={open} onClose={onClose} dataset={card} />
-      )}
     </Flex>
   );
 }

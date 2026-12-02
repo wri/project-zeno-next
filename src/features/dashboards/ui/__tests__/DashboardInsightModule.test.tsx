@@ -42,6 +42,7 @@ import useNetFluxViewStore from "@/src/features/net-flux/model/net-flux-view-sto
 import DashboardInsightModule from "../DashboardInsightModule";
 import type { DashboardWidget } from "../../api/schemas";
 import {
+  INTEGRATED_ALERTS_DATASET_ID,
   withChartShown,
   withChartTitle,
   withSummaryShown,
@@ -228,7 +229,7 @@ describe("DashboardInsightModule", () => {
           analysis_inputs: [
             {
               areas: [{ name: "Pará", source: "gadm", src_id: "BRA.14" }],
-              dataset_id: 11,
+              dataset_id: INTEGRATED_ALERTS_DATASET_ID,
               dataset_name: "Integrated alerts",
               pulled_start_date: "2025-01-01",
               pulled_end_date: "2025-06-30",
@@ -239,8 +240,8 @@ describe("DashboardInsightModule", () => {
       }),
     });
     expect(
-      screen.getAllByRole("button", { name: "Integrated alerts" }).length
-    ).toBeGreaterThan(0);
+      screen.getByRole("button", { name: "Integrated alerts" })
+    ).toBeTruthy();
   });
 
   it("hides the summary when config says so", () => {
