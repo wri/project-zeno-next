@@ -217,6 +217,32 @@ describe("DashboardInsightModule", () => {
     expect(screen.queryByText(/AI-ASSISTED/)).toBe(null);
   });
 
+  it("names the recorded dataset in the curated caption", () => {
+    renderModule({
+      widget: widget({
+        insight: {
+          id: "ins-1",
+          insight_text: "There were 1,055 disturbance alerts.",
+          codeact_parts: null,
+          charts: [chart()],
+          analysis_inputs: [
+            {
+              areas: [{ name: "Pará", source: "gadm", src_id: "BRA.14" }],
+              dataset_id: 11,
+              dataset_name: "Integrated alerts",
+              pulled_start_date: "2025-01-01",
+              pulled_end_date: "2025-06-30",
+              canopy_cover: null,
+            },
+          ],
+        },
+      }),
+    });
+    expect(
+      screen.getAllByRole("button", { name: "Integrated alerts" }).length
+    ).toBeGreaterThan(0);
+  });
+
   it("hides the summary when config says so", () => {
     renderModule({ widget: widget({ config: { summaryHidden: true } }) });
     expect(screen.queryByText(/There were 1,055 disturbance alerts\./)).toBe(

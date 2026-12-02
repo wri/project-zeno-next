@@ -42,7 +42,7 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
 import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
-import { isCuratedWidget } from "@/src/entities/insight";
+import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
 import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
@@ -295,11 +295,14 @@ export default function WidgetMessage({
         </Flex>
       )}
       <Flex gap={3} px={print ? 0 : 4} py={2} flexDir="column">
-        {/* Where the output came from (SOURCE DATA or AI-ASSISTED), above the
-            chart toolbar on every surface (the caption hides "Learn more" in
-            print itself). No dataset name yet: a later PR names it from the
-            recorded analysis inputs. */}
-        <InsightCaption curated={isCurated} />
+        {/* Where the output came from (SOURCE: <dataset> or AI-ASSISTED),
+            above the chart toolbar on every surface (the caption hides "Learn
+            more" in print itself). The dataset is the recorded one, never the
+            map's: that shows what is on screen now, not what was analyzed. */}
+        <InsightCaption
+          curated={isCurated}
+          dataset={soleDataset(widget.analysisInputs)}
+        />
         {/* Every surface with a shell of its own puts these pills above the
             card (see InsightChartPills); inline is the fallback for a host
             that has none, today only /chart-debug. */}

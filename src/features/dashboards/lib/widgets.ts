@@ -3,7 +3,10 @@ import {
   firstChartTitle,
   isCuratedInsight,
   pivotByColorField,
+  soleDataset,
   toAnalysisInputs,
+  type AnalysisInputs,
+  type AnalyzedDataset,
 } from "@/src/entities/insight";
 import type { InsightWidget } from "@/app/types/chat";
 import { pickChartColors } from "@/app/utils/pickChartColors";
@@ -283,6 +286,12 @@ export interface InsightModuleView {
    * beneath it.
    */
   curated: boolean;
+  /**
+   * The insight's one recorded dataset, which the module caption names (a
+   * curated insight only). Read from the insight, not the shown cards, so a
+   * module showing only its summary still names it.
+   */
+  dataset?: AnalyzedDataset;
   cards: InsightWidget[];
   allCharts: { id: string; title: string; shown: boolean }[];
   /**
@@ -311,12 +320,18 @@ export function insightModule(widget: DashboardWidget): InsightModuleView {
   const pieces = charts.length + (summaryText ? 1 : 0);
   const anyHidden =
     charts.some((c) => !shown.has(c.id)) || (!!summaryText && !summaryShown);
+  // Parsed once here for the caption and every card.
+  const analysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  );
   return {
     title: moduleTitle(widget),
     summaryText,
     summaryShown,
     curated: isCuratedInsight(widget.insight?.codeact_parts),
-    cards: dashboardWidgetToInsightWidgets(widget),
+    dataset: soleDataset(analysisInputs),
+    cards: insightCards(widget, analysisInputs),
     allCharts: charts.map((chart) => ({
       id: chart.id,
       title: chartTitleOverride(widget.config, chart.id) ?? chart.title,
@@ -431,6 +446,16 @@ export function unresolvedPendingInsightWidgets(
 export function dashboardWidgetToInsightWidgets(
   widget: DashboardWidget
 ): InsightWidget[] {
+  return insightCards(
+    widget,
+    toAnalysisInputs(widget.insight?.analysis_inputs, widget.insight?.id)
+  );
+}
+
+function insightCards(
+  widget: DashboardWidget,
+  analysisInputs: AnalysisInputs
+): InsightWidget[] {
   const insight = widget.insight;
   if (!insight?.charts?.length) return [];
 
@@ -440,7 +465,6 @@ export function dashboardWidgetToInsightWidgets(
     : undefined;
   const titleOverride =
     typeof widget.config.title === "string" ? widget.config.title : undefined;
-  const analysisInputs = toAnalysisInputs(insight.analysis_inputs, insight.id);
 
   const sorted = [...insight.charts].sort((a, b) => a.position - b.position);
   const shown = new Set(
