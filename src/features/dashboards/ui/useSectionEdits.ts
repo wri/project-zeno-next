@@ -1,15 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { toaster } from "@/src/shared/ui/toaster";
+import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
 import { deleteSection, updateSection } from "../api/dashboards";
 import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
 import { withSectionRemoved } from "../model/dashboard-sections";
 import { useOptimisticDashboardMutation } from "./dashboardQueries";
 
-const toastError = (title: string) => (error: Error) =>
+// Worded when it fires, in the language on show then.
+const toastError = (title: MessageKey) => (error: Error) =>
   toaster.create({
-    title,
-    description: error.message || "Please try again.",
+    title: i18n.t(title),
+    description: error.message || i18n.t("dashboards.tryAgain"),
     type: "error",
     duration: 4000,
   });
@@ -26,7 +28,7 @@ export function useRenameSection(dashboardId: string) {
         s.id === sectionId ? { ...s, title } : s
       ),
     }),
-    { onError: toastError("Couldn't rename the section") }
+    { onError: toastError("dashboards.section.renameFailed") }
   );
 }
 
@@ -51,7 +53,7 @@ export function useDeleteSection(dashboardId: string) {
     (dashboard, { sectionId, deleteWidgets }) =>
       withSectionRemoved(dashboard, sectionId, deleteWidgets),
     {
-      onError: toastError("Couldn't delete the section"),
+      onError: toastError("dashboards.section.deleteFailed"),
       onSuccess: ({ deleteWidgets }) => {
         if (deleteWidgets) invalidateAlertsSummaries(queryClient);
       },

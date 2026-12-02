@@ -16,6 +16,7 @@ import {
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import { wasJustCreated } from "../lib/dates";
 import DashboardAlertsMenu from "./DashboardAlertsMenu";
@@ -62,6 +63,7 @@ export default function DashboardHeader({
   /** Pinned-bar variant: the title truncates with an ellipsis instead of wrapping. */
   condensed?: boolean;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
   const renameDashboard = useRenameDashboard(dashboard.id);
   const editing = draft !== null;
@@ -85,9 +87,8 @@ export default function DashboardHeader({
     renameDashboard.mutate(name, {
       onError: () =>
         toaster.create({
-          title: "Rename failed",
-          description:
-            "The dashboard name couldn't be saved. Please try again.",
+          title: t("dashboards.rename.failed.title"),
+          description: t("dashboards.rename.failed.description"),
           type: "error",
           duration: 4000,
         }),
@@ -96,7 +97,7 @@ export default function DashboardHeader({
 
   const falseDoor = (description: string) => () =>
     toaster.create({
-      title: "Coming soon",
+      title: t("dashboards.header.comingSoon"),
       description,
       type: "info",
       duration: 3000,
@@ -128,7 +129,7 @@ export default function DashboardHeader({
                 if (e.key === "Escape") setDraft(null);
               }}
               autoFocus
-              aria-label="Dashboard name"
+              aria-label={t("dashboards.header.name")}
               variant="flushed"
               fontSize="30px"
               lineHeight="36px"
@@ -150,8 +151,8 @@ export default function DashboardHeader({
           {isOwner && !editing && (
             <IconButton
               data-rename
-              aria-label="Rename dashboard"
-              title="Rename dashboard"
+              aria-label={t("dashboards.rename.title")}
+              title={t("dashboards.rename.title")}
               size="xs"
               variant="ghost"
               color="fg.muted"
@@ -181,7 +182,7 @@ export default function DashboardHeader({
               lineHeight="16px"
               color="#5B5F3A"
             >
-              Created just now
+              {t("dashboards.header.justCreated")}
             </Text>
           </Box>
         )}
@@ -197,14 +198,14 @@ export default function DashboardHeader({
         )}
         <Button {...DASHBOARD_ACTION_PROPS} onClick={openReport}>
           <FilePdfIcon size={16} />
-          Export
+          {t("dashboards.header.export")}
         </Button>
         <Button
           {...DASHBOARD_ACTION_PROPS}
-          onClick={falseDoor("Sharing dashboards isn't available yet.")}
+          onClick={falseDoor(t("dashboards.header.share.unavailable"))}
         >
           <ShareIcon size={16} />
-          Share
+          {t("dashboards.header.share")}
         </Button>
       </Flex>
     </Flex>
@@ -217,6 +218,7 @@ export default function DashboardHeader({
  * then, and the switch disappears with it.
  */
 function useEmailTurnedOffNotice(dashboard: Dashboard, enabled: boolean) {
+  const { t } = useTranslation();
   const emailOn =
     dashboard.eligible_for_subscription &&
     !!dashboard.subscriptions?.emailEnabled;
@@ -234,12 +236,11 @@ function useEmailTurnedOffNotice(dashboard: Dashboard, enabled: boolean) {
       // Placeholder copy until product and design settle the wording and
       // whether to warn before the removal instead.
       toaster.create({
-        title: "Email alerts turned off",
-        description:
-          "This dashboard no longer has an integrated alerts chart or map, so its email alerts are off. Add one back to turn them on again.",
+        title: t("dashboards.header.emailOff.title"),
+        description: t("dashboards.header.emailOff.description"),
         type: "info",
         duration: 6000,
       });
     }
-  }, [dashboard.id, dashboard.eligible_for_subscription, emailOn, enabled]);
+  }, [dashboard.id, dashboard.eligible_for_subscription, emailOn, enabled, t]);
 }

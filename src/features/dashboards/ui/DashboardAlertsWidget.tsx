@@ -3,6 +3,12 @@ import { Box } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
+
+import {
   areaChip,
   datasetChip,
   type ParamChipData,
@@ -21,7 +27,8 @@ import {
   alertsMapLayer,
   alertsWidgetSpec,
   chipRange,
-  confidenceLabel,
+  TIERS,
+  tierText,
   rowsInRange,
   sinceRange,
   visibleRows,
@@ -94,6 +101,7 @@ export default function DashboardAlertsWidget({
   print = false,
   ...card
 }: { widget: DashboardWidget; print?: boolean } & CardProps) {
+  const { t } = useTranslation();
   const spec = useMemo(
     () => alertsWidgetSpec(widget.config, card.areaAoi?.name),
     [widget.config, card.areaAoi?.name]
@@ -102,8 +110,8 @@ export default function DashboardAlertsWidget({
   if (print) {
     return (
       <DashboardWidgetDocument
-        title={spec?.title ?? "Integrated alerts"}
-        placeholder="Live integrated alerts: open the dashboard to see the list and map."
+        title={spec?.title ?? t("dashboards.alertsWidget.title")}
+        placeholder={t("dashboards.alertsWidget.printPlaceholder")}
         isDouble={card.isDouble}
       />
     );
@@ -112,8 +120,8 @@ export default function DashboardAlertsWidget({
   if (!spec) {
     return (
       <DashboardWidgetCard
-        title="Integrated alerts"
-        placeholder="This alerts widget can't be displayed."
+        title={t("dashboards.alertsWidget.title")}
+        placeholder={t("dashboards.alertsWidget.placeholder")}
         removeMode="widget"
         isOwner={card.isOwner}
         isDouble={card.isDouble}
@@ -137,6 +145,9 @@ function AlertsCard({
   onRename,
   onRemove,
 }: { spec: AlertsWidgetSpec } & CardProps) {
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const [chip, setChip] = useState<AlertsChip>("new-week");
   const [confidence, setConfidence] = useState<AlertsConfidence>("all");
   const [landFilter, setLandFilter] = useState<AlertsLandFilter>("any");
@@ -171,13 +182,15 @@ function AlertsCard({
   // list (the day its rows end on); each shows as soon as it is known, and a
   // failed freshness call leaves just the alerts date.
   const { data: freshness } = useIntegratedAlertsFreshness();
-  const dataDates = formatFreshness(
+  const dataDatesMessage = formatFreshness(
     {
       latestAlertDate: list?.latestAlertDate,
       updatedOn: freshness?.updatedOn,
     },
+    locale,
     "day-first"
-  )?.toUpperCase();
+  );
+  const dataDates = dataDatesMessage && text(dataDatesMessage).toUpperCase();
 
   const range = list ? chipRange(chip, list, custom) : undefined;
   const settledRange = useMemo(
@@ -238,11 +251,11 @@ function AlertsCard({
       datasetChip("Integrated alerts"),
       {
         label: "CONFIDENCE",
-        value: confidenceLabel(confidence),
+        value: tierText(TIERS[confidence].levels, t),
         colorScheme: "purple",
       },
     ],
-    [aoi.name, confidence]
+    [aoi.name, confidence, t]
   );
 
   // The rows as the table shows them: the chip's period and the tier applied

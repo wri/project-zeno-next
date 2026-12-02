@@ -1,6 +1,8 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 import { PlusIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import type { Dashboard } from "../api/schemas";
 import DashboardFooter from "./DashboardFooter";
 
@@ -19,6 +21,7 @@ export default function DashboardEmptyStateHero({
   dashboard: Dashboard;
   isOwner: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex
       direction="column"
@@ -44,10 +47,10 @@ export default function DashboardEmptyStateHero({
             color="#0049AA"
             mb={0}
           >
-            Your dashboard is ready
+            {t("dashboards.empty.title")}
           </Heading>
           <Text fontSize="14px" lineHeight="20px" color="#565E7B">
-            {`Let's fill it in with charts, maps, and insights you care about for ${dashboard.name}.`}
+            {t("dashboards.empty.body", { name: dashboard.name })}
           </Text>
         </Flex>
       </Flex>

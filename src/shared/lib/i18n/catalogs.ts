@@ -10,6 +10,15 @@ import type { Locale } from "./locale";
 export type MessageKey = keyof typeof en;
 
 /**
+ * A sentence still to be worded: what code without a `t` (pure helpers,
+ * validators) hands the UI, which words it in the language on show.
+ */
+export interface Message {
+  key: MessageKey;
+  values?: Record<string, string | number>;
+}
+
+/**
  * Typed loosely on purpose: a locale may lag behind en.json and fall back to
  * English at runtime. The key-parity test is what keeps them in step.
  */

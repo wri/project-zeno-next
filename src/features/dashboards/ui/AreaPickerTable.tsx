@@ -20,14 +20,14 @@ import {
 import { AreaThumbnail } from "@/app/components/AreaThumbnail";
 import type { AOISelection } from "@/app/types/chat";
 
-import { subtypeLabel } from "@/src/entities/aoi";
+import { useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 import type { AreaPickerRow } from "../model/area-picker-rows";
 import {
   areaRowKey,
-  areaTypeLabel,
   flattenAreaTree,
   type AreaTreeNode,
 } from "../model/area-tree";
+import { areaTypeText, subtypeText } from "./areaLabels";
 
 const ACTION_COLOR = "#0049AA";
 const MUTED_TEXT = "#656E7B";
@@ -117,6 +117,7 @@ function ExpandToggle({
   collapsed: boolean;
   onToggle: (key: string) => void;
 }) {
+  const { t } = useTranslation();
   if (node.children.length === 0) {
     return (
       <Flex w={`${CARET_COL_PX}px`} justify="center" flexShrink={0}>
@@ -126,7 +127,10 @@ function ExpandToggle({
   }
   return (
     <IconButton
-      aria-label={`${collapsed ? "Expand" : "Collapse"} ${node.row.name}`}
+      aria-label={t(
+        collapsed ? "dashboards.picker.expand" : "dashboards.picker.collapse",
+        { name: node.row.name }
+      )}
       aria-expanded={!collapsed}
       variant="ghost"
       size="xs"
@@ -207,6 +211,8 @@ interface RowProps extends Omit<AreaPickerTableProps, "nodes" | "isLoading"> {
 }
 
 function AreaNameCell(props: RowProps) {
+  const { t } = useTranslation();
+  const text = useMessageText();
   const { node, searchTerm } = props;
   const { row } = node;
   const isCustom = row.source === "custom";
@@ -239,7 +245,7 @@ function AreaNameCell(props: RowProps) {
         >
           <AreaThumbnail
             aoiSelection={toAoiSelection(row)}
-            alt={`Map of ${row.name}`}
+            alt={t("dashboards.picker.thumbnail", { name: row.name })}
             size={THUMBNAIL_PX}
           />
         </Box>
@@ -290,7 +296,7 @@ function AreaNameCell(props: RowProps) {
                   overflow="hidden"
                   textOverflow="ellipsis"
                 >
-                  {subtypeLabel(row.subtype)}
+                  {text(subtypeText(row.subtype))}
                 </Text>
               )
             )}
@@ -302,6 +308,7 @@ function AreaNameCell(props: RowProps) {
 }
 
 function AreaActionsCell(props: RowProps) {
+  const { t } = useTranslation();
   const { row } = props.node;
   const isCustom = row.source === "custom";
   const isCreatingThisRow = props.creatingRowKey === areaRowKey(row);
@@ -326,7 +333,7 @@ function AreaActionsCell(props: RowProps) {
               color={ACTION_COLOR}
               whiteSpace="nowrap"
             >
-              New dashboard
+              {t("dashboards.picker.newDashboard")}
             </Text>
             <CaretRightIcon size={14} color={ACTION_COLOR} />
           </Flex>
@@ -335,7 +342,7 @@ function AreaActionsCell(props: RowProps) {
           <Menu.Root>
             <Menu.Trigger asChild>
               <IconButton
-                aria-label="Area actions"
+                aria-label={t("dashboards.picker.areaActions")}
                 variant="ghost"
                 size="xs"
                 disabled={props.isDeleting}
@@ -354,7 +361,7 @@ function AreaActionsCell(props: RowProps) {
                       props.onRenameStart(row);
                     }}
                   >
-                    Rename
+                    {t("dashboards.action.rename")}
                   </Menu.Item>
                   <Menu.Item
                     value="delete"
@@ -364,7 +371,7 @@ function AreaActionsCell(props: RowProps) {
                       props.onDelete(row);
                     }}
                   >
-                    Delete
+                    {t("dashboards.action.delete")}
                   </Menu.Item>
                 </Menu.Content>
               </Menu.Positioner>
@@ -377,6 +384,8 @@ function AreaActionsCell(props: RowProps) {
 }
 
 function AreaPickerRowView(props: RowProps) {
+  const { t } = useTranslation();
+  const text = useMessageText();
   const { node, creatingRowKey, renamingId } = props;
   const { row } = node;
   const key = areaRowKey(row);
@@ -388,7 +397,9 @@ function AreaPickerRowView(props: RowProps) {
     <Table.Row
       tabIndex={creatingRowKey || isRenamingThisRow ? -1 : 0}
       aria-label={
-        isRenamingThisRow ? undefined : `Create dashboard for ${row.name}`
+        isRenamingThisRow
+          ? undefined
+          : t("dashboards.picker.createFor", { name: row.name })
       }
       cursor={creatingRowKey ? "default" : "pointer"}
       opacity={creatingRowKey && !isCreatingThisRow ? 0.5 : 1}
@@ -419,7 +430,7 @@ function AreaPickerRowView(props: RowProps) {
     >
       <AreaNameCell {...props} />
       <Table.Cell py="8px">
-        <Text {...cellTextStyle}>{areaTypeLabel(row)}</Text>
+        <Text {...cellTextStyle}>{text(areaTypeText(row))}</Text>
       </Table.Cell>
       <Table.Cell py="8px">
         <Text {...cellTextStyle}>{row.previousAnalyses}</Text>
@@ -440,6 +451,7 @@ export function AreaPickerTable({
   isLoading = false,
   ...rowProps
 }: AreaPickerTableProps) {
+  const { t } = useTranslation();
   const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(
     new Set()
   );
@@ -469,20 +481,20 @@ export function AreaPickerTable({
             {...columnHeaderStyle}
             pl={`${nameHeaderIndent}px`}
           >
-            Area name
+            {t("dashboards.picker.column.name")}
           </Table.ColumnHeader>
           <Table.ColumnHeader {...columnHeaderStyle} w="180px">
-            Type
+            {t("dashboards.picker.column.type")}
           </Table.ColumnHeader>
           <Table.ColumnHeader {...columnHeaderStyle} w="140px">
-            Previous analyses
+            {t("dashboards.picker.column.analyses")}
           </Table.ColumnHeader>
           <Table.ColumnHeader
             {...columnHeaderStyle}
             w="200px"
             textAlign="right"
           >
-            Actions
+            {t("dashboards.picker.column.actions")}
           </Table.ColumnHeader>
         </Table.Row>
       </Table.Header>

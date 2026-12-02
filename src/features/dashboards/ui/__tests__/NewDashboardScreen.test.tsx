@@ -37,7 +37,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "area-1",
       subtype: "custom-area",
       name: "My farm",
-      typeLabel: "Custom area",
       previousAnalyses: 2,
     },
     {
@@ -45,7 +44,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "BRA",
       subtype: "country",
       name: "Brazil",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
     {
@@ -53,7 +51,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "BRA.16_1",
       subtype: "state-province",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
   ],

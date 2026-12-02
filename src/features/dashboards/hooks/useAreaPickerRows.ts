@@ -10,7 +10,6 @@ import {
   type AreaPickerRow,
 } from "../model/area-picker-rows";
 import {
-  REFERENCE_AOI_SOURCE_LABELS,
   REFERENCE_AOI_SOURCES,
   type ReferenceAoiSource,
 } from "@/src/entities/aoi";
@@ -104,11 +103,7 @@ export function useAreaPickerRows(
       const results =
         referenceQueries[source].data?.pages.flatMap((p) => p.results) ?? [];
       rowsBySource[source] = results.map((result) =>
-        aoiSearchResultToRow(
-          result,
-          REFERENCE_AOI_SOURCE_LABELS[source],
-          analysesMap
-        )
+        aoiSearchResultToRow(result, analysesMap)
       );
     }
     return rowsBySource;
