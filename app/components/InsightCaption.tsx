@@ -20,27 +20,6 @@ function sourceDataNote(datasetName: string | undefined, linked: boolean) {
     : note;
 }
 
-// Ids already logged, so a dashboard full of captions logs each one once.
-const idsWithoutCard = new Set<number>();
-
-/**
- * The catalog card whose metadata the dataset name opens: the same card the
- * Data catalog opens. No card means no metadata to open, so the name stays
- * plain text. A recorded id with no card means the frontend catalog lags the
- * backend, which is logged.
- */
-function catalogCard(dataset: AnalyzedDataset): DatasetCardConfig | undefined {
-  if (dataset.id === undefined) return undefined;
-  const card: DatasetCardConfig | undefined = DATASET_CARD_BY_ID[dataset.id];
-  if (!card && !idsWithoutCard.has(dataset.id)) {
-    idsWithoutCard.add(dataset.id);
-    console.warn(
-      `[InsightCaption] no catalog card for dataset ${dataset.id} (${dataset.name})`
-    );
-  }
-  return card;
-}
-
 function CaptionTooltip({ heading, body }: { heading: string; body: string }) {
   return (
     <Box display="flex" flexDirection="column" gap="2px" maxW="296px">
@@ -77,6 +56,9 @@ const NAME_STYLE = {
   letterSpacing: "0.01em",
 } as const;
 
+// The caption's link look, shared by the dataset name and "Learn more".
+const LINK_STYLE = { color: "#0049AA", textDecoration: "underline" } as const;
+
 /**
  * Caption that says where an insight came from, in the map workspace,
  * the Analyses pane and dashboards. Both variants carry a
@@ -105,7 +87,10 @@ export default function InsightCaption({
   // One rule for an empty name, so the label and the note never disagree.
   const named = curated && dataset?.name ? dataset : undefined;
   const name = named?.name;
-  const card = named ? catalogCard(named) : undefined;
+  // The card is the one the Data catalog opens; with no card (or no recorded
+  // id) the name stays plain text.
+  const card: DatasetCardConfig | undefined =
+    named?.id !== undefined ? DATASET_CARD_BY_ID[named.id] : undefined;
   const spec = VERIFICATION_EYEBROW[curated ? "verified" : "ai-generated"];
   const BadgeIcon = spec.Icon;
   return (
@@ -131,23 +116,12 @@ export default function InsightCaption({
               <Box
                 as="button"
                 {...NAME_STYLE}
-                fontFamily="inherit"
-                fontSize="inherit"
-                lineHeight="inherit"
-                fontWeight="inherit"
-                p="0"
-                bg="transparent"
-                color="#0049AA"
-                textDecoration="underline"
+                {...LINK_STYLE}
                 textUnderlineOffset="2px"
                 cursor="pointer"
                 title={name}
                 aria-haspopup="dialog"
-                // The caption can sit inside a clickable card.
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpen();
-                }}
+                onClick={onOpen}
                 _focusVisible={{
                   outline: "2px solid #0049AA",
                   outlineOffset: "2px",
@@ -190,8 +164,7 @@ export default function InsightCaption({
             >
               <Box
                 as="span"
-                color="#0049AA"
-                textDecoration="underline"
+                {...LINK_STYLE}
                 cursor="help"
                 tabIndex={0}
                 aria-label={

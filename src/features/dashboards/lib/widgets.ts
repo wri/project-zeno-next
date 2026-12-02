@@ -331,7 +331,7 @@ export function insightModule(widget: DashboardWidget): InsightModuleView {
     summaryShown,
     curated: isCuratedInsight(widget.insight?.codeact_parts),
     dataset: soleDataset(analysisInputs),
-    cards: insightCards(widget, analysisInputs),
+    cards: dashboardWidgetToInsightWidgets(widget, analysisInputs),
     allCharts: charts.map((chart) => ({
       id: chart.id,
       title: chartTitleOverride(widget.config, chart.id) ?? chart.title,
@@ -442,19 +442,15 @@ export function unresolvedPendingInsightWidgets(
  *
  * The chart's registry colours go through `pickChartColors`, as on the chat
  * and Analyses paths, so a chart looks the same on all three.
+ *
+ * `insightModule` passes the inputs it already parsed, so they are parsed once.
  */
 export function dashboardWidgetToInsightWidgets(
-  widget: DashboardWidget
-): InsightWidget[] {
-  return insightCards(
-    widget,
-    toAnalysisInputs(widget.insight?.analysis_inputs, widget.insight?.id)
-  );
-}
-
-function insightCards(
   widget: DashboardWidget,
-  analysisInputs: AnalysisInputs
+  analysisInputs: AnalysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  )
 ): InsightWidget[] {
   const insight = widget.insight;
   if (!insight?.charts?.length) return [];

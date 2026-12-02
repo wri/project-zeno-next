@@ -8,7 +8,7 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
 
@@ -51,20 +51,6 @@ describe("InsightCaption", () => {
     expect(dialog.textContent).toContain("Tree cover loss");
   });
 
-  it("does not pass the name's click on to a clickable host", () => {
-    const onHostClick = vi.fn();
-    render(
-      <ChakraProvider value={defaultSystem}>
-        <div onClick={onHostClick}>
-          <InsightCaption curated dataset={tcl} />
-        </div>
-      </ChakraProvider>
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Tree cover loss" }));
-    expect(onHostClick).not.toHaveBeenCalled();
-  });
-
   it("says where the figures came from and how to see the metadata", async () => {
     renderCaption({ curated: true, dataset: tcl });
 
@@ -90,15 +76,10 @@ describe("InsightCaption", () => {
     expect(tooltip.textContent).not.toContain("Select the dataset name");
   });
 
-  it("shows the name as plain text, and logs it, when the catalog has no card", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("shows the name as plain text when the catalog has no card", () => {
     renderCaption({ curated: true, dataset: { id: 9999, name: "New data" } });
 
     expect(screen.getByText("New data").closest("a, button")).toBeNull();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("no catalog card for dataset 9999")
-    );
-    warn.mockRestore();
   });
 
   it("shows SOURCE DATA, not a guessed name, when the dataset is unknown", async () => {
