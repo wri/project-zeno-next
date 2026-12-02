@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import type { ImageryMetadata } from "@/app/constants/planet-metadata";
+import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
 
 /**
  * A single read-only parameter chip shown beneath a layer title.
@@ -13,15 +14,29 @@ export interface LegendParam {
 }
 
 /**
+ * What a legend row's info button opens: the full metadata of the dataset
+ * card the row comes from, with an optional "On this map" note (how the map
+ * uses it, e.g. the filter a "within" row applies), or, for a row with no
+ * card (a concession boundary), a text popover.
+ */
+export type LegendInfo =
+  | { kind: "dataset"; card: DatasetCardInfo; note?: string }
+  | { kind: "text"; text: string };
+
+/** The context layer the data sits within, e.g. "Primary Forests (2001)". */
+export interface ContextLegend {
+  title: string;
+  color: string;
+  info?: LegendInfo;
+}
+
+/**
  * A contextual sub-layer shown indented under a parent layer card with a
  * "within" prefix. e.g. "within ■ Primary Forests (2001)".
  */
-export interface LegendContextLayer {
+export interface LegendContextLayer extends ContextLegend {
   id: string;
-  title: string;
-  color: string;
   opacity: number;
-  info?: string;
   /**
    * Symbol list for context layers whose legend has more than one class.
    * Single-class layers (e.g. Primary Forests) are fully described by the
@@ -43,7 +58,7 @@ export interface LegendLayer {
   contextLayer?: LegendContextLayer;
   symbology: ReactNode;
   children?: ReactNode;
-  info?: string;
+  info?: LegendInfo;
   hideOpacityControl?: boolean;
 }
 

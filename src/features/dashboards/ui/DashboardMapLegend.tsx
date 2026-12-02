@@ -20,12 +20,12 @@ import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
 import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
-import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import { LegendInfoButton } from "@/app/components/legend/LegendInfoButton";
+import type { ContextLegend } from "@/app/components/legend/types";
 import {
   mapLegendFor,
   type MapLegend,
   type MapLegendClass,
-  type MapLegendContext,
   type MapLegendScale,
 } from "../lib/mapLegend";
 import type { MapWidgetLayer } from "../lib/mapWidgets";
@@ -66,15 +66,11 @@ export default function DashboardMapLegend({
   const [open, setOpen] = useState(false);
   const legend = mapLegendFor(layer);
   if (!legend) return null;
-  const { title, info, context } = legend;
+  const { context } = legend;
 
   const controls = print ? null : (
     <Flex flexShrink={0}>
-      <LayerInfoButton
-        info={info}
-        label={t("infoTooltip.about", { about: title })}
-        {...ICON_BUTTON_PROPS}
-      />
+      <LegendInfoButton entry={legend} {...ICON_BUTTON_PROPS} />
       <OpacityButton
         label={t("dashboards.map.opacity")}
         value={opacity.main}
@@ -96,13 +92,7 @@ export default function DashboardMapLegend({
   const contextControls =
     print || !context ? null : (
       <>
-        {context.info && (
-          <LayerInfoButton
-            info={context.info}
-            label={t("infoTooltip.about", { about: context.title })}
-            {...ICON_BUTTON_PROPS}
-          />
-        )}
+        <LegendInfoButton entry={context} {...ICON_BUTTON_PROPS} />
         <OpacityButton
           label={t("dashboards.map.contextOpacity", { layer: context.title })}
           value={opacity.context}
@@ -324,7 +314,7 @@ function ScaleLegend({ scale }: { scale: MapLegendScale }) {
   );
 }
 
-function Within({ context }: { context: MapLegendContext }) {
+function Within({ context }: { context: ContextLegend }) {
   return (
     <Flex align="center" gap="6px" minW={0} color="fg.muted">
       <Text as="span" fontStyle="italic" flexShrink={0}>

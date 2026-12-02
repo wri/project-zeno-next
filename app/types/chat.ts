@@ -468,6 +468,7 @@ export type DatasetDetails = Pick<
   | "cautions"
   | "citation"
   | "cadence"
+  | "resolution"
   | "geographic_coverage"
   | "provider"
 >;

@@ -1,16 +1,13 @@
 import { Image, useDisclosure } from "@chakra-ui/react";
 
-import type { DatasetDetails } from "@/app/types/chat";
+import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { datasetMeta } from "@/app/utils/datasetMeta";
 import { EntityCard, type CardInteraction } from "@/src/shared/ui/entity-card";
 
 import { DatasetInfoModal } from "./DatasetInfoModal";
 import { ViewOnlyBadge } from "@/src/shared/ui/ViewOnlyBadge";
 
-export interface DatasetRowProps {
-  dataset: DatasetDetails;
-  /** Thumbnail image; the dataset glyph when omitted. */
-  img?: string;
+export interface DatasetRowProps extends DatasetCardInfo {
   /** Contextual-only dataset (no analytics endpoint). */
   viewOnly?: boolean;
   /** Shows the DATA eyebrow — the chat card, among AREA and ANALYSIS cards. */
@@ -35,7 +32,12 @@ export function DatasetRow({
 
   return (
     <>
-      <DatasetInfoModal isOpen={open} onClose={onClose} dataset={dataset} />
+      <DatasetInfoModal
+        isOpen={open}
+        onClose={onClose}
+        dataset={dataset}
+        img={img}
+      />
       <EntityCard
         kind="dataset"
         title={dataset.dataset_name}
