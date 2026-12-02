@@ -47,10 +47,12 @@ export function DatasetInfoModal({
   dataset,
 }: DatasetInfoModalProps) {
   return (
-    // lazyMount: a closed modal mounts nothing. Every catalog row and every
-    // source caption holds one, and most are never opened.
+    // lazyMount + unmountOnExit: a closed modal mounts nothing, before the
+    // first open and after each close. Every catalog row and every source
+    // caption holds one, and most are never opened.
     <Dialog.Root
       lazyMount
+      unmountOnExit
       open={isOpen}
       onOpenChange={(e) => !e.open && onClose()}
     >
