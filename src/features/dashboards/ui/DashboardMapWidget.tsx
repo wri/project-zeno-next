@@ -223,6 +223,7 @@ export default function DashboardMapWidget({
       onOpacityChange={(target, value) =>
         setOpacity((prev) => ({ ...prev, [target]: value }))
       }
+      imageryScenes={scenes}
       print={print}
     />
   );

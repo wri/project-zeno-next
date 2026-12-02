@@ -167,10 +167,16 @@ describe("mapWidgetLayer — imagery configs", () => {
         target_date: "2024-06-01",
       },
     });
-    expect(layer).toEqual({
+    expect(layer).toMatchObject({
       kind: "imagery",
       title: "Sentinel-2 imagery, 2024-06-01",
       tileUrl: "https://tiles.example.org/mosaic/{z}/{x}/{y}.png?url=abc",
+    });
+    // The snapshot the imagery legend reads.
+    expect(layer?.imagery).toMatchObject({
+      provider: "sentinel-2",
+      target_date: "2024-06-01",
+      aoi_names: [],
     });
   });
 
