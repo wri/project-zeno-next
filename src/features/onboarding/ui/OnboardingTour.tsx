@@ -20,8 +20,8 @@ import {
   ONBOARDING_FEATURE_FLAG,
   START_TOUR_PARAM,
   routeChangeEndsTour,
-  shouldStartTour,
 } from "../model/tour-entry";
+import { firstRunTourStarts } from "./first-run-start";
 import { TourOverlay } from "./TourOverlay";
 import { createFirstRunTour } from "./tours/first-run-tour";
 import { useChecklistDetection } from "./use-checklist-detection";
@@ -34,8 +34,8 @@ const START_DELAY_MS = 800;
  * The guided tour: loads and saves onboarding progress, starts the first-run
  * tour for new users or when the URL carries `?tour` ("Take the tour"),
  * renders whichever tour is running, and ticks checklist tasks the user does
- * (`useChecklistDetection`). When it starts: `shouldStartTour`.
- * Mount once, desktop only.
+ * (`useChecklistDetection`). When it starts: `firstRunTourStarts`, which
+ * What's new also asks. Mount once, desktop only.
  */
 export function OnboardingTour() {
   const enabled = useFeatureFlag(ONBOARDING_FEATURE_FLAG);
@@ -47,6 +47,8 @@ export function OnboardingTour() {
   const startRequested = searchParams.has(START_TOUR_PARAM);
   const mapReady = useMapStore((s) => s.mapRef !== null);
   const hydrated = useOnboardingStore((s) => s.hydrated);
+  // This, tourAbandoned and conversationStarted are facts that
+  // `firstRunTourStarts` reads itself; here so a change runs the start again.
   const firstVisit = useOnboardingStore((s) => s.progress.tourOutcome === null);
   const tourRunning = useOnboardingStore(selectTourActive);
   const tourAbandoned = useOnboardingStore((s) => s.tourAbandoned);
@@ -65,14 +67,7 @@ export function OnboardingTour() {
 
   useEffect(() => {
     if (!enabled || !hydrated || !mapReady || tourRunning) return;
-    const start = shouldStartTour({
-      pathname,
-      params: searchParams,
-      firstVisit,
-      conversationStarted,
-      tourAbandoned,
-    });
-    if (!start) return;
+    if (!firstRunTourStarts({ pathname, params: searchParams })) return;
 
     const timer = window.setTimeout(() => {
       useOnboardingStore.getState().startTour(createFirstRunTour());
