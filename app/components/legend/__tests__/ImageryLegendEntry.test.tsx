@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ImageryLegendEntry } from "../ImageryLegendEntry";
 import type { ImageryLegendGroup, LayerActionArgs } from "../types";
@@ -151,5 +151,40 @@ describe("ImageryLegendEntry", () => {
     });
 
     expect(screen.getByText("1 capture · 1 area")).toBeDefined();
+  });
+
+  describe("imagery edits", () => {
+    const sentinel2 = {
+      request: {
+        aois: [{ source: "gadm", srcId: "PER.11_1" }],
+        aoiNames: ["Paracas National Reserve"],
+        targetDate: "2026-06-15",
+        windowDays: 7,
+        maxCloudCover: 20,
+        maxItems: 50,
+      },
+      status: "no_scenes" as const,
+    };
+
+    afterEach(() => {
+      window.history.replaceState(null, "", "/");
+    });
+
+    it("shows no Edit and no quick fixes without the imagery-focus flag", () => {
+      renderEntry({ sentinel2 });
+      expect(
+        screen.queryByRole("button", { name: /edit imagery/i })
+      ).toBeNull();
+      expect(screen.queryByText("Widen to ±30 days")).toBeNull();
+    });
+
+    it("shows Edit and the quick fixes with the imagery-focus flag", () => {
+      window.history.replaceState(null, "", "/?ff=imagery-focus");
+      renderEntry({ sentinel2 });
+      expect(
+        screen.getByRole("button", { name: /edit imagery/i })
+      ).toBeDefined();
+      expect(screen.getByText("Widen to ±30 days")).toBeDefined();
+    });
   });
 });

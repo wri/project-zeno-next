@@ -43,12 +43,49 @@ export const SORT_LABELS: Record<SceneSort, string> = {
   cloud: "Least cloudy",
   date: "Nearest date",
 };
+/** Sort choices offered in the legend. */
+export const SORT_OPTIONS: readonly SceneSort[] = ["cloud", "date"];
+
+/** Window choices offered in the legend, in days. */
+// ±3 d is one week (7 days searched), the shortest window offered.
+export const WINDOW_OPTIONS = [3, 7, 15, 30, 60] as const;
+/** Cloud-cover choices offered in the legend, in percent. */
+// 100 % means no cloud filter at all (buildSearchBody).
+export const CLOUD_OPTIONS = [10, 20, 30, 50, 80, 100] as const;
+
 /** The backend defaults of show_imagery (src/agent/imagery/sentinel2.py). */
 export const DEFAULT_WINDOW_DAYS = 7;
 // Loose on purpose: scenes are ranked least cloudy first, so a high limit
 // only adds fallback scenes for tiles that have no clearer one.
 export const DEFAULT_MAX_CLOUD_COVER = 50;
 export const DEFAULT_MAX_ITEMS = 50;
+
+/**
+ * The oldest scene in earth-search's sentinel-2-l2a collection (checked
+ * 2026-11-25). The collection extent says 2015-06-27, but no item is older.
+ */
+export const FIRST_SCENE_DATE = "2016-11-01";
+
+/**
+ * The request show_imagery makes when the user gives no date: about the past
+ * two weeks (target one week ago, ±7 days), less than 50 % cloud, least
+ * cloudy first. Used by the area menu's "Show satellite imagery".
+ */
+export function defaultRequest(
+  aois: AoiRef[],
+  aoiNames: string[],
+  today: string
+): Sentinel2Request {
+  return {
+    aois,
+    aoiNames,
+    targetDate: shiftIsoDate(today, -DEFAULT_WINDOW_DAYS),
+    windowDays: DEFAULT_WINDOW_DAYS,
+    maxCloudCover: DEFAULT_MAX_CLOUD_COVER,
+    maxItems: DEFAULT_MAX_ITEMS,
+    sort: DEFAULT_SORT,
+  };
+}
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(Math.round(value), min), max);

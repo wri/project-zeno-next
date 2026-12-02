@@ -8,6 +8,7 @@ import {
 import { encodeRecipe, type Sentinel2Request } from "../model/request";
 import {
   SCENE_LIMITS,
+  itemsToScenes,
   selectScenes,
   summarizeScenes,
   type CaptureStatus,
@@ -23,6 +24,11 @@ export interface SceneSearchResult {
   summary: SceneSummary;
   /** Items the STAC search returned, before the scene limits. */
   found: number;
+  /**
+   * Every scene the search returned, in search order, before the scene
+   * limits. The focus editor shows them all and marks the ones in `scenes`.
+   */
+  candidates: Scene[];
 }
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +56,7 @@ export function findScenes(
       scenes: [],
       summary: { itemCount: 0 },
       found: 0,
+      candidates: [],
     };
     if (areaKm2(aoi) > limits.maxAreaKm2) {
       return { status: "too_large", ...empty };
@@ -73,6 +80,7 @@ export function findScenes(
       scenes,
       summary: summarizeScenes(scenes),
       found: items.length,
+      candidates: itemsToScenes(items),
     };
   };
 
@@ -84,6 +92,7 @@ export function findScenes(
       scenes: [],
       summary: { itemCount: 0 },
       found: 0,
+      candidates: [],
     };
   });
   cache.set(key, promise);

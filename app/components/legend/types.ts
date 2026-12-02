@@ -108,7 +108,8 @@ export interface ImageryLegendGroup {
   thumbnail?: CaptureThumbnail;
   /**
    * Set when the live capture is rendered in the browser (Sentinel-2): its
-   * request and its scene search status.
+   * request, which the focus editor starts from, and its scene search
+   * status.
    */
   sentinel2?: { request: Sentinel2Request; status: CaptureStatus };
 }
@@ -137,6 +138,11 @@ export type LayerActionArgs =
   | {
       action: "reorder";
       payload: { layers: LegendEntry[] };
+    }
+  | {
+      /** Show a Sentinel-2 capture for this request (the focus editor's draft, or a quick fix). */
+      action: "imagery-request";
+      payload: { request: Sentinel2Request };
     };
 
 export type LayerActionHandler = (args: LayerActionArgs) => void;
