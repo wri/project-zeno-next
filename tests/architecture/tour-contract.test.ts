@@ -73,6 +73,9 @@ const UI_LABEL_MODULE = `${ONBOARDING}ui/ui-label.tsx`;
 const I18N_LABEL_HOMES: Partial<Record<MessageKey, string>> = {
   "chat.header.title": "app/ChatPanelHeader.tsx",
   "chat.input.analyses": "app/components/ChatInput.tsx",
+  "dashboards.header.export": "src/features/dashboards/ui/DashboardHeader.tsx",
+  "dashboards.report.savePdf":
+    "src/features/dashboards/ui/DashboardReportPage.tsx",
 };
 
 /** Verbs the copy puts before a label ("Click Datasets"). */

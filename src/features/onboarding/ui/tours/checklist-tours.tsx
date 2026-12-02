@@ -24,8 +24,6 @@ import { selectLayerOptions, type LayerId } from "@/app/types/map";
 import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
 import {
   ADD_TO_DASHBOARD_LABEL,
-  DASHBOARD_EXPORT_LABEL,
-  SAVE_AS_PDF_LABEL,
   createDashboardNudgeLabel,
   openDashboardNudgeLabel,
 } from "@/src/features/dashboards";
@@ -281,13 +279,17 @@ const ITEMS: Record<ChecklistItemId, Omit<ChecklistItem, "id">> = {
               </li>
               <li>
                 Click <InlineIcon icon={FilePdfIcon} />{" "}
-                <b>{DASHBOARD_EXPORT_LABEL}</b> at the top. The report opens in
-                a new tab.
+                <b>
+                  <UiLabel i18nKey="dashboards.header.export" />
+                </b>{" "}
+                at the top. The report opens in a new tab.
               </li>
               <li>
                 Click <InlineIcon icon={PrinterIcon} />{" "}
-                <b>{SAVE_AS_PDF_LABEL}</b>. In the print window that opens, save
-                the report as a PDF.
+                <b>
+                  <UiLabel i18nKey="dashboards.report.savePdf" />
+                </b>
+                . In the print window that opens, save the report as a PDF.
               </li>
             </ul>
             <p>

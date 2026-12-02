@@ -1,7 +1,5 @@
 export {
   ADD_TO_DASHBOARD_LABEL,
-  DASHBOARD_EXPORT_LABEL,
-  SAVE_AS_PDF_LABEL,
   createDashboardNudgeLabel,
   openDashboardNudgeLabel,
 } from "./ui/dashboard-labels";
