@@ -21,7 +21,11 @@ export type TourTelemetryState = Pick<
   | "lastTourEnd"
   | "userSkips"
   | "progress"
+  | "hydrated"
+  | "lastTickedBy"
   | "docked"
+  | "checklistExpanded"
+  | "checklistOpenedFrom"
 >;
 
 export interface TourTelemetryProbe {
@@ -104,6 +108,40 @@ function passedOver(
 }
 
 /**
+ * Checklist items ticked by this change. Loading stored progress is not a
+ * tick: those were reported when they happened.
+ */
+function checklistTicks(
+  prev: TourTelemetryState,
+  next: TourTelemetryState
+): OnboardingTourEvent[] {
+  if (
+    !prev.hydrated ||
+    next.progress.checklistDone === prev.progress.checklistDone
+  )
+    return [];
+  const before = new Set(prev.progress.checklistDone);
+  return next.progress.checklistDone
+    .filter((id) => !before.has(id))
+    .map((id) => ({
+      event: "checklist_item_done",
+      item_id: id,
+      ticked_by: next.lastTickedBy ?? "detected",
+    }));
+}
+
+/** The checklist panel opened with this change, and what opened it. */
+function checklistOpened(
+  prev: TourTelemetryState,
+  next: TourTelemetryState
+): OnboardingTourEvent[] {
+  if (prev.checklistExpanded || !next.checklistExpanded) return [];
+  return next.checklistOpenedFrom
+    ? [{ event: "checklist_opened", source: next.checklistOpenedFrom }]
+    : [];
+}
+
+/**
  * The telemetry events for one store change, in the order they happened.
  * One store change can pass over several steps (and `startTour` or the last
  * `advance` can end the tour too): each step passed over gets its own
@@ -114,7 +152,10 @@ export function tourTelemetryEvents(
   next: TourTelemetryState,
   probe: TourTelemetryProbe
 ): OnboardingTourEvent[] {
-  const events: OnboardingTourEvent[] = [];
+  const events: OnboardingTourEvent[] = [
+    ...checklistTicks(prev, next),
+    ...checklistOpened(prev, next),
+  ];
 
   // Skip step: its own store change, made while the step is still current.
   const current = next.tour?.steps[next.stepIndex];

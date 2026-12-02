@@ -38,9 +38,10 @@ type FrontDoorEvent =
   | { event: "profile_card_dismissed"; surface: "card" | "banner" };
 
 /**
- * The onboarding tour (behind ?ff=onboarding). Every value is a fixed id from
- * the tour definition ("first-run", step and anchor ids), never user text.
- * `step_number` counts from 1, as the popover does.
+ * Onboarding tours (behind ?ff=onboarding). Every value is a fixed id from the
+ * tour definitions ("first-run", "checklist-alerts", step, anchor and
+ * checklist item ids), never user text. `step_number` counts from 1, as the
+ * popover does.
  */
 export type OnboardingTourEvent =
   | {
@@ -99,6 +100,22 @@ export type OnboardingTourEvent =
       anchor_id: string;
       optional: boolean;
       ms_on_step: number;
+    }
+  | {
+      /** A checklist task was ticked off. */
+      event: "checklist_item_done";
+      item_id: string;
+      /** "detected": the app saw it done. "manual": the user said so. */
+      ticked_by: "detected" | "manual";
+    }
+  | {
+      /** The Get started checklist panel opened. */
+      event: "checklist_opened";
+      /**
+       * "header": the user clicked Get started in the header. "tour_end":
+       * Open Get started on the first-run tour's last step.
+       */
+      source: "header" | "tour_end";
     };
 
 type TrackableEvent = NudgeClickEvent | FrontDoorEvent | OnboardingTourEvent;

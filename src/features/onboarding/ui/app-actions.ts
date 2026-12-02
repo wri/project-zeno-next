@@ -440,3 +440,12 @@ export function checklistEvidence(): Record<
 /** A protected area or a concession is on the map (the checklist's evidence). */
 export const hasProtectedAreaOrConcession = () =>
   checklistEvidence()["protected-area"].length > 0;
+
+/** Calls `onChange` whenever the map or the charts change; returns the stop. */
+export function subscribeToChecklistEvidence(onChange: () => void): () => void {
+  const stops = [
+    useMapStore.subscribe(onChange),
+    useInsightStore.subscribe(onChange),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
