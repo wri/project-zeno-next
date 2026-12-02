@@ -13,7 +13,8 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
+import { Trans, useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import { useDeleteDashboard, useRenameDashboard } from "./dashboardQueries";
 
@@ -22,6 +23,7 @@ export default function DashboardActionsMenu({
 }: {
   dashboard: Dashboard;
 }) {
+  const { t } = useTranslation();
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const renameDashboard = useRenameDashboard(dashboard.id);
@@ -32,9 +34,8 @@ export default function DashboardActionsMenu({
     renameDashboard.mutate(name, {
       onError: () =>
         toaster.create({
-          title: "Rename failed",
-          description:
-            "The dashboard name couldn't be saved. Please try again.",
+          title: t("dashboards.rename.failed.title"),
+          description: t("dashboards.rename.failed.description"),
           type: "error",
           duration: 4000,
         }),
@@ -45,8 +46,8 @@ export default function DashboardActionsMenu({
     deleteDashboard.mutate(dashboard.id, {
       onError: () =>
         toaster.create({
-          title: "Delete failed",
-          description: "The dashboard couldn't be deleted. Please try again.",
+          title: t("dashboards.delete.failed.title"),
+          description: t("dashboards.delete.failed.description"),
           type: "error",
           duration: 4000,
         }),
@@ -58,7 +59,7 @@ export default function DashboardActionsMenu({
       <Menu.Root positioning={{ strategy: "fixed", hideWhenDetached: true }}>
         <Menu.Trigger asChild>
           <IconButton
-            aria-label={`Dashboard actions for ${dashboard.name}`}
+            aria-label={t("dashboards.card.actions", { name: dashboard.name })}
             variant="ghost"
             size="xs"
             rounded="sm"
@@ -77,7 +78,7 @@ export default function DashboardActionsMenu({
               onSelect={() => setRenameOpen(true)}
             >
               <PencilSimpleIcon />
-              Rename
+              {t("dashboards.action.rename")}
             </Menu.Item>
             <Menu.Item
               value="delete dashboard"
@@ -86,7 +87,7 @@ export default function DashboardActionsMenu({
               onSelect={() => setDeleteOpen(true)}
             >
               <TrashIcon />
-              Delete
+              {t("dashboards.action.delete")}
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>
@@ -122,6 +123,7 @@ function DashboardRenameDialog({
   onOpenChange: (open: boolean) => void;
   onRename: (newName: string) => void;
 }) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(name);
   // Re-seed the draft from the current name each time the dialog opens
@@ -151,25 +153,28 @@ function DashboardRenameDialog({
             }}
           >
             <Dialog.Header>
-              <Dialog.Title>Rename dashboard</Dialog.Title>
+              <Dialog.Title>{t("dashboards.rename.title")}</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body pb="4">
               <Input
                 ref={ref}
+                aria-label={t("dashboards.header.name")}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
               />
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
-                <Button variant="outline">Cancel</Button>
+                <Button variant="outline">
+                  {t("dashboards.action.cancel")}
+                </Button>
               </Dialog.ActionTrigger>
               <Button
                 colorPalette="blue"
                 disabled={!draft.trim()}
                 type="submit"
               >
-                Save
+                {t("dashboards.action.save")}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>
@@ -190,6 +195,7 @@ function DashboardDeleteDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog.Root
       role="alertdialog"
@@ -201,18 +207,22 @@ function DashboardDeleteDialog({
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>Are you sure?</Dialog.Title>
+              <Dialog.Title>{t("dashboards.delete.title")}</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               <p>
-                This action cannot be undone. This will permanently delete the
-                dashboard <strong>{dashboardName}</strong> and its widgets.
-                Insights referenced by the dashboard are kept.
+                <Trans
+                  i18nKey="dashboards.delete.body"
+                  values={{ name: dashboardName }}
+                  components={{ strong: <strong /> }}
+                />
               </p>
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
-                <Button variant="outline">Cancel</Button>
+                <Button variant="outline">
+                  {t("dashboards.action.cancel")}
+                </Button>
               </Dialog.ActionTrigger>
               <Dialog.ActionTrigger asChild>
                 <Button
@@ -222,7 +232,7 @@ function DashboardDeleteDialog({
                     onConfirm();
                   }}
                 >
-                  Delete
+                  {t("dashboards.action.delete")}
                 </Button>
               </Dialog.ActionTrigger>
             </Dialog.Footer>

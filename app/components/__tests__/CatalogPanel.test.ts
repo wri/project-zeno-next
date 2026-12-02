@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 // The mapStore import chain reaches the Chakra toaster (.tsx) which the node
 // test environment can't parse — stub it at the module boundary.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));

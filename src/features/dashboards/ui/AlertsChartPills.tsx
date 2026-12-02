@@ -1,5 +1,7 @@
 import { Button, Flex } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { ALERTS_CHART_PRESETS, type AlertsChartPill } from "../lib/alertsChart";
 import { CustomPeriodPill, pillProps } from "./PeriodPills";
@@ -29,15 +31,16 @@ export default function AlertsChartPills({
   onCustomOpen: () => void;
   onCustomChange: (range: DateRange) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex
       gap="6px"
       align="center"
       wrap="wrap"
       role="group"
-      aria-label="Chart period"
+      aria-label={t("dashboards.alertsChart.period")}
     >
-      {ALERTS_CHART_PRESETS.map(({ value, label }) => {
+      {ALERTS_CHART_PRESETS.map(({ value, labelKey }) => {
         const selected = pill === value;
         return (
           <Button
@@ -46,7 +49,7 @@ export default function AlertsChartPills({
             aria-pressed={selected}
             onClick={() => onPill(value)}
           >
-            {label}
+            {t(labelKey)}
           </Button>
         );
       })}

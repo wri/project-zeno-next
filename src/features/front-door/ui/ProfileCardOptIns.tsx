@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox, Field, Grid, Input, Stack, Text } from "@chakra-ui/react";
-import { TopicPills, toggleTopic } from "@/app/components/TopicPills";
+import { TopicPills, toggleTopic } from "@/src/shared/ui/TopicPills";
 import type { ProfileCardOptions, ProfileDraft } from "../model/profile-card";
 
 /** Changes the draft from its latest value, like a setState updater. */

@@ -1,7 +1,7 @@
 import { IconButton } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 
 /**
  * The (i) button on a card. Stops propagation so it never also triggers the

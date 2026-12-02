@@ -19,14 +19,14 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import AnalysisParametersToggle, {
+  AnalysisInputsChips,
   AnalysisParamsChips,
 } from "@/app/components/widgets/AnalysisParameters";
-import {
-  buildChips,
-  type ParamChipData,
-} from "@/app/components/widgets/analysis-params-utils";
-import { toaster } from "@/app/components/ui/toaster";
+import type { ParamChipData } from "@/app/components/widgets/analysis-params-utils";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { InsightWidget } from "@/app/types/chat";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import DashboardMapFullscreenDialog from "./DashboardMapFullscreenDialog";
@@ -44,7 +44,7 @@ export const WIDGET_TITLE_PROPS = {
 /**
  * One dashboard card — the Figma "Analysis" container: a light-blue shell
  * with a header row (drag handle · insight title · owner actions), a
- * "Show params" row, and the white chart card (`WidgetMessage`) — or the
+ * "What was analyzed" row, and the white chart card (`WidgetMessage`) — or the
  * map body (`DashboardMapWidget`) for map widgets — inside. Every widget on
  * the page is one of these, so the blue shell is the only box a dashboard
  * widget ever draws.
@@ -93,7 +93,7 @@ export default function DashboardWidgetCard({
    */
   paramChips?: ParamChipData[];
   /**
-   * Rendered at the right of the params row, level with "Show params" (the
+   * Rendered at the right of the params row, level with "What was analyzed" (the
    * alerts widget's latest alert date).
    */
   paramsAside?: React.ReactNode;
@@ -142,6 +142,7 @@ export default function DashboardWidgetCard({
    */
   onRequestRemove?: () => void;
 }) {
+  const { t } = useTranslation();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [paramsExpanded, setParamsExpanded] = useState(false);
@@ -159,9 +160,13 @@ export default function DashboardWidgetCard({
   // the prop is authoritative again. Runs before paint — no flash, no effect.
   if (pending !== null && title.trim() === pending) setPending(null);
   const displayTitle = pending ?? title;
-  const chips = card?.analysisParams
-    ? buildChips(card.analysisParams)
-    : (paramChips ?? []);
+  // An insight card shows its recorded inputs (or the not-recorded note);
+  // a widget with no insight, such as alerts, its caller's chips.
+  const inputsBody = card?.analysisInputs ? (
+    <AnalysisInputsChips inputs={card.analysisInputs} />
+  ) : paramChips?.length ? (
+    <AnalysisParamsChips chips={paramChips} />
+  ) : null;
 
   const commitRename = () => {
     const next = (draft ?? "").trim();
@@ -177,9 +182,8 @@ export default function DashboardWidgetCard({
   const addToConversation = () => {
     // False door — measure interest before building the real flow.
     toaster.create({
-      title: "Coming soon",
-      description:
-        "Adding a widget to the AI conversation isn't available yet.",
+      title: t("dashboards.header.comingSoon"),
+      description: t("dashboards.widget.addToChat.unavailable"),
       type: "info",
       duration: 3000,
     });
@@ -205,7 +209,7 @@ export default function DashboardWidgetCard({
             color="fg.muted"
             cursor="grab"
             flexShrink={0}
-            aria-label="Drag to reposition"
+            aria-label={t("dashboards.widget.drag")}
             onPointerDown={onArmDrag}
           />
         )}
@@ -221,7 +225,7 @@ export default function DashboardWidgetCard({
               if (e.key === "Escape") setDraft(null);
             }}
             autoFocus
-            aria-label="Widget title"
+            aria-label={t("dashboards.widget.titleInput")}
             variant="flushed"
             size="sm"
             fontSize="14px"
@@ -242,8 +246,8 @@ export default function DashboardWidgetCard({
         {/* Viewers get full screen too, so it sits outside the owner cluster. */}
         {map && (
           <IconButton
-            aria-label="View map full screen"
-            title="View map full screen"
+            aria-label={t("dashboards.widget.fullscreen")}
+            title={t("dashboards.widget.fullscreen")}
             size="2xs"
             variant="ghost"
             color="fg.muted"
@@ -258,8 +262,8 @@ export default function DashboardWidgetCard({
             {headerActions}
             {onRename && !editing && (
               <IconButton
-                aria-label="Rename widget"
-                title="Rename widget"
+                aria-label={t("dashboards.widget.rename")}
+                title={t("dashboards.widget.rename")}
                 size="2xs"
                 variant="ghost"
                 color="fg.muted"
@@ -269,8 +273,8 @@ export default function DashboardWidgetCard({
               </IconButton>
             )}
             <IconButton
-              aria-label="Add to AI conversation"
-              title="Add to AI conversation"
+              aria-label={t("dashboards.widget.addToChat")}
+              title={t("dashboards.widget.addToChat")}
               size="2xs"
               variant="ghost"
               color="fg.muted"
@@ -279,10 +283,16 @@ export default function DashboardWidgetCard({
               <ChatTeardropDotsIcon size={16} />
             </IconButton>
             <IconButton
-              aria-label={
-                isDouble ? "Shrink to one column" : "Expand to full width"
-              }
-              title={isDouble ? "Shrink to one column" : "Expand to full width"}
+              aria-label={t(
+                isDouble
+                  ? "dashboards.widget.shrink"
+                  : "dashboards.widget.expand"
+              )}
+              title={t(
+                isDouble
+                  ? "dashboards.widget.shrink"
+                  : "dashboards.widget.expand"
+              )}
               size="2xs"
               variant="ghost"
               color="fg.muted"
@@ -291,8 +301,8 @@ export default function DashboardWidgetCard({
               <ArrowsOutLineHorizontalIcon size={16} />
             </IconButton>
             <IconButton
-              aria-label="Remove from dashboard"
-              title="Remove from dashboard"
+              aria-label={t("dashboards.widget.remove")}
+              title={t("dashboards.widget.remove")}
               size="2xs"
               variant="ghost"
               color="fg.muted"
@@ -306,8 +316,8 @@ export default function DashboardWidgetCard({
         )}
       </Flex>
 
-      {/* Params row — "Show params" toggle over the analysis param chips */}
-      {chips.length > 0 && (
+      {/* Params row — the "What was analyzed" toggle over the input chips */}
+      {inputsBody && (
         <Box px="8px" pb="8px">
           <Flex
             borderTopWidth="1px"
@@ -323,11 +333,7 @@ export default function DashboardWidgetCard({
             />
             {paramsAside && <Box ml="auto">{paramsAside}</Box>}
           </Flex>
-          {paramsExpanded && (
-            <Box pt="8px">
-              <AnalysisParamsChips chips={chips} />
-            </Box>
-          )}
+          {paramsExpanded && <Box pt="8px">{inputsBody}</Box>}
         </Box>
       )}
 
@@ -373,20 +379,26 @@ export default function DashboardWidgetCard({
             <Dialog.Content>
               <Dialog.Header>
                 <Dialog.Title>
-                  {removeMode === "chart" ? "Remove chart?" : "Remove widget?"}
+                  {t(
+                    removeMode === "chart"
+                      ? "dashboards.widget.removeChart.title"
+                      : "dashboards.widget.removeWidget.title"
+                  )}
                 </Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
                 <Text>
-                  {removeMode === "chart"
-                    ? "This chart is hidden from the dashboard. Show it again from the analysis's Customize menu. The underlying analysis is not deleted."
-                    : "The widget will be removed from this dashboard. The underlying analysis is not deleted."}
+                  {t(
+                    removeMode === "chart"
+                      ? "dashboards.widget.removeChart.body"
+                      : "dashboards.widget.removeWidget.body"
+                  )}
                 </Text>
               </Dialog.Body>
               <Dialog.Footer>
                 <Dialog.ActionTrigger asChild>
                   <Button variant="outline" size="sm">
-                    Cancel
+                    {t("dashboards.action.cancel")}
                   </Button>
                 </Dialog.ActionTrigger>
                 <Button
@@ -397,7 +409,7 @@ export default function DashboardWidgetCard({
                     onRemove();
                   }}
                 >
-                  Remove
+                  {t("dashboards.action.remove")}
                 </Button>
               </Dialog.Footer>
             </Dialog.Content>

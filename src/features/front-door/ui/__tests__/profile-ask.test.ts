@@ -1,35 +1,39 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
   showError: vi.fn(),
   showServiceUnavailableError: vi.fn(),
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
-vi.mock("@/app/lib/ortto", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/lib/ortto")>()),
+vi.mock("@/src/shared/lib/analytics/ortto", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/src/shared/lib/analytics/ortto")
+  >()),
   submitOrttoProfile: vi.fn(),
 }));
-vi.mock("@/app/lib/track-event", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/src/shared/lib/analytics/track-event", () => ({
+  trackEvent: vi.fn(),
+}));
 
-import { apiFetch } from "@/app/lib/api-client";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   agentTextLine,
   humanLine,
   ndjsonResponse,
 } from "@/app/store/__tests__/stream-fixtures";
 import { MemoryStorage } from "../../lib/__tests__/memory-storage";
-import { submitOrttoProfile } from "@/app/lib/ortto";
-import { trackEvent } from "@/app/lib/track-event";
-import { queryClient } from "@/app/lib/query-client";
+import { submitOrttoProfile } from "@/src/shared/lib/analytics/ortto";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
+import { queryClient } from "@/src/shared/api/query-client";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import {

@@ -13,7 +13,7 @@ import {
 import { XIcon } from "@phosphor-icons/react";
 import useCookieStore from "@/app/store/cookieStore";
 import type { CookiePreferences } from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 
 // ─── per-category config ─────────────────────────────────────────────────────
 const COOKIE_CATEGORIES: {

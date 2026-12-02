@@ -2,18 +2,18 @@
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
 import { act } from "react";
-import { apiFetch } from "@/app/lib/api-client";
-import { queryClient } from "@/app/lib/query-client";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import { ProfileAskTrigger } from "../ProfileAskTrigger";

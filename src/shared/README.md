@@ -31,6 +31,10 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/router/` — the only routing API (`Link`, `useRouter`, `useSearchParams`, `usePathname`, `useParams`),
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
   imports are lint errors outside it and `src/app/main.tsx`.
+- `api/api-client.ts` — the backend transport: `apiFetch`, `getAuthHeaders`, and the `auth_token` helpers (`getToken`/`setToken`/`clearToken`). Import from `@/src/shared/api/api-client`.
+- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`. Import each from `@/src/shared/config/<name>`.
+- `lib/analytics/` — `track-event.ts` (generic event tracking) and `ortto.ts` (Ortto profile submit). Import from `@/src/shared/lib/analytics/<name>`.
+- `lib/ndjson/` — `readDataStream`, the generic NDJSON stream reader. Import from `@/src/shared/lib/ndjson/read-data-stream`.
 - `ui/Pill.tsx` — the "Label: value ▾" dropdown pill: the mono-labelled DETAIL/MEASURE pills of the
   net-flux and flux-tree curated charts (`variant="mono"`, the default) and the text-labelled
   Confidence/Intersects filters of the alerts widget (`variant="text"`). Typed on the option value.
@@ -43,9 +47,10 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `ui/FluxTooltip.tsx` — the dark hover-tooltip panel (heading, swatched rows, bold net total) shared
   by the net-flux and flux-tree charts; each chart supplies a `lib/flux-tooltip` model. Import from
   `@/src/shared/ui/FluxTooltip`.
-- `ui/LayerInfoButton.tsx` — every map legend's info button with the "Layer information" popover it
-  opens (explorer layers, context layers, imagery, dashboard maps); `label` names the button. Import
-  from `@/src/shared/ui/LayerInfoButton`.
+- `ui/LayerInfoButton.tsx` — a map legend info button with the "Layer information" text popover it
+  opens, for rows with no dataset card (concession boundaries, imagery without metadata); a row with a
+  card opens the dataset info modal instead (`app/components/legend/LegendInfoButton`). `label` names
+  the button. Import from `@/src/shared/ui/LayerInfoButton`.
 - `ui/Swatch.tsx` — the legend/tooltip colour swatch shared by the net-flux and flux-tree charts; renders
   SVG hatch-pattern fills too. Import from `@/src/shared/ui/Swatch`.
 - `ui/entity-card/` — `EntityCard`, the compact row behind every card in the app (chat, catalogue
@@ -53,3 +58,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   and a `static` / `toggle` / `link` interaction. With `ENTITY_KINDS` (label, colour, glyph per kind),
   `toggleAriaLabel` (the switch's accessible name, which analytics keys on). Import
   from `@/src/shared/ui/entity-card`.
+- `lib/notify/error-handler.ts` — `showError`, `showApiError`, `showServiceUnavailableError` and the `useErrorHandler` hook: error toasts any layer can raise. Import from `@/src/shared/lib/notify/error-handler`.
+- `api/query-client.ts` — the app's React Query `queryClient`, plus `registerQueryErrorHandler(queryKey0, fn)`: a slice registers the toast for its own query key at module load, so the client imports no slice. Import from `@/src/shared/api/query-client`.
+- `ui/toaster.tsx` — the Chakra toaster and `toaster.create`. `ui/tooltip.tsx` is the app tooltip; pass `variant="dark"` for the dark style.
+- `ui/theme/` — the Chakra system (`index.tsx`, default export), `globalCss.tsx` and `popup.css`. Import from `@/src/shared/ui/theme`.
+- `ui/legend-primitives/` — `ColorBar`, `OpacityControl`, `makeColorRamp` and the `SymbolColor`/`SymbolColorValue` types they share with the legends.
+- `ui/` also holds generic presentational components with no business dependencies: `ParamChip`, `carousel`, `AIProviderIcons`, `LclLogo`, `InfoCard`, `BottomSheet`, `DatePicker`, `TopicPills`, `ContextButton`, `ContextTag`, `ChatDisclaimer`, `ViewOnlyBadge`, `VisualizationDisclaimer`, `CopySelectionTooltip`, `ChatStatusInfo`, `PanelSearchInput`, `AreaCardMenu`, `ChartCardSkeleton`, `ScrollableTableWrapper`, `WidgetErrorBoundary` and `DownloadMenu`. Import each from `@/src/shared/ui/<name>`; there is no barrel, so prerendered pages pull in only what they use.

@@ -1,8 +1,10 @@
 import type { CustomArea } from "@/app/schemas/api/custom_areas/get";
 
 import type { AoiSearchResult } from "@/src/entities/aoi";
+import type { UserAoi } from "@/src/entities/user-aoi";
 
 import type { Dashboard } from "../api/schemas";
+import { areaRowKey } from "./area-tree";
 
 /** A single row in the new-dashboard area picker table. */
 export interface AreaPickerRow {
@@ -10,7 +12,6 @@ export interface AreaPickerRow {
   src_id: string;
   subtype: string;
   name: string;
-  typeLabel: string;
   previousAnalyses: number;
   /** `[west, south, east, north]` when the search result provided one — powers
    * the static-map thumbnail without a geometry fetch. */
@@ -36,8 +37,10 @@ export function buildPreviousAnalysesMap(
 }
 
 export function aoiSearchResultToRow(
-  result: AoiSearchResult,
-  typeLabel: string,
+  result: Pick<
+    AoiSearchResult,
+    "source" | "src_id" | "subtype" | "name" | "bbox"
+  >,
   analysesMap: Map<string, number>
 ): AreaPickerRow {
   return {
@@ -45,7 +48,6 @@ export function aoiSearchResultToRow(
     src_id: result.src_id,
     subtype: result.subtype,
     name: result.name,
-    typeLabel,
     previousAnalyses:
       analysesMap.get(analysesKey(result.source, result.src_id)) ?? 0,
     ...(result.bbox ? { bbox: result.bbox } : {}),
@@ -61,9 +63,40 @@ export function customAreaToRow(
     src_id: area.id,
     subtype: "custom-area",
     name: area.name,
-    typeLabel: "Custom area",
     previousAnalyses: analysesMap.get(analysesKey("custom", area.id)) ?? 0,
   };
+}
+
+/** A user AOI as a row, addressed by the area's own source and id. */
+export function userAoiToRow(
+  userAoi: UserAoi,
+  analysesMap: Map<string, number>
+): AreaPickerRow {
+  return aoiSearchResultToRow(
+    { ...userAoi, bbox: userAoi.bbox ?? undefined },
+    analysesMap
+  );
+}
+
+/**
+ * Merge reference rows with the user's rows, listing each area once. A saved
+ * area takes its reference row's place, with the user's own label.
+ */
+export function mergeUserAoiRows(
+  referenceRows: AreaPickerRow[],
+  userAoiRows: AreaPickerRow[]
+): AreaPickerRow[] {
+  const userRowsByKey = new Map(
+    userAoiRows.map((row) => [areaRowKey(row), row])
+  );
+  const merged = referenceRows.map(
+    (row) => userRowsByKey.get(areaRowKey(row)) ?? row
+  );
+  const listed = new Set(merged.map(areaRowKey));
+  return [
+    ...merged,
+    ...userAoiRows.filter((row) => !listed.has(areaRowKey(row))),
+  ];
 }
 
 /** Client-side, case-insensitive substring filter over already-loaded rows. */

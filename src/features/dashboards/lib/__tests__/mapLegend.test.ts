@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { contextLegendFor } from "@/app/components/legend/legendModel";
 import {
-  CONTEXT_LAYER_METADATA,
+  DATASET_CARD_BY_ID,
   TREE_COVER_LOSS_DATASET_ID,
 } from "@/app/constants/datasets";
 import { mapLegendFor } from "../mapLegend";
@@ -88,7 +89,6 @@ describe("mapLegendFor", () => {
     expect(legend?.context).toBeUndefined();
   });
 
-  const pf = CONTEXT_LAYER_METADATA.primary_forest.legend;
   it("names the context layer the data sits within", () => {
     const legend = mapLegendFor(
       layer({
@@ -99,10 +99,13 @@ describe("mapLegendFor", () => {
         },
       })
     );
-    expect(legend?.context).toEqual({
-      title: "Primary Forests (2001)",
-      color: pf?.items?.[0]?.color,
-      info: pf?.info,
-    });
+    expect(legend?.context).toEqual(contextLegendFor("primary_forest"));
+  });
+
+  it("opens the layer's dataset card from its info button", () => {
+    const card = DATASET_CARD_BY_ID[TREE_COVER_LOSS_DATASET_ID];
+    expect(
+      mapLegendFor(layer({ datasetId: TREE_COVER_LOSS_DATASET_ID }))?.info
+    ).toEqual({ kind: "dataset", card: { dataset: card, img: card.img } });
   });
 });

@@ -117,12 +117,3 @@ export function flattenAreaTree(
       : flattenAreaTree(node.children, collapsedKeys)),
   ]);
 }
-
-/** Type-column label: GADM rows read "Country"/"Administrative area" (singular,
- * per the nested-area design); other sources keep their source label. */
-export function areaTypeLabel(
-  row: Pick<AreaPickerRow, "source" | "subtype" | "typeLabel">
-): string {
-  if (row.source !== "gadm") return row.typeLabel;
-  return row.subtype === "country" ? "Country" : "Administrative area";
-}

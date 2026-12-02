@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createI18n, type Locale, type Message } from "@/src/shared/lib/i18n";
 import { IntegratedAlertsLatestResponseSchema } from "../../api/schemas";
 import {
   alertsStripAction,
@@ -13,6 +14,10 @@ import {
   toAlertsFreshness,
   toAlertsSummary,
 } from "../alerts-summary";
+
+/** A helper's message as a reader of `locale` sees it. */
+const read = (message: Message | undefined, locale: Locale = "en") =>
+  message && createI18n(locale).t(message.key, message.values);
 
 const wire = {
   start_date: "2026-10-05",
@@ -75,17 +80,19 @@ describe("new alerts", () => {
 
 describe("formatPeriodRange", () => {
   it("collapses a period inside one month", () => {
-    expect(formatPeriodRange("2026-10-05", "2026-10-11")).toBe("Oct 5–11");
+    expect(formatPeriodRange("2026-10-05", "2026-10-11", "en")).toBe(
+      "Oct 5–11"
+    );
   });
 
   it("names both months when the period crosses one", () => {
-    expect(formatPeriodRange("2026-10-26", "2026-11-01")).toBe(
+    expect(formatPeriodRange("2026-10-26", "2026-11-01", "en")).toBe(
       "Oct 26 – Nov 1"
     );
   });
 
   it("names both years when the period crosses a year end", () => {
-    expect(formatPeriodRange("2025-12-28", "2026-01-03")).toBe(
+    expect(formatPeriodRange("2025-12-28", "2026-01-03", "en")).toBe(
       "Dec 28, 2025 – Jan 3, 2026"
     );
   });
@@ -93,15 +100,42 @@ describe("formatPeriodRange", () => {
 
 describe("formatAlertArea", () => {
   it("rounds to whole hectares with thousands separators from 10 ha", () => {
-    expect(formatAlertArea(1457.83)).toBe("1,458 ha");
-    expect(formatAlertArea(21973.87)).toBe("21,974 ha");
-    expect(formatAlertArea(12)).toBe("12 ha");
+    expect(formatAlertArea(1457.83, "en")).toBe("1,458 ha");
+    expect(formatAlertArea(21973.87, "en")).toBe("21,974 ha");
+    expect(formatAlertArea(12, "en")).toBe("12 ha");
   });
 
   it("keeps a decimal for small weeks, and never prints 0 ha", () => {
-    expect(formatAlertArea(3.13)).toBe("3.1 ha");
-    expect(formatAlertArea(0.52)).toBe("0.5 ha");
-    expect(formatAlertArea(0.01)).toBe("<0.1 ha");
+    expect(formatAlertArea(3.13, "en")).toBe("3.1 ha");
+    expect(formatAlertArea(0.52, "en")).toBe("0.5 ha");
+    expect(formatAlertArea(0.01, "en")).toBe("<0.1 ha");
+  });
+});
+
+describe("in another language", () => {
+  // Intl spaces some forms with non-breaking spaces.
+  const plain = (text: string | undefined) => text?.replace(/\s/g, " ");
+
+  it("dates the period in the locale's own order and month names", () => {
+    expect(plain(formatPeriodRange("2026-10-05", "2026-10-11", "es"))).toBe(
+      "5–11 oct"
+    );
+    expect(plain(formatPeriodRange("2026-10-26", "2026-11-01", "fr"))).toBe(
+      "26 oct. – 1 nov."
+    );
+  });
+
+  it("writes the area with the locale's separators", () => {
+    expect(plain(formatAlertArea(1457.83, "pt"))).toBe("1.458 ha");
+    expect(plain(formatAlertArea(3.13, "fr"))).toBe("3,1 ha");
+    expect(plain(formatAlertArea(0.01, "es"))).toBe("<0,1 ha");
+  });
+
+  it("phrases the data dates in the locale", () => {
+    const both = { latestAlertDate: "2026-11-13", updatedOn: "2026-11-15" };
+    expect(plain(read(formatFreshness(both, "es"), "es"))).toBe(
+      "Datos actualizados el 15 nov · alertas hasta el 13 nov 2026"
+    );
   });
 });
 
@@ -166,46 +200,46 @@ describe("formatFreshness", () => {
   };
 
   it("puts the release first and the year once, at the end", () => {
-    expect(formatFreshness(both)).toBe(
+    expect(read(formatFreshness(both, "en"))).toBe(
       "Data updated Nov 15 · alerts to Nov 13, 2026"
     );
-    expect(formatFreshness(both, "day-first")).toBe(
+    expect(read(formatFreshness(both, "en", "day-first"))).toBe(
       "Data updated 15 Nov · alerts to 13 Nov 2026"
     );
   });
 
   it("gives both dates their year when they fall in different ones", () => {
-    expect(formatFreshness(acrossYears)).toBe(
+    expect(read(formatFreshness(acrossYears, "en"))).toBe(
       "Data updated Jan 2, 2027 · alerts to Dec 31, 2026"
     );
-    expect(formatFreshness(acrossYears, "day-first")).toBe(
+    expect(read(formatFreshness(acrossYears, "en", "day-first"))).toBe(
       "Data updated 2 Jan 2027 · alerts to 31 Dec 2026"
     );
   });
 
   it("prints the one date it has", () => {
-    expect(formatFreshness({ latestAlertDate: "2026-11-13" })).toBe(
+    expect(read(formatFreshness({ latestAlertDate: "2026-11-13" }, "en"))).toBe(
       "Alerts to Nov 13, 2026"
     );
-    expect(formatFreshness({ updatedOn: "2026-11-15" }, "day-first")).toBe(
-      "Data updated 15 Nov 2026"
-    );
+    expect(
+      read(formatFreshness({ updatedOn: "2026-11-15" }, "en", "day-first"))
+    ).toBe("Data updated 15 Nov 2026");
   });
 
   it("prints nothing without either date", () => {
-    expect(formatFreshness({})).toBeUndefined();
+    expect(read(formatFreshness({}, "en"))).toBeUndefined();
   });
 });
 
 describe("formatDataUpdated", () => {
   it("dates the release without a year, like the period before it", () => {
-    expect(formatDataUpdated("2026-11-15", "2026-11-13")).toBe(
+    expect(read(formatDataUpdated("2026-11-15", "en", "2026-11-13"))).toBe(
       "Data updated Nov 15"
     );
   });
 
   it("gives the release its year when it falls after the period's year", () => {
-    expect(formatDataUpdated("2027-01-02", "2026-12-31")).toBe(
+    expect(read(formatDataUpdated("2027-01-02", "en", "2026-12-31"))).toBe(
       "Data updated Jan 2, 2027"
     );
   });

@@ -15,7 +15,7 @@ import { Link } from "@/src/shared/lib/router";
 import PageHeader from "@/app/components/PageHeader";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
 import Map from "@/app/components/Map";
-import ChatStatusInfo from "@/app/components/ChatStatusInfo";
+import ChatStatusInfo from "@/src/shared/ui/ChatStatusInfo";
 import { LayerMenu } from "@/app/components/ContextMenu";
 
 import { Legend } from "@/app/components/legend/Legend";

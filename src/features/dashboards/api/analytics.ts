@@ -1,4 +1,4 @@
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 import { toAlertsFreshness, type AlertsFreshness } from "../lib/alerts-summary";
 import { IntegratedAlertsLatestResponseSchema } from "./schemas";

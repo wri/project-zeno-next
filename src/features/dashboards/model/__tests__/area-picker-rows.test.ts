@@ -5,6 +5,7 @@ import {
   customAreaToRow,
   aoiSearchResultToRow,
   filterRowsBySearch,
+  userAoiToRow,
   type AreaPickerRow,
 } from "../area-picker-rows";
 import type { Dashboard } from "../../api/schemas";
@@ -82,7 +83,6 @@ describe("row mappers", () => {
         name: "Paraná",
         bbox: [0, 0, 1, 1],
       },
-      "Administrative areas",
       analysesMap
     );
 
@@ -91,7 +91,6 @@ describe("row mappers", () => {
       src_id: "BRA.16_1",
       subtype: "adm1",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 3,
       bbox: [0, 0, 1, 1],
     });
@@ -106,7 +105,6 @@ describe("row mappers", () => {
         name: "Some KBA",
         bbox: [0, 0, 1, 1],
       },
-      "Key biodiversity areas",
       analysesMap
     );
 
@@ -124,8 +122,52 @@ describe("row mappers", () => {
       src_id: "area-1",
       subtype: "custom-area",
       name: "My farm",
-      typeLabel: "Custom area",
       previousAnalyses: 5,
+    });
+  });
+});
+
+describe("userAoiToRow", () => {
+  const userAoi = {
+    id: "user-aoi-1",
+    relationship: "saved" as const,
+    name: "Project country",
+    source: "gadm",
+    src_id: "BRA",
+    subtype: "country",
+    bbox: [-74, -34, -34, 5] as [number, number, number, number],
+    created_at: "2026-11-24T00:00:00",
+  };
+
+  // Picking it creates the same dashboard as picking Brazil from the GADM tab.
+  it("maps a saved area to a row under its own source", () => {
+    const row = userAoiToRow(userAoi, new Map([["gadm:BRA", 2]]));
+
+    expect(row).toEqual<AreaPickerRow>({
+      source: "gadm",
+      src_id: "BRA",
+      subtype: "country",
+      name: "Project country",
+      previousAnalyses: 2,
+      bbox: [-74, -34, -34, 5],
+    });
+  });
+
+  it("maps an owned area to a custom area row", () => {
+    const row = userAoiToRow(
+      {
+        ...userAoi,
+        relationship: "owner",
+        source: "custom",
+        src_id: "area-1",
+        subtype: "custom-area",
+      },
+      new Map()
+    );
+
+    expect(row).toMatchObject({
+      source: "custom",
+      src_id: "area-1",
     });
   });
 });
@@ -137,7 +179,6 @@ describe("filterRowsBySearch", () => {
       src_id: "1",
       subtype: "adm1",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
     {
@@ -145,7 +186,6 @@ describe("filterRowsBySearch", () => {
       src_id: "2",
       subtype: "park",
       name: "Virunga",
-      typeLabel: "Protected areas",
       previousAnalyses: 5,
     },
   ];

@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { Link } from "@/src/shared/lib/router";
 
-import { Tooltip } from "./components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   LifebuoyIcon,
   NotePencilIcon,
@@ -26,7 +26,7 @@ import useAuthStore from "./store/authStore";
 import { useLogout } from "./hooks/useLogout";
 import { useStartNewConversation } from "./hooks/useStartNewConversation";
 import ConversationHistoryList from "./components/ConversationHistoryList";
-import LclLogo from "./components/LclLogo";
+import LclLogo from "@/src/shared/ui/LclLogo";
 
 export function Sidebar() {
   const { sideBarVisible, toggleSidebar, apiStatus, fetchApiStatus } =

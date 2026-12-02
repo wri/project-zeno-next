@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Heavy page collaborators that are irrelevant to the header behaviour.
 vi.mock("@/app/ChatPanel", () => ({ default: () => null }));
 vi.mock("../DashboardWidgetsGrid", () => ({ default: () => null }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));

@@ -3,7 +3,7 @@ import { buildUserFirstSeenMap, fetchAllUsers } from "../users";
 import { requestJson } from "../http";
 
 vi.mock("../http", () => ({ requestJson: vi.fn() }));
-vi.mock("@/app/lib/api-client", () => ({ getAuthHeaders: () => ({}) }));
+vi.mock("@/src/shared/api/api-client", () => ({ getAuthHeaders: () => ({}) }));
 
 // An existing GFW user: the Resource Watch account is from 2021, the first
 // GNW sign-in from 2025. Only the sign-in may date them for GNW.

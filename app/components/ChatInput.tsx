@@ -20,8 +20,8 @@ import useChatStore from "@/app/store/chatStore";
 import ContextButton, {
   ChatContextType,
   PanelToggleButton,
-} from "./ContextButton";
-import ContextTag from "./ContextTag";
+} from "@/src/shared/ui/ContextButton";
+import ContextTag from "@/src/shared/ui/ContextTag";
 import ContextMenu from "./ContextMenu";
 import VoiceListeningPanel from "./voice/VoiceListeningPanel";
 import VoiceErrorPanel from "./voice/VoiceErrorPanel";

@@ -12,7 +12,7 @@ import {
   Field,
   Link,
 } from "@chakra-ui/react";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   GlobeIcon,
   LinkIcon,
@@ -20,7 +20,7 @@ import {
   CopyIcon,
   CheckIcon,
 } from "@phosphor-icons/react";
-import ChatDisclaimer from "./ChatDisclaimer";
+import ChatDisclaimer from "@/src/shared/ui/ChatDisclaimer";
 
 interface ThreadShareDialogProps {
   threadId: string;

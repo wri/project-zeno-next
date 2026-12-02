@@ -1,14 +1,7 @@
 import { Flex, Text } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { InfoTooltip } from "@/src/shared/ui/InfoTooltip";
-
-/**
- * The tooltip beside every line that dates the alerts data. Users read an
- * alert date a week old as data that stopped updating, so it says how often
- * new data arrives.
- */
-const ALERTS_DATA_TOOLTIP =
-  "Alerts are dated by when they were detected. Global Nature Watch gets new alerts data about once a week, so the newest alerts can be a week or more old.";
 
 const SIZES = {
   sm: { icon: 14, fontSize: "10px", color: "#565E7B", nowrap: true },
@@ -28,11 +21,17 @@ export function AlertsDataDates({
   label: string;
   size?: keyof typeof SIZES;
 }) {
+  const { t } = useTranslation();
   const s = SIZES[size];
   return (
     <Flex align="center" gap="4px" color={s.color}>
-      <InfoTooltip about="the alerts data" size={s.icon}>
-        {ALERTS_DATA_TOOLTIP}
+      {/* Users read an alert date a week old as data that stopped updating,
+          so the tooltip says how often new data arrives. */}
+      <InfoTooltip
+        label={t("dashboards.alerts.dataTooltip.label")}
+        size={s.icon}
+      >
+        {t("dashboards.alerts.dataTooltip")}
       </InfoTooltip>
       <Text
         fontFamily="mono"

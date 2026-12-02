@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image, Popover, Portal, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
-import { InfoCard } from "./InfoCard";
+import { InfoCard } from "@/src/shared/ui/InfoCard";
 import { ImageryPlaceholder, SceneThumbnail } from "@/src/features/imagery";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";

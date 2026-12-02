@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
 import { useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link, useRouter } from "@/src/shared/lib/router";

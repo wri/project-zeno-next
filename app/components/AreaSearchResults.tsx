@@ -1,8 +1,7 @@
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Stack, Text } from "@chakra-ui/react";
 
-import { toaster } from "@/app/components/ui/toaster";
-import { useCustomAreasListSuspense } from "@/app/hooks/useCustomAreasList";
+import { toaster } from "@/src/shared/ui/toaster";
 import useMapStore from "@/app/store/mapStore";
 import {
   addPlaceToMap,
@@ -12,7 +11,7 @@ import {
 import {
   AOI_SEARCH_DEBOUNCE_MS,
   AOI_SEARCH_MIN_CHARS,
-  REFERENCE_AOI_SOURCE_LABELS,
+  REFERENCE_AOI_SOURCE_KEYS,
   REFERENCE_AOI_SOURCES,
   placeMeta,
   placeToAoi,
@@ -20,22 +19,28 @@ import {
   type AoiSearchResult,
   type ReferenceAoiSource,
 } from "@/src/entities/aoi";
+import { useUserAoisSuspense } from "@/src/entities/user-aoi";
+import { englishT } from "@/src/shared/lib/i18n";
 import { useDebounced } from "@/src/shared/lib/use-debounced";
 import { EntityCard } from "@/src/shared/ui/entity-card";
 
 import { MonitoredAreaCard } from "./AreaLists";
 import { AreaThumbnail } from "./AreaThumbnail";
 import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
+import { UserAoisBoundary } from "./UserAoisBoundary";
 
 /** What a search covers: every boundary set, one of them, or your own areas. */
 type SearchScope = "all" | ReferenceAoiSource | "mine";
 
-/** The boundary sets double as filters: a set is a pill, a place is a row. */
+/**
+ * The boundary sets double as filters: a set is a pill, a place is a row.
+ * English until the Areas panel is translated, so its pills match the rest.
+ */
 const SCOPE_PILLS: { id: SearchScope; label: string }[] = [
   { id: "all", label: "All" },
   ...REFERENCE_AOI_SOURCES.map((source) => ({
     id: source,
-    label: REFERENCE_AOI_SOURCE_LABELS[source],
+    label: englishT(REFERENCE_AOI_SOURCE_KEYS[source]),
   })),
   { id: "mine", label: "My areas" },
 ];
@@ -77,9 +82,9 @@ function SavedMatches({
   showEmpty?: boolean;
 }) {
   return (
-    <Suspense fallback={null}>
+    <UserAoisBoundary loading={null}>
       <SavedMatchList term={term} showEmpty={showEmpty} />
-    </Suspense>
+    </UserAoisBoundary>
   );
 }
 
@@ -90,11 +95,11 @@ function SavedMatchList({
   term: string;
   showEmpty: boolean;
 }) {
-  const { customAreas } = useCustomAreasListSuspense();
+  const { data: userAois } = useUserAoisSuspense();
   const matches = useMemo(() => {
     const q = term.toLowerCase();
-    return customAreas.filter((a) => a.name.toLowerCase().includes(q));
-  }, [customAreas, term]);
+    return userAois.filter((userAoi) => userAoi.name.toLowerCase().includes(q));
+  }, [userAois, term]);
 
   if (matches.length === 0) {
     return showEmpty ? (
@@ -104,8 +109,8 @@ function SavedMatchList({
   return (
     <PanelSection label="My areas">
       <PanelList>
-        {matches.map((area) => (
-          <MonitoredAreaCard key={area.id} area={area} />
+        {matches.map((userAoi) => (
+          <MonitoredAreaCard key={userAoi.id} userAoi={userAoi} />
         ))}
       </PanelList>
     </PanelSection>

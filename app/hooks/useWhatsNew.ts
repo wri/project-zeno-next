@@ -16,7 +16,12 @@ function subscribe(onStoreChange: () => void): () => void {
   };
 }
 
-function getSnapshot(): boolean {
+/**
+ * Whether this browser has unread "What's new" updates, outside React.
+ * False when storage is blocked, so the panel never opens by itself on every
+ * visit.
+ */
+export function isWhatsNewUnread(): boolean {
   try {
     return localStorage.getItem(WHATS_NEW_STORAGE_KEY) !== "true";
   } catch {
@@ -34,16 +39,21 @@ function getServerSnapshot(): boolean {
  * badge, header icon) reads this one source so their signals always agree.
  */
 export function useWhatsNewUnread(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, isWhatsNewUnread, getServerSnapshot);
+}
+
+/** Marks the updates as read: the signals clear and the panel stops opening by itself. */
+export function markWhatsNewRead(): void {
+  try {
+    localStorage.setItem(WHATS_NEW_STORAGE_KEY, "true");
+  } catch {
+    // Storage blocked: the signal just can't persist.
+  }
+  window.dispatchEvent(new CustomEvent(WHATS_NEW_READ_EVENT));
 }
 
 /** Opens the What's new panel and marks its updates as read. */
 export function openWhatsNew(): void {
-  try {
-    localStorage.setItem(WHATS_NEW_STORAGE_KEY, "true");
-  } catch {
-    // Storage blocked: the panel still opens, the signal just can't persist.
-  }
-  window.dispatchEvent(new CustomEvent(WHATS_NEW_READ_EVENT));
+  markWhatsNewRead();
   window.dispatchEvent(new CustomEvent(WHATS_NEW_OPEN_EVENT));
 }

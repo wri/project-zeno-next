@@ -1,8 +1,13 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 
 import useChatStore from "@/app/store/chatStore";
-import { trackEvent } from "@/app/lib/track-event";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import useViewContextStore from "@/app/store/viewContextStore";
+import {
+  englishT,
+  useTranslation,
+  type MessageKey,
+} from "@/src/shared/lib/i18n";
 import { useDashboard } from "./dashboardQueries";
 
 /**
@@ -14,26 +19,29 @@ import { useDashboard } from "./dashboardQueries";
  * search_blogs). The variant flips on widget count: an empty dashboard gets
  * "start building" framing, a populated one "refine".
  */
-const NUDGE_VARIANTS = {
+const NUDGE_VARIANTS: Record<
+  "build" | "refine",
+  { headingKey: MessageKey; bodyKey: MessageKey; chipKeys: MessageKey[] }
+> = {
   build: {
-    heading: "Start building this dashboard",
-    body: "I can help you add analyses, maps, and context to this dashboard.",
-    chips: [
-      "Analyse recent tree cover loss in this area and add it to the dashboard",
-      "Add a satellite imagery map of this area",
-      "What's driving recent forest loss in this area?",
+    headingKey: "dashboards.nudges.build.heading",
+    bodyKey: "dashboards.nudges.build.body",
+    chipKeys: [
+      "dashboards.nudges.chip.treeCoverLoss",
+      "dashboards.nudges.chip.imagery",
+      "dashboards.nudges.chip.forestLossDrivers",
     ],
   },
   refine: {
-    heading: "Refine this dashboard",
-    body: "I can help you add new analyses, maps, or context to make this dashboard more useful.",
-    chips: [
-      "Summarize what this dashboard shows",
-      "Analyse land cover change in this area and add it to the dashboard",
-      "Add a satellite imagery map of this area",
+    headingKey: "dashboards.nudges.refine.heading",
+    bodyKey: "dashboards.nudges.refine.body",
+    chipKeys: [
+      "dashboards.nudges.chip.summarize",
+      "dashboards.nudges.chip.landCover",
+      "dashboards.nudges.chip.imagery",
     ],
   },
-} as const;
+};
 
 interface DashboardChatNudgesProps {
   /**
@@ -51,6 +59,7 @@ export default function DashboardChatNudges({
     viewContext?.page === "dashboard" ? viewContext.dashboard_id : "";
   const { data: dashboard } = useDashboard(dashboardId);
   const sendMessage = useChatStore((s) => s.sendMessage);
+  const { t } = useTranslation();
 
   // The detail page's own useDashboard call keeps this cache warm; until it
   // resolves neither variant is right, so render nothing rather than flash.
@@ -72,17 +81,17 @@ export default function DashboardChatNudges({
           color="#0049AA"
           mb={2}
         >
-          {variant.heading}
+          {t(variant.headingKey)}
         </Heading>
-        <Text fontSize="xs">{variant.body}</Text>
+        <Text fontSize="xs">{t(variant.bodyKey)}</Text>
       </Box>
       {showChips && (
         <Flex direction="column" gap={3}>
           <Text fontSize="xs" color="fg.muted">
-            You might want to:
+            {t("dashboards.nudges.suggestions")}
           </Text>
           <Flex direction="column" gap={2}>
-            {variant.chips.map((chip) => (
+            {variant.chipKeys.map((chip) => (
               <Box
                 as="button"
                 key={chip}
@@ -101,15 +110,16 @@ export default function DashboardChatNudges({
                   borderColor: "primary.solid",
                 }}
                 onClick={() => {
+                  // English in analytics, whatever the UI language.
                   trackEvent({
                     event: "nudge_click",
                     nudge_type: "dashboard_chip",
-                    chip_text: chip,
+                    chip_text: englishT(chip),
                   });
-                  void sendMessage(chip);
+                  void sendMessage(t(chip));
                 }}
               >
-                {chip}
+                {t(chip)}
               </Box>
             ))}
           </Flex>

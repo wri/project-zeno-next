@@ -11,14 +11,14 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 // layerManagerSlice lazily imports chatStore to fold layer changes into the
 // sent context; stub it so that import can't outlive the test environment.
 vi.mock("@/app/store/chatStore", () => ({
   default: { getState: () => ({ includeLayerInContext: () => {} }) },
 }));
 
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { findRegistryEntry } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import { useSelectionStore } from "@/src/features/analysis";
@@ -52,24 +52,14 @@ const PLACES = [
 
 const SAVED = [
   {
-    id: "ca-1",
-    user_id: "u1",
+    id: "user-aoi-1",
+    relationship: "owner",
     name: "Santa Cruz plots",
-    geometries: [
-      {
-        type: "Polygon",
-        coordinates: [
-          [
-            [0, 0],
-            [0, 1],
-            [1, 1],
-            [0, 0],
-          ],
-        ],
-      },
-    ],
+    source: "custom",
+    src_id: "ca-1",
+    subtype: "custom-area",
+    bbox: [0, 0, 1, 1],
     created_at: "2026-10-01T00:00:00Z",
-    updated_at: "2026-10-01T00:00:00Z",
   },
 ];
 
@@ -92,7 +82,7 @@ function routeRequests() {
         )
       );
     }
-    if (url.pathname === "/api/custom_areas") return json(SAVED);
+    if (url.pathname === "/api/user_aois") return json(SAVED);
     if (url.pathname.startsWith("/api/geometry/")) {
       return json({ geometry: { type: "FeatureCollection", features: [] } });
     }

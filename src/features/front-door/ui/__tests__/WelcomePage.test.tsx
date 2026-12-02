@@ -19,23 +19,23 @@ vi.mock("@/src/shared/lib/router", () => ({
   useSearchParams: () => new URLSearchParams(QUERY),
 }));
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
 
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
 }));
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
-import { apiFetch } from "@/app/lib/api-client";
-import { showApiError } from "@/app/hooks/useErrorHandler";
-import { TERMS_VERSION } from "@/app/config/terms";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
+import { TERMS_VERSION } from "@/src/shared/config/terms";
 import useAuthStore from "@/app/store/authStore";
 import { WelcomePage } from "../WelcomePage";
 
