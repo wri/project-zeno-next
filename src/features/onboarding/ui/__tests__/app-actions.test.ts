@@ -30,6 +30,7 @@ import {
   clearAreasAndCharts,
   clearDatasetLayers,
   clearMap,
+  clearUnchosenAreas,
   handRunChartFailed,
   lastTurnAsksToChoose,
   leadChartShowsWorking,
@@ -296,6 +297,48 @@ describe("the chat question's stage", () => {
     useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
     clearDatasetLayers();
     expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["Kenya"]);
+  });
+});
+
+describe("a guide's stage: areas the user did not choose", () => {
+  beforeEach(() => {
+    useMapStore.getState().reset();
+    useInsightStore.getState().clearInsights();
+    useSelectionStore.getState().clear();
+  });
+
+  it("takes off an area the AI Assistant picked, keeping datasets and charts", () => {
+    // pick_aoi puts an area on the map but no selection: neither View
+    // analysis nor Create Dashboard would show beside it.
+    useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    useInsightStore.setState({ insights: [widget()] });
+
+    expect(clearUnchosenAreas()).toBe(1);
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
+    expect(useInsightStore.getState().insights).toHaveLength(1);
+  });
+
+  it("leaves the map alone when the user chose an area", () => {
+    useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    useSelectionStore.getState().select({
+      name: "Kenya",
+      source: "gadm",
+      srcId: "KEN",
+    });
+
+    expect(clearUnchosenAreas()).toBe(0);
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+      "tcl",
+      "Kenya",
+    ]);
+  });
+
+  it("takes nothing off a map with no area", () => {
+    useMapStore.setState({ layers: [TCL_LAYER] });
+    expect(clearUnchosenAreas()).toBe(0);
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
   });
 });
 

@@ -17,6 +17,7 @@ import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import type { ChatMessage, InsightWidget } from "@/app/types/chat";
+import { useSelectionStore } from "@/src/features/analysis";
 import { LGMS_NET_FLUX_DATASET_ID } from "@/app/utils/defaultMapLayers";
 
 import { EMPTY_PROGRESS } from "../../model/onboarding-progress";
@@ -976,6 +977,61 @@ describe("checklist tasks", () => {
     state().startTour(createChecklistTour(item));
     expect(useMapStore.getState().layers).toEqual([]);
     expect(useSidebarStore.getState().dataCatalogOpen).toBe(true);
+  });
+
+  describe("that ask the user to choose an area", () => {
+    const TCL: Layer = {
+      id: "tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: TREE_COVER_LOSS_DATASET_ID,
+    };
+    const guide = (id: "alerts" | "dashboard-pdf") =>
+      createChecklistTour(CHECKLIST_ITEMS.find((i) => i.id === id)!);
+    const layerIds = () => useMapStore.getState().layers.map((l) => l.id);
+    beforeEach(() => useSelectionStore.getState().clear());
+
+    // After the first-run tour the answer's Kenya is on the map with no
+    // selection: neither View analysis nor Create Dashboard shows beside it.
+    it("take off an area the user did not choose, and say so", () => {
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("alerts"));
+      expect(layerIds()).toEqual([]);
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the other datasets\s+and the area from the map\./
+      );
+      state().endTour(false);
+
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("dashboard-pdf"));
+      // The dashboard guide keeps the dataset: the button needs one.
+      expect(layerIds()).toEqual(["tcl"]);
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the area from the map\.\s+Choose an area/
+      );
+    });
+
+    it("keep an area the user chose, and say nothing of areas", () => {
+      for (const id of ["alerts", "dashboard-pdf"] as const) {
+        useMapStore.setState({ layers: [TCL, KENYA] });
+        useSelectionStore
+          .getState()
+          .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+        state().startTour(guide(id));
+        expect([id, layerIds().includes("Kenya")]).toEqual([id, true]);
+        expect(bodyText(current()!.body)).not.toMatch(/the areas? from/);
+        state().endTour(false);
+      }
+    });
+
+    it("say nothing of areas on a map without one", () => {
+      useMapStore.setState({ layers: [TCL] });
+      state().startTour(guide("alerts"));
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the other datasets\s+from the map\./
+      );
+    });
   });
 
   it("that need a prompt say when none are left, and when to try again", () => {

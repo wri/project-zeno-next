@@ -29,6 +29,7 @@ import {
 } from "@/src/features/dashboards";
 import {
   clearDatasetLayers,
+  clearUnchosenAreas,
   closeExplorationPanels,
   openAreasPanel,
   openDataCatalog,
@@ -76,6 +77,61 @@ const IMAGERY_PROMPT = "Show recent satellite imagery of the Mau Forest";
 /** The chat input's send button, as the copy shows it. */
 const SEND_ICON = <InlineIcon icon={ArrowBendRightUpIcon} weight="bold" />;
 
+/**
+ * The area layers the guide open now took off the map as it opened
+ * (`clearUnchosenAreas`), so its copy says so only when it did. Set by the
+ * guide's set-up, which runs before the step renders; one guide runs at a
+ * time.
+ */
+let areasRemoved = 0;
+
+/** "We removed … from the map." as the alerts and dashboard guides say it. */
+const removedAreasText = (n: number) => `the ${n === 1 ? "area" : "areas"}`;
+
+function AlertsGuideBody() {
+  return (
+    <>
+      <p>
+        {ALERTS_NAME} show recent signs of disturbance to forests and other
+        vegetation. They are updated daily.
+      </p>
+      <p>
+        We removed the other datasets
+        {areasRemoved > 0 && ` and ${removedAreasText(areasRemoved)}`} from the
+        map. Click the switch on this row. Then choose an area. In the chat,
+        click <InlineIcon icon={ChartLineIcon} />{" "}
+        <b>{viewAnalysisNudgeLabel(ALERTS_NAME, "…")}</b>
+      </p>
+      <Tip>
+        An alert shows possible disturbance. It does not prove that forest was
+        cleared.
+      </Tip>
+    </>
+  );
+}
+
+function DashboardGuideBody() {
+  return (
+    <>
+      <p>A dashboard is a page with charts for one area.</p>
+      <p>
+        {areasRemoved > 0 &&
+          `We removed ${removedAreasText(areasRemoved)} from the map. `}
+        Choose an area with a dataset on the map. In the chat, click{" "}
+        <b>{createDashboardNudgeLabel("…")}</b>
+      </p>
+      <p>
+        This button creates the dashboard and adds your first chart to it. A
+        dashboard card then shows in the chat.
+      </p>
+      <Tip>
+        If the area already has a dashboard, the button says{" "}
+        <b>{openDashboardNudgeLabel("…")}</b>.
+      </Tip>
+    </>
+  );
+}
+
 export interface ChecklistItem {
   readonly id: ChecklistItemId;
   readonly label: string;
@@ -103,27 +159,11 @@ const ITEMS: Record<ChecklistItemId, Omit<ChecklistItem, "id">> = {
         // one still there, it would offer that instead of the alerts.
         onEnter: () => {
           clearDatasetLayers();
+          areasRemoved = clearUnchosenAreas();
           openDataCatalog();
         },
         title: "Check recent alerts",
-        body: (
-          <>
-            <p>
-              {ALERTS_NAME} show recent signs of disturbance to forests and
-              other vegetation. They are updated daily.
-            </p>
-            <p>
-              We removed the other datasets from the map. Click the switch on
-              this row. Then choose an area. In the chat, click{" "}
-              <InlineIcon icon={ChartLineIcon} />{" "}
-              <b>{viewAnalysisNudgeLabel(ALERTS_NAME, "…")}</b>
-            </p>
-            <Tip>
-              An alert shows possible disturbance. It does not prove that forest
-              was cleared.
-            </Tip>
-          </>
-        ),
+        body: <AlertsGuideBody />,
       },
     ],
   },
@@ -238,25 +278,12 @@ const ITEMS: Record<ChecklistItemId, Omit<ChecklistItem, "id">> = {
         fallback: anchorTarget(TOUR_ANCHORS.chatPanel),
         placement: "right",
         padding: 5,
-        onEnter: closeExplorationPanels,
+        onEnter: () => {
+          closeExplorationPanels();
+          areasRemoved = clearUnchosenAreas();
+        },
         title: "Create a dashboard",
-        body: (
-          <>
-            <p>A dashboard is a page with charts for one area.</p>
-            <p>
-              Choose an area with a dataset on the map. In the chat, click{" "}
-              <b>{createDashboardNudgeLabel("…")}</b>
-            </p>
-            <p>
-              This button creates the dashboard and adds your first chart to it.
-              A dashboard card then shows in the chat.
-            </p>
-            <Tip>
-              If the area already has a dashboard, the button says{" "}
-              <b>{openDashboardNudgeLabel("…")}</b>.
-            </Tip>
-          </>
-        ),
+        body: <DashboardGuideBody />,
       },
       {
         id: "dashboard-pdf",

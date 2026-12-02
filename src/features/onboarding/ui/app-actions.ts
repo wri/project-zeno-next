@@ -83,6 +83,20 @@ export function clearMap(): void {
 }
 
 /**
+ * Takes every area layer off the map (and so its chip off the chat box),
+ * with the map's analysis selection. Returns how many it took off.
+ */
+function removeAreaLayers(): number {
+  const map = useMapStore.getState();
+  const areas = map.layers.filter(isAreaLayer);
+  for (const layer of areas) {
+    map.removeLayer(layer.id);
+  }
+  map.clearAnalysis();
+  return areas.length;
+}
+
+/**
  * Takes the areas and charts off the map but keeps the dataset, before the
  * chat question: its dataset chip shows what goes with a question, while the
  * place comes from what the user types (an old Kenya chip would contradict a
@@ -90,12 +104,21 @@ export function clearMap(): void {
  */
 export function clearAreasAndCharts(): void {
   closeExplorationPanels();
-  const map = useMapStore.getState();
-  for (const layer of map.layers.filter(isAreaLayer)) {
-    map.removeLayer(layer.id);
-  }
-  map.clearAnalysis();
+  removeAreaLayers();
   clearSelectionAndCharts();
+}
+
+/**
+ * Before a guide that asks the user to choose an area: takes the areas off
+ * the map when the user chose none, e.g. the AI Assistant's pick after the
+ * first-run tour. View analysis and Create Dashboard follow only an area the
+ * user chose, so beside such an area neither shows, and choosing the same
+ * place again turns it off. An area the user chose stays. Returns how many
+ * area layers it took off.
+ */
+export function clearUnchosenAreas(): number {
+  if (useSelectionStore.getState().selection) return 0;
+  return removeAreaLayers();
 }
 
 /** Takes every dataset layer off the map (and so its chip off the chat box). */
