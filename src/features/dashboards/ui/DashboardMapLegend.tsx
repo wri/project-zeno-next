@@ -29,6 +29,11 @@ import {
   type MapLegendScale,
 } from "../lib/mapLegend";
 import type { MapWidgetLayer } from "../lib/mapWidgets";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
+import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import type { SceneSearchResult } from "@/src/features/imagery";
+import type { Layer } from "@/app/store/layerManagerSlice";
+import { buildImageryGroup } from "@/app/utils/imagery";
 
 /** Per-sub-layer legend opacity, 0–100 (main dataset · context sub-layer). */
 export interface MapWidgetOpacity {
@@ -52,6 +57,156 @@ const ICON_BUTTON_PROPS = {
  * export prints it open, without buttons.
  */
 export default function DashboardMapLegend({
+  layer,
+  opacity,
+  onOpacityChange,
+  imageryScenes,
+  print = false,
+}: {
+  layer: MapWidgetLayer;
+  opacity: MapWidgetOpacity;
+  onOpacityChange: (target: keyof MapWidgetOpacity, value: number) => void;
+  /** Imagery kind, Sentinel-2: the scene search; undefined while it runs. */
+  imageryScenes?: SceneSearchResult;
+  print?: boolean;
+}) {
+  if (layer.kind === "imagery" && layer.imagery) {
+    return (
+      <ImageryWidgetLegend
+        layer={layer}
+        scenes={imageryScenes}
+        opacity={opacity.main}
+        onOpacityChange={(value) => onOpacityChange("main", value)}
+        print={print}
+      />
+    );
+  }
+  return (
+    <DatasetWidgetLegend
+      layer={layer}
+      opacity={opacity}
+      onOpacityChange={onOpacityChange}
+      print={print}
+    />
+  );
+}
+
+/**
+ * An imagery map's legend: the explorer legend's parameter chips (dates,
+ * window, cloud limit, area, ranking, scene count), read-only, and the note
+ * when no scene matched. One block, the same on screen and on paper.
+ */
+function ImageryWidgetLegend({
+  layer,
+  scenes,
+  opacity,
+  onOpacityChange,
+  print,
+}: {
+  layer: MapWidgetLayer;
+  scenes?: SceneSearchResult;
+  opacity: number;
+  onOpacityChange: (value: number) => void;
+  print: boolean;
+}) {
+  const { t } = useTranslation();
+  const group = buildImageryGroup(
+    [imageryLegendLayer(layer, scenes, opacity)],
+    false
+  );
+  if (!group) return null;
+  return (
+    <Flex direction="column" gap="6px" pt="8px" fontSize="xs">
+      <Flex align="center" gap="12px" minH="24px">
+        <Text flex="1" minW={0} truncate>
+          <Text as="span" fontWeight="semibold">
+            {group.title}
+          </Text>{" "}
+          <Text as="span" color="fg.muted">
+            {group.subtitle}
+          </Text>
+        </Text>
+        {!print && (
+          <Flex flexShrink={0}>
+            {group.info && (
+              <LayerInfoButton
+                info={group.info}
+                label={`About ${group.title}`}
+                {...ICON_BUTTON_PROPS}
+              />
+            )}
+            <OpacityButton
+              label={t("dashboards.map.opacity")}
+              value={opacity}
+              onChange={onOpacityChange}
+            />
+          </Flex>
+        )}
+      </Flex>
+      {group.updating ? (
+        <Text color="fg.muted">Searching scenes…</Text>
+      ) : (
+        <Flex gap={1} flexWrap="wrap" align="center">
+          {group.params.map((p) => (
+            <ParamChip
+              key={p.label}
+              label={p.label}
+              value={p.value}
+              colorScheme="purple"
+              bg="white"
+              maxValueWidth={p.maxValueWidth}
+            />
+          ))}
+        </Flex>
+      )}
+      {group.note && <Text color="fg.muted">{group.note}</Text>}
+    </Flex>
+  );
+}
+
+/**
+ * The widget's imagery as an explorer map layer, so the legend reads the
+ * same chips and notes as the explorer's (buildImageryGroup). Sentinel-2
+ * dates and scene counts come from the browser's search.
+ */
+export function imageryLegendLayer(
+  layer: MapWidgetLayer,
+  scenes: SceneSearchResult | undefined,
+  opacity: number
+): Layer {
+  const { summary } = scenes ?? {};
+  return {
+    id: "widget-imagery",
+    name: layer.title,
+    type: "raster",
+    visible: true,
+    opacity: opacity / 100,
+    imagery: {
+      ...layer.imagery!,
+      ...(summary
+        ? {
+            item_count: summary.itemCount,
+            start_date: summary.startDate ?? null,
+            end_date: summary.endDate ?? null,
+            mean_cloud_cover: summary.meanCloudCover ?? null,
+          }
+        : {}),
+    },
+    ...(layer.sentinel2
+      ? {
+          sentinel2: {
+            request: layer.sentinel2,
+            status: scenes?.status ?? "searching",
+            scenes: scenes?.scenes ?? [],
+            found: scenes?.found,
+          },
+        }
+      : {}),
+  };
+}
+
+/** A dataset map's legend (classes or a colour scale, and parameters). */
+function DatasetWidgetLegend({
   layer,
   opacity,
   onOpacityChange,

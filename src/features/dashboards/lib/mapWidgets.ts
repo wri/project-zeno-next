@@ -1,5 +1,5 @@
 import { DATASET_CARDS } from "@/app/constants/datasets";
-import type { DatasetParameter } from "@/app/types/chat";
+import type { DatasetParameter, ImageryInfo } from "@/app/types/chat";
 import { legendParameters } from "@/app/utils/datasetLayerContext";
 import { patchPrimaryForestTileUrl } from "@/app/utils/primaryForestTileProtocol";
 import type { DateRange } from "@/src/shared/lib/iso-date";
@@ -29,6 +29,11 @@ export interface MapWidgetLayer {
    * searches the scenes and draws them with deck.gl.
    */
   sentinel2?: Sentinel2Request;
+  /**
+   * Imagery kind: the saved imagery snapshot (provider, recipe values,
+   * dates), for the widget's imagery legend.
+   */
+  imagery?: ImageryInfo;
   /** The active context sub-layer: its tiles render beneath the main layer. */
   context?: { tileUrl: string; name: string };
   // Dataset-kind fields that drive the widget's legend (DashboardMapLegend).
@@ -118,6 +123,7 @@ export function mapWidgetLayer(
   if (imagery && typeof imagery === "object") {
     const im = imagery as Record<string, unknown>;
     const targetDate = str(im.target_date);
+    const info = imageryInfo(im);
     const title =
       titleOverride ??
       (targetDate ? `Sentinel-2 imagery, ${targetDate}` : "Sentinel-2 imagery");
@@ -129,15 +135,41 @@ export function mapWidgetLayer(
         : [];
       const request = decodeRecipe(str(im.mosaic_id) ?? "", names);
       if (request) {
-        return { kind: "imagery", title, tileUrl: "", sentinel2: request };
+        return {
+          kind: "imagery",
+          title,
+          tileUrl: "",
+          sentinel2: request,
+          imagery: info,
+        };
       }
     }
     const tileUrl = str(im.tile_url);
     if (!tileUrl) return null;
-    return { kind: "imagery", title, tileUrl };
+    return { kind: "imagery", title, tileUrl, imagery: info };
   }
 
   return null;
+}
+
+/** The legend's view of an imagery snapshot; unknown or bad values drop out. */
+function imageryInfo(im: Record<string, unknown>): ImageryInfo {
+  const num = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  const provider = str(im.provider);
+  return {
+    provider: provider === "planet" ? "planet" : "sentinel-2",
+    mosaic_id: str(im.mosaic_id) ?? "",
+    tile_url: str(im.tile_url) ?? null,
+    target_date: str(im.target_date) ?? null,
+    window_days: num(im.window_days),
+    max_cloud_cover: num(im.max_cloud_cover),
+    start_date: str(im.start_date) ?? null,
+    end_date: str(im.end_date) ?? null,
+    aoi_names: Array.isArray(im.aoi_names)
+      ? im.aoi_names.filter((n): n is string => typeof n === "string")
+      : [],
+  } as ImageryInfo;
 }
 
 /**
