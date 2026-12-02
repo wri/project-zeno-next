@@ -2,6 +2,8 @@ import { create } from "zustand";
 
 import {
   EMPTY_PROGRESS,
+  type ChecklistItemId,
+  type ChecklistTickedBy,
   type OnboardingProgress,
   type TourOutcome,
 } from "./onboarding-progress";
@@ -11,6 +13,12 @@ import type { Tour, TourStep } from "./tour";
 /** How a tour ended: finished, closed by the user, or stopped with no outcome. */
 export type TourEnd = "completed" | "closed" | "abandoned";
 
+/**
+ * What opened the checklist panel: its header button, or the first-run
+ * tour's last step.
+ */
+export type ChecklistOpenSource = "header" | "tour_end";
+
 /** A step the tour passed over by itself (not the user's Skip step). */
 export interface PassedOverStep {
   readonly stepId: string;
@@ -19,7 +27,7 @@ export interface PassedOverStep {
 }
 
 /**
- * Onboarding state: the running tour (if any) and the user's progress.
+ * Onboarding state: the running tour (if any) and the checklist.
  *
  * Persistence is not done here (the model stays storage-agnostic): the ui
  * layer hydrates `progress` on mount and writes it back on change.
@@ -47,6 +55,13 @@ export interface OnboardingState {
    * click took away from one that never showed.
    */
   docked: boolean;
+  /**
+   * The checklist panel is open. Starting a tour closes it, so it does not
+   * open again by itself when the tour ends.
+   */
+  checklistExpanded: boolean;
+  /** What opened the checklist panel last, for telemetry. */
+  checklistOpenedFrom: ChecklistOpenSource | null;
   progress: OnboardingProgress;
   hydrated: boolean;
   /**
@@ -58,6 +73,8 @@ export interface OnboardingState {
   lastTourEnd: TourEnd | null;
   /** Times the user pressed Skip step, for telemetry (each is one skip). */
   userSkips: number;
+  /** How the latest checklist tick was made, for telemetry. */
+  lastTickedBy: ChecklistTickedBy | null;
 
   hydrate: (progress: OnboardingProgress) => void;
   startTour: (tour: Tour<unknown>) => void;
@@ -90,9 +107,28 @@ export interface OnboardingState {
    * finished nor dismissed, e.g. its overlay went away or the route changed.
    */
   abandonTour: () => void;
-  /** Record the first-run outcome, so the tour does not start by itself again. */
+  /**
+   * Record the first-run outcome. It ticks nothing: the checklist's tasks are
+   * ones the tour doesn't teach. It brings back a hidden checklist, so taking
+   * the tour again (even skipping it) is the way back to it.
+   */
   recordTourOutcome: (outcome: TourOutcome) => void;
+  markChecklistDone: (
+    ids: readonly ChecklistItemId[],
+    by: ChecklistTickedBy
+  ) => void;
+  openChecklist: (from: ChecklistOpenSource) => void;
+  closeChecklist: () => void;
+  dismissChecklist: () => void;
 }
+
+const mergeDone = (
+  done: readonly ChecklistItemId[],
+  ids: readonly ChecklistItemId[]
+): readonly ChecklistItemId[] => {
+  const merged = [...new Set([...done, ...ids])];
+  return merged.length === done.length ? done : merged;
+};
 
 /** Record a step as passed over, reading its note now (app state moves on). */
 function passOver(step: TourStep<unknown>): PassedOverStep {
@@ -141,11 +177,14 @@ const IDLE_TOUR = {
 
 const useOnboardingStore = create<OnboardingState>((set, get) => ({
   ...IDLE_TOUR,
+  checklistExpanded: false,
+  checklistOpenedFrom: null,
   progress: EMPTY_PROGRESS,
   hydrated: false,
   tourAbandoned: false,
   lastTourEnd: null,
   userSkips: 0,
+  lastTickedBy: null,
 
   hydrate: (progress) => set({ progress, hydrated: true }),
 
@@ -160,6 +199,7 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
       ahead: [],
       passedOver: passed,
       docked: false,
+      checklistExpanded: false,
     });
     if (stepIndex >= tour.steps.length) get().endTour(true);
   },
@@ -243,7 +283,32 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
 
   recordTourOutcome: (outcome) =>
     set((state) => ({
-      progress: { ...state.progress, tourOutcome: outcome },
+      progress: {
+        ...state.progress,
+        tourOutcome: outcome,
+        checklistDismissed: false,
+      },
+    })),
+
+  markChecklistDone: (ids, by) =>
+    set((state) => {
+      const checklistDone = mergeDone(state.progress.checklistDone, ids);
+      return checklistDone === state.progress.checklistDone
+        ? state
+        : {
+            progress: { ...state.progress, checklistDone },
+            lastTickedBy: by,
+          };
+    }),
+
+  openChecklist: (from) =>
+    set({ checklistExpanded: true, checklistOpenedFrom: from }),
+
+  closeChecklist: () => set({ checklistExpanded: false }),
+
+  dismissChecklist: () =>
+    set((state) => ({
+      progress: { ...state.progress, checklistDismissed: true },
     })),
 }));
 
@@ -259,5 +324,15 @@ export const selectTourActive = (state: OnboardingState): boolean =>
  */
 export const selectReviewing = (state: OnboardingState): boolean =>
   state.ahead.length > 0;
+
+/**
+ * The checklist is offered (its header button shows): the first-run tour has
+ * an outcome, the user has not hidden the checklist, and no tour runs.
+ */
+export const selectChecklistShown = (state: OnboardingState): boolean =>
+  state.hydrated &&
+  state.tour === null &&
+  state.progress.tourOutcome !== null &&
+  !state.progress.checklistDismissed;
 
 export default useOnboardingStore;

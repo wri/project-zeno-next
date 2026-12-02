@@ -1,14 +1,16 @@
 import { z } from "zod";
 
 import {
+  CHECKLIST_ITEM_IDS,
   EMPTY_PROGRESS,
   FIRST_RUN_TOUR_VERSION,
+  type ChecklistItemId,
   type OnboardingProgress,
 } from "../model/onboarding-progress";
 
 /**
  * Fixed: the versions live inside the value. To re-show the first-run tour,
- * raise `FIRST_RUN_TOUR_VERSION` instead.
+ * raise `FIRST_RUN_TOUR_VERSION` instead, which keeps checklist progress.
  */
 export const ONBOARDING_STORAGE_KEY = "gnw-onboarding-v1";
 
@@ -21,14 +23,22 @@ export const PROGRESS_SCHEMA_VERSION = 1;
 /** The subset of `Storage` we use, so tests can pass a plain object. */
 export type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 
+const isChecklistItemId = (id: unknown): id is ChecklistItemId =>
+  (CHECKLIST_ITEM_IDS as readonly unknown[]).includes(id);
+
 /** The first-run tour version of values stored before versions existed. */
 const UNVERSIONED_TOUR_VERSION = 1;
 
-// Each field falls back on its own, so one stale or unknown value doesn't
-// reset everything and re-run the tour.
+// Each field falls back on its own, so one stale or unknown value (e.g. a
+// renamed checklist item) doesn't reset everything and re-run the tour.
 const storedSchema = z.object({
   tourVersion: z.number().catch(UNVERSIONED_TOUR_VERSION),
   tourOutcome: z.enum(["completed", "skipped"]).nullable().catch(null),
+  checklistDone: z
+    .array(z.unknown())
+    .catch([])
+    .transform((ids) => [...new Set(ids.filter(isChecklistItemId))]),
+  checklistDismissed: z.boolean().catch(false),
 });
 
 /**
