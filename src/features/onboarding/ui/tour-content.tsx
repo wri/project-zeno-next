@@ -164,6 +164,8 @@ export function SummaryPair({
 
 /** The status of a step that needs a prompt when none are left. */
 export const BLOCKED_NOTE_SKIPPABLE = `No daily prompts left. Click ${SKIP_STEP_LABEL}.`;
+export const BLOCKED_NOTE_TOMORROW =
+  "No daily prompts left. You can do this task tomorrow.";
 
 /** Said where a step asks for a question and the user has no prompts left. */
 export const NO_PROMPTS_TODAY =

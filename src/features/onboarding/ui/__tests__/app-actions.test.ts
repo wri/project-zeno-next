@@ -22,13 +22,21 @@ import type { ChatMessage, InsightWidget } from "@/app/types/chat";
 import { useSelectionStore } from "@/src/features/analysis";
 
 import {
+  acceptedViewAnalysisCount,
   answerFailedSince,
   answeredCount,
   chatMessageCount,
   chatSettledSince,
+  checklistEvidence,
+  clearAllAreas,
   clearAreasAndCharts,
+  clearDatasetLayers,
+  clearDateRange,
   clearMap,
+  clearUnchosenAreas,
+  dashboardCardIds,
   handRunChartFailed,
+  hasChosenArea,
   lastTurnAsksToChoose,
   leadChartShowsWorking,
   openAreasPanel,
@@ -36,6 +44,7 @@ import {
   prefillChatInput,
   promptsExhausted,
   sentMessageSince,
+  showAreaBoundaries,
 } from "../app-actions";
 
 const msg = (type: ChatMessage["type"], extra: Partial<ChatMessage> = {}) =>
@@ -325,6 +334,221 @@ describe("the chat question's stage", () => {
 
     expect(useChatStore.getState().messages.map((m) => m.id)).toEqual([ran.id]);
   });
+
+  it("takes every dataset off for the imagery task, leaving the areas", () => {
+    useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    clearDatasetLayers();
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["Kenya"]);
+  });
+});
+
+describe("a guide's stage: areas the user did not choose", () => {
+  const ids = () => useChatStore.getState().messages.map((m) => m.id);
+  beforeEach(() => {
+    useMapStore.getState().reset();
+    useInsightStore.getState().clearInsights();
+    useSelectionStore.getState().clear();
+  });
+
+  it("takes off an area the AI Assistant picked, keeping datasets and charts", () => {
+    // pick_aoi puts an area on the map but no selection: neither View
+    // analysis nor Create Dashboard would show beside it.
+    useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    useInsightStore.setState({ insights: [widget()] });
+
+    expect(clearUnchosenAreas()).toBe(1);
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
+    expect(useInsightStore.getState().insights).toHaveLength(1);
+  });
+
+  it("leaves the map alone when the user chose an area", () => {
+    useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    useSelectionStore.getState().select({
+      name: "Kenya",
+      source: "gadm",
+      srcId: "KEN",
+    });
+
+    expect(clearUnchosenAreas()).toBe(0);
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+      "tcl",
+      "Kenya",
+    ]);
+  });
+
+  it("takes nothing off a map with no area", () => {
+    useMapStore.setState({ layers: [TCL_LAYER] });
+    expect(clearUnchosenAreas()).toBe(0);
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
+  });
+
+  describe("offers for those areas in the chat", () => {
+    const view = (accepted?: boolean) =>
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+          datasetId: 4,
+          datasetName: "Tree cover loss",
+          startDate: "2001-01-01",
+          endDate: "2025-12-31",
+          accepted,
+        },
+      });
+    const analyse = (accepted?: boolean) =>
+      msg("analyse-nudge", {
+        analyseSuggestion: {
+          areaName: "Kenya",
+          datasetId: 4,
+          datasetName: "Tree cover loss",
+          accepted,
+        },
+      });
+    const dashboard = () =>
+      msg("create-dashboard-nudge", {
+        createDashboardSuggestion: {
+          areaName: "Kenya",
+          source: "gadm",
+          srcId: "KEN",
+          subtype: "country",
+        },
+      });
+
+    it("withdraws the pending ones", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      const user = msg("user");
+      setChat([user, analyse(), view(false), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(ids()).toEqual([user.id]);
+    });
+
+    it("keeps the accepted ones, the record of what the user ran", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      const kept = [analyse(true), view(true)];
+      setChat([...kept, analyse(), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(ids()).toEqual(kept.map((m) => m.id));
+    });
+
+    it("withdraws nothing when the user chose an area", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      useSelectionStore.getState().select({
+        name: "Kenya",
+        source: "gadm",
+        srcId: "KEN",
+      });
+      setChat([analyse(), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(useChatStore.getState().messages).toHaveLength(3);
+    });
+
+    it("withdraws stale ones even when no area layer was left to remove", () => {
+      // The area went earlier (the user took it off); its offers stayed.
+      useMapStore.setState({ layers: [TCL_LAYER] });
+      const kept = view(true);
+      setChat([analyse(), view(), dashboard(), kept]);
+      expect(clearUnchosenAreas()).toBe(0);
+      expect(ids()).toEqual([kept.id]);
+    });
+  });
+
+  describe("before a question that names its own places", () => {
+    it("takes every area off, also one the user chose, with its offers", () => {
+      const other = layer({
+        id: "Serengeti",
+        featureRefs: [{ name: "S", source: "wdpa", srcId: "916" }],
+      });
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA, other] });
+      useSelectionStore
+        .getState()
+        .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+      const user = msg("user");
+      setChat([
+        user,
+        msg("create-dashboard-nudge", {
+          createDashboardSuggestion: {
+            areaName: "Kenya",
+            source: "gadm",
+            srcId: "KEN",
+            subtype: "country",
+          },
+        }),
+      ]);
+
+      expect(clearAllAreas()).toBe(2);
+
+      expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
+      expect(useSelectionStore.getState().selection).toBeNull();
+      expect(useMapStore.getState().analysisSelection).toBeNull();
+      expect(ids()).toEqual([user.id]);
+    });
+
+    it("clears the date range the question would carry", () => {
+      useChatStore.setState({
+        dateRange: { start: new Date(2015, 0, 1), end: new Date(2024, 11, 31) },
+      });
+      clearDateRange();
+      expect(useChatStore.getState().dateRange).toBeNull();
+    });
+  });
+});
+
+describe("the alerts guide's stage and predicates", () => {
+  beforeEach(() => {
+    useMapStore.getState().reset();
+    useSelectionStore.getState().clear();
+  });
+
+  it("turns the admin boundaries on when no boundary layer is on", () => {
+    useMapStore.setState({ selectAreaLayer: null });
+    showAreaBoundaries();
+    expect(useMapStore.getState().selectAreaLayer).toBe(
+      useMapStore.getInitialState().selectAreaLayer
+    );
+  });
+
+  it("leaves a boundary layer that is on", () => {
+    useMapStore.setState({ selectAreaLayer: "WDPA" });
+    showAreaBoundaries();
+    expect(useMapStore.getState().selectAreaLayer).toBe("WDPA");
+  });
+
+  it("sees an area the user chose, not one only on the map", () => {
+    useMapStore.setState({ layers: [KENYA] });
+    expect(hasChosenArea()).toBe(false);
+    useSelectionStore
+      .getState()
+      .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+    expect(hasChosenArea()).toBe(true);
+  });
+
+  it("counts the View … Analysis clicks for one dataset", () => {
+    const view = (datasetId: number, accepted?: boolean) =>
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+          datasetId,
+          datasetName: "x",
+          startDate: "2001-01-01",
+          endDate: "2025-12-31",
+          accepted,
+        },
+      });
+    setChat([view(11, true), view(11), view(4, true), view(11, true)]);
+    expect(acceptedViewAnalysisCount(11)).toBe(2);
+    expect(acceptedViewAnalysisCount(4)).toBe(1);
+    expect(acceptedViewAnalysisCount(1)).toBe(0);
+  });
+});
+
+describe("dashboardCardIds", () => {
+  it("lists the dashboard cards in the chat, by message id", () => {
+    const a = msg("dashboard-card", { dashboardId: "d1" });
+    const b = msg("dashboard-card", { dashboardId: "d2" });
+    setChat([msg("user"), a, msg("assistant"), b]);
+    expect(dashboardCardIds()).toEqual([a.id, b.id]);
+  });
 });
 
 describe("chart predicates", () => {
@@ -371,6 +595,119 @@ describe("chart predicates", () => {
       ],
     });
     expect(leadChartShowsWorking()).toBe(true);
+  });
+});
+
+describe("checklistEvidence", () => {
+  beforeEach(() => {
+    useMapStore.getState().reset();
+    useInsightStore.getState().clearInsights();
+  });
+
+  const evidence = () => checklistEvidence();
+  const setLayers = (...layers: Layer[]) => useMapStore.setState({ layers });
+
+  it("finds nothing on an empty map, nor for one ordinary area", () => {
+    expect(Object.values(evidence()).flat()).toEqual([]);
+    setLayers(TCL_LAYER, KENYA);
+    expect(Object.values(evidence()).flat()).toEqual([]);
+  });
+
+  it("sees an Integrated alerts chart, from either route", () => {
+    useInsightStore.setState({
+      insights: [
+        widget({ insightId: "a", datasetName: "Integrated alerts" }),
+        widget({
+          insightId: "b",
+          analysisInputs: {
+            recorded: true,
+            areas: [],
+            datasets: [{ name: "Integrated alerts", id: 11 }],
+            canopyCover: [],
+            years: [],
+          },
+        }),
+        widget({ insightId: "c", datasetName: "Tree cover loss" }),
+      ],
+    });
+    expect(evidence().alerts).toEqual(["a", "b"]);
+  });
+
+  it("sees a protected area or concession, however it was picked", () => {
+    setLayers(
+      // A boundary click names the source by the layer id.
+      layer({ id: "Serengeti", featureRefs: [{ name: "S", source: "WDPA" }] }),
+      // Search and the assistant use the lowercase backend key.
+      layer({
+        id: "Palm",
+        aoiSelection: { name: "Palm", aois: [aoi("oil_palm", "p1")] },
+      }),
+      KENYA
+    );
+    expect(evidence()["protected-area"]).toEqual(["Serengeti", "Palm"]);
+  });
+
+  it("ignores a hidden area", () => {
+    setLayers(
+      layer({
+        id: "Serengeti",
+        visible: false,
+        featureRefs: [{ name: "S", source: "wdpa" }],
+      })
+    );
+    expect(evidence()["protected-area"]).toEqual([]);
+  });
+
+  it("sees a drawn or uploaded area", () => {
+    setLayers(
+      KENYA,
+      layer({ id: "area-1", featureRefs: [{ name: "Mine", source: "custom" }] })
+    );
+    expect(evidence()["own-area"]).toEqual(["area-1"]);
+  });
+
+  // As pick_aoi adds them: `selectionName` marks the assistant's picks.
+  const picked = (id: string, ...aois: ReturnType<typeof aoi>[]) =>
+    layer({ id, selectionName: id, aoiSelection: { name: id, aois } });
+
+  it("sees two places the assistant picked, in one selection or in two", () => {
+    setLayers(
+      picked("Kenya and Tanzania", aoi("gadm", "KEN"), aoi("gadm", "TZA"))
+    );
+    expect(evidence().compare).toEqual(["gadm:KEN|gadm:TZA"]);
+    setLayers(
+      picked("Kenya", aoi("gadm", "KEN")),
+      picked("Tanzania", aoi("gadm", "TZA"))
+    );
+    expect(evidence().compare).toEqual(["gadm:KEN|gadm:TZA"]);
+  });
+
+  it("doesn't see a comparison in a drawn area kept beside a searched place", () => {
+    setLayers(
+      KENYA,
+      layer({ id: "area-1", featureRefs: [{ name: "Mine", source: "custom" }] })
+    );
+    expect(evidence().compare).toEqual([]);
+  });
+
+  it("counts one place twice as one place", () => {
+    setLayers(
+      picked("Kenya", aoi("gadm", "KEN")),
+      picked("Kenya again", aoi("gadm", "KEN"))
+    );
+    expect(evidence().compare).toEqual([]);
+  });
+
+  it("sees satellite imagery on the map", () => {
+    setLayers(
+      TCL_LAYER,
+      layer({
+        id: "imagery-1",
+        type: "raster",
+        imagery: { tile_url: "x", mosaic_id: "m1", aoi_names: ["Mau"] },
+      })
+    );
+    expect(evidence()["satellite-imagery"]).toEqual(["imagery-1"]);
   });
 });
 

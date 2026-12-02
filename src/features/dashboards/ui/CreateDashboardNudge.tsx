@@ -5,6 +5,10 @@ import { SquaresFourIcon } from "@phosphor-icons/react";
 import type { CreateDashboardSuggestion } from "@/app/types/chat";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 
+import {
+  createDashboardNudgeLabel,
+  openDashboardNudgeLabel,
+} from "./dashboard-labels";
 import { useCreateDashboardForArea } from "./useCreateDashboardForArea";
 
 /**
@@ -27,8 +31,8 @@ export default function CreateDashboardNudge({
     useCreateDashboardForArea(suggestion);
 
   const label = existing
-    ? `Open ${suggestion.areaName} Dashboard`
-    : `Create Dashboard for ${suggestion.areaName}`;
+    ? openDashboardNudgeLabel(suggestion.areaName)
+    : createDashboardNudgeLabel(suggestion.areaName);
 
   const handleClick = () => {
     trackEvent({

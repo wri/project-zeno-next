@@ -14,7 +14,9 @@ export const TOUR_ANCHORS = {
   areasPanel: "areas-panel",
   areasSearch: "areas-search",
   viewAnalysisNudge: "view-analysis-nudge",
+  createDashboardNudge: "create-dashboard-nudge",
   insightWorkspace: "insight-workspace",
+  dashboardCard: "dashboard-card",
 } as const;
 
 /**
