@@ -5,8 +5,8 @@
  * - model: the request (and its recipe token, shared with the backend), scene
  *   selection and limits.
  * - api: the earth-search scene search.
- * - ui: the deck.gl map layers (lazy), the scene thumbnail and the
- *   no-imagery placeholder.
+ * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
+ *   no-imagery placeholder and the legend's Edit popover.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -14,11 +14,15 @@
 import { lazy } from "react";
 
 export {
+  CLOUD_OPTIONS,
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_MAX_ITEMS,
   DEFAULT_SORT,
   DEFAULT_WINDOW_DAYS,
+  FIRST_SCENE_DATE,
   SORT_LABELS,
+  SORT_OPTIONS,
+  WINDOW_OPTIONS,
   decodeRecipe,
   encodeRecipe,
   normalizeRequest,
@@ -41,6 +45,10 @@ export type {
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
+export {
+  ImageryFilterPopover,
+  type ScenePreview,
+} from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,

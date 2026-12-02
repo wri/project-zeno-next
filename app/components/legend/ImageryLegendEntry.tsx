@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import {
   Box,
+  Button,
   ButtonGroup,
   Collapsible,
   Flex,
@@ -29,7 +30,13 @@ import type {
   LayerActionHandler,
 } from "./types";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
-import { ImageryPlaceholder, SceneThumbnail } from "@/src/features/imagery";
+import {
+  ImageryFilterPopover,
+  ImageryPlaceholder,
+  SceneThumbnail,
+  type Sentinel2Request,
+} from "@/src/features/imagery";
+import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -63,6 +70,9 @@ export function ImageryLegendEntry(
     expanded = false,
     onToggleExpand,
   } = props;
+
+  const requestImagery = (request: Sentinel2Request) =>
+    onLayerAction({ action: "imagery-request", payload: { request } });
 
   // "Collapse state as default" (Figma) — captures expand on demand.
   const [capturesOpen, setCapturesOpen] = useState(false);
@@ -197,7 +207,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {params.length > 0 && (
+              {(params.length > 0 || sentinel2) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -209,6 +219,26 @@ export function ImageryLegendEntry(
                       maxValueWidth={p.maxValueWidth}
                     />
                   ))}
+                  {sentinel2 && (
+                    <ImageryFilterPopover
+                      request={sentinel2.request}
+                      onApply={requestImagery}
+                      preview={previewSentinel2}
+                    >
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        h="20px"
+                        px={1}
+                        fontSize="xs"
+                        color="primary.500"
+                        textDecoration="underline"
+                        aria-label="Edit imagery date, window and cloud cover"
+                      >
+                        Edit
+                      </Button>
+                    </ImageryFilterPopover>
+                  )}
                 </Flex>
               )}
               {note && <Text fontSize="xs">{note}</Text>}

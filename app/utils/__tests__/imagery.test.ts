@@ -18,6 +18,7 @@ import {
   imageryZoomTarget,
   isImageryLayerId,
   isImageryTool,
+  sceneCountParam,
   toImageryMeta,
 } from "@/app/utils/imagery";
 import type { ImageryLegendMeta } from "@/app/utils/imagery";
@@ -531,6 +532,11 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     ).toMatch(/too large/);
   });
 
+  it("shows the scene count as a chip", () => {
+    const group = buildImageryGroup([clientLayer("ok")], false)!;
+    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  });
+
   it("leaves tiler captures without Edit state", () => {
     const tiler: Layer = {
       ...clientLayer("ok"),
@@ -676,5 +682,33 @@ describe("imageryCardDescription", () => {
     expect(imageryCardDescription(meta, "no_scenes")).toBe(
       "No scenes found · cloud <50% · Sentinel-2"
     );
+  });
+});
+
+describe("sceneCountParam", () => {
+  const scene = { id: "s" } as never;
+
+  it("shows the scenes drawn", () => {
+    expect(
+      sceneCountParam({ status: "ok", scenes: [scene, scene], found: 2 })
+    ).toEqual([{ label: "SCENES", value: "2" }]);
+  });
+
+  it("shows the scenes found when the limits dropped some", () => {
+    expect(
+      sceneCountParam({ status: "ok", scenes: [scene, scene], found: 130 })
+    ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
+  });
+
+  it("shows zero when no scene matched", () => {
+    expect(sceneCountParam({ status: "no_scenes", scenes: [] })).toEqual([
+      { label: "SCENES", value: "0" },
+    ]);
+  });
+
+  it("shows nothing while searching, for a too-large area or on error", () => {
+    for (const status of ["searching", "too_large", "error"] as const) {
+      expect(sceneCountParam({ status, scenes: [] })).toEqual([]);
+    }
   });
 });

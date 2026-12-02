@@ -152,6 +152,11 @@ export type LayerActionArgs =
   | {
       action: "reorder";
       payload: { layers: LegendEntry[] };
+    }
+  | {
+      /** Show a Sentinel-2 capture for this request (the Edit popover). */
+      action: "imagery-request";
+      payload: { request: Sentinel2Request };
     };
 
 export type LayerActionHandler = (args: LayerActionArgs) => void;

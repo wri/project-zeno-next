@@ -6,7 +6,7 @@ import type {
   ImageryLegendGroup,
   LegendParam,
 } from "@/app/components/legend/types";
-import type { Layer } from "@/app/store/layerManagerSlice";
+import type { Layer, Sentinel2LayerState } from "@/app/store/layerManagerSlice";
 import {
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_SORT,
@@ -463,6 +463,7 @@ export function buildImageryGroup(
             },
           ]
         : []),
+      ...(liveSentinel2 ? sceneCountParam(liveSentinel2) : []),
     ],
     info: liveMeta ? imageryLegendInfo(liveMeta) : undefined,
     note:
@@ -483,6 +484,26 @@ export function buildImageryGroup(
     thumbnailUrl: captures[0]?.thumbnailUrl,
     thumbnail: captures[0]?.thumbnail,
   };
+}
+
+/**
+ * The SCENES chip of a client-rendered capture: how many scenes the map
+ * draws, and how many the search found when the scene limits dropped some
+ * ("24 of 130"). A low count tells the user that few scenes matched. None
+ * while searching, or when the search did not run or failed.
+ */
+export function sceneCountParam(
+  state: Pick<Sentinel2LayerState, "status" | "scenes" | "found">
+): LegendParam[] {
+  if (state.status !== "ok" && state.status !== "no_scenes") return [];
+  const shown = state.scenes.length;
+  const found = state.found ?? shown;
+  return [
+    {
+      label: "SCENES",
+      value: found > shown ? `${shown} of ${found}` : String(shown),
+    },
+  ];
 }
 
 /**

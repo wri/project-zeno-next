@@ -13,6 +13,7 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
+import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
 import useChatStore from "@/app/store/chatStore";
 import {
   CONTEXT_LAYER_METADATA,
@@ -307,6 +308,13 @@ export function useLegendHook() {
           .map((l) => l.id)
           .filter((id) => !orderedIds.includes(id));
         reorderLayers([...orderedIds, ...rest]);
+        return;
+      }
+
+      // The Edit popover asks for a new Sentinel-2 capture; it becomes the
+      // live capture.
+      if (action === "imagery-request") {
+        void showSentinel2Capture(payload.request);
         return;
       }
 

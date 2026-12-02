@@ -5,6 +5,7 @@ import {
   encodeRecipe,
   findScenes,
   toFeatureCollection,
+  type ScenePreview,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import type { ImageryInfo } from "@/app/types/chat";
@@ -110,7 +111,12 @@ export async function showSentinel2Capture(
   // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
     bounds: [west, south, east, north],
-    sentinel2: { request, status: result.status, scenes: result.scenes },
+    sentinel2: {
+      request,
+      status: result.status,
+      scenes: result.scenes,
+      found: result.found,
+    },
     imagery: {
       ...imageryInfo(request, token),
       item_count: summary.itemCount,
@@ -121,4 +127,20 @@ export async function showSentinel2Capture(
       max_cloud_cover_observed: summary.maxCloudCover ?? null,
     },
   });
+}
+
+/** What a request would show, for the legend's Edit popover. */
+export async function previewSentinel2(
+  request: Sentinel2Request
+): Promise<ScenePreview> {
+  try {
+    const result = await findScenes(request, await loadAoiGeometry(request));
+    return {
+      status: result.status,
+      sceneCount: result.scenes.length,
+      found: result.found,
+    };
+  } catch {
+    return { status: "error", sceneCount: 0, found: 0 };
+  }
 }
