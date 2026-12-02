@@ -118,7 +118,27 @@ export function clearAreasAndCharts(): void {
  */
 export function clearUnchosenAreas(): number {
   if (useSelectionStore.getState().selection) return 0;
-  return removeAreaLayers();
+  const removed = removeAreaLayers();
+  if (removed > 0) withdrawPendingAreaOffers();
+  return removed;
+}
+
+// An offer for an area no longer on the map would be lit by the guide,
+// contradicting its copy ("We removed the area") and, because the button
+// exists, blocking the guide's fallback that lights the chat panel. Accepted
+// nudges stay: they record what the user ran. A create-dashboard nudge has no
+// `accepted` flag (acceptance is derived from the dashboards query), so every
+// one is an offer.
+function withdrawPendingAreaOffers(): void {
+  const chat = useChatStore.getState();
+  for (const m of chat.messages) {
+    const pending =
+      (m.type === "analyse-nudge" && !m.analyseSuggestion?.accepted) ||
+      (m.type === "view-analysis-nudge" &&
+        !m.viewAnalysisSuggestion?.accepted) ||
+      m.type === "create-dashboard-nudge";
+    if (pending) chat.removeMessage(m.id);
+  }
 }
 
 /** Takes every dataset layer off the map (and so its chip off the chat box). */

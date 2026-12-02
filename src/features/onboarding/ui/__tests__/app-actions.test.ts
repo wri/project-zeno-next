@@ -340,6 +340,74 @@ describe("a guide's stage: areas the user did not choose", () => {
     expect(clearUnchosenAreas()).toBe(0);
     expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
   });
+
+  describe("offers for those areas in the chat", () => {
+    const view = (accepted?: boolean) =>
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+          datasetId: 4,
+          datasetName: "Tree cover loss",
+          startDate: "2001-01-01",
+          endDate: "2025-12-31",
+          accepted,
+        },
+      });
+    const analyse = (accepted?: boolean) =>
+      msg("analyse-nudge", {
+        analyseSuggestion: {
+          areaName: "Kenya",
+          datasetId: 4,
+          datasetName: "Tree cover loss",
+          accepted,
+        },
+      });
+    const dashboard = () =>
+      msg("create-dashboard-nudge", {
+        createDashboardSuggestion: {
+          areaName: "Kenya",
+          source: "gadm",
+          srcId: "KEN",
+          subtype: "country",
+        },
+      });
+    const ids = () => useChatStore.getState().messages.map((m) => m.id);
+
+    it("withdraws the pending ones", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      const user = msg("user");
+      setChat([user, analyse(), view(false), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(ids()).toEqual([user.id]);
+    });
+
+    it("keeps the accepted ones, the record of what the user ran", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      const kept = [analyse(true), view(true)];
+      setChat([...kept, analyse(), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(ids()).toEqual(kept.map((m) => m.id));
+    });
+
+    it("withdraws nothing when the user chose an area", () => {
+      useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+      useSelectionStore.getState().select({
+        name: "Kenya",
+        source: "gadm",
+        srcId: "KEN",
+      });
+      setChat([analyse(), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(useChatStore.getState().messages).toHaveLength(3);
+    });
+
+    it("withdraws nothing when no area layer was removed", () => {
+      useMapStore.setState({ layers: [TCL_LAYER] });
+      setChat([analyse(), view(), dashboard()]);
+      clearUnchosenAreas();
+      expect(useChatStore.getState().messages).toHaveLength(3);
+    });
+  });
 });
 
 describe("chart predicates", () => {
