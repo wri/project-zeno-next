@@ -101,6 +101,19 @@ export function popoverReady(
   return !state.holding && !step.optional;
 }
 
+/**
+ * Whether a step opened in review shows with no spotlight and no veil: once
+ * the hold is over, its target is not on screen (the tour moved on, e.g. the
+ * chat question took the hand-run chart off). The screen is then never
+ * dimmed with nothing lit. A step with no target keeps its veil.
+ */
+export function unlitInReview(
+  state: TargetState,
+  step: { readonly hasTarget: boolean; readonly review: boolean }
+): boolean {
+  return step.review && step.hasTarget && !state.found && !state.holding;
+}
+
 export interface TargetMeasurement {
   readonly stepKey: string;
   /** The lit anchor's rect on screen, or null when none is there. */

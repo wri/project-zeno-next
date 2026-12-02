@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_PROGRESS } from "../onboarding-progress";
 import useOnboardingStore, {
   selectChecklistShown,
+  selectReviewing,
   selectTourActive,
 } from "../onboarding-store";
 import { anchorTarget, type Tour } from "../tour";
@@ -21,6 +22,8 @@ beforeEach(() => {
     tour: null,
     stepIndex: 0,
     history: [],
+    ahead: [],
+    userSkips: 0,
     checklistExpanded: false,
     checklistOpenedFrom: null,
     progress: EMPTY_PROGRESS,
@@ -88,6 +91,137 @@ describe("onboarding store", () => {
     expect(state().stepIndex).toBe(1);
     state().back(); // nothing before "b" was shown
     expect(state().stepIndex).toBe(1);
+  });
+
+  describe("Back, and Next through the steps already seen", () => {
+    /** Steps a to d, each counting its set-up runs and its returns. */
+    function counted(extra: Record<string, object> = {}) {
+      const entered: Record<string, number> = {};
+      const revisited: Record<string, number> = {};
+      const steps = ["a", "b", "c", "d"].map((id) => ({
+        ...step(id),
+        onEnter: () => void (entered[id] = (entered[id] ?? 0) + 1),
+        onRevisit: () => void (revisited[id] = (revisited[id] ?? 0) + 1),
+        ...extra[id],
+      }));
+      return { entered, revisited, tour: { id: "t", version: 1, steps } };
+    }
+    const at = () => state().tour?.steps[state().stepIndex]?.id;
+
+    it("never runs a step's set-up again, back or forward", () => {
+      const { entered, tour: t } = counted();
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      expect(at()).toBe("c");
+      state().back();
+      state().back();
+      expect(at()).toBe("a");
+      state().advance(false, 0);
+      state().advance(false, 1);
+      expect(at()).toBe("c");
+      expect(entered).toEqual({ a: 1, b: 1, c: 1 });
+      // Past the furthest step reached: set-up as usual.
+      state().advance(false, 2);
+      expect(entered).toEqual({ a: 1, b: 1, c: 1, d: 1 });
+    });
+
+    it("runs onRevisit on each return to a step already seen", () => {
+      const { revisited, tour: t } = counted();
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      state().back(); // to b
+      state().back(); // to a
+      state().advance(false, 0); // b again
+      state().advance(false, 1); // c, the furthest, again
+      expect(revisited).toEqual({ b: 2, a: 1, c: 1 });
+    });
+
+    it("opens steps before the furthest one in review, and the furthest as it was", () => {
+      const { tour: t } = counted();
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      expect(selectReviewing(state())).toBe(false);
+      state().back();
+      expect([at(), selectReviewing(state())]).toEqual(["b", true]);
+      state().back();
+      expect([at(), selectReviewing(state())]).toEqual(["a", true]);
+      state().advance(false, 0);
+      expect([at(), selectReviewing(state())]).toEqual(["b", true]);
+      state().advance(false, 1);
+      expect([at(), selectReviewing(state())]).toEqual(["c", false]);
+    });
+
+    it("goes forward only to steps that were shown, passing nothing over again", () => {
+      const { tour: t } = counted({ b: { skipIf: () => true } });
+      state().startTour(t);
+      state().advance(false, 0); // b passed over: c
+      state().advance(false, 2); // d
+      expect(state().history).toEqual([0, 2]);
+      state().back();
+      state().back();
+      expect(at()).toBe("a");
+      state().advance(false, 0);
+      expect([at(), state().passedOver]).toEqual(["c", []]);
+      state().advance(false, 2);
+      expect(at()).toBe("d");
+    });
+
+    it("opens a step in review even if it would now be passed over", () => {
+      let gone = false;
+      const { tour: t } = counted({ b: { skipIf: () => gone } });
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      gone = true;
+      state().back();
+      expect(at()).toBe("b");
+      // A step opened again is seen: moving on from it passes nothing over.
+      state().advance(true, 1);
+      expect([at(), state().passedOver]).toEqual(["c", []]);
+    });
+
+    it("ignores Skip step on a step opened in review", () => {
+      const onSkip = vi.fn();
+      const { tour: t } = counted({ b: { onSkip } });
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      state().back();
+      state().skipStep(1);
+      expect(onSkip).not.toHaveBeenCalled();
+      expect([at(), state().userSkips]).toEqual(["b", 0]);
+    });
+
+    it("ignores a late move from a step Back has left", () => {
+      const { tour: t } = counted();
+      state().startTour(t);
+      state().advance(false, 0);
+      state().advance(false, 1);
+      state().back();
+      // The furthest step's own timer, after the user went Back.
+      state().advance(false, 2);
+      expect(at()).toBe("b");
+    });
+
+    it("starts over, and ends, with nothing ahead", () => {
+      const { tour: t } = counted();
+      state().startTour(t);
+      state().advance(false, 0);
+      state().back();
+      expect(state().ahead).toEqual([1]);
+      state().endTour(false);
+      expect(state().ahead).toEqual([]);
+      state().startTour(t);
+      state().advance(false, 0);
+      state().back();
+      state().abandonTour();
+      expect(state().ahead).toEqual([]);
+      state().startTour(t);
+      expect(state().ahead).toEqual([]);
+    });
   });
 
   it("finishes the tour when advancing past the last step", () => {

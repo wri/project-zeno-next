@@ -17,6 +17,7 @@ export type TourTelemetryState = Pick<
   | "tour"
   | "stepIndex"
   | "history"
+  | "ahead"
   | "lastTourEnd"
   | "userSkips"
   | "progress"
@@ -171,11 +172,19 @@ export function tourTelemetryEvents(
   const tourChanged = prev.tour !== next.tour;
   if (!tourChanged && prev.stepIndex === next.stepIndex) return events;
 
+  // A step opened in review was left (its target can be gone because the
+  // tour moved on: the chat question takes the hand-run chart off).
+  const leftInReview = prev.ahead.length > 0;
+  // Back, or Next from a step in review: to a step already shown in this
+  // run, with nothing set up or passed over on the way.
+  const revisit =
+    !tourChanged && (next.stepIndex < prev.stepIndex || leftInReview);
   const left = prev.tour?.steps[prev.stepIndex];
   if (prev.tour && left) {
     // A docked step's target can go by the user's own click (a panel closed
     // with its X): that is no anchor missing.
-    const missing = prev.docked ? null : missingAnchor(left, probe);
+    const missing =
+      prev.docked || leftInReview ? null : missingAnchor(left, probe);
     if (missing)
       events.push({
         event: "tour_target_missing",
@@ -185,7 +194,7 @@ export function tourTelemetryEvents(
         optional: !!left.optional,
         ms_on_step: probe.msOnStep,
       });
-    const forward = !tourChanged && next.stepIndex > prev.stepIndex;
+    const forward = !tourChanged && !revisit;
     if (forward && leftStepPassedOver(prev, next))
       events.push({
         event: "tour_step_skipped",
@@ -200,8 +209,10 @@ export function tourTelemetryEvents(
   }
 
   if (prev.tour && tourChanged) {
+    // The furthest step reached, also when the user had gone Back from it.
     // A tour run to the end stops past its last step: report that one.
-    const at = Math.min(prev.stepIndex, prev.tour.steps.length - 1);
+    const furthest = prev.ahead[0] ?? prev.stepIndex;
+    const at = Math.min(furthest, prev.tour.steps.length - 1);
     events.push({
       event: "tour_ended",
       tour_id: prev.tour.id,
@@ -231,6 +242,7 @@ export function tourTelemetryEvents(
       step_id: current.id,
       step_number: next.stepIndex + 1,
       step_count: next.tour.steps.length,
+      revisit,
     });
   return events;
 }

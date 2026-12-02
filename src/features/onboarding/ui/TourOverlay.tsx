@@ -20,7 +20,7 @@ import {
 } from "../lib/geometry";
 import usePrefersReducedMotion from "@/app/hooks/usePrefersReducedMotion";
 
-import useOnboardingStore from "../model/onboarding-store";
+import useOnboardingStore, { selectReviewing } from "../model/onboarding-store";
 import {
   APP_WAIT_SKIP_AFTER_MS,
   MISSING_TARGET_GRACE_MS,
@@ -38,7 +38,11 @@ import type { Rect, Size } from "../model/tour";
 import { NEXT_LABEL, POPOVER_WIDTH_PX, TourPopover } from "./TourPopover";
 import type { UiTour, UiTourStep } from "./types";
 import { holdsKeyboard } from "../lib/keyboard-reach";
-import { popoverReady, type TargetState } from "../lib/target-state";
+import {
+  popoverReady,
+  unlitInReview,
+  type TargetState,
+} from "../lib/target-state";
 import {
   NO_ANNOUNCEMENT,
   nextAnnouncement,
@@ -220,6 +224,12 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
   // The step the user moved aside to work in its target. Any move to another
   // step (or Back) opens it in the full view again.
   const docked = useOnboardingStore((s) => s.docked);
+  // A step the user came back to (Back, or Next through steps already seen).
+  const review = useOnboardingStore(selectReviewing);
+  // Its target gone, it shows with no spotlight and no veil, rather than a
+  // dimmed screen with nothing lit.
+  const unlit = unlitInReview(target, { hasTarget: !!step.target, review });
+  const veilLifted = docked || unlit;
 
   // Clicking the dimmed area nudges the popover instead of doing nothing.
   const shakePopover = useCallback(() => {
@@ -263,9 +273,9 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
         css={VEIL_CSS}
         style={{
           clipPath: veilClipPath(hole, viewport),
-          // Docked: gone, and the whole app takes clicks again.
-          opacity: docked ? 0 : 1,
-          pointerEvents: docked ? "none" : undefined,
+          // Docked, or unlit in review: gone, and the whole app takes clicks.
+          opacity: veilLifted ? 0 : 1,
+          pointerEvents: veilLifted ? "none" : undefined,
         }}
         onClick={shakePopover}
         aria-hidden
@@ -293,6 +303,8 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
         step={step}
         stepIndex={stepIndex}
         stepCount={tour.steps.length}
+        review={review}
+        unlit={unlit}
         target={target}
         hole={hole}
         pointAt={inner}
@@ -310,6 +322,8 @@ function StepView({
   step,
   stepIndex,
   stepCount,
+  review,
+  unlit,
   target,
   hole,
   pointAt,
@@ -322,6 +336,13 @@ function StepView({
   step: UiTourStep;
   stepIndex: number;
   stepCount: number;
+  /**
+   * Opened again, before the furthest step reached: its action shows as done
+   * (Next, no wait, no moving on by itself), and it is never passed over.
+   */
+  review: boolean;
+  /** In review with its target gone: no spotlight, no veil. */
+  unlit: boolean;
   target: TargetState;
   hole: Rect | null;
   /** The ringed control inside the target (`focus`), if found. */
@@ -336,10 +357,10 @@ function StepView({
   // Moved aside to a corner while the user works in the target.
   const docked = useOnboardingStore((s) => s.docked);
   const onDock = useOnboardingStore((s) => s.setDocked);
-  // Whether the action was already done when the step opened (e.g. the user
-  // came Back to it): then show Next instead of waiting. The store has already
-  // run the step's `onEnter`, so this sees the prepared state.
-  const [doneAtEntry] = useState(() => step.waitFor?.() ?? true);
+  // Whether the action was already done when the step opened, or the step is
+  // one the user came back to: then show Next instead of waiting. The store
+  // has already run the step's `onEnter`, so this sees the prepared state.
+  const [doneAtEntry] = useState(() => review || (step.waitFor?.() ?? true));
   // Steps with `autoAdvance: false` unlock Next instead of moving on.
   const [unlocked, setUnlocked] = useState(false);
   // The action is done and the step moves on after `advanceDelayMs`.
@@ -353,13 +374,17 @@ function StepView({
     (docked ||
       popoverReady(target, {
         hasTarget: !!step.target,
-        optional: !!step.optional,
+        // In review an optional step shows, with no spotlight, rather than
+        // waiting for a target that may be gone for good.
+        optional: !!step.optional && !review,
       }));
 
   const advance = useOnboardingStore((s) => s.advance);
   const skipStepFrom = useOnboardingStore((s) => s.skipStep);
   const back = useOnboardingStore((s) => s.back);
   const endTour = useOnboardingStore((s) => s.endTour);
+  // Every step after the first one shown, also while it waits: Back never
+  // undoes what the user did (see the store's `back`).
   const canGoBack = useOnboardingStore((s) => s.history.length > 0);
   const isLast = stepIndex === stepCount - 1;
   // Each move names the step it was made from, so a late timer or a second
@@ -425,10 +450,12 @@ function StepView({
   const waitDoneNow = useAppValue(
     step.waitsOnApp && step.waitFor ? step.waitFor : ALWAYS
   );
-  const again = waitStartedAgain(step, {
-    waitOver: doneAtEntry || unlocked,
-    waitDoneNow,
-  });
+  const again =
+    !review &&
+    waitStartedAgain(step, {
+      waitOver: doneAtEntry || unlocked,
+      waitDoneNow,
+    });
   const status = stepStatus(step, {
     awaitingAction: awaitingAction || again,
     waitedLong: waitedLong && !again,
@@ -437,6 +464,7 @@ function StepView({
     failed,
     asked,
     blocked,
+    review,
   });
   const userTurn = status?.tone === "turn";
   useEffect(() => onTurnChange(userTurn), [userTurn, onTurnChange]);
@@ -491,6 +519,7 @@ function StepView({
   // the user saw the step, and their own click may have moved the target.
   useEffect(() => {
     if (
+      review ||
       docked ||
       !step.optional ||
       !step.target ||
@@ -512,7 +541,7 @@ function StepView({
     check();
     const poll = window.setInterval(check, WAIT_POLL_MS);
     return () => window.clearInterval(poll);
-  }, [docked, step, found, missingSince, passOver]);
+  }, [review, docked, step, found, missingSince, passOver]);
 
   // The first press inside the cut-out moves the step aside (docks it), so
   // the user can work in the target with the map clear. Capture phase: it
@@ -538,35 +567,27 @@ function StepView({
   // the lit target and the popover (and layers they open), until docked.
   const lit = !found ? undefined : onFallback ? step.fallback : step.target;
   useKeyboardReach({
-    active: holdsKeyboard({ docked }),
+    active: holdsKeyboard({ docked, veilLifted: unlit }),
     litTarget: lit?.id ?? null,
     popoverRef,
   });
 
-  // Keyboard: Escape closes; arrows page through passive steps, once the
-  // step's popover shows (no paging past a step the user has not seen).
-  // Not while docked or typing: the keys belong to the app then.
+  // Keyboard: Escape closes; arrows page, once the step's popover shows (no
+  // paging past a step the user has not seen). ArrowRight only where Next
+  // shows; ArrowLeft wherever Back does, also while the step waits. Not
+  // while docked or typing: the keys belong to the app then.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
-      if (awaitingAction || !visible || docked) return;
+      if (!visible || docked) return;
       if (isTypingTarget(e.target instanceof HTMLElement ? e.target : null))
         return;
-      if (e.key === "ArrowRight") next();
-      if (e.key === "ArrowLeft" && canGoBack && !step.noBack) back();
+      if (e.key === "ArrowRight" && !awaitingAction) next();
+      if (e.key === "ArrowLeft" && canGoBack) back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [
-    awaitingAction,
-    visible,
-    docked,
-    close,
-    next,
-    back,
-    canGoBack,
-    step.noBack,
-  ]);
+  }, [awaitingAction, visible, docked, close, next, back, canGoBack]);
 
   // Track the popover's size (it changes with each step's copy) for placement.
   useEffect(() => {
@@ -606,7 +627,7 @@ function StepView({
       notice={noticeOver ? null : notice}
       ctaLabel={step.ctaLabel ?? (isLast ? "Finish" : NEXT_LABEL)}
       secondaryLabel={step.secondary?.label}
-      showBack={canGoBack && !step.noBack && !awaitingAction}
+      showBack={canGoBack}
       // Not once the action is done and the step is moving on.
       showSkipStep={canSkipWhileWaiting(step, waitedLong) && !advancing}
       onNext={next}

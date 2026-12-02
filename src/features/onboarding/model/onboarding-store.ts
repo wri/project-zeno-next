@@ -38,6 +38,12 @@ export interface OnboardingState {
   /** Steps the user was shown, for Back. Steps skipped automatically aren't. */
   history: readonly number[];
   /**
+   * The steps the user went Back from, the nearest last: Next returns to
+   * them in turn, up to the furthest step reached (the first). Empty at the
+   * furthest step. See `selectReviewing`.
+   */
+  ahead: readonly number[];
+  /**
    * Steps passed over automatically on the way to the current one, so it
    * can say why. Empty after Back or when nothing was passed over.
    */
@@ -77,12 +83,20 @@ export interface OnboardingState {
    * have nothing to show (`passesOverAtEntry`). `skipped` marks the current
    * step as passed over automatically, so Back won't return to it. `from` is
    * the step the caller saw: a late timer or a double click from an earlier
-   * step is ignored.
+   * step is ignored. From a step opened in review, goes to the next step
+   * already seen instead, without its set-up (see `back`).
    */
   advance: (skipped?: boolean, from?: number) => void;
-  /** The user pressed Skip step on step `from`: run its `onSkip`, then go on. */
+  /**
+   * The user pressed Skip step on step `from`: run its `onSkip`, then go on.
+   * Not on a step opened in review: its action shows as done.
+   */
   skipStep: (from: number) => void;
-  /** Return to the last step the user was shown. */
+  /**
+   * Return to the last step the user was shown, in review. Back never undoes
+   * what the user did and never runs a step's `onEnter` again (on the chat
+   * question it would clear the map and the answer): only its `onRevisit`.
+   */
   back: () => void;
   /** Move the current step aside (true), or back to the full view. */
   setDocked: (docked: boolean) => void;
@@ -153,11 +167,12 @@ const IDLE_TOUR = {
   tour: null,
   stepIndex: 0,
   history: [],
+  ahead: [],
   passedOver: [],
   docked: false,
 } satisfies Pick<
   OnboardingState,
-  "tour" | "stepIndex" | "history" | "passedOver" | "docked"
+  "tour" | "stepIndex" | "history" | "ahead" | "passedOver" | "docked"
 >;
 
 const useOnboardingStore = create<OnboardingState>((set, get) => ({
@@ -182,6 +197,7 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
       tour,
       stepIndex,
       history: [],
+      ahead: [],
       passedOver: passed,
       docked: false,
       checklistExpanded: false,
@@ -190,8 +206,22 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
   },
 
   advance: (skipped = false, from) => {
-    const { tour, stepIndex, history } = get();
+    const { tour, stepIndex, history, ahead } = get();
     if (!tour || (from !== undefined && from !== stepIndex)) return;
+    const seen = ahead.at(-1);
+    if (seen !== undefined) {
+      // Forward through steps already seen: each was set up once and shown,
+      // so nothing runs again and nothing is passed over again.
+      tour.steps[seen].onRevisit?.();
+      set({
+        stepIndex: seen,
+        history: [...history, stepIndex],
+        ahead: ahead.slice(0, -1),
+        passedOver: [],
+        docked: false,
+      });
+      return;
+    }
     // The left step's note first: the next steps' set-up may change the app.
     const left = skipped ? [passOver(tour.steps[stepIndex])] : [];
     const { index: next, passed } = enterFrom(tour.steps, stepIndex + 1);
@@ -207,8 +237,8 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
   },
 
   skipStep: (from) => {
-    const { tour, stepIndex } = get();
-    if (!tour || from !== stepIndex) return;
+    const { tour, stepIndex, ahead } = get();
+    if (!tour || from !== stepIndex || ahead.length > 0) return;
     tour.steps[stepIndex].onSkip?.();
     // Its own update, before the move: Skip step otherwise advances like Next.
     set((state) => ({ userSkips: state.userSkips + 1 }));
@@ -216,13 +246,14 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
   },
 
   back: () => {
-    const { tour, history } = get();
+    const { tour, stepIndex, history, ahead } = get();
     const previous = history.at(-1);
     if (!tour || previous === undefined) return;
-    tour.steps[previous].onEnter?.();
+    tour.steps[previous].onRevisit?.();
     set({
       stepIndex: previous,
       history: history.slice(0, -1),
+      ahead: [...ahead, stepIndex],
       passedOver: [],
       docked: false,
     });
@@ -285,6 +316,15 @@ const useOnboardingStore = create<OnboardingState>((set, get) => ({
 /** A tour (the first-run tour or a checklist walkthrough) is running. */
 export const selectTourActive = (state: OnboardingState): boolean =>
   state.tour !== null;
+
+/**
+ * The current step is one the user came back to, before the furthest step
+ * reached: it opens in review, its action shown as done (Next, no wait, no
+ * moving on by itself). The furthest step opens as it was, still waiting
+ * if its action is not done.
+ */
+export const selectReviewing = (state: OnboardingState): boolean =>
+  state.ahead.length > 0;
 
 /**
  * The checklist is offered (its header button shows): the first-run tour has

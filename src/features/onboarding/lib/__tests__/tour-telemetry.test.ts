@@ -31,6 +31,7 @@ const state = (over: Partial<TourTelemetryState> = {}): TourTelemetryState => ({
   tour: TOUR,
   stepIndex: 0,
   history: [],
+  ahead: [],
   lastTourEnd: null,
   userSkips: 0,
   progress: EMPTY_PROGRESS,
@@ -74,6 +75,7 @@ describe("tourTelemetryEvents", () => {
         step_id: "welcome",
         step_number: 1,
         step_count: 4,
+        revisit: false,
       },
     ]);
   });
@@ -95,6 +97,7 @@ describe("tourTelemetryEvents", () => {
         event: "tour_step_viewed",
         step_id: "open-catalog",
         step_number: 2,
+        revisit: false,
       }),
     ]);
   });
@@ -151,12 +154,63 @@ describe("tourTelemetryEvents", () => {
     expect(skips(list)).toEqual(["welcome:tour", "open-catalog:tour"]);
   });
 
-  it("reports only the step returned to on Back", () => {
+  it("reports only the step returned to on Back, as a revisit", () => {
     const list = events(
       state({ stepIndex: 2, history: [0, 1] }),
-      state({ stepIndex: 1, history: [0] })
+      state({ stepIndex: 1, history: [0], ahead: [2] })
     );
-    expect(names(list)).toEqual(["tour_step_viewed"]);
+    expect(list).toEqual([
+      expect.objectContaining({
+        event: "tour_step_viewed",
+        step_id: "open-catalog",
+        revisit: true,
+      }),
+    ]);
+  });
+
+  describe("moving through steps opened in review", () => {
+    // Shown: welcome, open-catalog, then map ("card" was passed over). The
+    // user went Back from map to open-catalog.
+    const reviewing = state({ stepIndex: 1, history: [0], ahead: [3] });
+
+    it("reports Next to a step already seen as a revisit, passing nothing over again", () => {
+      const list = events(
+        reviewing,
+        state({ stepIndex: 3, history: [0, 1], ahead: [] })
+      );
+      expect(list).toEqual([
+        expect.objectContaining({
+          event: "tour_step_viewed",
+          step_id: "map",
+          revisit: true,
+        }),
+      ]);
+    });
+
+    it("reports no anchor missing on a step left in review", () => {
+      // The tour moved on since it was first shown (e.g. its chart cleared).
+      hidden = new Set(["datasets-button"]);
+      const list = events(
+        reviewing,
+        state({ stepIndex: 3, history: [0, 1], ahead: [] })
+      );
+      expect(names(list)).toEqual(["tour_step_viewed"]);
+    });
+
+    it("ends on the furthest step reached", () => {
+      const list = events(
+        reviewing,
+        state({ tour: null, stepIndex: 0, lastTourEnd: "closed" })
+      );
+      expect(list).toEqual([
+        expect.objectContaining({
+          event: "tour_ended",
+          outcome: "closed",
+          step_id: "map",
+          step_number: 4,
+        }),
+      ]);
+    });
   });
 
   it("reports a step left while its anchor is not on screen", () => {
@@ -407,6 +461,7 @@ describe("tour telemetry with the onboarding store", () => {
       tour: null,
       stepIndex: 0,
       history: [],
+      ahead: [],
       progress: EMPTY_PROGRESS,
       hydrated: true,
       tourAbandoned: false,
@@ -438,6 +493,35 @@ describe("tour telemetry with the onboarding store", () => {
     id: "t",
     version: 2,
     steps,
+  });
+
+  it("reports Back and the way forward again as revisits, skipping nothing twice", () => {
+    const sent = record(() => {
+      store().startTour(
+        tour(step("a"), step("b", passed), step("c"), step("d"))
+      );
+      store().advance(false, 0); // b passed over: c
+      store().back(); // a, in review
+      store().advance(false, 0); // c again, the furthest step
+      store().advance(false, 2); // d, new
+    });
+    expect(
+      sent.map((e) =>
+        e.event === "tour_step_viewed"
+          ? `${e.step_id}${e.revisit ? " again" : ""}`
+          : e.event === "tour_step_skipped"
+            ? `skipped ${e.step_id}`
+            : e.event
+      )
+    ).toEqual([
+      "tour_started",
+      "a",
+      "skipped b",
+      "c",
+      "a again",
+      "c again",
+      "d",
+    ]);
   });
 
   it("sees a finished tour as completed", () => {

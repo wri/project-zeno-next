@@ -6,6 +6,7 @@ import {
   nextTargetState,
   popoverReady,
   targetStateForStep,
+  unlitInReview,
   unmeasuredTargetState,
   type MeasuredTargetState,
   type TargetMeasurement,
@@ -268,6 +269,45 @@ describe("popoverReady", () => {
       false,
     ]);
     expect(popoverReady(states[3], optional)).toBe(true);
+  });
+});
+
+describe("unlitInReview", () => {
+  const found = {
+    rect,
+    found: true,
+    onFallback: false,
+    missingSince: null,
+    holding: false,
+  };
+  const holding = {
+    rect,
+    found: false,
+    onFallback: false,
+    missingSince: 1,
+    holding: true,
+  };
+  const gone = {
+    rect: null,
+    found: false,
+    onFallback: false,
+    missingSince: 1,
+    holding: false,
+  };
+  const reviewed = { hasTarget: true, review: true };
+
+  it("lifts spotlight and veil once a reviewed step's target is gone for good", () => {
+    expect(unlitInReview(gone, reviewed)).toBe(true);
+  });
+
+  it("lights a reviewed step's target while it is on screen, or still holding", () => {
+    expect(unlitInReview(found, reviewed)).toBe(false);
+    expect(unlitInReview(holding, reviewed)).toBe(false);
+  });
+
+  it("keeps the veil for a step without a target, and outside review", () => {
+    expect(unlitInReview(gone, { hasTarget: false, review: true })).toBe(false);
+    expect(unlitInReview(gone, { hasTarget: true, review: false })).toBe(false);
   });
 });
 

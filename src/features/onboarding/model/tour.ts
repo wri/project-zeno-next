@@ -55,11 +55,19 @@ export interface TourStep<Body> {
   readonly title: string;
   readonly body: Body;
   /**
-   * Side effects run when the step is entered (open a panel, move the map,
-   * prefill the chat), before it renders. Must be idempotent: Back re-enters
-   * a step.
+   * Side effects run when the step is first reached (open a panel, move the
+   * map, prefill the chat), before it renders. Once per run: Back, and Next
+   * through steps already seen, run `onRevisit` instead.
    */
   readonly onEnter?: () => void;
+  /**
+   * Runs instead of `onEnter` when the user comes back to the step (Back, or
+   * Next through steps already seen, up to the furthest one reached), before
+   * it renders. Opens or closes panels only, so the step's target can show:
+   * it never changes map layers, the selection, the chat or charts, and
+   * leaves the next step's target able to show too.
+   */
+  readonly onRevisit?: () => void;
   /**
    * Makes this an "action" step: the spotlight hole accepts clicks and the
    * tour advances by itself once this returns true. Polled while active.
@@ -128,7 +136,6 @@ export interface TourStep<Body> {
    * steps the user should read after the wait (e.g. the finished answer).
    */
   readonly autoAdvance?: boolean;
-  readonly noBack?: boolean;
   readonly ctaLabel?: string;
   /** Secondary footer button; `onClick` receives the tour's `end`. */
   readonly secondary?: {

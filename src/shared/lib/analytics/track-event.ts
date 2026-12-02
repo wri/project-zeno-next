@@ -59,6 +59,11 @@ export type OnboardingTourEvent =
       step_id: string;
       step_number: number;
       step_count: number;
+      /**
+       * The step was shown before in this run: the user went Back, or Next
+       * through steps already seen. Not a new view.
+       */
+      revisit: boolean;
     }
   | {
       event: "tour_step_skipped";
@@ -79,7 +84,10 @@ export type OnboardingTourEvent =
       tour_version: number;
       /** "abandoned": stopped with no outcome (overlay gone, route changed). */
       outcome: "completed" | "closed" | "abandoned";
-      /** The step the tour ended on; the last step when it ran to the end. */
+      /**
+       * The furthest step reached when the tour ended (also when the user
+       * had gone Back from it); the last step when it ran to the end.
+       */
       step_id: string;
       step_number: number;
       step_count: number;

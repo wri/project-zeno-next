@@ -11,11 +11,14 @@
 
 /**
  * Whether the keyboard is held to the lit target and the popover now. Not
- * while the step is docked: the veil is gone and the whole app takes presses
- * and keys again.
+ * while the veil is lifted (the step is docked, or opened in review with its
+ * target gone): the whole app takes presses and keys again.
  */
-export function holdsKeyboard(step: { readonly docked: boolean }): boolean {
-  return !step.docked;
+export function holdsKeyboard(step: {
+  readonly docked: boolean;
+  readonly veilLifted?: boolean;
+}): boolean {
+  return !step.docked && !step.veilLifted;
 }
 
 /** Where an element that takes focus sits. */

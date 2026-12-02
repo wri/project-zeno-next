@@ -99,6 +99,21 @@ describe("stepStatus", () => {
     }
   });
 
+  it("says plain Done in review, not what may have gone since", () => {
+    // The hand-run chart is cleared before the chat question: a step opened
+    // again can't say "Your chart is ready".
+    const over = { ...waiting, awaitingAction: false, completing: true };
+    expect(stepStatus(appWait, over)?.text).toBe(
+      "Your chart is ready. Click Next."
+    );
+    expect(stepStatus(appWait, { ...over, review: true })?.text).toBe(
+      "Done. Click Next."
+    );
+    expect(stepStatus(action, { ...over, review: true })?.text).toBe(
+      "Done. Click Next."
+    );
+  });
+
   it("falls back to plain words when a step gives no hint", () => {
     const bare = { ...appWait, hint: undefined, readyHint: undefined };
     expect(stepStatus(bare, waiting)?.text).toBe("Waiting.");

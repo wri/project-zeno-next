@@ -30,10 +30,11 @@ interface StatusCopyInput {
   readonly hint?: string;
   readonly readyHint?: string;
   readonly blockedNote?: string;
+  readonly review?: boolean;
 }
 
 function statusCopy(input: StatusCopyInput): string {
-  const { tone, awaitingAction, hint, readyHint, blockedNote } = input;
+  const { tone, awaitingAction, hint, readyHint, blockedNote, review } = input;
   switch (tone) {
     case "turn":
       return `Your turn. ${sentence(hint ?? "Use the highlighted control")}`;
@@ -43,9 +44,11 @@ function statusCopy(input: StatusCopyInput): string {
       return SLOW_WAIT_STATUS;
     case "done":
       // Still waiting means the step moves on by itself; else it shows Next.
+      // In review, the plain words: what was ready ("Your chart is ready")
+      // may have gone since.
       return awaitingAction
         ? DONE_MOVING_ON_STATUS
-        : sentence(readyHint ?? `Done. Click ${NEXT_LABEL}`);
+        : sentence((!review && readyHint) || `Done. Click ${NEXT_LABEL}`);
     case "failed":
       return failedStatus();
     case "asked":
@@ -76,6 +79,7 @@ export function stepStatus(
       hint: step.hint,
       readyHint: step.readyHint,
       blockedNote: step.blockedNote,
+      review: facts.review,
     }),
   };
 }

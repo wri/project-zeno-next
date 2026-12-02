@@ -32,6 +32,10 @@ describe("holdsKeyboard", () => {
   it("lets it go once the step is docked: the app is the user's again", () => {
     expect(holdsKeyboard({ docked: true })).toBe(false);
   });
+
+  it("lets it go while the veil is lifted for a step in review with nothing lit", () => {
+    expect(holdsKeyboard({ docked: false, veilLifted: true })).toBe(false);
+  });
 });
 
 describe("mayHoldFocus", () => {

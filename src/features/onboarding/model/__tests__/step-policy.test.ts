@@ -174,6 +174,20 @@ describe("stepStatusTone", () => {
     ).toBe("done");
   });
 
+  it("is done on a step opened in review: the user did it already", () => {
+    // In review the overlay shows the action as done (no wait).
+    const reviewed = facts({ awaitingAction: false, completing: true });
+    expect(stepStatusTone({ ...reviewed, review: true })).toBe("done");
+    // Out of prompts now, after sending the question: no longer blocked.
+    expect(stepStatusTone({ ...reviewed, blocked: true, review: true })).toBe(
+      "done"
+    );
+    // What went wrong with the answer still shows.
+    expect(stepStatusTone({ ...reviewed, failed: true, review: true })).toBe(
+      "failed"
+    );
+  });
+
   it("says blocked even on a step that waits for nothing (a guide)", () => {
     expect(
       stepStatusTone(

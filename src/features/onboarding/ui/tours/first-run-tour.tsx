@@ -377,6 +377,8 @@ export function createFirstRunTour(): UiTour {
         placement: "right",
         eyebrow: "Your dataset",
         title: `Turn on ${TCL_NAME}`,
+        // Back to this step from a later one: its row is in the catalog.
+        onRevisit: openDataCatalog,
         body: (
           <>
             <p>
@@ -405,6 +407,7 @@ export function createFirstRunTour(): UiTour {
         title: "Choose an area",
         // Datasets taught the button; here the tour opens the panel itself.
         onEnter: openAreasPanel,
+        onRevisit: openAreasPanel,
         body: (
           <>
             <p>
@@ -434,6 +437,7 @@ export function createFirstRunTour(): UiTour {
         eyebrow: "Your chart",
         title: "View the chart",
         onEnter: closeExplorationPanels,
+        onRevisit: closeExplorationPanels,
         body: (
           <>
             <p>
@@ -468,7 +472,6 @@ export function createFirstRunTour(): UiTour {
         placement: "left",
         eyebrow: "Your chart",
         title: "Read the chart",
-        noBack: true,
         // Next once the chart is in, not while it loads. A failed analysis
         // shows no chart, so the step is passed over.
         waitFor: () => insightCount() > 0,
@@ -515,7 +518,6 @@ export function createFirstRunTour(): UiTour {
         placement: "right",
         eyebrow: "Your question",
         title: "Ask in your own words",
-        noBack: true,
         onEnter: () => {
           removedFromMap = removedFromMapCopy(
             hasSelectedArea(),
@@ -543,7 +545,6 @@ export function createFirstRunTour(): UiTour {
         padding: 4,
         eyebrow: "Your answer",
         title: "Check the answer",
-        noBack: true,
         // Next once the answer is done (or has failed), not while it streams.
         waitFor: () => chatSettledSince(chatBaseline),
         waitsOnApp: true,
@@ -582,7 +583,6 @@ export function createFirstRunTour(): UiTour {
         id: "done",
         eyebrow: "Done",
         title: "You are ready to start",
-        noBack: true,
         body: (
           <>
             <p>You know two ways to get a chart:</p>

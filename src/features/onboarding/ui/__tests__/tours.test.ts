@@ -28,6 +28,7 @@ import {
   docksOnTargetClick,
   stepKind,
   waitStartedAgain,
+  waitTick,
   type StepKind,
   type StepStatusFacts,
 } from "../../model/step-policy";
@@ -406,6 +407,113 @@ describe("first-run tour flow", () => {
     expect(ask.waitFor?.()).toBe(false);
     state().skipStep(state().stepIndex);
     expect(currentStepId()).toBe("done");
+  });
+
+  describe("Back", () => {
+    const acceptedNudge = () =>
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetName: "Tree cover loss",
+          startDate: "2001-01-01",
+          endDate: "2025-12-31",
+          accepted: true,
+        },
+      });
+    const next = () => state().advance(false, state().stepIndex);
+
+    /** The hand-run chart, then the question sent: on the answer step. */
+    function toTheAnswer() {
+      state().startTour(createFirstRunTour());
+      goTo("find-area");
+      pickKenya();
+      next();
+      useChatStore.setState({ messages: [acceptedNudge()] });
+      useInsightStore.setState({ insights: [CURATED_CHART] });
+      next();
+      expect(currentStepId()).toBe("insight");
+      next();
+      expect(currentStepId()).toBe("ask-in-chat");
+      // The user sends the question; the input takes the draft.
+      useChatStore.setState({
+        messages: [acceptedNudge(), msg("user")],
+        isLoading: true,
+        draftPrompt: null,
+      });
+      next();
+      expect(currentStepId()).toBe("answer");
+    }
+
+    it("goes back from the streaming answer without touching it or the map", () => {
+      toTheAnswer();
+      // The answer streams: the assistant's area and chart arrive.
+      pickKenya();
+      useInsightStore.setState({ insights: [AI_CHART] });
+      const before = {
+        layers: useMapStore.getState().layers,
+        insights: useInsightStore.getState().insights,
+        messages: useChatStore.getState().messages,
+      };
+
+      state().back();
+      expect(currentStepId()).toBe("ask-in-chat");
+      // Its action shows as done: the store opened it in review.
+      expect(state().ahead).toHaveLength(1);
+      state().back();
+      expect(currentStepId()).toBe("insight");
+
+      // The question step's set-up did not run again: nothing taken off the
+      // map, no question written in the input, no new baseline.
+      expect(useMapStore.getState().layers).toBe(before.layers);
+      expect(useInsightStore.getState().insights).toBe(before.insights);
+      expect(useChatStore.getState().messages).toBe(before.messages);
+      expect(useChatStore.getState().draftPrompt).toBeNull();
+
+      next();
+      next();
+      expect(currentStepId()).toBe("answer");
+      expect(state().ahead).toEqual([]);
+      // Still the same answer: waiting while it streams, Next once it is in.
+      expect(waitTick(current()!)).toBe("wait");
+      useChatStore.setState({ isLoading: false, completedAnswers: 1 });
+      expect(waitTick(current()!)).toBe("unlock");
+    });
+
+    it("shows no daily prompts block on the question step in review", () => {
+      toTheAnswer();
+      // The question used the last prompt.
+      useAuthStore.setState({ usedPrompts: 25, totalPrompts: 25 });
+      state().back();
+      const ask = current()!;
+      expect(ask.id).toBe("ask-in-chat");
+      expect(
+        statusOf(ask, { awaitingAction: false, completing: true, review: true })
+      ).toEqual({ tone: "done", text: "Done. Click Next." });
+    });
+
+    it("opens the panel a step's target is in, and nothing else", () => {
+      state().startTour(createFirstRunTour());
+      goTo("find-area");
+      pickKenya();
+      next();
+      expect(currentStepId()).toBe("view-analysis");
+      const layers = useMapStore.getState().layers;
+      state().back();
+      expect(currentStepId()).toBe("find-area");
+      expect(useSidebarStore.getState().areasPanelOpen).toBe(true);
+      state().back();
+      expect(currentStepId()).toBe("turn-on-tcl");
+      expect(useSidebarStore.getState().dataCatalogOpen).toBe(true);
+      next();
+      next();
+      expect(currentStepId()).toBe("view-analysis");
+      expect(useSidebarStore.getState()).toMatchObject({
+        dataCatalogOpen: false,
+        areasPanelOpen: false,
+      });
+      expect(useMapStore.getState().layers).toBe(layers);
+    });
   });
 
   it("passes over the hand-run chart step when the chart failed", () => {
@@ -1031,6 +1139,19 @@ describe("checklist tasks", () => {
       expect(bodyText(current()!.body)).toMatch(
         /We removed the other datasets\s+from the map\./
       );
+    });
+
+    it("go Back to the dashboard guide's first step without clearing again", () => {
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("dashboard-pdf"));
+      state().advance(false, 0);
+      // Another unchosen area arrives (an answer's pick) while on step 2.
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().back();
+      expect(current()!.id).toBe("dashboard-create");
+      expect(layerIds()).toEqual(["tcl", "Kenya"]);
+      // The copy still says what this run removed.
+      expect(bodyText(current()!.body)).toMatch(/We removed the area/);
     });
   });
 

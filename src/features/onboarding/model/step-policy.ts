@@ -84,7 +84,8 @@ export function waitTick(step: TourStep<unknown>): WaitTick {
  * What the popover's status bar shows. One at a time, in this order of
  * precedence: `blocked` > `asked` > `failed` > `done` > `slow` > `wait` >
  * `turn`. No status (null) on an info step.
- *  - `blocked`: the user cannot do what the step asks (`blockedIf`).
+ *  - `blocked`: the user cannot do what the step asks (`blockedIf`). Not on
+ *    a step opened in review: the user did it already.
  *  - `asked`: the assistant asked the user a question back (`askedIf`).
  *  - `failed`: the step failed (`failedIf`).
  *  - `done`: the wait is over; the step moves on soon, or shows Next.
@@ -113,11 +114,16 @@ export interface StepStatusFacts {
   readonly failed: boolean;
   readonly asked: boolean;
   readonly blocked: boolean;
+  /**
+   * The step was opened again, before the furthest step reached (see
+   * `selectReviewing`): its action shows as done.
+   */
+  readonly review?: boolean;
 }
 
 /** The status tone, or null when there is nothing to say (an info step). */
 export function stepStatusTone(facts: StepStatusFacts): StepStatusTone | null {
-  if (facts.blocked) return "blocked";
+  if (facts.blocked && !facts.review) return "blocked";
   if (facts.asked) return "asked";
   if (facts.failed) return "failed";
   if (facts.completing) return "done";
