@@ -12,6 +12,7 @@ import {
 import {
   BellIcon,
   ChartLineIcon,
+  CompassIcon,
   GearSixIcon,
   LifebuoyIcon,
   ListIcon,
@@ -36,6 +37,11 @@ import useChatStore from "@/app/store/chatStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  ONBOARDING_FEATURE_FLAG,
+  TAKE_THE_TOUR_LABEL,
+  startTourHref,
+} from "@/src/features/onboarding";
 
 const ACTIVE_COLOR = "#0049AA";
 
@@ -158,6 +164,7 @@ export default function MenuSideBar() {
   const emailBeta = useFeatureFlag("email-subscriptions");
   const withFlags = useWithFlags();
   const pathname = usePathname() ?? "";
+  const onboardingEnabled = useFeatureFlag(ONBOARDING_FEATURE_FLAG);
 
   const onMap = isAppRoute(pathname);
   const myAreasActive = onMap && areasPanelOpen && areasPanelFilter === "mine";
@@ -264,6 +271,15 @@ export default function MenuSideBar() {
                       : undefined
                   }
                 />
+                {onboardingEnabled && (
+                  <MenuItem
+                    label={TAKE_THE_TOUR_LABEL}
+                    icon={CompassIcon}
+                    onClick={() =>
+                      router.push(startTourHref(window.location.search))
+                    }
+                  />
+                )}
                 {emailBeta && (
                   <MenuItem
                     label={t("nav.subscriptions")}
