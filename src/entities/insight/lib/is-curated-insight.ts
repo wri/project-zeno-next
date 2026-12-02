@@ -20,10 +20,10 @@ export function codeActParts(raw: unknown): CodeActPart[] {
 
 /**
  * Whether an insight is curated (a deterministic, LLM-free analysis) rather
- * than AI-generated. The backend has no explicit flag: a CodeAct
- * chart records its provenance, while a curated chart (`POST /api/analyze`, or
- * the curated route of `generate_insights`) has `codeact_parts: []`, so "no
- * well-formed provenance" is the shared rule. Every surface that labels an insight
+ * than AI-generated. The backend has no explicit flag: a CodeAct chart records
+ * its provenance, while a curated chart (`POST /api/analyze`, or the curated
+ * route of `generate_insights`) has `codeact_parts: []`, so "no well-formed
+ * provenance" is the shared rule. Every surface that labels an insight
  * (workspace caption, dashboard module, Analyses pane) must classify through
  * here so they can never disagree.
  */
@@ -42,9 +42,8 @@ export function isCuratedWidget(
 }
 
 /**
- * The badge a widget's card shows. A chat insight can be curated (the agent
- * picked a standard chart) or AI-assisted (CodeAct drew it), so a card built
- * from a live widget reads it from the widget, never from the list it is shown in.
+ * The verification badge for a widget's card. Read it per widget: one chat
+ * can hold both curated and AI-assisted charts.
  */
 export function widgetVerification(
   widget: Pick<InsightWidget, "curated" | "generation">
