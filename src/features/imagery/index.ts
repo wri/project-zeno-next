@@ -5,8 +5,8 @@
  * - model: the request (and its recipe token, shared with the backend), scene
  *   selection and limits.
  * - api: the earth-search scene search.
- * - ui: the deck.gl map layers (lazy) and the focus editor's filters and
- *   scene strip.
+ * - ui: the deck.gl map layers (lazy), the scene thumbnail and the
+ *   no-imagery placeholder.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -14,17 +14,12 @@
 import { lazy } from "react";
 
 export {
-  CLOUD_OPTIONS,
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_MAX_ITEMS,
   DEFAULT_SORT,
   DEFAULT_WINDOW_DAYS,
-  FIRST_SCENE_DATE,
   SORT_LABELS,
-  SORT_OPTIONS,
-  WINDOW_OPTIONS,
   decodeRecipe,
-  defaultRequest,
   encodeRecipe,
   normalizeRequest,
   searchRange,
@@ -46,9 +41,6 @@ export type {
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
-export { FocusFilters } from "./ui/focus/FocusFilters";
-export { SceneStrip, type SceneStripResult } from "./ui/focus/SceneStrip";
-export { cloudWeather, formatSceneDate } from "./ui/focus/cloudCover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,
@@ -57,6 +49,3 @@ export {
 
 /** The deck.gl imagery layers; must render inside react-map-gl's `<Map>`. */
 export const Sentinel2Layers = lazy(() => import("./ui/Sentinel2Layers"));
-
-/** The URL feature flag (`?ff=client-imagery`) for client-side imagery. */
-export const CLIENT_IMAGERY_FLAG = "client-imagery";

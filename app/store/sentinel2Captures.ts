@@ -1,15 +1,12 @@
 import turfBbox from "@turf/bbox";
 import type { FeatureCollection } from "geojson";
 import {
-  CLIENT_IMAGERY_FLAG,
   SCENE_LIMITS,
   encodeRecipe,
   findScenes,
   toFeatureCollection,
-  type SceneSearchResult,
   type Sentinel2Request,
 } from "@/src/features/imagery";
-import { isFeatureEnabled } from "@/src/shared/lib/feature-flags";
 import type { ImageryInfo } from "@/app/types/chat";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
@@ -23,18 +20,8 @@ import { promoteImageryLayer } from "./chat-tools/imageryLayers";
 /**
  * Client-rendered Sentinel-2 captures: the browser searches earth-search and
  * deck.gl draws the scenes' COGs (Sentinel2Layers in Map.tsx). Replaces the
- * backend's S3 mosaic + GFW tiler path while `?ff=client-imagery` is on.
+ * backend's S3 mosaic + GFW tiler path.
  */
-
-export function isClientImageryEnabled(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    isFeatureEnabled(
-      new URLSearchParams(window.location.search),
-      CLIENT_IMAGERY_FLAG
-    )
-  );
-}
 
 /**
  * The request's AOIs as one FeatureCollection: from the map's geometry
@@ -134,17 +121,4 @@ export async function showSentinel2Capture(
       max_cloud_cover_observed: summary.maxCloudCover ?? null,
     },
   });
-}
-
-/** A request's full search result and its area's bounds, for the focus editor. */
-export async function searchSentinel2(request: Sentinel2Request): Promise<{
-  result: SceneSearchResult;
-  bounds: [number, number, number, number];
-}> {
-  const aoi = await loadAoiGeometry(request);
-  const [west, south, east, north] = turfBbox(aoi);
-  return {
-    result: await findScenes(request, aoi),
-    bounds: [west, south, east, north],
-  };
 }
