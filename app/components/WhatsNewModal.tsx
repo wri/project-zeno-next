@@ -32,6 +32,7 @@ import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
 import { pendingPrompt } from "@/src/features/front-door";
+import { firstRunTourStarts } from "@/src/features/onboarding";
 import {
   WHATS_NEW_FEATURES as FEATURES,
   type BoundaryAction,
@@ -115,9 +116,15 @@ const WhatsNewModal = () => {
 
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
-    // A visit that runs a ?prompt= question waits for a later one: the panel
-    // would cover the map that the answer draws on.
-    if (isWhatsNewUnread() && !pendingPrompt(window.location.search)) {
+    // A visit that runs a ?prompt= question, or the first-run tour, waits for
+    // a later one: the panel would cover the map that the answer draws on, or
+    // the tour's steps. Asked once, as the panel mounts, so the end of the
+    // tour does not open it.
+    if (
+      isWhatsNewUnread() &&
+      !pendingPrompt(window.location.search) &&
+      !firstRunTourStarts()
+    ) {
       setIsOpen(true);
     }
   }, []);
