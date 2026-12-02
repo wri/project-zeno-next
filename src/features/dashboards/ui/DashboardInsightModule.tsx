@@ -184,7 +184,7 @@ export default function DashboardInsightModule({
           <>
             {/* Same provenance rule as the chart card below, so the
                 narrative never contradicts it. */}
-            <InsightCaption curated={vm.curated} />
+            <InsightCaption curated={vm.curated} dataset={vm.dataset} />
             <Text fontSize="14px" lineHeight="20px" color="fg">
               {vm.summaryText}
             </Text>

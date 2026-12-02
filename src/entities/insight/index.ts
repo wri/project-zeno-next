@@ -7,6 +7,7 @@
 export type { Chart } from "./model/chart";
 export type {
   AnalysisInputs,
+  AnalyzedDataset,
   RecordedAnalysisInputs,
 } from "./model/analysis-inputs";
 export { soleDataset, toAnalysisInputs } from "./lib/analysis-inputs";

@@ -400,9 +400,10 @@ export default function DashboardAlertsList({
     >
       <InsightCaption
         curated
-        datasetName={
-          DATASET_CARD_BY_ID[INTEGRATED_ALERTS_DATASET_ID].dataset_name
-        }
+        dataset={{
+          id: INTEGRATED_ALERTS_DATASET_ID,
+          name: DATASET_CARD_BY_ID[INTEGRATED_ALERTS_DATASET_ID].dataset_name,
+        }}
       />
 
       {headline ? (
