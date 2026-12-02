@@ -1,13 +1,18 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { CodeActPart, InsightGeneration } from "@/app/types/chat";
 import { describe, expect, it } from "vitest";
 
 import {
   codeActParts,
   isCuratedInsight,
   isCuratedWidget,
+  widgetVerification,
 } from "../is-curated-insight";
 
-const wellFormed = { type: "code_block", content: "cHJpbnQoKQ==" };
+const wellFormed: CodeActPart = {
+  type: "code_block",
+  content: "cHJpbnQoKQ==",
+};
+const generation: InsightGeneration = { codeact_parts: [wellFormed] };
 
 describe("isCuratedInsight", () => {
   it.each([
@@ -50,8 +55,6 @@ describe("codeActParts", () => {
 });
 
 describe("isCuratedWidget", () => {
-  const generation = { code: "print(1)" } as InsightWidget["generation"];
-
   it.each([
     ["explicit true", { curated: true }, true],
     ["explicit false with no generation", { curated: false }, false],
@@ -59,5 +62,15 @@ describe("isCuratedWidget", () => {
     ["undefined without generation", {}, true],
   ])("%s", (_label, widget, expected) => {
     expect(isCuratedWidget(widget)).toBe(expected);
+  });
+});
+
+describe("widgetVerification", () => {
+  it.each([
+    ["a curated chat insight", { curated: true }, "verified"],
+    ["a CodeAct chat insight", { curated: false, generation }, "ai-generated"],
+    ["a direct analysis (no flag, no provenance)", {}, "verified"],
+  ] as const)("labels %s %s", (_label, widget, expected) => {
+    expect(widgetVerification(widget)).toBe(expected);
   });
 });

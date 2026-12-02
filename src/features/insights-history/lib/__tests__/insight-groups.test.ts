@@ -211,6 +211,18 @@ describe("liveWidgetsToGroups", () => {
     expect(groups[1].id).toBe("w-3");
     expect(groups[1].addableInsightId).toBeUndefined();
   });
+
+  it("labels each group from its widgets' provenance", () => {
+    const groups = liveWidgetsToGroups([
+      liveWidget({ id: "w-1", insightId: "ins-1", curated: true }),
+      liveWidget({ id: "w-2", insightId: "ins-2", curated: false }),
+    ]);
+    // A curated chart the agent picked is not AI-assisted.
+    expect(groups.map((g) => g.verification)).toEqual([
+      "verified",
+      "ai-generated",
+    ]);
+  });
 });
 
 describe("mergeGroupsById", () => {
