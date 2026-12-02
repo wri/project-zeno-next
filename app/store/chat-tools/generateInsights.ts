@@ -39,13 +39,13 @@ export function generateInsightsTool(
         streamMessage.insight_id
       );
       const datasetName = soleDataset(analysisInputs)?.name;
+      const curated = isCuratedInsight(streamMessage.codeact_parts);
+      const parts = codeActParts(streamMessage.codeact_parts);
 
       const widgets: InsightWidget[] = (
         streamMessage.charts_data as ChartData[]
       ).map((chart: ChartData, position) => {
         const seriesFields = getSeriesFields(chart);
-        const curated = isCuratedInsight(streamMessage.codeact_parts);
-        const parts = codeActParts(streamMessage.codeact_parts);
         return {
           id: chart.id,
           type: chart.type,
