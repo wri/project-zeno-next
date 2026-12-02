@@ -113,10 +113,9 @@ export interface InsightWidget extends ChartColorFields {
   lineField?: string;
   datasetName?: string;
   generation?: InsightGeneration; // Optional provenance for how the widget was generated
-  // Whether this insight is curated/verified rather than AI-generated. Set from
-  // InsightRecord.verification when a widget is built from stored insights; when
-  // undefined, the workspace falls back to treating a missing `generation` (the
-  // direct/curated flow) as curated.
+  // Whether this insight is curated/verified rather than AI-generated. Read it
+  // through `isCuratedWidget` / `widgetVerification`, which apply the fallback
+  // when it is undefined.
   curated?: boolean;
   // What the analysis was computed from, as the backend recorded it. Set on
   // every analysis widget (the "What was analyzed" toggle); undefined on

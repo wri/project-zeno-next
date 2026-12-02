@@ -3,6 +3,7 @@ import {
   firstChartTitle,
   generateInsightTitle,
   resolveInsightTitle,
+  widgetVerification,
   type InsightRecord,
   type InsightVerification,
 } from "@/src/entities/insight";
@@ -130,7 +131,8 @@ export function liveWidgetsToGroups(
       title: widget.title,
       source: widget.datasetName ?? "",
       createdAt: "",
-      verification: "ai-generated",
+      // The charts of one insight share its provenance.
+      verification: widgetVerification(widget),
       addableInsightId: widget.insightId,
       widgets: [widget],
     };

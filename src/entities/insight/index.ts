@@ -23,6 +23,7 @@ export {
   codeActParts,
   isCuratedInsight,
   isCuratedWidget,
+  widgetVerification,
 } from "./lib/is-curated-insight";
 export { generateInsightTitle } from "./lib/insight-title";
 export type { InsightTitleInput } from "./lib/insight-title";

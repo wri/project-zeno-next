@@ -2,7 +2,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { formatDistanceToNow } from "date-fns";
 import { InsightWidget } from "@/app/types/chat";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
-import { isCuratedWidget } from "@/src/entities/insight";
+import { widgetVerification } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
 
@@ -27,8 +27,7 @@ export function AnalysisCard({
   timestamp,
 }: AnalysisCardProps) {
   const Icon = WidgetIconComponent[widget.type];
-  const eyebrow =
-    VERIFICATION_EYEBROW[isCuratedWidget(widget) ? "verified" : "ai-generated"];
+  const eyebrow = VERIFICATION_EYEBROW[widgetVerification(widget)];
   const EyebrowIcon = eyebrow.Icon;
   const relativeTime = timestamp ? formatRelativeTime(timestamp) : null;
 
