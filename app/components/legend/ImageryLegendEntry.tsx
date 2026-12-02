@@ -32,6 +32,7 @@ import type {
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   IMAGERY_FOCUS_FLAG,
+  ImageryFilterPopover,
   ImageryPlaceholder,
   SceneThumbnail,
   type CaptureStatus,
@@ -39,6 +40,7 @@ import {
 } from "@/src/features/imagery";
 import useImageryFocusStore from "@/app/store/imageryFocusStore";
 import useMapStore from "@/app/store/mapStore";
+import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 
 /**
@@ -74,9 +76,9 @@ export function ImageryLegendEntry(
     onToggleExpand,
   } = props;
 
-  // Edit and the quick fixes change the agent's imagery: only with the
-  // imagery-focus flag. Without it, the entry shows the capture as it is.
-  const canEdit = useFeatureFlag(IMAGERY_FOCUS_FLAG);
+  // With the imagery-focus flag, Edit opens the focus editor and the quick
+  // fixes show. Without it, Edit opens the simple filter popover.
+  const focusMode = useFeatureFlag(IMAGERY_FOCUS_FLAG);
   const requestImagery = (request: Sentinel2Request) =>
     onLayerAction({ action: "imagery-request", payload: { request } });
 
@@ -213,7 +215,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {(params.length > 0 || (sentinel2 && canEdit)) && (
+              {(params.length > 0 || sentinel2) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -225,7 +227,7 @@ export function ImageryLegendEntry(
                       maxValueWidth={p.maxValueWidth}
                     />
                   ))}
-                  {sentinel2 && canEdit && (
+                  {sentinel2 && focusMode && (
                     <Button
                       variant="plain"
                       size="xs"
@@ -250,10 +252,30 @@ export function ImageryLegendEntry(
                       Edit
                     </Button>
                   )}
+                  {sentinel2 && !focusMode && (
+                    <ImageryFilterPopover
+                      request={sentinel2.request}
+                      onApply={requestImagery}
+                      preview={previewSentinel2}
+                    >
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        h="20px"
+                        px={1}
+                        fontSize="xs"
+                        color="primary.500"
+                        textDecoration="underline"
+                        aria-label="Edit imagery date, window and cloud cover"
+                      >
+                        Edit
+                      </Button>
+                    </ImageryFilterPopover>
+                  )}
                 </Flex>
               )}
               {note && <Text fontSize="xs">{note}</Text>}
-              {sentinel2 && canEdit && (
+              {sentinel2 && focusMode && (
                 <QuickFixes
                   request={sentinel2.request}
                   status={sentinel2.status}

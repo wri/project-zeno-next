@@ -44,7 +44,11 @@ vi.mock("@/src/features/imagery", async (importOriginal) => ({
   findScenes: (...args: unknown[]) => findScenes(...args),
 }));
 
-import { searchSentinel2, showSentinel2Capture } from "../sentinel2Captures";
+import {
+  previewSentinel2,
+  searchSentinel2,
+  showSentinel2Capture,
+} from "../sentinel2Captures";
 import { encodeRecipe, type Sentinel2Request } from "@/src/features/imagery";
 
 const square = {
@@ -125,6 +129,7 @@ describe("showSentinel2Capture", () => {
       request,
       status: "ok",
       scenes: [scene],
+      found: 1,
     });
     expect(layer.imagery).toMatchObject({
       provider: "sentinel-2",
@@ -184,6 +189,30 @@ describe("showSentinel2Capture", () => {
     expect(mapState.layers[0].sentinel2?.status).toBe("error");
     await showSentinel2Capture(request);
     expect(mapState.layers[0].sentinel2?.status).toBe("ok");
+  });
+});
+
+describe("previewSentinel2", () => {
+  beforeEach(() => {
+    mapState.layers = [];
+    mapState.geoJsonRegistry = [];
+    vi.clearAllMocks();
+  });
+
+  it("reports the scene count without adding a layer", async () => {
+    fetchGeometry.mockResolvedValue({ geometry: square });
+    findScenes.mockResolvedValue({ ...okResult, found: 30 });
+    expect(await previewSentinel2(request)).toEqual({
+      status: "ok",
+      sceneCount: 1,
+      found: 30,
+    });
+    expect(mapState.layers).toHaveLength(0);
+  });
+
+  it("reports an error when the geometry cannot be loaded", async () => {
+    fetchGeometry.mockRejectedValue(new Error("404"));
+    expect((await previewSentinel2(request)).status).toBe("error");
   });
 });
 

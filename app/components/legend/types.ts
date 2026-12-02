@@ -155,7 +155,7 @@ export type LayerActionArgs =
       payload: { layers: LegendEntry[] };
     }
   | {
-      /** Show a Sentinel-2 capture for this request (the focus editor's draft, or a quick fix). */
+      /** Show a Sentinel-2 capture for this request (the Edit popover or a quick fix). */
       action: "imagery-request";
       payload: { request: Sentinel2Request };
     };

@@ -153,6 +153,28 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByText("1 capture · 1 area")).toBeDefined();
   });
 
+  it("offers Edit for a capture rendered in the browser", () => {
+    renderEntry({
+      sentinel2: {
+        request: {
+          aois: [{ source: "gadm", srcId: "PER.11_1" }],
+          aoiNames: ["Paracas National Reserve"],
+          targetDate: "2026-06-15",
+          windowDays: 7,
+          maxCloudCover: 20,
+          maxItems: 50,
+        },
+        status: "ok",
+      },
+    });
+    expect(screen.getByRole("button", { name: /edit imagery/i })).toBeDefined();
+  });
+
+  it("offers no Edit for a tiler capture", () => {
+    renderEntry();
+    expect(screen.queryByRole("button", { name: /edit imagery/i })).toBeNull();
+  });
+
   describe("imagery edits", () => {
     const sentinel2 = {
       request: {
@@ -170,11 +192,8 @@ describe("ImageryLegendEntry", () => {
       window.history.replaceState(null, "", "/");
     });
 
-    it("shows no Edit and no quick fixes without the imagery-focus flag", () => {
+    it("shows no quick fixes without the imagery-focus flag", () => {
       renderEntry({ sentinel2 });
-      expect(
-        screen.queryByRole("button", { name: /edit imagery/i })
-      ).toBeNull();
       expect(screen.queryByText("Widen to ±30 days")).toBeNull();
     });
 

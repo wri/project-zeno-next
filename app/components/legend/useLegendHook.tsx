@@ -311,8 +311,8 @@ export function useLegendHook() {
         return;
       }
 
-      // The imagery quick fixes ask for a new
-      // Sentinel-2 capture; it becomes the live capture.
+      // The Edit popover and the quick fixes ask for a new Sentinel-2
+      // capture; it becomes the live capture.
       if (action === "imagery-request") {
         void showSentinel2Capture(payload.request);
         return;

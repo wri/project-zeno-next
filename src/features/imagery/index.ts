@@ -5,8 +5,9 @@
  * - model: the request (and its recipe token, shared with the backend), scene
  *   selection and limits.
  * - api: the earth-search scene search.
- * - ui: the deck.gl map layers (lazy) and the focus editor's filters and
- *   scene strip.
+ * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
+ *   no-imagery placeholder, the legend's Edit popover, and the focus
+ *   editor's filters and scene strip.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -49,6 +50,10 @@ export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
 export { FocusFilters } from "./ui/focus/FocusFilters";
 export { SceneStrip, type SceneStripResult } from "./ui/focus/SceneStrip";
 export { cloudWeather, formatSceneDate } from "./ui/focus/cloudCover";
+export {
+  ImageryFilterPopover,
+  type ScenePreview,
+} from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,

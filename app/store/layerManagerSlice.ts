@@ -98,6 +98,8 @@ export interface Sentinel2LayerState {
   request: Sentinel2Request;
   status: CaptureStatus;
   scenes: Scene[];
+  /** Scenes the search found, before the scene limits. */
+  found?: number;
 }
 
 // The two MVT renderers partition vector layers by whether they carry a
