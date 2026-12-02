@@ -32,21 +32,25 @@ export interface AlertsAoi {
   name: string;
 }
 
-/** The analytics API's type for each reference source it knows by name. */
-const NAMED_AOI_TYPES = {
+/**
+ * The analytics API's AOI type for each source, for the sources its points
+ * endpoints take.
+ */
+const ANALYTICS_AOI_TYPES = {
+  gadm: "admin",
+  custom: "custom_aoi",
   wdpa: "protected_area",
   kba: "key_biodiversity_area",
   landmark: "indigenous_land",
-} as const satisfies Record<Exclude<ReferenceAoiSource, "gadm">, string>;
+} as const satisfies Record<ReferenceAoiSource | "custom", string>;
 
-type NamedAoiSource = keyof typeof NAMED_AOI_TYPES;
-type NamedAoiType = (typeof NAMED_AOI_TYPES)[NamedAoiSource];
+type AnalyticsAoiSource = keyof typeof ANALYTICS_AOI_TYPES;
 
 /** The area as the analytics API's points endpoints name it. */
-export type PointsArea =
-  | { kind: "gadm"; gadmId: string }
-  | { kind: "custom"; customAreaId: string }
-  | { kind: "named"; aoiType: NamedAoiType; id: string };
+export interface PointsArea {
+  type: (typeof ANALYTICS_AOI_TYPES)[AnalyticsAoiSource];
+  id: string;
+}
 
 /** A `widget_type: "alerts"` config, parsed and settled. */
 export interface AlertsWidgetSpec {
@@ -181,23 +185,21 @@ export function confidenceLabel(confidence: AlertsConfidence): string {
 const SINCE_DAYS = 30;
 
 /**
- * Select the area the analytics API's points endpoints know: a GADM area by
- * its id without the version suffix, a custom area by the id it was saved
- * under, which is its GNW id, or a protected area, KBA or indigenous land by
- * its type and source id. Undefined for any other area.
+ * Select an area's AOI type in the analytics API, and its id there: a GADM
+ * id without the version suffix, any other source's id as saved. Undefined
+ * for an area the points endpoints don't take.
  */
-function selectPointsArea(
+function selectAnalyticsAoiType(
   source: string,
   srcId: string
 ): PointsArea | undefined {
-  if (source === "custom") return { kind: "custom", customAreaId: srcId };
-  if (source === "gadm")
-    return { kind: "gadm", gadmId: normalizeGadmId(srcId) };
-  if (Object.hasOwn(NAMED_AOI_TYPES, source)) {
-    const aoiType = NAMED_AOI_TYPES[source as NamedAoiSource];
-    return { kind: "named", aoiType, id: srcId };
-  }
-  return undefined;
+  if (!isAnalyticsAoiSource(source)) return undefined;
+  const id = source === "gadm" ? normalizeGadmId(srcId) : srcId;
+  return { type: ANALYTICS_AOI_TYPES[source], id };
+}
+
+function isAnalyticsAoiSource(source: string): source is AnalyticsAoiSource {
+  return Object.hasOwn(ANALYTICS_AOI_TYPES, source);
 }
 
 /**
@@ -244,7 +246,7 @@ export function alertsWidgetSpec(
     aoi: { source, srcId, subtype, name },
     layer,
     overlays,
-    pointsArea: selectPointsArea(source, srcId),
+    pointsArea: selectAnalyticsAoiType(source, srcId),
   };
 }
 
