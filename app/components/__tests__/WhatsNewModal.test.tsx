@@ -1,19 +1,33 @@
 // @vitest-environment happy-dom
 /**
- * The What's new panel's "try it" buttons: a boundary action shows its layer
- * over faded tree cover loss and frames an area (waiting for the map when it
- * isn't loaded), a prompt action asks the assistant in a new chat (but not
- * while a response streams or the user is out of prompts), a link action
- * opens its page. Each closes the panel.
+ * The What's new panel opens by itself while its updates are unread (except
+ * on a ?prompt= visit, or when storage is blocked), and closing it marks them
+ * as read.
+ *
+ * Its "try it" buttons: a boundary action shows its layer over faded tree
+ * cover loss and frames an area (waiting for the map when it isn't loaded),
+ * a prompt action asks the assistant in a new chat (but not while a response
+ * streams or the user is out of prompts), a link action opens its page. Each
+ * closes the panel.
  */
 import { ChakraProvider } from "@chakra-ui/react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { MapRef } from "react-map-gl/maplibre";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import system from "@/src/shared/ui/theme";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
-import { openWhatsNew } from "@/app/hooks/useWhatsNew";
+import {
+  WHATS_NEW_STORAGE_KEY,
+  isWhatsNewUnread,
+  openWhatsNew,
+} from "@/app/hooks/useWhatsNew";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
@@ -47,13 +61,17 @@ const prompt = promptFeature.action as PromptAction;
 const linkFeature = WHATS_NEW_FEATURES.find((f) => f.action?.kind === "link")!;
 const link = linkFeature.action as LinkAction;
 
-async function openPanel(pathname = "/app") {
-  router.pathname = pathname;
+function renderPanel() {
   render(
     <ChakraProvider value={system}>
       <WhatsNewModal />
     </ChakraProvider>
   );
+}
+
+async function openPanel(pathname = "/app") {
+  router.pathname = pathname;
+  renderPanel();
   await act(async () => openWhatsNew());
 }
 
@@ -103,6 +121,79 @@ const button = (name: string) =>
 
 const opacityOf = (id: string) =>
   useMapStore.getState().layers.find((l) => l.id === id)?.opacity;
+
+describe("WhatsNewModal opening by itself", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState({}, "", "/app");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("opens while the updates are unread", () => {
+    renderPanel();
+
+    expect(panelOpen()).toBe(true);
+  });
+
+  it("stays closed once the updates are read", () => {
+    localStorage.setItem(WHATS_NEW_STORAGE_KEY, "true");
+
+    renderPanel();
+
+    expect(panelOpen()).toBe(false);
+  });
+
+  it("stays closed when storage is blocked", () => {
+    // happy-dom's localStorage is a Proxy: a spy on it never restores.
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      removeItem: () => {},
+    });
+
+    renderPanel();
+
+    expect(panelOpen()).toBe(false);
+  });
+
+  it("waits for a visit without a ?prompt= question", () => {
+    window.history.replaceState({}, "", "/app?prompt=Tree+cover+loss+in+Peru");
+
+    renderPanel();
+
+    expect(panelOpen()).toBe(false);
+    expect(isWhatsNewUnread()).toBe(true);
+  });
+
+  it("opens again when remounted before it is closed", () => {
+    renderPanel();
+    cleanup();
+
+    renderPanel();
+
+    expect(panelOpen()).toBe(true);
+  });
+
+  it.each([["Close what's new"], ["Got it! Let's explore!"]])(
+    "marks the updates as read when closed with %s",
+    async (name) => {
+      renderPanel();
+
+      await click(button(name));
+
+      expect(panelOpen()).toBe(false);
+      expect(isWhatsNewUnread()).toBe(false);
+      cleanup();
+      renderPanel();
+      expect(panelOpen()).toBe(false);
+    }
+  );
+});
 
 describe("WhatsNewModal actions", () => {
   const flyToBounds = vi.fn();
