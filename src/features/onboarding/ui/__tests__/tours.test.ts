@@ -34,7 +34,7 @@ import type { TourStep } from "../../model/tour";
 import { checklistEvidence, isDatasetOnMap } from "../app-actions";
 import { skippedNotice, stepStatus } from "../status-copy";
 import { NO_PROMPTS_TODAY, dailyPromptsNote } from "../tour-content";
-import { CHECKLIST_NAME } from "../tour-entry";
+import { CHECKLIST_NAME, OPEN_CHECKLIST_LABEL } from "../tour-entry";
 import {
   CHECKLIST_ITEMS,
   GUIDE_DONE_LABEL,
@@ -266,6 +266,20 @@ describe("first-run tour steps", () => {
     expect(focus).toEqual({
       "find-area": ["areas-panel", "areas-search"],
     });
+  });
+
+  it("says in full what the area step waits for", () => {
+    const step = createFirstRunTour().steps.find((s) => s.id === "find-area")!;
+    expect(statusOf(step)?.text).toBe(
+      "Your turn. Search for Kenya, then click the switch on its row."
+    );
+  });
+
+  it("names the start of the hand-run chart's label, which names its dataset", () => {
+    const step = createFirstRunTour().steps.find((s) => s.id === "insight")!;
+    expect(bodyText(step.body)).toMatch(
+      /label at the top of the chart starts with\s+SOURCE\s*\./
+    );
   });
 });
 
@@ -643,7 +657,7 @@ describe("first-run tour flow", () => {
     goTo("ai-chart");
     const text = bodyText(current()!.body);
     expect(text).not.toContain("Show working");
-    expect(text).toContain("chart is");
+    expect(text).toMatch(/so its label starts with\s+SOURCE\s*\./);
   });
 
   it("passes over the chart step for an answer without a chart", () => {
@@ -749,9 +763,10 @@ describe("first-run tour flow", () => {
 
   it("says on its last step where Get started is", () => {
     const done = createFirstRunTour().steps.find((s) => s.id === "done")!;
+    expect(done.ctaLabel).toBe(OPEN_CHECKLIST_LABEL);
     expect(bodyText(done.body)).toMatch(
       new RegExp(
-        `${CHECKLIST_NAME}\\s*\\. It is at the top right of the page\\.`
+        `Click\\s+${OPEN_CHECKLIST_LABEL}\\s+below, or find it later at the top right of the page\\.`
       )
     );
   });

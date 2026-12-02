@@ -12,8 +12,13 @@ import { DatasetInfoModal } from "./DatasetInfoModal";
 const AI_DISCLAIMER =
   "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";
 
-/** The caption's two labels. The onboarding tour's copy imports them, so a rename reaches both. */
+/**
+ * The caption's labels: `source` starts a curated caption that names its
+ * dataset ("SOURCE: Tree cover loss"). The onboarding tour's copy imports
+ * them, so a rename reaches both.
+ */
 export const INSIGHT_CAPTION_LABELS = {
+  source: "SOURCE",
   sourceData: "SOURCE DATA",
   aiAssisted: "AI-ASSISTED",
 } as const;
@@ -158,7 +163,7 @@ export default function InsightCaption({
           INSIGHT_CAPTION_LABELS.aiAssisted
         ) : name ? (
           <>
-            {"SOURCE: "}
+            {`${INSIGHT_CAPTION_LABELS.source}: `}
             {card ? (
               <DatasetNameButton name={name} card={card} />
             ) : (

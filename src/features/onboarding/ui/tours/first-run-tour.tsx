@@ -40,6 +40,7 @@ import {
 } from "@/app/constants/datasets";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
+import { createDashboardNudgeLabel } from "@/src/features/dashboards";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import {
   answerFailedSince,
@@ -78,7 +79,11 @@ import {
   Tip,
 } from "../tour-content";
 import { FIRST_RUN_TOUR_ID } from "../../model/tour-entry";
-import { CHECKLIST_NAME, TAKE_THE_TOUR_LABEL } from "../tour-entry";
+import {
+  CHECKLIST_NAME,
+  OPEN_CHECKLIST_LABEL,
+  TAKE_THE_TOUR_LABEL,
+} from "../tour-entry";
 import { NEXT_LABEL } from "../TourPopover";
 import { UiLabel, uiLabelText } from "../ui-label";
 import { anchorTarget } from "../../model/tour";
@@ -218,16 +223,16 @@ function AnswerStepBody({
       </p>
       <ul>
         <li>
-          The card marked <b>{ENTITY_KINDS.area.label}</b>: is it the area you
-          meant?
-        </li>
-        <li>
           The card marked <b>{ENTITY_KINDS.dataset.label}</b>: is it the dataset
           you wanted?
         </li>
         <li>
           The written answer: what does the data measure, and what does it not
           measure?
+        </li>
+        <li>
+          The card marked <b>{ENTITY_KINDS.area.label}</b>: is it the area you
+          meant?
         </li>
       </ul>
       <Tip>
@@ -255,8 +260,8 @@ function AiChartStepBody() {
           question. AI can make mistakes.
         </li>
         <li>
-          <b>{INSIGHT_CAPTION_LABELS.sourceData}</b>: the chart comes directly
-          from the source data, like the chart you made manually.
+          <b>{INSIGHT_CAPTION_LABELS.source}</b>: the chart comes directly from
+          the source data, like the chart you made manually.
         </li>
       </ul>
       {showsWorking ? (
@@ -267,8 +272,9 @@ function AiChartStepBody() {
         </p>
       ) : (
         <p>
-          This answer&apos;s chart is <b>{INSIGHT_CAPTION_LABELS.sourceData}</b>
-          . {SHOW_PARAMS_TEXT}
+          The <UiLabel i18nKey="chat.header.title" /> chose the data for your
+          question. The chart comes directly from the source data, so its label
+          starts with <b>{INSIGHT_CAPTION_LABELS.source}</b>. {SHOW_PARAMS_TEXT}
         </p>
       )}
       <Tip>{MORE_CHARTS_TIP}</Tip>
@@ -374,10 +380,8 @@ export function createFirstRunTour(): UiTour {
         body: (
           <>
             <p>
-              Click the switch on the <b>{TCL_NAME}</b> row. The pink color on
-              the map shows where tree cover was lost each year since{" "}
-              {TCL_CARD.defaultStartYear}. Tree cover includes plantations, not
-              only natural forest.
+              Click the switch on the <b>{TCL_NAME}</b> row. Tree cover includes
+              plantations, not only natural forest.
             </p>
             <Tip>
               The <InlineIcon icon={InfoIcon} /> button on each row gives more
@@ -416,7 +420,7 @@ export function createFirstRunTour(): UiTour {
         ),
         waitFor: hasSelectedArea,
         advanceDelayMs: SHOW_RESULT_MS,
-        hint: "Search for Kenya",
+        hint: "Search for Kenya, then click the switch on its row",
       },
       {
         id: "view-analysis",
@@ -434,8 +438,9 @@ export function createFirstRunTour(): UiTour {
           <>
             <p>
               Your dataset and area now show as chips at the top of the chat
-              box. In the chat, click <InlineIcon icon={ChartLineIcon} />{" "}
-              <b>{VIEW_NUDGE}</b>
+              box. The pink color on the map shows where tree cover was lost
+              each year since {TCL_CARD.defaultStartYear}. In the chat, click{" "}
+              <InlineIcon icon={ChartLineIcon} /> <b>{VIEW_NUDGE}</b>
             </p>
             <p>
               This button does not use any of your daily prompts: the questions
@@ -444,7 +449,8 @@ export function createFirstRunTour(): UiTour {
             <Tip>
               <b>{GENERATE_NUDGE}</b> asks the{" "}
               <UiLabel i18nKey="chat.header.title" /> instead, and uses 1 of
-              your daily prompts.
+              your daily prompts. <b>{createDashboardNudgeLabel("…")}</b> is one
+              of the {CHECKLIST_NAME} tasks.
             </Tip>
           </>
         ),
@@ -479,9 +485,9 @@ export function createFirstRunTour(): UiTour {
           <>
             <p>
               The chart opens in the card marked <b>{ANALYSIS_CARD_LABEL}</b> on
-              the right. The label at the top of the chart says{" "}
-              <b>{INSIGHT_CAPTION_LABELS.sourceData}</b>. This means that the
-              chart comes directly from the source data, with no AI.
+              the right. The label at the top of the chart starts with{" "}
+              <b>{INSIGHT_CAPTION_LABELS.source}</b>. This means that the chart
+              comes directly from the source data, with no AI.
             </p>
             <ul>
               <li>
@@ -611,9 +617,10 @@ export function createFirstRunTour(): UiTour {
               To remove a chip, click the × on the chip.
             </p>
             <p>
-              Next, try <b>{CHECKLIST_NAME}</b>. It is at the top right of the
-              page. It has {CHECKLIST_ITEMS.length} short tasks. You do each
-              task yourself.
+              Next, try <b>{CHECKLIST_NAME}</b>. Click{" "}
+              <b>{OPEN_CHECKLIST_LABEL}</b> below, or find it later at the top
+              right of the page. It has {CHECKLIST_ITEMS.length} short tasks
+              that you do yourself.
             </p>
             <Tip>
               If something does not work, click{" "}
@@ -631,7 +638,7 @@ export function createFirstRunTour(): UiTour {
             </Tip>
           </>
         ),
-        ctaLabel: `Open ${CHECKLIST_NAME}`,
+        ctaLabel: OPEN_CHECKLIST_LABEL,
         secondary: {
           label: "Close",
           onClick: (end) => {
