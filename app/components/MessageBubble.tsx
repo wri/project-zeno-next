@@ -266,7 +266,7 @@ function MessageBubble({
 
   if (message.type === "dashboard-card" && message.dashboardId) {
     return (
-      <Box my={2} width="100%">
+      <Box my={2} width="100%" {...tourAnchor(TOUR_ANCHORS.dashboardCard)}>
         <DashboardChatCard
           dashboardId={message.dashboardId}
           dashboardName={message.dashboardName}
@@ -319,7 +319,7 @@ function MessageBubble({
     message.createDashboardSuggestion
   ) {
     return (
-      <Box mt={2} mb={2}>
+      <Box mt={2} mb={2} {...tourAnchor(TOUR_ANCHORS.createDashboardNudge)}>
         <CreateDashboardNudge suggestion={message.createDashboardSuggestion} />
       </Box>
     );

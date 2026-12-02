@@ -35,7 +35,11 @@ const state = (over: Partial<TourTelemetryState> = {}): TourTelemetryState => ({
   lastTourEnd: null,
   userSkips: 0,
   progress: EMPTY_PROGRESS,
+  hydrated: true,
+  lastTickedBy: null,
   docked: false,
+  checklistExpanded: false,
+  checklistOpenedFrom: null,
   ...over,
 });
 
@@ -239,6 +243,37 @@ describe("tourTelemetryEvents", () => {
     expect(names(list)).toEqual(["tour_step_viewed"]);
   });
 
+  describe("with a fallback", () => {
+    const WITH_FALLBACK: Tour<unknown> = {
+      ...TOUR,
+      steps: [
+        step("welcome"),
+        step("dashboard-create", {
+          target: anchorTarget("create-dashboard-nudge"),
+          fallback: anchorTarget("chat-panel"),
+        }),
+        step("next"),
+      ],
+    };
+    const leave = () =>
+      events(
+        state({ tour: WITH_FALLBACK, stepIndex: 1, history: [0] }),
+        state({ tour: WITH_FALLBACK, stepIndex: 2, history: [0, 1] })
+      ).filter((e) => e.event === "tour_target_missing");
+
+    it("misses nothing while the fallback stands in for the target", () => {
+      hidden = new Set(["create-dashboard-nudge"]);
+      expect(leave()).toEqual([]);
+    });
+
+    it("reports the fallback when neither shows", () => {
+      hidden = new Set(["create-dashboard-nudge", "chat-panel"]);
+      expect(leave().map((e) => "anchor_id" in e && e.anchor_id)).toEqual([
+        "chat-panel",
+      ]);
+    });
+  });
+
   describe("with an inner anchor (focus)", () => {
     const WITH_FOCUS: Tour<unknown> = {
       ...TOUR,
@@ -329,7 +364,7 @@ describe("tourTelemetryEvents", () => {
 
   it("ends a tour another one replaces with no outcome", () => {
     const other: Tour<unknown> = {
-      id: "another",
+      id: "checklist-ask",
       version: 1,
       steps: [step("a")],
     };
@@ -347,6 +382,79 @@ describe("tourTelemetryEvents", () => {
   });
 });
 
+describe("checklist ticks", () => {
+  const withDone = (
+    checklistDone: TourTelemetryState["progress"]["checklistDone"],
+    over: Partial<TourTelemetryState> = {}
+  ) =>
+    state({
+      tour: null,
+      progress: { ...EMPTY_PROGRESS, checklistDone },
+      ...over,
+    });
+
+  it("reports each newly ticked item, with how it was ticked", () => {
+    expect(
+      events(
+        withDone(["alerts"]),
+        withDone(["alerts", "compare", "own-area"], {
+          lastTickedBy: "detected",
+        })
+      )
+    ).toEqual([
+      {
+        event: "checklist_item_done",
+        item_id: "compare",
+        ticked_by: "detected",
+      },
+      {
+        event: "checklist_item_done",
+        item_id: "own-area",
+        ticked_by: "detected",
+      },
+    ]);
+    expect(
+      events(
+        withDone([]),
+        withDone(["dashboard-pdf"], { lastTickedBy: "manual" })
+      )
+    ).toEqual([
+      {
+        event: "checklist_item_done",
+        item_id: "dashboard-pdf",
+        ticked_by: "manual",
+      },
+    ]);
+  });
+
+  it("doesn't report ticks loaded from storage", () => {
+    expect(
+      events(withDone([], { hydrated: false }), withDone(["alerts"]))
+    ).toEqual([]);
+  });
+});
+
+describe("checklist panel", () => {
+  const panel = (
+    checklistExpanded: boolean,
+    checklistOpenedFrom: TourTelemetryState["checklistOpenedFrom"] = null
+  ) => state({ tour: null, checklistExpanded, checklistOpenedFrom });
+
+  it("reports the panel opening, with what opened it", () => {
+    expect(events(panel(false), panel(true, "header"))).toEqual([
+      { event: "checklist_opened", source: "header" },
+    ]);
+    expect(events(panel(false, "header"), panel(true, "tour_end"))).toEqual([
+      { event: "checklist_opened", source: "tour_end" },
+    ]);
+  });
+
+  it("reports nothing when it closes or stays open", () => {
+    expect(events(panel(true, "header"), panel(false, "header"))).toEqual([]);
+    expect(events(panel(true, "header"), panel(true, "header"))).toEqual([]);
+  });
+});
+
 describe("tour telemetry with the onboarding store", () => {
   beforeEach(() =>
     useOnboardingStore.setState({
@@ -359,6 +467,9 @@ describe("tour telemetry with the onboarding store", () => {
       tourAbandoned: false,
       lastTourEnd: null,
       userSkips: 0,
+      lastTickedBy: null,
+      checklistExpanded: false,
+      checklistOpenedFrom: null,
     })
   );
 
@@ -524,7 +635,7 @@ describe("tour telemetry with the onboarding store", () => {
     });
   });
 
-  it("reports a one-step tour from start to end", () => {
+  it("reports a one-step guide from start to end", () => {
     const sent = record(() => {
       store().startTour(tour(step("only")));
       store().advance(false, 0);
@@ -540,6 +651,42 @@ describe("tour telemetry with the onboarding store", () => {
       step_number: 1,
       step_count: 1,
     });
+  });
+
+  it("reports a manual tick before the guide that made it ends", () => {
+    const sent = record(() => {
+      store().startTour(tour(step("first"), step("last")));
+      store().advance(false, 0);
+      store().markChecklistDone(["dashboard-pdf"], "manual");
+      store().endTour(true);
+    });
+    expect(names(sent)).toEqual([
+      "tour_started",
+      "tour_step_viewed",
+      "tour_step_viewed",
+      "checklist_item_done",
+      "tour_ended",
+    ]);
+    expect(sent.at(-2)).toEqual({
+      event: "checklist_item_done",
+      item_id: "dashboard-pdf",
+      ticked_by: "manual",
+    });
+  });
+
+  it("reports the checklist opened from the header, once", () => {
+    const sent = record(() => {
+      store().openChecklist("header");
+      store().openChecklist("header");
+      store().closeChecklist();
+    });
+    expect(sent).toEqual([{ event: "checklist_opened", source: "header" }]);
+  });
+
+  it("reports nothing when a tour starts over an open checklist", () => {
+    store().openChecklist("header");
+    const sent = record(() => store().startTour(tour(step("a"))));
+    expect(names(sent)).toEqual(["tour_started", "tour_step_viewed"]);
   });
 
   it("reports a last step the tour passes over on the way out", () => {

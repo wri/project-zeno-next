@@ -5,7 +5,7 @@ import { i18n } from "@/src/shared/lib/i18n";
 import type { StepStatusFacts } from "../../model/step-policy";
 import type { TourStep } from "../../model/tour";
 import { skippedNotice, stepStatus } from "../status-copy";
-import { BLOCKED_NOTE_SKIPPABLE } from "../tour-content";
+import { BLOCKED_NOTE_SKIPPABLE, BLOCKED_NOTE_TOMORROW } from "../tour-content";
 
 const yes = () => true;
 const no = () => false;
@@ -72,6 +72,11 @@ describe("stepStatus", () => {
         { awaitingAction: false, completing: true, failed: true, asked: true },
         "The AI Assistant has a question for you.",
       ],
+      [
+        { ...info, blockedNote: BLOCKED_NOTE_TOMORROW },
+        { awaitingAction: false, blocked: true },
+        "No daily prompts left. You can do this task tomorrow.",
+      ],
     ];
     for (const [step, over, text] of cases)
       expect(stepStatus(step, { ...waiting, ...over })?.text).toBe(text);
@@ -106,6 +111,15 @@ describe("stepStatus", () => {
     );
     expect(stepStatus(action, { ...over, review: true })?.text).toBe(
       "Done. Click Next."
+    );
+  });
+
+  it("names the step's own button when it is not Next (a guide's OK)", () => {
+    const last = { ...action, ctaLabel: "OK" };
+    const over = { ...waiting, awaitingAction: false, completing: true };
+    expect(stepStatus(last, over)?.text).toBe("Done. Click OK.");
+    expect(stepStatus(last, { ...over, review: true })?.text).toBe(
+      "Done. Click OK."
     );
   });
 

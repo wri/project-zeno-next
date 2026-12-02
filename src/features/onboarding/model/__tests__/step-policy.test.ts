@@ -7,6 +7,7 @@ import {
   canSkipWhileWaiting,
   docksOnTargetClick,
   escapeClosesTour,
+  hasVeil,
   isTypingTarget,
   missingTargetExpired,
   passesOverAtEntry,
@@ -187,6 +188,14 @@ describe("stepStatusTone", () => {
       "failed"
     );
   });
+
+  it("says blocked even on a step that waits for nothing (a guide)", () => {
+    expect(
+      stepStatusTone(
+        facts({ kind: "info", awaitingAction: false, blocked: true })
+      )
+    ).toBe("blocked");
+  });
 });
 
 describe("waitStartedAgain", () => {
@@ -241,6 +250,14 @@ describe("docksOnTargetClick", () => {
 
   it("never docks a step without a target", () => {
     expect(docksOnTargetClick(step(), false)).toBe(false);
+  });
+
+  it("never docks a step without a veil: the page is clear already", () => {
+    expect(docksOnTargetClick(step({ target, veil: false }), false)).toBe(
+      false
+    );
+    expect(hasVeil(step({ target, veil: false }))).toBe(false);
+    expect(hasVeil(step({ target }))).toBe(true);
   });
 });
 

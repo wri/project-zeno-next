@@ -50,11 +50,14 @@ const ANCHOR_HOMES: Record<AnchorName, readonly string[]> = {
   areasPanel: ["app/components/AreasPanel.tsx"],
   areasSearch: ["app/components/AreasPanel.tsx"],
   viewAnalysisNudge: ["app/components/MessageBubble.tsx"],
+  // One button for "Create …", "Creating …" and "Open … Dashboard".
+  createDashboardNudge: ["app/components/MessageBubble.tsx"],
   // The loading skeleton and the chart card; only one renders at a time.
   insightWorkspace: [
     "app/components/InsightWorkspace.tsx",
     "app/components/InsightWorkspace.tsx",
   ],
+  dashboardCard: ["app/components/MessageBubble.tsx"],
   catalogCard: ["app/components/CatalogPanel.tsx"],
 };
 
@@ -69,6 +72,10 @@ const UI_LABEL_MODULE = `${ONBOARDING}ui/ui-label.tsx`;
  */
 const I18N_LABEL_HOMES: Partial<Record<MessageKey, string>> = {
   "chat.header.title": "app/ChatPanelHeader.tsx",
+  "chat.input.analyses": "app/components/ChatInput.tsx",
+  "dashboards.header.export": "src/features/dashboards/ui/DashboardHeader.tsx",
+  "dashboards.report.savePdf":
+    "src/features/dashboards/ui/DashboardReportPage.tsx",
 };
 
 /** Verbs the copy puts before a label ("Click Datasets"). */

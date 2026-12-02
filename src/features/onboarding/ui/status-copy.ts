@@ -31,10 +31,13 @@ interface StatusCopyInput {
   readonly readyHint?: string;
   readonly blockedNote?: string;
   readonly review?: boolean;
+  /** The step's main button, when it is not Next (a guide's last OK). */
+  readonly ctaLabel?: string;
 }
 
 function statusCopy(input: StatusCopyInput): string {
   const { tone, awaitingAction, hint, readyHint, blockedNote, review } = input;
+  const cta = input.ctaLabel ?? NEXT_LABEL;
   switch (tone) {
     case "turn":
       return `Your turn. ${sentence(hint ?? "Use the highlighted control")}`;
@@ -48,7 +51,7 @@ function statusCopy(input: StatusCopyInput): string {
       // may have gone since.
       return awaitingAction
         ? DONE_MOVING_ON_STATUS
-        : sentence((!review && readyHint) || `Done. Click ${NEXT_LABEL}`);
+        : sentence((!review && readyHint) || `Done. Click ${cta}`);
     case "failed":
       return failedStatus();
     case "asked":
@@ -80,6 +83,7 @@ export function stepStatus(
       readyHint: step.readyHint,
       blockedNote: step.blockedNote,
       review: facts.review,
+      ctaLabel: step.ctaLabel,
     }),
   };
 }

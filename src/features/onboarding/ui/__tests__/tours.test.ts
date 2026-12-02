@@ -17,6 +17,7 @@ import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import type { ChatMessage, InsightWidget } from "@/app/types/chat";
+import { useSelectionStore } from "@/src/features/analysis";
 import { LGMS_NET_FLUX_DATASET_ID } from "@/app/utils/defaultMapLayers";
 
 import { EMPTY_PROGRESS } from "../../model/onboarding-progress";
@@ -31,9 +32,16 @@ import {
   type StepStatusFacts,
 } from "../../model/step-policy";
 import type { TourStep } from "../../model/tour";
-import { isDatasetOnMap } from "../app-actions";
+import { checklistEvidence, isDatasetOnMap } from "../app-actions";
 import { skippedNotice, stepStatus } from "../status-copy";
 import { NO_PROMPTS_TODAY, dailyPromptsNote } from "../tour-content";
+import { CHECKLIST_NAME, OPEN_CHECKLIST_LABEL } from "../tour-entry";
+import {
+  CHECKLIST_ITEMS,
+  GUIDE_DONE_LABEL,
+  MANUAL_TICK_LABEL,
+  createChecklistTour,
+} from "../tours/checklist-tours";
 import {
   CHAT_DEMO_PROMPT,
   FIRST_RUN_STEP_COUNT,
@@ -316,7 +324,10 @@ describe("first-run tour steps", () => {
   });
 
   describe("words that match the app (Tori's test)", () => {
-    const all = () => createFirstRunTour().steps;
+    const all = () => [
+      ...createFirstRunTour().steps,
+      ...CHECKLIST_ITEMS.flatMap((i) => createChecklistTour(i).steps),
+    ];
     const textOf = (s: TourStep<unknown>) =>
       [bodyText(s.body), s.hint ?? "", s.readyHint ?? "", s.title].join(" ");
     const byId = (id: string) =>
@@ -369,6 +380,15 @@ describe("first-run tour steps", () => {
       goTo("ask-in-chat");
       expect(bodyText(current()!.body).replace(/\s+/g, " ")).toContain(
         "Generate Tree cover loss Insight for … asks the AI Assistant a set question about the dataset and area on the map. Here you write your own question. Both use a daily prompt."
+      );
+    });
+
+    it("offers the Satellite basemap in the imagery guide, with its limits", () => {
+      const [ask] = createChecklistTour(
+        CHECKLIST_ITEMS.find((i) => i.id === "satellite-imagery")!
+      ).steps;
+      expect(bodyText(ask.body).replace(/\s+/g, " ")).toContain(
+        "click the basemap button at the bottom left of the map. Then click Satellite . It does not show when the images were taken, and it does not tick this task."
       );
     });
   });
@@ -937,47 +957,89 @@ describe("first-run tour flow", () => {
     });
   });
 
-  it("records how it ended: completed, also after a failed answer, or skipped", () => {
+  it("ticks nothing when it ends, however it ends", () => {
     // Ending puts the default dataset back, which reads the URL's flags.
     vi.stubGlobal("window", { location: { search: "" } });
-    const outcome = (finishOn: () => void) => {
+    const run = (finishOn: () => void) => {
       useOnboardingStore.setState({ progress: EMPTY_PROGRESS });
       state().startTour(createFirstRunTour());
       finishOn();
       expect(state().tour).toBeNull();
-      return state().progress.tourOutcome;
+      expect(state().progress.checklistDone).toEqual([]);
     };
     // Completed after a failed answer.
-    expect(
-      outcome(() => {
-        goTo("ask-in-chat");
-        answer({ ok: false });
-        goTo("done");
-        state().advance(false, state().stepIndex);
-      })
-    ).toBe("completed");
+    run(() => {
+      goTo("ask-in-chat");
+      answer({ ok: false });
+      goTo("done");
+      state().advance(false, state().stepIndex);
+    });
     // Completed after a good one.
-    expect(
-      outcome(() => {
-        goTo("ask-in-chat");
-        answer({ ok: true, charts: [AI_CHART] });
-        goTo("done");
-        state().advance(false, state().stepIndex);
-      })
-    ).toBe("completed");
-    // Skip the tour at the welcome, or close it on any step.
-    expect(outcome(() => current()!.secondary!.onClick(state().endTour))).toBe(
-      "skipped"
-    );
-    expect(outcome(() => state().endTour(false))).toBe("skipped");
+    run(() => {
+      goTo("ask-in-chat");
+      answer({ ok: true, charts: [AI_CHART] });
+      goTo("done");
+      state().advance(false, state().stepIndex);
+    });
+    // Skipped at the welcome.
+    run(() => state().endTour(false));
     vi.unstubAllGlobals();
   });
 
-  it("ends on the popover's last-step button, with no second one", () => {
+  it("says on its last step where Get started is", () => {
     const done = createFirstRunTour().steps.find((s) => s.id === "done")!;
-    // No label of its own: the popover's Finish shows.
-    expect(done.ctaLabel).toBeUndefined();
-    expect(done.secondary).toBeUndefined();
+    expect(done.ctaLabel).toBe(OPEN_CHECKLIST_LABEL);
+    expect(bodyText(done.body)).toMatch(
+      new RegExp(
+        `Click\\s+${OPEN_CHECKLIST_LABEL}\\s+below, or find it later at the top right of the page\\.`
+      )
+    );
+  });
+
+  it("opens Get started from its last step, and only from its button", () => {
+    // Ending puts the default dataset back, which reads the URL's flags.
+    vi.stubGlobal("window", { location: { search: "" } });
+    useOnboardingStore.setState({ checklistOpenedFrom: null });
+    const end = (how: () => void) => {
+      state().startTour(createFirstRunTour());
+      how();
+      return {
+        open: state().checklistExpanded,
+        from: state().checklistOpenedFrom,
+      };
+    };
+    // Close on the last step, and Skip the tour at the welcome.
+    expect(
+      end(() => {
+        goTo("done");
+        current()!.secondary!.onClick(state().endTour);
+      })
+    ).toEqual({ open: false, from: null });
+    expect(end(() => current()!.secondary!.onClick(state().endTour))).toEqual({
+      open: false,
+      from: null,
+    });
+    // Its main button.
+    expect(
+      end(() => {
+        goTo("done");
+        expect(current()!.ctaLabel).toBe(`Open ${CHECKLIST_NAME}`);
+        state().advance(false, state().stepIndex);
+      })
+    ).toEqual({ open: true, from: "tour_end" });
+    vi.unstubAllGlobals();
+  });
+
+  it("brings back a hidden checklist, even when skipped at the welcome", () => {
+    useOnboardingStore.setState({
+      progress: { ...EMPTY_PROGRESS, checklistDismissed: true },
+    });
+    state().startTour(createFirstRunTour());
+    current()!.secondary!.onClick(state().endTour);
+    expect(state().progress).toMatchObject({
+      tourOutcome: "skipped",
+      checklistDismissed: false,
+    });
   });
 
   describe("map defaults at the end", () => {
@@ -1056,5 +1118,474 @@ describe("dailyPromptsNote", () => {
   });
   it("says nothing when no allowance is set", () => {
     expect(dailyPromptsNote(0, true, NONE)).toBeNull();
+  });
+});
+
+describe("checklist tasks", () => {
+  /** The guides' steps that leave the page undimmed (`veil: false`). */
+  const OPEN_STEPS = ["alerts-area", "concession", "dashboard-create"];
+
+  it("point at a target the user can press, which moves the guide aside", () => {
+    for (const item of CHECKLIST_ITEMS)
+      for (const s of createChecklistTour(item).steps)
+        expect([s.id, !!s.target, docksOnTargetClick(s, false)]).toEqual([
+          s.id,
+          true,
+          // A step with no veil keeps its text: the page is clear already.
+          !OPEN_STEPS.includes(s.id),
+        ]);
+  });
+
+  it("leave the page undimmed only where the action needs the map", () => {
+    const open = CHECKLIST_ITEMS.flatMap((item) =>
+      createChecklistTour(item).steps.filter((s) => s.veil === false)
+    ).map((s) => s.id);
+    expect(open).toEqual(OPEN_STEPS);
+  });
+
+  it("light the chat panel only until the Create Dashboard button shows", () => {
+    // A question typed in a lit chat input uses a daily prompt: only the
+    // guides that ask a question light the input.
+    const chat = CHECKLIST_ITEMS.flatMap((item) =>
+      createChecklistTour(item).steps.flatMap((s) =>
+        [s.target, s.fallback].some((t) => t?.id.startsWith("chat-"))
+          ? [[s.id, s.target?.id, s.fallback?.id]]
+          : []
+      )
+    );
+    expect(chat).toEqual([
+      ["alerts-view", "view-analysis-nudge", "chat-panel"],
+      ["compare-ask", "chat-input", undefined],
+      ["dashboard-create", "create-dashboard-nudge", "chat-panel"],
+      ["dashboard-open", "dashboard-card", "chat-panel"],
+      ["imagery-ask", "chat-input", undefined],
+    ]);
+  });
+
+  it("are guides that end with OK, waiting for Next where the user acts", () => {
+    const kinds = Object.fromEntries(
+      CHECKLIST_ITEMS.map((item) => [
+        item.id,
+        createChecklistTour(item).steps.map((s) => stepKind(s)),
+      ])
+    );
+    expect(kinds).toEqual({
+      alerts: ["action", "action", "action"],
+      "protected-area": ["action", "info"],
+      "own-area": ["info"],
+      compare: ["info"],
+      "dashboard-pdf": ["action", "info"],
+      "satellite-imagery": ["info"],
+    });
+    for (const item of CHECKLIST_ITEMS) {
+      const steps = createChecklistTour(item).steps;
+      expect(steps.at(-1)?.ctaLabel).toBe(GUIDE_DONE_LABEL);
+      // An action step never moves on by itself: the user reads, then Next.
+      for (const s of steps)
+        if (stepKind(s) === "action")
+          expect([s.id, s.autoAdvance]).toEqual([s.id, false]);
+    }
+  });
+
+  describe("the compare guide", () => {
+    const guide = () =>
+      createChecklistTour(CHECKLIST_ITEMS.find((i) => i.id === "compare")!);
+    const TCL: Layer = {
+      id: "tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: TREE_COVER_LOSS_DATASET_ID,
+    };
+
+    it("takes every area and the dates off, then writes the question", () => {
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      // Chosen by the user: it goes all the same.
+      useSelectionStore
+        .getState()
+        .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+      useChatStore.setState({
+        dateRange: { start: new Date(2020, 0, 1), end: new Date(2021, 0, 1) },
+        messages: [
+          msg("create-dashboard-nudge", {
+            createDashboardSuggestion: {
+              areaName: "Kenya",
+              source: "gadm",
+              srcId: "KEN",
+              subtype: "country",
+            },
+          }),
+        ],
+      });
+      state().startTour(guide());
+
+      // The dataset tag stays.
+      expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["tcl"]);
+      expect(useSelectionStore.getState().selection).toBeNull();
+      expect(useChatStore.getState().dateRange).toBeNull();
+      expect(useChatStore.getState().messages).toEqual([]);
+      expect(useChatStore.getState().draftPrompt).toContain("Compare");
+      const text = bodyText(current()!.body).replace(/\s+/g, " ");
+      expect(text).toContain(
+        "We removed the area from the map, so that the AI Assistant uses only the places in the question."
+      );
+      expect(text).not.toMatch(/chip|×/);
+    });
+
+    it("says nothing of areas when there were none", () => {
+      useMapStore.setState({ layers: [TCL] });
+      state().startTour(guide());
+      const text = bodyText(current()!.body);
+      expect(text).not.toContain("We removed");
+      expect(text).toContain("Change the places if you like.");
+    });
+  });
+
+  describe("the dashboard guide", () => {
+    const guide = () =>
+      createChecklistTour(
+        CHECKLIST_ITEMS.find((i) => i.id === "dashboard-pdf")!
+      );
+    const card = () => msg("dashboard-card", { dashboardId: "d1" });
+
+    it("waits for a new dashboard card in the chat, then Next", () => {
+      const old = card();
+      useChatStore.setState({ messages: [old] });
+      state().startTour(guide());
+      const step = current()!;
+      expect(step.id).toBe("dashboard-create");
+      expect(step.veil).toBe(false);
+      // A card from before the guide does not count.
+      expect(waitTick(step)).toBe("wait");
+      expect(statusOf(step)?.text).toBe(
+        "Your turn. Choose an area, then click Create Dashboard for …"
+      );
+      const text = bodyText(step.body).replace(/\s+/g, " ");
+      expect(text).toContain(
+        "Choose an area with a dataset on the map. Then, in the chat, click Create Dashboard for …"
+      );
+      expect(text).toContain(
+        "A dashboard card then shows at the end of the chat."
+      );
+      expect(text).toContain("the button says Open … Dashboard");
+      useChatStore.setState({ messages: [old, msg("assistant"), card()] });
+      expect(waitTick(step)).toBe("unlock");
+      expect(statusOf(step, SETTLED)?.text).toBe(
+        "Your dashboard card is in the chat. Click Next."
+      );
+    });
+
+    it("lights the card, and says what to do before the click ends the guide", () => {
+      state().startTour(guide());
+      state().skipStep(state().stepIndex);
+      const step = current()!;
+      expect(step.id).toBe("dashboard-open");
+      expect(step.target?.id).toBe("dashboard-card");
+      expect(step.ctaLabel).toBe(GUIDE_DONE_LABEL);
+      const text = bodyText(step.body).replace(/\s+/g, " ");
+      // First: the click opens the dashboard and closes the guide.
+      expect(text.indexOf("closes this guide")).toBeLessThan(
+        text.indexOf("Analyses")
+      );
+      expect(text).toContain(
+        "To add a chart, click Analyses in the chat box. Then turn on Add to dashboard on a chart."
+      );
+      expect(text).toContain("click Export at the top");
+      expect(text).toContain("Click Save as PDF there");
+      expect(text).toContain(
+        `In ${CHECKLIST_NAME} , click ${MANUAL_TICK_LABEL} on this task.`
+      );
+      // The toggle is only on the dashboard page, not on a chart in the chat.
+      expect(text).not.toContain("on a chart in the chat");
+    });
+  });
+
+  describe("the protected area or concession guide", () => {
+    const guide = () =>
+      createChecklistTour(
+        CHECKLIST_ITEMS.find((i) => i.id === "protected-area")!
+      );
+    const SERENGETI: Layer = {
+      id: "Serengeti",
+      name: "Serengeti National Park",
+      type: "geojson",
+      visible: true,
+      featureRefs: [{ name: "Serengeti", source: "wdpa", srcId: "916" }],
+    };
+
+    it("waits for a protected area from search, then shows Next", () => {
+      state().startTour(guide());
+      const step = current()!;
+      expect(step.id).toBe("protected-area-search");
+      expect(useSidebarStore.getState().areasPanelOpen).toBe(true);
+      expect(waitTick(step)).toBe("wait");
+      expect(statusOf(step)?.text).toBe(
+        "Your turn. Search for Serengeti, then click the toggle on its row."
+      );
+      // A user who wants a concession is told how to go straight there.
+      expect(bodyText(step.body)).toMatch(
+        /To choose a concession instead, click\s+Skip step\s*\./
+      );
+      pickKenya();
+      expect(waitTick(step)).toBe("wait");
+      useMapStore.setState((st) => ({ layers: [...st.layers, SERENGETI] }));
+      expect(waitTick(step)).toBe("unlock");
+    });
+
+    it("starts the concession route from a cleared search box, not Escape", () => {
+      state().startTour(guide());
+      state().skipStep(state().stepIndex);
+      const step = current()!;
+      expect(step.id).toBe("concession");
+      expect(step.veil).toBe(false);
+      expect(step.ctaLabel).toBe(GUIDE_DONE_LABEL);
+      const text = bodyText(step.body).replace(/\s+/g, " ");
+      expect(text).toContain(
+        "Delete the text in the search box. The buttons above the list come back."
+      );
+      expect(text).toContain(
+        "Click Boundaries , the blue button above the list."
+      );
+      expect(text).toContain("on the Oil Palm Concessions row.");
+      expect(text).toContain("Concession layers cover some countries only.");
+      expect(text).not.toMatch(/Escape|\btab\b/i);
+    });
+  });
+
+  describe("the alerts guide", () => {
+    const guide = () =>
+      createChecklistTour(CHECKLIST_ITEMS.find((i) => i.id === "alerts")!);
+    const next = () => state().advance(false, state().stepIndex);
+    const viewNudge = (accepted: boolean, datasetId = 11) =>
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+          datasetId,
+          datasetName:
+            datasetId === 11 ? "Integrated alerts" : "Tree cover loss",
+          startDate: "2026-01-01",
+          endDate: "2026-12-01",
+          accepted,
+        },
+      });
+    beforeEach(() => useSelectionStore.getState().clear());
+
+    it("waits for the alerts on the map, and turns them on for Skip step", () => {
+      state().startTour(guide());
+      expect(currentStepId()).toBe("alerts-row");
+      expect(waitTick(current()!)).toBe("wait");
+      expect(statusOf(current()!)?.text).toBe(
+        "Your turn. Turn on Integrated alerts."
+      );
+      expect(bodyText(current()!.body)).toMatch(
+        /Click the toggle\s+on the\s+Integrated alerts\s+row\./
+      );
+      state().skipStep(state().stepIndex);
+      expect(isDatasetOnMap(11)()).toBe(true);
+      expect(currentStepId()).toBe("alerts-area");
+    });
+
+    it("turns the admin boundaries on for a map click, then waits for a chosen area", () => {
+      useMapStore.setState({ selectAreaLayer: null });
+      state().startTour(guide());
+      next();
+      const step = current()!;
+      expect(step.id).toBe("alerts-area");
+      expect(useMapStore.getState().selectAreaLayer).toBe("GADM");
+      expect(useSidebarStore.getState().areasPanelOpen).toBe(true);
+      expect(step.veil).toBe(false);
+      expect(waitTick(step)).toBe("wait");
+      // Chosen by the user (search, map click): the selection is set.
+      useSelectionStore
+        .getState()
+        .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+      expect(waitTick(step)).toBe("unlock");
+      expect(statusOf(step, SETTLED)?.text).toBe(
+        "Your area is on the map. Click Next."
+      );
+    });
+
+    it("leaves a boundary layer the user turned on", () => {
+      useMapStore.setState({ selectAreaLayer: "WDPA" });
+      state().startTour(guide());
+      next();
+      expect(useMapStore.getState().selectAreaLayer).toBe("WDPA");
+    });
+
+    it("ends with OK once View Integrated alerts Analysis is clicked, not before", () => {
+      state().startTour(guide());
+      // An earlier click on a View … Analysis button does not count.
+      useChatStore.setState({
+        messages: [viewNudge(true), viewNudge(true, 4)],
+      });
+      next();
+      next();
+      const step = current()!;
+      expect(step.id).toBe("alerts-view");
+      expect(step.ctaLabel).toBe(GUIDE_DONE_LABEL);
+      expect(waitTick(step)).toBe("wait");
+      expect(statusOf(step)?.text).toBe(
+        "Your turn. Click View Integrated alerts Analysis for …"
+      );
+      useChatStore.setState({
+        messages: [...useChatStore.getState().messages, viewNudge(false)],
+      });
+      expect(waitTick(step)).toBe("wait");
+      useChatStore.setState({
+        messages: [viewNudge(true), viewNudge(true, 4), viewNudge(true)],
+      });
+      expect(waitTick(step)).toBe("unlock");
+      expect(statusOf(step, SETTLED)?.text).toBe(
+        "Your chart opens on the right. Click OK."
+      );
+      next();
+      expect(state().tour).toBeNull();
+    });
+  });
+
+  it("are ticked from evidence, except the one the app can't see", () => {
+    const detected = CHECKLIST_ITEMS.filter((i) => i.completion === "detected");
+    expect(detected.map((i) => i.id).sort()).toEqual(
+      Object.keys(checklistEvidence()).sort()
+    );
+    expect(
+      CHECKLIST_ITEMS.filter((i) => i.completion === "manual").map((i) => i.id)
+    ).toEqual(["dashboard-pdf"]);
+  });
+
+  it("never tick on finishing a guide", () => {
+    for (const item of CHECKLIST_ITEMS) {
+      state().startTour(createChecklistTour(item));
+      for (let i = 0; i < 5 && state().tour; i++)
+        state().advance(false, state().stepIndex);
+      expect(state().tour).toBeNull();
+    }
+    expect(state().progress.checklistDone).toEqual([]);
+  });
+
+  it("leave the PDF task's tick to its row, and say where it is", () => {
+    const item = CHECKLIST_ITEMS.find((i) => i.id === "dashboard-pdf")!;
+    const steps = createChecklistTour(item).steps;
+    expect(steps.map((s) => s.secondary)).toEqual([undefined, undefined]);
+    const last = bodyText(steps.at(-1)!.body);
+    expect(last).toContain(MANUAL_TICK_LABEL);
+    expect(last).toContain(CHECKLIST_NAME);
+    // Nothing sends the user back into the guide.
+    expect(last).not.toMatch(/again|this step/i);
+  });
+
+  it("clear the other datasets first, so View analysis offers the alerts", () => {
+    useMapStore.getState().addLayer({
+      id: "tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: TREE_COVER_LOSS_DATASET_ID,
+    });
+    const item = CHECKLIST_ITEMS.find((i) => i.id === "alerts")!;
+    state().startTour(createChecklistTour(item));
+    expect(useMapStore.getState().layers).toEqual([]);
+    expect(useSidebarStore.getState().dataCatalogOpen).toBe(true);
+  });
+
+  describe("that ask the user to choose an area", () => {
+    const TCL: Layer = {
+      id: "tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: TREE_COVER_LOSS_DATASET_ID,
+    };
+    const guide = (id: "alerts" | "dashboard-pdf") =>
+      createChecklistTour(CHECKLIST_ITEMS.find((i) => i.id === id)!);
+    const layerIds = () => useMapStore.getState().layers.map((l) => l.id);
+    beforeEach(() => useSelectionStore.getState().clear());
+
+    // After the first-run tour the answer's Kenya is on the map with no
+    // selection: neither View analysis nor Create Dashboard shows beside it.
+    it("take off an area the user did not choose, and say so", () => {
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("alerts"));
+      expect(layerIds()).toEqual([]);
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the other datasets\s+and the area from the map\./
+      );
+      state().endTour(false);
+
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("dashboard-pdf"));
+      // The dashboard guide keeps the dataset: the button needs one.
+      expect(layerIds()).toEqual(["tcl"]);
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the area from the map\.\s+Choose an area/
+      );
+    });
+
+    it("keep an area the user chose, and say nothing of areas", () => {
+      for (const id of ["alerts", "dashboard-pdf"] as const) {
+        useMapStore.setState({ layers: [TCL, KENYA] });
+        useSelectionStore
+          .getState()
+          .select({ name: "Kenya", source: "gadm", srcId: "KEN" });
+        state().startTour(guide(id));
+        expect([id, layerIds().includes("Kenya")]).toEqual([id, true]);
+        expect(bodyText(current()!.body)).not.toMatch(/the areas? from/);
+        state().endTour(false);
+      }
+    });
+
+    it("say nothing of areas on a map without one", () => {
+      useMapStore.setState({ layers: [TCL] });
+      state().startTour(guide("alerts"));
+      expect(bodyText(current()!.body)).toMatch(
+        /We removed the other datasets\s+from the map\./
+      );
+    });
+
+    it("go Back to the dashboard guide's first step without clearing again", () => {
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().startTour(guide("dashboard-pdf"));
+      state().advance(false, 0);
+      // Another unchosen area arrives (an answer's pick) while on step 2.
+      useMapStore.setState({ layers: [TCL, KENYA] });
+      state().back();
+      expect(current()!.id).toBe("dashboard-create");
+      expect(layerIds()).toEqual(["tcl", "Kenya"]);
+      // The copy still says what this run removed.
+      expect(bodyText(current()!.body)).toMatch(/We removed the area/);
+    });
+  });
+
+  it("that need a prompt say when none are left, and when to try again", () => {
+    useAuthStore.setState({ usedPrompts: 25, totalPrompts: 25 });
+    for (const id of ["compare", "satellite-imagery"] as const) {
+      const item = CHECKLIST_ITEMS.find((i) => i.id === id)!;
+      const [ask] = createChecklistTour(item).steps;
+      expect([id, statusOf(ask)]).toEqual([
+        id,
+        {
+          tone: "blocked",
+          text: "No daily prompts left. You can do this task tomorrow.",
+        },
+      ]);
+    }
+    useAuthStore.setState({ usedPrompts: 3, totalPrompts: 25 });
+    const compare = CHECKLIST_ITEMS.find((i) => i.id === "compare")!;
+    expect(statusOf(createChecklistTour(compare).steps[0])).toBeNull();
+  });
+
+  it("clear the datasets off the map before asking for imagery", () => {
+    useMapStore.getState().addLayer({
+      id: "tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: TREE_COVER_LOSS_DATASET_ID,
+    });
+    pickKenya();
+    const item = CHECKLIST_ITEMS.find((i) => i.id === "satellite-imagery")!;
+    state().startTour(createChecklistTour(item));
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["Kenya"]);
+    expect(useChatStore.getState().draftPrompt).toContain("satellite imagery");
   });
 });

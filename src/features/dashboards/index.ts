@@ -1,3 +1,8 @@
+export {
+  ADD_TO_DASHBOARD_LABEL,
+  createDashboardNudgeLabel,
+  openDashboardNudgeLabel,
+} from "./ui/dashboard-labels";
 export { default as DashboardsPage } from "./ui/DashboardsPage";
 export { default as DashboardDetailPage } from "./ui/DashboardDetailPage";
 export { default as DashboardReportPage } from "./ui/DashboardReportPage";

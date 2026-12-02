@@ -11,7 +11,7 @@ export const ONBOARDING_FEATURE_FLAG = "onboarding";
 /** Query param that starts the first-run tour, e.g. `/app?ff=onboarding&tour`. */
 export const START_TOUR_PARAM = "tour";
 
-/** The first-run tour's id, sent with its telemetry. */
+/** The first-run tour's id (telemetry, and the checklist watcher's pause). */
 export const FIRST_RUN_TOUR_ID = "first-run";
 
 const FEATURE_FLAGS_PARAM = "ff";

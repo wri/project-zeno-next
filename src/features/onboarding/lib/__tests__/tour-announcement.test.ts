@@ -31,15 +31,15 @@ describe("stepAnnouncement", () => {
     ).toBe("Step 2 of 10. Open the Data Catalog. Your turn. Click Datasets.");
   });
 
-  it("names no status for an info step", () => {
+  it("names no step number for a one-step guide, and no status for an info step", () => {
     expect(
       stepAnnouncement({
         stepNumber: 1,
-        stepCount: 10,
-        title: "Welcome to Global Nature Watch Horizon",
+        stepCount: 1,
+        title: "Compare two places",
         status: null,
       })
-    ).toBe("Step 1 of 10. Welcome to Global Nature Watch Horizon.");
+    ).toBe("Compare two places.");
   });
 });
 

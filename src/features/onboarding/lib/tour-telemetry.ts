@@ -9,6 +9,7 @@ import type { TourAnchorId } from "@/src/shared/lib/tour-anchors";
 
 import type { OnboardingState } from "../model/onboarding-store";
 import type { Tour, TourStep } from "../model/tour";
+import { litAnchor } from "./target-state";
 
 /** The store fields telemetry reads. */
 export type TourTelemetryState = Pick<
@@ -20,7 +21,11 @@ export type TourTelemetryState = Pick<
   | "lastTourEnd"
   | "userSkips"
   | "progress"
+  | "hydrated"
+  | "lastTickedBy"
   | "docked"
+  | "checklistExpanded"
+  | "checklistOpenedFrom"
 >;
 
 export interface TourTelemetryProbe {
@@ -60,12 +65,22 @@ export function endOutcome(next: TourTelemetryState): TourEndOutcome {
 /**
  * The anchor a step left without: its target, or else the inner anchor it
  * points at (`focus`). One per step: with the target gone, its inside is too.
+ * A step with a fallback misses nothing while either shows (its target is
+ * often not there yet); with neither, the fallback is reported, as the one
+ * meant to be there all along.
  */
 function missingAnchor(
   step: TourStep<unknown>,
   probe: TourTelemetryProbe
 ): TourAnchorId | null {
-  const { target, focus } = step;
+  const { target, fallback, focus } = step;
+  if (fallback && target) {
+    const lit = litAnchor({
+      target: probe.anchorShown(target.id),
+      fallback: probe.anchorShown(fallback.id),
+    });
+    return lit ? null : fallback.id;
+  }
   if (target?.kind === "selector" && !probe.anchorShown(target.id))
     return target.id;
   if (focus?.kind === "selector" && !probe.anchorShown(focus.id))
@@ -93,6 +108,40 @@ function passedOver(
 }
 
 /**
+ * Checklist items ticked by this change. Loading stored progress is not a
+ * tick: those were reported when they happened.
+ */
+function checklistTicks(
+  prev: TourTelemetryState,
+  next: TourTelemetryState
+): OnboardingTourEvent[] {
+  if (
+    !prev.hydrated ||
+    next.progress.checklistDone === prev.progress.checklistDone
+  )
+    return [];
+  const before = new Set(prev.progress.checklistDone);
+  return next.progress.checklistDone
+    .filter((id) => !before.has(id))
+    .map((id) => ({
+      event: "checklist_item_done",
+      item_id: id,
+      ticked_by: next.lastTickedBy ?? "detected",
+    }));
+}
+
+/** The checklist panel opened with this change, and what opened it. */
+function checklistOpened(
+  prev: TourTelemetryState,
+  next: TourTelemetryState
+): OnboardingTourEvent[] {
+  if (prev.checklistExpanded || !next.checklistExpanded) return [];
+  return next.checklistOpenedFrom
+    ? [{ event: "checklist_opened", source: next.checklistOpenedFrom }]
+    : [];
+}
+
+/**
  * The telemetry events for one store change, in the order they happened.
  * One store change can pass over several steps (and `startTour` or the last
  * `advance` can end the tour too): each step passed over gets its own
@@ -103,7 +152,10 @@ export function tourTelemetryEvents(
   next: TourTelemetryState,
   probe: TourTelemetryProbe
 ): OnboardingTourEvent[] {
-  const events: OnboardingTourEvent[] = [];
+  const events: OnboardingTourEvent[] = [
+    ...checklistTicks(prev, next),
+    ...checklistOpened(prev, next),
+  ];
 
   // Skip step: its own store change, made while the step is still current.
   const current = next.tour?.steps[next.stepIndex];

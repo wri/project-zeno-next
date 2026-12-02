@@ -29,6 +29,7 @@ import {
   canSkipWhileWaiting,
   docksOnTargetClick,
   escapeClosesTour,
+  hasVeil,
   isTypingTarget,
   missingTargetExpired,
   stepKind,
@@ -206,7 +207,9 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
   const step = tour.steps[stepIndex];
   const stepKey = `${tour.id}:${step.id}`;
   const viewport = useViewport();
-  const target = useTargetRect(step.target, stepKey);
+  const target = useTargetRect(step.target, stepKey, {
+    fallback: step.fallback,
+  });
   // The control inside the target the copy names. Its target is scrolled
   // into view already.
   const focus = useTargetRect(step.focus, stepKey, { scroll: false });
@@ -229,7 +232,8 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
   // Its target gone, it shows with no spotlight and no veil, rather than a
   // dimmed screen with nothing lit.
   const unlit = unlitInReview(target, { hasTarget: !!step.target, review });
-  const veilLifted = docked || unlit;
+  // Docked, unlit in review, or a step that never dims the page.
+  const veilLifted = docked || unlit || !hasVeil(step);
   // An app dialog over the page (a full-screen chart, the dataset
   // information): the whole tour layer steps aside until it closes, then
   // shows the same step again. The step stays mounted, so it keeps its state.
@@ -278,7 +282,7 @@ function ActiveTour({ tour, stepIndex }: { tour: UiTour; stepIndex: number }) {
         css={VEIL_CSS}
         style={{
           clipPath: veilClipPath(hole, viewport),
-          // Docked, or unlit in review: gone, and the whole app takes clicks.
+          // Lifted: gone, and the whole app takes clicks.
           opacity: veilLifted ? 0 : 1,
           pointerEvents: veilLifted ? "none" : undefined,
         }}
@@ -365,7 +369,7 @@ function StepView({
   onTurnChange: (userTurn: boolean) => void;
   onAnnounce: (input: AnnouncementInput) => void;
 }) {
-  const { found, missingSince } = target;
+  const { found, onFallback, missingSince } = target;
   // Moved aside to a corner while the user works in the target.
   const docked = useOnboardingStore((s) => s.docked);
   const onDock = useOnboardingStore((s) => s.setDocked);
@@ -594,9 +598,11 @@ function StepView({
 
   // What the veil does for the pointer, for the keyboard: Tab reaches only
   // the lit target and the popover (and layers they open), until docked.
+  const lit = !found ? undefined : onFallback ? step.fallback : step.target;
   useKeyboardReach({
-    active: !hidden && holdsKeyboard({ docked, veilLifted: unlit }),
-    litTarget: found && step.target ? step.target.id : null,
+    active:
+      !hidden && holdsKeyboard({ docked, veilLifted: unlit || !hasVeil(step) }),
+    litTarget: lit?.id ?? null,
     popoverRef,
   });
 
@@ -648,9 +654,12 @@ function StepView({
   }, [popoverRef]);
 
   const size = popoverSize ?? UNMEASURED_POPOVER;
-  const placement: PopoverPlacement = docked
-    ? dockPlacement(hole, size, viewport)
-    : placePopover(hole, size, viewport, step.placement, pointAt);
+  // A step without a veil keeps its text in the docked corner, clear of the
+  // page the user works in.
+  const placement: PopoverPlacement =
+    docked || !hasVeil(step)
+      ? dockPlacement(hole, size, viewport)
+      : placePopover(hole, size, viewport, step.placement, pointAt);
 
   return (
     <TourPopover

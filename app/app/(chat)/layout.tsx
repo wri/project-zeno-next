@@ -29,7 +29,11 @@ import { CATALOG_COLUMN_Z_INDEX } from "@/app/explorationLayout";
 import { ViewAnalysisTrigger } from "@/src/features/analysis";
 import { CreateDashboardTrigger } from "@/src/features/dashboards";
 import { ProfileAskTrigger } from "@/src/features/front-door";
-import { OnboardingTour, useIsTourActive } from "@/src/features/onboarding";
+import {
+  OnboardingChecklist,
+  OnboardingTour,
+  useIsTourActive,
+} from "@/src/features/onboarding";
 
 export default function DashboardLayout({
   children,
@@ -180,7 +184,8 @@ export default function DashboardLayout({
 
       {!isMobile && (
         <Box>
-          <PageHeader />
+          {/* Get started: the map page only, desktop only like the tour. */}
+          <PageHeader actions={<OnboardingChecklist />} />
           {/* Rebrand announcement sits full-width directly below the header and
               supersedes the preview DisclaimerPanel while it is showing.
               Desktop-only by design: it lives in the desktop header cell and

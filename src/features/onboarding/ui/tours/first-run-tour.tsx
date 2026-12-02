@@ -13,6 +13,7 @@ import {
   MicroscopeIcon,
   PolygonIcon,
   SparkleIcon,
+  SquaresFourIcon,
   StackSimpleIcon,
   TableIcon,
   ThumbsDownIcon,
@@ -41,6 +42,7 @@ import {
 } from "@/app/constants/datasets";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
+import { createDashboardNudgeLabel } from "@/src/features/dashboards";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import {
   answerFailedSince,
@@ -80,11 +82,16 @@ import {
   ToggleIcon,
 } from "../tour-content";
 import { FIRST_RUN_TOUR_ID } from "../../model/tour-entry";
-import { TAKE_THE_TOUR_LABEL } from "../tour-entry";
+import {
+  CHECKLIST_NAME,
+  OPEN_CHECKLIST_LABEL,
+  TAKE_THE_TOUR_LABEL,
+} from "../tour-entry";
 import { NEXT_LABEL } from "../TourPopover";
 import { UiLabel, uiLabelText } from "../ui-label";
 import { anchorTarget } from "../../model/tour";
 import type { UiTour } from "../types";
+import { CHECKLIST_ITEMS } from "./checklist-tours";
 
 // UI labels come from the components that render them, so a rename reaches
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
@@ -296,13 +303,15 @@ function AiChartStepBody() {
 
 /**
  * One chart made manually (dataset → area → View analysis), then the same
- * kind of question asked in the chat, and how to check the answer.
+ * kind of question asked in the chat, how to check the answer, and a
+ * hand-off to the checklist of tasks to try alone.
  *
  * Built per run because the chat steps share a message-count baseline.
  */
 export function createFirstRunTour(): UiTour {
   let chatBaseline = 0;
   let answerBaseline = 0;
+  let leaveChecklistClosed = false;
   let mapCleared = false;
   let removedFromMap: string | null = null;
 
@@ -322,8 +331,14 @@ export function createFirstRunTour(): UiTour {
   const askedBack = () => answerFailed() && lastTurnAsksToChoose();
   const noAnswer = () => noQuestion() || answerFailed();
 
+  // Finishing ticks nothing: the checklist's tasks are ones the tour doesn't
+  // teach, and a finished tour may have had a failed answer.
   const finish = (outcome: TourOutcome) => {
-    useOnboardingStore.getState().recordTourOutcome(outcome);
+    const store = useOnboardingStore.getState();
+    store.recordTourOutcome(outcome);
+    // Starting the tour closed the panel; only Open Get started opens it.
+    if (outcome === "completed" && !leaveChecklistClosed)
+      store.openChecklist("tour_end");
     if (!mapCleared) return;
     closeExplorationPanels();
     restoreMapDefaults();
@@ -477,7 +492,9 @@ export function createFirstRunTour(): UiTour {
               <InlineIcon icon={SparkleIcon} weight="thin" />{" "}
               <b>{GENERATE_NUDGE}</b> asks the{" "}
               <UiLabel i18nKey="chat.header.title" /> instead, and uses 1 of
-              your daily prompts.
+              your daily prompts. <InlineIcon icon={SquaresFourIcon} />{" "}
+              <b>{createDashboardNudgeLabel("…")}</b> is one of the{" "}
+              {CHECKLIST_NAME} tasks.
             </Tip>
           </>
         ),
@@ -639,6 +656,12 @@ export function createFirstRunTour(): UiTour {
               Your next question includes the tags at the top of the chat box.{" "}
               {TAG_REMOVE_TEXT}
             </p>
+            <p>
+              Next, try <b>{CHECKLIST_NAME}</b>. Click{" "}
+              <b>{OPEN_CHECKLIST_LABEL}</b> below, or find it later at the top
+              right of the page. It has {CHECKLIST_ITEMS.length} short tasks
+              that you do yourself.
+            </p>
             <Tip>
               If something does not work, click{" "}
               <InlineIcon icon={ThumbsDownIcon} /> on the answer, or{" "}
@@ -655,6 +678,14 @@ export function createFirstRunTour(): UiTour {
             </Tip>
           </>
         ),
+        ctaLabel: OPEN_CHECKLIST_LABEL,
+        secondary: {
+          label: "Close",
+          onClick: (end) => {
+            leaveChecklistClosed = true;
+            end(true);
+          },
+        },
       },
     ],
   };

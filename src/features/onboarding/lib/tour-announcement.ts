@@ -18,12 +18,16 @@ export interface StepAnnouncementInput {
 }
 
 /**
- * What the live region says when a step opens: where the user is, the
- * step's title, and its status.
+ * What the live region says when a step opens: where the user is (not for a
+ * one-step guide), the step's title, and its status.
  */
 export function stepAnnouncement(input: StepAnnouncementInput): string {
   const { stepNumber, stepCount, title, status } = input;
-  return [`Step ${stepNumber} of ${stepCount}.`, sentence(title), status]
+  return [
+    stepCount > 1 ? `Step ${stepNumber} of ${stepCount}.` : null,
+    sentence(title),
+    status,
+  ]
     .filter(Boolean)
     .join(" ");
 }

@@ -274,7 +274,8 @@ export function TourPopover(props: TourPopoverProps) {
                 {SHOW_GUIDE_LABEL}
               </Button>
             )}
-            {!docked && (
+            {/* A one-step guide has no progress to show. */}
+            {!docked && stepCount > 1 && (
               <>
                 <ProgressDots current={stepNumber - 1} total={stepCount} />
                 <Text fontSize="xs" color="fg.muted" aria-hidden>

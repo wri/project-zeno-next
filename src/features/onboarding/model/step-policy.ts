@@ -148,16 +148,20 @@ export function waitStartedAgain(
 /**
  * Whether the user's first press inside the cut-out moves the step aside
  * (docks it), so the target can be used with the map clear. Steps with
- * nothing to wait for (an info step, an answer that is in) dock. A step
- * waiting for the user's action does not: that press is the action, and the
- * step moves on, or shows Next, once it is done.
+ * nothing to wait for (a guide, an answer that is in) dock. A step waiting
+ * for the user's action does not: that press is the action, and the step
+ * moves on, or shows Next, once it is done. Nor does a step without a veil
+ * (`veil: false`): the page is clear already, and its card is in a corner.
  */
 export function docksOnTargetClick(
   step: TourStep<unknown>,
   awaitingAction: boolean
 ): boolean {
-  return !!step.target && !awaitingAction;
+  return !!step.target && hasVeil(step) && !awaitingAction;
 }
+
+/** The step dims the page outside its target (see `TourStep.veil`). */
+export const hasVeil = (step: TourStep<unknown>): boolean => step.veil ?? true;
 
 /** The parts of a key event's target that tell typing from paging. */
 export interface KeyTarget {
