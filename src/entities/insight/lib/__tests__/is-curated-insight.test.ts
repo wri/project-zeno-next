@@ -54,23 +54,19 @@ describe("codeActParts", () => {
   });
 });
 
-describe("isCuratedWidget", () => {
+describe("isCuratedWidget / widgetVerification", () => {
   it.each([
-    ["explicit true", { curated: true }, true],
-    ["explicit false with no generation", { curated: false }, false],
-    ["undefined with generation", { generation }, false],
-    ["undefined without generation", {}, true],
-  ])("%s", (_label, widget, expected) => {
-    expect(isCuratedWidget(widget)).toBe(expected);
-  });
-});
-
-describe("widgetVerification", () => {
-  it.each([
-    ["a curated chat insight", { curated: true }, "verified"],
-    ["a CodeAct chat insight", { curated: false, generation }, "ai-generated"],
-    ["a direct analysis (no flag, no provenance)", {}, "verified"],
-  ] as const)("labels %s %s", (_label, widget, expected) => {
-    expect(widgetVerification(widget)).toBe(expected);
+    ["explicit true", { curated: true }, true, "verified"],
+    [
+      "explicit false with no generation",
+      { curated: false },
+      false,
+      "ai-generated",
+    ],
+    ["undefined with generation", { generation }, false, "ai-generated"],
+    ["undefined without generation", {}, true, "verified"],
+  ])("%s", (_label, widget, curated, verification) => {
+    expect(isCuratedWidget(widget)).toBe(curated);
+    expect(widgetVerification(widget)).toBe(verification);
   });
 });
