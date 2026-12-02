@@ -93,7 +93,10 @@ describe("useLegendHook context sub-layers", () => {
 
     expect(contextLayer?.title).toBe("SBTN Natural forest (2020)");
     expect(contextLayer?.color).toBe("#246E24");
-    expect(contextLayer?.info).toMatch(/natural forest/);
+    expect(contextLayer?.info).toMatchObject({
+      kind: "dataset",
+      note: expect.stringMatching(/natural forest/),
+    });
     expect(contextLayer?.symbology).toBeUndefined();
   });
 });

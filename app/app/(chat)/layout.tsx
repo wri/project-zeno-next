@@ -19,7 +19,7 @@ import { Sidebar } from "@/app/sidebar";
 import PageHeader from "@/app/components/PageHeader";
 import SystemBanner from "@/app/components/SystemBanner";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
-import DraggableBottomSheet from "@/app/components/BottomSheet";
+import DraggableBottomSheet from "@/src/shared/ui/BottomSheet";
 import { ListIcon } from "@phosphor-icons/react";
 import useSidebarStore from "@/app/store/sidebarStore";
 import useAgentProfileStore from "@/app/store/agentProfileStore";

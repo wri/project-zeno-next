@@ -1,4 +1,4 @@
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { parseAuthMe, type AuthMe } from "@/app/lib/auth-me";
 import {
   PatchProfilePartialRequestSchema,

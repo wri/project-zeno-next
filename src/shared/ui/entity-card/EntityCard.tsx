@@ -4,6 +4,7 @@ import { useRef, type MouseEvent, type ReactNode } from "react";
 
 import {
   ENTITY_KINDS,
+  EYEBROW_TEXT_STYLE,
   KIND_INFO_LABEL,
   VERIFICATION_EYEBROW,
   type AnalysisVerification,
@@ -290,15 +291,7 @@ function Eyebrow({ spec }: { spec: EyebrowSpec }) {
           weight={spec.iconWeight}
         />
       )}
-      <Text
-        fontFamily="mono"
-        fontSize="10px"
-        lineHeight="16px"
-        letterSpacing="0.5px"
-        color={spec.color}
-        textTransform="uppercase"
-        truncate
-      >
+      <Text {...EYEBROW_TEXT_STYLE} color={spec.color} truncate>
         {spec.label}
       </Text>
     </Flex>

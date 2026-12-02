@@ -1,4 +1,5 @@
 import { useParams } from "@/src/shared/lib/router";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { useEffect } from "react";
 import { Box, Container, Flex, Spinner, Text } from "@chakra-ui/react";
 
@@ -22,6 +23,7 @@ import { HERO_BAND_PROPS } from "./heroGrid";
 import WeeklyAlertsStrip from "./WeeklyAlertsStrip";
 
 export default function DashboardDetailPage() {
+  const { t } = useTranslation();
   const params = useParams<{ id: string }>();
   const dashboardId = params?.id ?? "";
   const { data: dashboard, isLoading, isError } = useDashboard(dashboardId);
@@ -121,11 +123,11 @@ export default function DashboardDetailPage() {
 
             {isLoading ? (
               <Flex align="center" gap={2} color="fg.muted" py={12}>
-                <Spinner size="sm" /> Loading dashboard...
+                <Spinner size="sm" /> {t("dashboards.detail.loading")}
               </Flex>
             ) : isError || !dashboard ? (
               <Text color="fg.error" py={12}>
-                Could not load this dashboard.
+                {t("dashboards.detail.error")}
               </Text>
             ) : (
               <>

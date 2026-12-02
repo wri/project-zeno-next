@@ -1,23 +1,33 @@
+import type { ReactNode } from "react";
 import {
   Dialog,
   Portal,
   Button,
-  VStack,
+  Stack,
+  StackSeparator,
   Heading,
   Box,
-  Separator,
+  Flex,
+  Image,
   Link,
   Text,
+  useClipboard,
 } from "@chakra-ui/react";
-import { XIcon } from "@phosphor-icons/react";
-import type { DatasetDetails } from "@/app/types/chat";
+import { CheckIcon, CopyIcon, XIcon } from "@phosphor-icons/react";
+import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
+import { DATASET_FACTS } from "@/app/utils/datasetMeta";
+import { ENTITY_KINDS, EYEBROW_TEXT_STYLE } from "@/src/shared/ui/entity-card";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 
-interface DatasetInfoModalProps {
+interface DatasetInfoModalProps extends DatasetCardInfo {
   isOpen: boolean;
   onClose: () => void;
-  dataset: DatasetDetails;
+  /**
+   * Set when opened from the map legend: the eyebrow says the data is on the
+   * map, and `note` says how the map uses it (an "On this map" section).
+   */
+  onMap?: { note?: string };
 }
 
 /**
@@ -45,103 +55,158 @@ export function DatasetInfoModal({
   isOpen,
   onClose,
   dataset,
+  img,
+  onMap,
 }: DatasetInfoModalProps) {
+  const facts = DATASET_FACTS.flatMap(({ field, label }) => {
+    const value = dataset[field];
+    return value ? [{ label, value }] : [];
+  });
+
+  const sections: { title: string; body?: string; action?: ReactNode }[] = [
+    { title: "On this map", body: onMap?.note },
+    { title: "Description", body: dataset.description },
+    { title: "Methodology", body: dataset.methodology },
+    { title: "Cautions", body: dataset.cautions },
+    {
+      title: "Citation",
+      body: dataset.citation,
+      action: dataset.citation && (
+        <CopyCitationButton citation={dataset.citation} />
+      ),
+    },
+  ];
+
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(e) => !e.open && onClose()}>
+    // lazyMount + unmountOnExit: a closed modal mounts nothing, before the
+    // first open and after each close. Every catalog row and every source
+    // caption holds one, and most are never opened.
+    // scrollBehavior="inside" caps the box to the viewport; only the sections
+    // scroll, so the header and facts stay in view on a short window.
+    <Dialog.Root
+      lazyMount
+      unmountOnExit
+      scrollBehavior="inside"
+      open={isOpen}
+      onOpenChange={(e) => !e.open && onClose()}
+    >
       <Portal>
         <Dialog.Backdrop backdropFilter="blur(8px)" />
         <Dialog.Positioner zIndex={1600}>
           <Dialog.Content maxW="3xl" p="10" borderRadius="8px">
-            <Dialog.Title
-              mb={dataset.summary ? "2" : "4"}
-              fontSize="xl"
-              fontWeight="bold"
-              pr="6"
-            >
-              {dataset.dataset_name}
-            </Dialog.Title>
-            {dataset.summary && (
-              <Text mb="4" pr="6" color="gray.600" fontSize="md">
-                {dataset.summary}
-              </Text>
+            <Flex gap="4" align="flex-start" mb="5" pr="6">
+              {img && (
+                <Image
+                  src={img}
+                  alt=""
+                  boxSize="64px"
+                  flexShrink={0}
+                  objectFit="cover"
+                  borderRadius="6px"
+                  border="1px solid"
+                  borderColor="border"
+                />
+              )}
+              <Box minW={0}>
+                <Text
+                  {...EYEBROW_TEXT_STYLE}
+                  color={ENTITY_KINDS.dataset.color}
+                >
+                  {ENTITY_KINDS.dataset.label}
+                  {onMap && " · On the map"}
+                </Text>
+                <Dialog.Title fontSize="xl" fontWeight="bold">
+                  {dataset.dataset_name}
+                </Dialog.Title>
+                {dataset.summary && (
+                  <Text mt="1" color="gray.600" fontSize="md">
+                    {dataset.summary}
+                  </Text>
+                )}
+              </Box>
+            </Flex>
+            {facts.length > 0 && (
+              // The 1px gap over a border-coloured ground draws the dividers.
+              // flexShrink: overflow="hidden" would let the capped dialog
+              // squash this row instead of scrolling the sections.
+              <Flex
+                as="dl"
+                flexShrink={0}
+                wrap="wrap"
+                gap="1px"
+                mb="5"
+                mr="6"
+                bg="border"
+                border="1px solid"
+                borderColor="border"
+                borderRadius="6px"
+                overflow="hidden"
+              >
+                {facts.map(({ label, value }) => (
+                  <Box
+                    key={label}
+                    flex="1 1 120px"
+                    bg="primary.25"
+                    px="3"
+                    py="2.5"
+                  >
+                    <Text as="dt" {...EYEBROW_TEXT_STYLE} color="fg.muted">
+                      {label}
+                    </Text>
+                    <Text
+                      as="dd"
+                      fontSize="sm"
+                      fontWeight="semibold"
+                      css={{
+                        "&::first-letter": { textTransform: "uppercase" },
+                      }}
+                    >
+                      {value}
+                    </Text>
+                  </Box>
+                ))}
+              </Flex>
             )}
             <Dialog.Description
               asChild
               css={{ "& p": { whiteSpace: "pre-wrap" } }}
             >
-              <VStack
+              <Stack
                 gap="5"
-                align="stretch"
-                maxH="70vh"
+                separator={<StackSeparator />}
+                flex="1"
+                minH={0}
                 overflowY="auto"
                 pr="6"
                 pb="6"
               >
-                <Box>
-                  <Heading size="sm" mb={3} color="gray.500">
-                    Description
-                  </Heading>
-                  <Box>
-                    <ReactMarkdown
-                      remarkPlugins={[remarkBreaks]}
-                      components={markdownComponents}
-                    >
-                      {dataset.description ?? ""}
-                    </ReactMarkdown>
-                  </Box>
-                </Box>
-                <Separator />
-                {dataset.methodology && (
-                  <Box>
-                    <Heading size="sm" mb={3} color="gray.500">
-                      Methodology
-                    </Heading>
-                    <Box>
+                {sections
+                  .filter((s) => s.body)
+                  .map(({ title, body, action }) => (
+                    <Box key={title}>
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        gap="2"
+                        mb="3"
+                      >
+                        <Heading size="sm" color="gray.500">
+                          {title}
+                        </Heading>
+                        {action}
+                      </Flex>
                       <ReactMarkdown
                         remarkPlugins={[remarkBreaks]}
                         components={markdownComponents}
                       >
-                        {dataset.methodology}
+                        {body}
                       </ReactMarkdown>
                     </Box>
-                  </Box>
-                )}
-                {dataset.methodology && <Separator />}
-                {dataset.cautions && (
-                  <Box>
-                    <Heading size="sm" mb={3} color="gray.500">
-                      Cautions
-                    </Heading>
-                    <Box>
-                      <ReactMarkdown
-                        remarkPlugins={[remarkBreaks]}
-                        components={markdownComponents}
-                      >
-                        {dataset.cautions}
-                      </ReactMarkdown>
-                    </Box>
-                  </Box>
-                )}
-                {dataset.cautions && <Separator />}
-                {dataset.citation && (
-                  <Box>
-                    <Heading size="sm" mb={3} color="gray.500">
-                      Citation
-                    </Heading>
-                    <Box>
-                      <ReactMarkdown
-                        remarkPlugins={[remarkBreaks]}
-                        components={markdownComponents}
-                      >
-                        {dataset.citation}
-                      </ReactMarkdown>
-                    </Box>
-                  </Box>
-                )}
-              </VStack>
+                  ))}
+              </Stack>
             </Dialog.Description>
             <Dialog.CloseTrigger asChild pos="absolute" top="2" right="2">
-              <Button variant="ghost" size="sm" p="2">
+              <Button variant="ghost" size="sm" p="2" aria-label="Close">
                 <XIcon size={16} />
               </Button>
             </Dialog.CloseTrigger>
@@ -149,5 +214,22 @@ export function DatasetInfoModal({
         </Dialog.Positioner>
       </Portal>
     </Dialog.Root>
+  );
+}
+
+/**
+ * Copies the citation as plain text: a markdown link becomes its text (the
+ * catalog writes source links as `[url](url)`), and emphasis marks go.
+ */
+function CopyCitationButton({ citation }: { citation: string }) {
+  const clipboard = useClipboard({
+    value: citation.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*/g, ""),
+  });
+
+  return (
+    <Button size="xs" variant="outline" onClick={() => clipboard.copy()}>
+      {clipboard.copied ? <CheckIcon /> : <CopyIcon />}
+      {clipboard.copied ? "Copied" : "Copy citation"}
+    </Button>
   );
 }

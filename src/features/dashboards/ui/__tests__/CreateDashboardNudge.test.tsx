@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -90,7 +90,9 @@ describe("CreateDashboardNudge", () => {
     vi.mocked(createDashboard).mockResolvedValue(dashboard());
     vi.mocked(analysisService.run).mockResolvedValue({
       id: "insight-1",
+      createdAt: "",
       charts: [],
+      analysisInputs: { recorded: false },
     });
   });
 

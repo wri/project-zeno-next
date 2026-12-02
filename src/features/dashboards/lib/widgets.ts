@@ -3,6 +3,10 @@ import {
   firstChartTitle,
   isCuratedInsight,
   pivotByColorField,
+  soleDataset,
+  toAnalysisInputs,
+  type AnalysisInputs,
+  type AnalyzedDataset,
 } from "@/src/entities/insight";
 import type { InsightWidget } from "@/app/types/chat";
 import { pickChartColors } from "@/app/utils/pickChartColors";
@@ -282,6 +286,12 @@ export interface InsightModuleView {
    * beneath it.
    */
   curated: boolean;
+  /**
+   * The insight's one recorded dataset, which the module caption names (a
+   * curated insight only). Read from the insight, not the shown cards, so a
+   * module showing only its summary still names it.
+   */
+  dataset?: AnalyzedDataset;
   cards: InsightWidget[];
   allCharts: { id: string; title: string; shown: boolean }[];
   /**
@@ -293,10 +303,7 @@ export interface InsightModuleView {
   customizable: boolean;
 }
 
-export function insightModule(
-  widget: DashboardWidget,
-  { areaName }: { areaName?: string } = {}
-): InsightModuleView {
+export function insightModule(widget: DashboardWidget): InsightModuleView {
   const charts = [...(widget.insight?.charts ?? [])].sort(
     (a, b) => a.position - b.position
   );
@@ -313,12 +320,18 @@ export function insightModule(
   const pieces = charts.length + (summaryText ? 1 : 0);
   const anyHidden =
     charts.some((c) => !shown.has(c.id)) || (!!summaryText && !summaryShown);
+  // Parsed once here for the caption and every card.
+  const analysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  );
   return {
     title: moduleTitle(widget),
     summaryText,
     summaryShown,
     curated: isCuratedInsight(widget.insight?.codeact_parts),
-    cards: dashboardWidgetToInsightWidgets(widget, { areaName }),
+    dataset: soleDataset(analysisInputs),
+    cards: dashboardWidgetToInsightWidgets(widget, analysisInputs),
     allCharts: charts.map((chart) => ({
       id: chart.id,
       title: chartTitleOverride(widget.config, chart.id) ?? chart.title,
@@ -423,16 +436,21 @@ export function unresolvedPendingInsightWidgets(
  *
  * The widget's `config.title` override and the insight narrative apply to
  * the first chart (the card's visual header); provenance parts feed the
- * "view how this was generated" drawer. The API insight carries no analysis
- * parameters, but a dashboard is scoped to exactly one area — pass its name
- * as `areaName` so every card gets an AREA param chip.
+ * "view how this was generated" drawer. Every card carries the insight's own
+ * recorded inputs, never the dashboard's area: an insight added from another
+ * area must say so.
  *
  * The chart's registry colours go through `pickChartColors`, as on the chat
  * and Analyses paths, so a chart looks the same on all three.
+ *
+ * `insightModule` passes the inputs it already parsed, so they are parsed once.
  */
 export function dashboardWidgetToInsightWidgets(
   widget: DashboardWidget,
-  { areaName }: { areaName?: string } = {}
+  analysisInputs: AnalysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  )
 ): InsightWidget[] {
   const insight = widget.insight;
   if (!insight?.charts?.length) return [];
@@ -443,7 +461,6 @@ export function dashboardWidgetToInsightWidgets(
     : undefined;
   const titleOverride =
     typeof widget.config.title === "string" ? widget.config.title : undefined;
-  const analysisParams = areaName ? { areas: [areaName] } : undefined;
 
   const sorted = [...insight.charts].sort((a, b) => a.position - b.position);
   const shown = new Set(
@@ -488,7 +505,7 @@ export function dashboardWidgetToInsightWidgets(
           divergentColors: chart.divergent_colors,
         }),
         ...(generation ? { generation } : {}),
-        ...(analysisParams ? { analysisParams } : {}),
+        analysisInputs,
       };
     });
 }

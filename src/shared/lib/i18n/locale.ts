@@ -21,6 +21,11 @@ export function isLocale(value: unknown): value is Locale {
   return LOCALES.some((locale) => locale === value);
 }
 
+/** An i18next instance's language as a shipped locale (English otherwise). */
+export function localeOf(i18n: { language: string }): Locale {
+  return isLocale(i18n.language) ? i18n.language : DEFAULT_LOCALE;
+}
+
 /**
  * The shipped locale for a BCP-47 tag, or null. `pt` is Brazilian Portuguese
  * and serves every `pt-*` reader; `zh` is Simplified Chinese, so Traditional

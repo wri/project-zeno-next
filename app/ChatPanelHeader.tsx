@@ -8,7 +8,7 @@ import {
   SparkleIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "@/src/shared/lib/i18n";
-import { Tooltip } from "./components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { useStartNewConversation } from "./hooks/useStartNewConversation";
 import useSidebarStore from "./store/sidebarStore";
 

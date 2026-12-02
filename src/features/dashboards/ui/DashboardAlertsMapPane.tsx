@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Box, IconButton } from "@chakra-ui/react";
 import { ArrowsOutIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import DashboardMapFullscreenDialog from "./DashboardMapFullscreenDialog";
 import DashboardMapWidget from "./DashboardMapWidget";
@@ -22,14 +24,15 @@ export default function DashboardAlertsMapPane({
   layer: MapWidgetLayer;
   aoi: MapAreaAoi | undefined;
 }) {
+  const { t } = useTranslation();
   const [fullscreen, setFullscreen] = useState(false);
 
   return (
     <Box position="relative" h="100%" minW={0}>
       <DashboardMapWidget layer={layer} aoi={aoi} stretch />
       <IconButton
-        aria-label="View map full screen"
-        title="View map full screen"
+        aria-label={t("dashboards.widget.fullscreen")}
+        title={t("dashboards.widget.fullscreen")}
         position="absolute"
         top="8px"
         right="8px"

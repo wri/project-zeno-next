@@ -28,9 +28,9 @@ import {
   AI_PROVIDERS,
   type AIProvider,
 } from "@/app/utils/exportToAI";
-import { toaster } from "@/app/components/ui/toaster";
-import { AI_PROVIDER_ICONS } from "@/app/components/ui/AIProviderIcons";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { toaster } from "@/src/shared/ui/toaster";
+import { AI_PROVIDER_ICONS } from "@/src/shared/ui/AIProviderIcons";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import TableWidget from "./widgets/TableWidget";
 import DatasetCardWidget from "./widgets/DatasetCardWidget";
 import { ImageryCard } from "./ImageryCard";
@@ -44,14 +44,13 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
 import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
-import { isCuratedWidget } from "@/src/entities/insight";
+import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
-import VisualizationDisclaimer from "./VisualizationDisclaimer";
-import WidgetErrorBoundary from "./widgets/WidgetErrorBoundary";
-import ScrollableTableWrapper from "./widgets/ScrollableTableWrapper";
-import { AnalysisParamsChips } from "./widgets/AnalysisParameters";
-import DownloadMenu from "./widgets/DownloadMenu";
-import { buildChips } from "./widgets/analysis-params-utils";
+import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
+import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
+import ScrollableTableWrapper from "@/src/shared/ui/ScrollableTableWrapper";
+import { AnalysisInputsChips } from "./widgets/AnalysisParameters";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { exportChartImage } from "@/app/utils/exportChartImage";
 import { csvFilename } from "@/app/utils/csvExport";
 import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";
@@ -267,9 +266,6 @@ export default function WidgetMessage({
   const showDisclaimer = (isChartType || widget.type === "table") && hasData;
   const isCurated = isCuratedWidget(widget);
   const supportsAxisFit = AXIS_FIT_TYPES.has(widget.type);
-  const fullscreenChips = widget.analysisParams
-    ? buildChips(widget.analysisParams)
-    : [];
   return (
     <Box
       rounded="md"
@@ -305,13 +301,14 @@ export default function WidgetMessage({
         </Flex>
       )}
       <Flex gap={3} px={print ? 0 : 4} py={2} flexDir="column">
-        {/* Where the output came from (SOURCE DATA or AI-ASSISTED), above the
-            chart toolbar on every surface (the caption hides "Learn more" in
-            print itself). No dataset name on purpose: the stream's name is
-            inferred from the map, not recorded with the chart, and the real
-            inputs of an analysis are not recorded yet. A later PR names the
-            dataset from the recorded analysis inputs. */}
-        <InsightCaption curated={isCurated} />
+        {/* Where the output came from (SOURCE: <dataset> or AI-ASSISTED),
+            above the chart toolbar on every surface (the caption hides "Learn
+            more" in print itself). The dataset is the recorded one, never the
+            map's: that shows what is on screen now, not what was analyzed. */}
+        <InsightCaption
+          curated={isCurated}
+          dataset={soleDataset(widget.analysisInputs)}
+        />
         {/* Every surface with a shell of its own puts these pills above the
             card (see InsightChartPills); inline is the fallback for a host
             that has none, today only /chart-debug. */}
@@ -602,7 +599,7 @@ export default function WidgetMessage({
                     </WidgetErrorBoundary>
                   </Box>
                   {(widget.description ||
-                    fullscreenChips.length > 0 ||
+                    widget.analysisInputs ||
                     widget.datasetName) && (
                     <Flex
                       direction="column"
@@ -626,12 +623,12 @@ export default function WidgetMessage({
                           </Text>
                         </Box>
                       )}
-                      {fullscreenChips.length > 0 && (
+                      {widget.analysisInputs && (
                         <Box>
                           <Heading size="xs" mb={2}>
-                            Analysis parameters
+                            What was analyzed
                           </Heading>
-                          <AnalysisParamsChips chips={fullscreenChips} />
+                          <AnalysisInputsChips inputs={widget.analysisInputs} />
                         </Box>
                       )}
                       {widget.datasetName && (

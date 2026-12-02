@@ -19,7 +19,10 @@ import {
 import { getCatalogLeftPx } from "@/app/explorationLayout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
-import type { DatasetDetails } from "@/app/types/chat";
+import {
+  datasetCardInfo,
+  supportingLayersOf,
+} from "@/app/utils/datasetCardInfo";
 import {
   datasetCardLayers,
   selectDatasetCardLayer,
@@ -32,7 +35,7 @@ import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 
 import { DatasetRow } from "./DatasetRow";
 import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
-import { PanelSearchInput } from "./PanelSearchInput";
+import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 
 /** Matches ChatPanel compact/full-size enter & exit (slide from the left). */
 const catalogPanelSlideTransition = {
@@ -398,11 +401,10 @@ function CatalogDatasetRow({
     datasetCardLayers(card).forEach(addLayer);
   }
 
-  // layers[0] is the card's own default layer, shown above by the card's
-  // own toggle; layers[1:] are "supporting layers" (e.g. LGMS's LULUCF/
-  // agriculture) disclosed below as their own selectable rows, each with
-  // its own info modal — PZB-1346 / project-zeno PR #830.
-  const supportingLayers = (card.layers ?? []).slice(1).map((layer, i) => ({
+  // The card's own default layer is shown above by the card's own toggle; the
+  // supporting layers are disclosed below as their own selectable rows, each
+  // with its own info modal — PZB-1346 / project-zeno PR #830.
+  const supportingLayers = supportingLayersOf(card).map((layer, i) => ({
     layer,
     layerId: layerIds[i + 1],
   }));
@@ -413,8 +415,7 @@ function CatalogDatasetRow({
     // its gap is unchanged; the box only scopes the switch lookup.
     <Box display="contents" ref={groupRef}>
       <DatasetRow
-        dataset={card}
-        img={card.img}
+        {...datasetCardInfo(card)}
         viewOnly={card.viewOnly}
         interaction={{
           mode: "toggle",
@@ -497,21 +498,9 @@ function SupportingLayerRow({
     }
   }
 
-  const layerDataset: DatasetDetails = {
-    dataset_name: layer.title ?? layer.name,
-    summary: layer.summary,
-    description: layer.description,
-    cautions: layer.cautions,
-    citation: layer.citation,
-    cadence: layer.cadence ?? card.cadence,
-    geographic_coverage: layer.geographic_coverage ?? card.geographic_coverage,
-    provider: layer.provider ?? card.provider,
-  };
-
   return (
     <DatasetRow
-      dataset={layerDataset}
-      img={layer.img}
+      {...datasetCardInfo(card, layer.name)}
       viewOnly
       interaction={{
         mode: "toggle",

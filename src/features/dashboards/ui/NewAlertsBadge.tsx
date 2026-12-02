@@ -1,5 +1,7 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 /**
  * "New alerts": the Figma Badge (sm, pill colour, dot, error) a dashboard
  * card carries when its area had integrated alerts in the summary's period.
@@ -7,6 +9,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
  * tells them apart.
  */
 export default function NewAlertsBadge() {
+  const { t } = useTranslation();
   return (
     <Flex
       align="center"
@@ -33,7 +36,7 @@ export default function NewAlertsBadge() {
         color="#B91C1C"
         whiteSpace="nowrap"
       >
-        New alerts
+        {t("dashboards.card.newAlerts")}
       </Text>
     </Flex>
   );

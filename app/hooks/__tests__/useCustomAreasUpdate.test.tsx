@@ -4,10 +4,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 vi.mock("@/app/utils/renameCustomArea", () => ({ renameCustomArea: vi.fn() }));
 
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { renameCustomArea } from "@/app/utils/renameCustomArea";
 import { useCustomAreasUpdate } from "../useCustomAreasMutations";
 

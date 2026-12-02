@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Share is a false door surfaced through the Chakra toaster; stub it so the
 // click behaviour is observable without the app-level toaster mount.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -20,7 +20,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import DashboardPinnedHeader from "../DashboardPinnedHeader";
 import type { Dashboard } from "../../api/schemas";
 

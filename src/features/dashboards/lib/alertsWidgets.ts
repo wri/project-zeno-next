@@ -1,6 +1,7 @@
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 
 import { rowsToCsv } from "@/src/shared/lib/csv";
+import { englishT, type Locale, type MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { normalizeGadmId } from "../model/area-tree";
 import { periodRangeProblem } from "./alertsChart";
@@ -10,6 +11,8 @@ import {
   withTileDates,
   type MapWidgetLayer,
 } from "./mapWidgets";
+import { formatHectares } from "./alerts-summary";
+import { formatDate, formatDateSpan } from "./dates";
 
 /**
  * The `widget_type: "alerts"` widget (PZB-1468): a live list of integrated
@@ -96,41 +99,77 @@ export interface AlertsList {
 
 export type AlertsChip = "new-week" | "last-30-days" | "custom";
 
+/** The preset period chips in words, in the toolbar's order; Custom follows. */
+export const ALERTS_CHIP_KEYS: Record<
+  Exclude<AlertsChip, "custom">,
+  MessageKey
+> = {
+  "new-week": "dashboards.alertsList.chip.newWeek",
+  "last-30-days": "dashboards.alertsChart.last30Days",
+};
+
 export type AlertsConfidence = "all" | "high" | "highest";
 
 /** The analytics API's confidence levels that the widget shows (never "low"). */
 type AlertLevel = "high" | "highest";
 
 /**
- * What each confidence choice shows: the row field it sums, the column it
- * heads, its name in the toggle, and the analytics API's levels it selects.
- * "All" is the two tiers and their total.
+ * What each confidence choice shows, in the toggle's order: the row field it
+ * sums, its name, and the analytics API's levels it selects. "All" is the two
+ * tiers and their total.
  */
 export const TIERS: Record<
   AlertsConfidence,
   {
     field: "highHa" | "highestHa" | "totalHa";
-    name: string;
+    labelKey: MessageKey;
     levels: readonly AlertLevel[];
   }
 > = {
-  all: { field: "totalHa", name: "All", levels: ["high", "highest"] },
-  high: { field: "highHa", name: "High", levels: ["high"] },
-  highest: { field: "highestHa", name: "Highest", levels: ["highest"] },
+  all: {
+    field: "totalHa",
+    labelKey: "dashboards.alertsList.tier.all",
+    levels: ["high", "highest"],
+  },
+  high: {
+    field: "highHa",
+    labelKey: "dashboards.alertsList.tier.high",
+    levels: ["high"],
+  },
+  highest: {
+    field: "highestHa",
+    labelKey: "dashboards.alertsList.tier.highest",
+    levels: ["highest"],
+  },
 };
 
-/** The two tiers "All" is made of. */
-const SPLIT_TIERS = [TIERS.high, TIERS.highest];
+/**
+ * Tier names as the badge row, the table and the CSV join them: "High ·
+ * Highest". `t` is the screen's, or `englishT` for the CSV.
+ */
+export function tierText(
+  tiers: readonly AlertLevel[],
+  t: (key: MessageKey) => string
+): string {
+  return tiers.map((tier) => t(TIERS[tier].labelKey)).join(" · ");
+}
 
 /**
  * The table's CONFIDENCE cell: the tiers a day had alerts in, under "All",
  * or the one tier on show.
  */
+export function rowTierIds(
+  row: AlertDay,
+  confidence: AlertsConfidence
+): AlertLevel[] {
+  return TIERS[confidence].levels.filter(
+    (tier) => confidence !== "all" || row[TIERS[tier].field] > 0
+  );
+}
+
+/** `rowTierIds` in English words, for the CSV. */
 export function rowTiers(row: AlertDay, confidence: AlertsConfidence): string {
-  if (confidence !== "all") return TIERS[confidence].name;
-  return SPLIT_TIERS.filter((tier) => row[tier.field] > 0)
-    .map((tier) => tier.name)
-    .join(" · ");
+  return tierText(rowTierIds(row, confidence), englishT);
 }
 
 /** The table's TOTAL AREA cell: the day's area in the shown tier. */
@@ -145,22 +184,12 @@ export type AlertsLandOverlay = (typeof LAND_OVERLAYS)[number];
 /** The Intersects choice: no restriction, or one of the land classes. */
 export type AlertsLandFilter = "any" | AlertsLandOverlay;
 
-/** Each Intersects choice's label and how the explainer says it (nothing for "any"). */
-export const LAND_FILTERS: Record<
-  AlertsLandFilter,
-  { label: string; phrase?: string }
-> = {
-  any: { label: "Any" },
-  natural_lands: { label: "Natural lands", phrase: "on natural lands" },
-  natural_forests: { label: "Natural forests", phrase: "on natural forests" },
+/** Each Intersects choice's label; the explainer words the choice itself. */
+export const LAND_FILTER_KEYS: Record<AlertsLandFilter, MessageKey> = {
+  any: "dashboards.alertsList.land.any",
+  natural_lands: "dashboards.alertsList.land.naturalLands",
+  natural_forests: "dashboards.alertsList.land.naturalForests",
 };
-
-/** The badge row's CONFIDENCE value: the tiers in the shown rows. */
-export function confidenceLabel(confidence: AlertsConfidence): string {
-  return confidence === "all"
-    ? SPLIT_TIERS.map((tier) => tier.name).join(" · ")
-    : TIERS[confidence].name;
-}
 
 /**
  * How far back the widget looks from the latest alert date: the Last 30
@@ -169,13 +198,6 @@ export function confidenceLabel(confidence: AlertsConfidence): string {
  */
 const SINCE_DAYS = 30;
 
-/** The GADM levels the analytics API takes: countries, states and districts. */
-const ANALYTICS_GADM_SUBTYPES = new Set([
-  "country",
-  "state-province",
-  "district-county",
-]);
-
 /**
  * Select the area the analytics API's points endpoints know: a GADM area by
  * its id without the version suffix, or a custom area by the id it was saved
@@ -183,11 +205,10 @@ const ANALYTICS_GADM_SUBTYPES = new Set([
  */
 function selectPointsArea(
   source: string,
-  srcId: string,
-  subtype: string
+  srcId: string
 ): PointsArea | undefined {
   if (source === "custom") return { kind: "custom", customAreaId: srcId };
-  if (source === "gadm" && ANALYTICS_GADM_SUBTYPES.has(subtype))
+  if (source === "gadm")
     return { kind: "gadm", gadmId: normalizeGadmId(srcId) };
   return undefined;
 }
@@ -236,7 +257,7 @@ export function alertsWidgetSpec(
     aoi: { source, srcId, subtype, name },
     layer,
     overlays,
-    pointsArea: selectPointsArea(source, srcId, subtype),
+    pointsArea: selectPointsArea(source, srcId),
   };
 }
 
@@ -392,13 +413,21 @@ export function alertsHeadline(
 // ── Formatting ─────────────────────────────────────────────────────────────
 
 /** "26 Sep 2026" — the table and explainer form. */
-export function formatAlertDate(iso: string): string {
-  return format(parseISO(iso), "d MMM yyyy");
+export function formatAlertDate(iso: string, locale: Locale): string {
+  return formatDate(
+    parseISO(iso),
+    { month: "short", year: true, order: "day-first" },
+    locale
+  );
 }
 
 /** "7 Oct" — the headline's "alerts since" day. */
-export function formatSinceDay(iso: string): string {
-  return format(parseISO(iso), "d MMM");
+export function formatSinceDay(iso: string, locale: Locale): string {
+  return formatDate(
+    parseISO(iso),
+    { month: "short", year: false, order: "day-first" },
+    locale
+  );
 }
 
 /**
@@ -406,18 +435,11 @@ export function formatSinceDay(iso: string): string {
  * the headline's mono sublabel, naming each part of the date only where the
  * two ends differ in it; a single day is "16 OCT 2026".
  */
-export function formatRangeCaps(range: DateRange): string {
-  const start = parseISO(range.start);
-  const end = parseISO(range.end);
-  const endText = format(end, "d MMM yyyy");
-  if (range.start === range.end) return endText.toUpperCase();
-  const startText =
-    format(start, "yyyy") !== format(end, "yyyy")
-      ? format(start, "d MMM yyyy")
-      : format(start, "MMM") !== format(end, "MMM")
-        ? format(start, "d MMM")
-        : format(start, "d");
-  return `${startText} – ${endText}`.toUpperCase();
+export function formatRangeCaps(range: DateRange, locale: Locale): string {
+  return formatDateSpan(parseISO(range.start), parseISO(range.end), locale, {
+    withYear: true,
+    order: "day-first",
+  }).toUpperCase();
 }
 
 // ── Download ───────────────────────────────────────────────────────────────
@@ -460,18 +482,21 @@ export function alertsCsvFilename(areaName: string, range: DateRange): string {
  * menu's order: the menu's label and description, and the file's name in
  * the preparing toast.
  */
-export const LOCATION_FORMATS = {
+export const LOCATION_FORMATS: Record<
+  "csv" | "shp",
+  { labelKey: MessageKey; aboutKey: MessageKey; fileKey: MessageKey }
+> = {
   csv: {
-    label: "Alert locations (CSV)",
-    about: "Lat, lon of each alert pixel.",
-    file: "CSV file",
+    labelKey: "dashboards.alertsList.locations.csv",
+    aboutKey: "dashboards.alertsList.locations.csv.about",
+    fileKey: "dashboards.alertsList.locations.csv.file",
   },
   shp: {
-    label: "Alert locations (shapefile)",
-    about: "A point for each alert pixel, zipped for GIS.",
-    file: "shapefile",
+    labelKey: "dashboards.alertsList.locations.shp",
+    aboutKey: "dashboards.alertsList.locations.shp.about",
+    fileKey: "dashboards.alertsList.locations.shp.file",
   },
-} as const;
+};
 export type AlertLocationsFormat = keyof typeof LOCATION_FORMATS;
 
 /**
@@ -483,23 +508,18 @@ export type AlertLocationsFormat = keyof typeof LOCATION_FORMATS;
  */
 const POINTS_PER_HA = 81;
 
-const ESTIMATE_FORMAT = new Intl.NumberFormat("en-US", {
-  maximumSignificantDigits: 2,
-});
-
 /**
  * About how many alert locations the hectares on show hold, to two
  * significant figures. On Pacajá, Pará, 1,947.2 ha predicted 158,500 and the
  * export held 158,507.
  */
-export function estimateAlertPoints(ha: number): string {
-  return ESTIMATE_FORMAT.format(Math.round(ha * POINTS_PER_HA));
+export function estimateAlertPoints(ha: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(
+    Math.round(ha * POINTS_PER_HA)
+  );
 }
 
-const HA_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-
 /** Hectares to one decimal; a positive sliver reads "<0.1" rather than "0". */
-export function formatHa(ha: number): string {
-  if (ha > 0 && ha < 0.1) return "<0.1";
-  return HA_FORMAT.format(ha);
+export function formatHa(ha: number, locale: Locale): string {
+  return formatHectares(ha, locale, { maximumFractionDigits: 1 });
 }

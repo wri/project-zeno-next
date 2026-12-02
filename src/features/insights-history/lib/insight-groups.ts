@@ -3,6 +3,7 @@ import {
   firstChartTitle,
   generateInsightTitle,
   resolveInsightTitle,
+  widgetVerification,
   type InsightRecord,
   type InsightVerification,
 } from "@/src/entities/insight";
@@ -35,7 +36,11 @@ export interface InsightGroupItem {
 /** One stored insight → one group with all of its charts. */
 export function recordToGroup(record: InsightRecord): InsightGroupItem {
   const curated = record.verification === "verified";
-  const widgets = chartsToWidgets(record.charts, record.id).map((widget) => ({
+  const widgets = chartsToWidgets(
+    record.charts,
+    record.id,
+    record.analysisInputs
+  ).map((widget) => ({
     ...widget,
     curated,
   }));
@@ -63,10 +68,11 @@ export function analysisResultToGroup(
   result: AnalysisResult,
   { datasetName, areaName }: { datasetName: string; areaName: string }
 ): InsightGroupItem {
-  const widgets = chartsToWidgets(result.charts, result.id, {
-    areas: [areaName],
-    dataset: datasetName,
-  }).map((widget) => ({
+  const widgets = chartsToWidgets(
+    result.charts,
+    result.id,
+    result.analysisInputs
+  ).map((widget) => ({
     ...widget,
     curated: true,
     datasetName,
@@ -79,7 +85,7 @@ export function analysisResultToGroup(
       areaLabel: areaName,
     }),
     source: datasetName,
-    createdAt: "",
+    createdAt: result.createdAt,
     verification: "verified",
     addableInsightId: result.id,
     widgets,
@@ -125,7 +131,8 @@ export function liveWidgetsToGroups(
       title: widget.title,
       source: widget.datasetName ?? "",
       createdAt: "",
-      verification: "ai-generated",
+      // The charts of one insight share its provenance.
+      verification: widgetVerification(widget),
       addableInsightId: widget.insightId,
       widgets: [widget],
     };

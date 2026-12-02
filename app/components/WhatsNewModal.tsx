@@ -9,7 +9,7 @@ import {
   Portal,
   Text,
 } from "@chakra-ui/react";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   ArrowSquareOutIcon,
   CaretDownIcon,
@@ -20,13 +20,18 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { usePromptQuota } from "@/app/hooks/usePromptQuota";
-import { WHATS_NEW_OPEN_EVENT } from "@/app/hooks/useWhatsNew";
+import {
+  WHATS_NEW_OPEN_EVENT,
+  isWhatsNewUnread,
+  markWhatsNewRead,
+} from "@/app/hooks/useWhatsNew";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { pendingPrompt } from "@/src/features/front-door";
 import {
   WHATS_NEW_FEATURES as FEATURES,
   type BoundaryAction,
@@ -110,6 +115,11 @@ const WhatsNewModal = () => {
 
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    // A visit that runs a ?prompt= question waits for a later one: the panel
+    // would cover the map that the answer draws on.
+    if (isWhatsNewUnread() && !pendingPrompt(window.location.search)) {
+      setIsOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -118,7 +128,15 @@ const WhatsNewModal = () => {
     return () => window.removeEventListener(WHATS_NEW_OPEN_EVENT, handleOpen);
   }, []);
 
-  const dismiss = () => setIsOpen(false);
+  // An auto-opened panel marks the updates as read when it closes, not when
+  // it opens: the header that mounts this panel can remount just after the
+  // first render (the map layout swaps its mobile header for the desktop
+  // one), and the new panel must open again. A manual open (openWhatsNew)
+  // marks them as read at once.
+  const dismiss = () => {
+    markWhatsNewRead();
+    setIsOpen(false);
+  };
 
   const runAction = (action: WhatsNewAction) => {
     dismiss();
@@ -147,8 +165,9 @@ const WhatsNewModal = () => {
         position="fixed"
         right={0}
         top={0}
-        h="100vh"
+        h="min(100dvh, 100vh)"
         w="480px"
+        maxW="100vw"
         bg="white"
         display="flex"
         flexDirection="column"

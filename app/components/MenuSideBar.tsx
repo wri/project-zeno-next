@@ -23,12 +23,12 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import AvailablePromptsCard from "./AvailablePromptsCard";
 import { WHATS_NEW_FEATURES } from "./whatsNewFeatures";
 import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link, usePathname, useRouter } from "@/src/shared/lib/router";
-import { PREVIEW_HELP_CENTER_URL } from "@/app/constants/preview-content";
+import { PREVIEW_HELP_CENTER_URL } from "@/src/shared/config/preview-content";
 import { useLogout } from "@/app/hooks/useLogout";
 import { openWhatsNew, useWhatsNewUnread } from "@/app/hooks/useWhatsNew";
 import useAuthStore from "@/app/store/authStore";

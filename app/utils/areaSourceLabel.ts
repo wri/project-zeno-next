@@ -1,25 +1,40 @@
+import { englishT, type MessageKey } from "@/src/shared/lib/i18n";
+
 /** What kind of area a source identifies, as the meta line under an area's name. */
-const AREA_SOURCE_LABELS: Record<string, string> = {
-  gadm: "Administrative area",
-  kba: "Key biodiversity area",
-  wdpa: "Protected area",
-  landmark: "Indigenous territory",
-  oil_palm: "Oil palm concession",
-  rspo_oil_palm: "RSPO oil palm concession",
-  logging: "Logging concession",
-  mining: "Mining concession",
-  wood_fiber: "Wood fiber concession",
-  custom: "Custom area",
+const AREA_SOURCE_KEYS: Record<string, MessageKey> = {
+  gadm: "area.source.gadm",
+  kba: "area.source.kba",
+  wdpa: "area.source.wdpa",
+  landmark: "area.source.landmark",
+  oil_palm: "area.source.oilPalm",
+  rspo_oil_palm: "area.source.rspoOilPalm",
+  logging: "area.source.logging",
+  mining: "area.source.mining",
+  wood_fiber: "area.source.woodFiber",
+  custom: "area.source.custom",
 };
 
 /**
- * Turns an area's source into words ("gadm" → "Administrative area") for the
- * meta line on area cards. Sources arrive in either case ("GADM", "gadm"); an
- * unknown one is shown capitalised, and no source at all reads "Area". The
- * chat `AreaCard` keeps its own wording until it moves onto `EntityCard`.
+ * The catalog key for an area's source ("gadm" → "Administrative area").
+ * Sources arrive in either case ("GADM", "gadm"); undefined for one with no
+ * words of its own.
+ */
+export function areaSourceKey(
+  source: string | null | undefined
+): MessageKey | undefined {
+  const key = source?.trim().toLowerCase();
+  return key ? AREA_SOURCE_KEYS[key] : undefined;
+}
+
+/**
+ * An area's source in English words, for the meta line on area cards: an
+ * unknown source is shown capitalised, and no source at all reads "Area".
+ * The chat `AreaCard` keeps its own wording until it moves onto `EntityCard`.
  */
 export function areaSourceLabel(source: string | null | undefined): string {
-  const key = source?.trim().toLowerCase();
-  if (!key) return "Area";
-  return AREA_SOURCE_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+  const key = areaSourceKey(source);
+  if (key) return englishT(key);
+  const name = source?.trim().toLowerCase();
+  if (!name) return "Area";
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

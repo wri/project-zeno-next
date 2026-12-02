@@ -2,7 +2,7 @@ import { Link } from "@chakra-ui/react";
 import {
   PREVIEW_FEEDBACK_FORM,
   PREVIEW_HELP_CENTER_URL,
-} from "@/app/constants/preview-content";
+} from "@/src/shared/config/preview-content";
 import { Trans } from "@/src/shared/lib/i18n";
 
 /**

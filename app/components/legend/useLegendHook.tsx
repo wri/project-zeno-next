@@ -24,7 +24,7 @@ import {
   type ConcessionStyle,
   selectLayerOptions,
 } from "@/app/types/map";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
 import {
@@ -38,6 +38,7 @@ import {
   legendSymbology,
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
+import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -90,7 +91,7 @@ export function concessionLegendEntry(
     id: BOUNDARY_LEGEND_ID,
     title: style.title,
     opacity: opacity * 100,
-    info: style.info,
+    info: { kind: "text", text: style.info },
     // Drawn like a dataset layer's symbol legend (Grasslands), so the entry
     // matches the other layers in the legend.
     symbology: (
@@ -222,7 +223,7 @@ export function useLegendHook() {
           baseLegend,
           palettesByDatasetId[relatedDataset.dataset_id]
         );
-        const { title, info, note } = legend;
+        const { title, note } = legend;
 
         const params = buildParams(relatedDataset, layer);
 
@@ -230,7 +231,10 @@ export function useLegendHook() {
           id: layer.id,
           title,
           opacity: (layer.opacity ?? 1) * 80,
-          info,
+          info: {
+            kind: "dataset",
+            card: datasetCardInfo(relatedDataset, layer.name),
+          },
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),

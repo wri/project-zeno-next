@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { englishT } from "@/src/shared/lib/i18n";
 import {
   alertsCsv,
   alertsCsvFilename,
@@ -7,8 +8,7 @@ import {
   alertsMapLayer,
   alertsWidgetSpec,
   chipRange,
-  LAND_FILTERS,
-  confidenceLabel,
+  LAND_FILTER_KEYS,
   customRangeProblem,
   estimateAlertPoints,
   formatAlertDate,
@@ -22,6 +22,8 @@ import {
   rowsSummary,
   rowArea,
   rowTiers,
+  TIERS,
+  tierText,
   visibleRows,
   widenedWindow,
   type AlertDay,
@@ -112,8 +114,12 @@ describe("alertsWidgetSpec", () => {
       "district-county",
       { kind: "gadm", gadmId: "BRA.16.137" },
     ],
-    // Below a district the analytics API has no GADM areas.
-    ["gadm", "BRA.16.137.1_1", "municipality", undefined],
+    [
+      "gadm",
+      "BRA.16.137.1_1",
+      "municipality",
+      { kind: "gadm", gadmId: "BRA.16.137.1" },
+    ],
     ["kba", "12345", "key-biodiversity-area", undefined],
     ["wdpa", "555", "protected-area", undefined],
     ["landmark", "88", "indigenous-and-community-land", undefined],
@@ -155,16 +161,12 @@ describe("alertsWidgetSpec", () => {
 });
 
 describe("land filters", () => {
-  it("knows each Intersects option's label and explainer phrase", () => {
-    expect(LAND_FILTERS.any).toEqual({ label: "Any" });
-    expect(LAND_FILTERS.natural_lands).toEqual({
-      label: "Natural lands",
-      phrase: "on natural lands",
-    });
-    expect(LAND_FILTERS.natural_forests).toEqual({
-      label: "Natural forests",
-      phrase: "on natural forests",
-    });
+  it("labels each Intersects option in English", () => {
+    const label = (id: keyof typeof LAND_FILTER_KEYS) =>
+      englishT(LAND_FILTER_KEYS[id]);
+    expect(label("any")).toBe("Any");
+    expect(label("natural_lands")).toBe("Natural lands");
+    expect(label("natural_forests")).toBe("Natural forests");
   });
 
   it("draws a land class beneath the alerts only when chosen and in the snapshot", () => {
@@ -499,9 +501,9 @@ describe("tiers", () => {
   });
 
   it("names the tiers in the shown rows for the badge row", () => {
-    expect(confidenceLabel("all")).toBe("High · Highest");
-    expect(confidenceLabel("high")).toBe("High");
-    expect(confidenceLabel("highest")).toBe("Highest");
+    expect(tierText(TIERS.all.levels, englishT)).toBe("High · Highest");
+    expect(tierText(TIERS.high.levels, englishT)).toBe("High");
+    expect(tierText(TIERS.highest.levels, englishT)).toBe("Highest");
   });
 });
 
@@ -545,40 +547,40 @@ describe("download", () => {
 
 describe("formatting", () => {
   it("formats dates per the design's forms", () => {
-    expect(formatAlertDate("2026-09-26")).toBe("26 Sep 2026");
-    expect(formatAlertDate("2026-10-05")).toBe("5 Oct 2026");
-    expect(formatSinceDay("2026-10-03")).toBe("3 Oct");
+    expect(formatAlertDate("2026-09-26", "en")).toBe("26 Sep 2026");
+    expect(formatAlertDate("2026-10-05", "en")).toBe("5 Oct 2026");
+    expect(formatSinceDay("2026-10-03", "en")).toBe("3 Oct");
   });
 
   it("names a period's ends only where they differ, in caps", () => {
-    expect(formatRangeCaps({ start: "2026-10-11", end: "2026-10-17" })).toBe(
-      "11 – 17 OCT 2026"
-    );
-    expect(formatRangeCaps({ start: "2026-09-28", end: "2026-10-04" })).toBe(
-      "28 SEP – 4 OCT 2026"
-    );
-    expect(formatRangeCaps({ start: "2025-12-28", end: "2026-01-03" })).toBe(
-      "28 DEC 2025 – 3 JAN 2026"
-    );
-    expect(formatRangeCaps({ start: "2026-10-16", end: "2026-10-16" })).toBe(
-      "16 OCT 2026"
-    );
+    expect(
+      formatRangeCaps({ start: "2026-10-11", end: "2026-10-17" }, "en")
+    ).toBe("11 – 17 OCT 2026");
+    expect(
+      formatRangeCaps({ start: "2026-09-28", end: "2026-10-04" }, "en")
+    ).toBe("28 SEP – 4 OCT 2026");
+    expect(
+      formatRangeCaps({ start: "2025-12-28", end: "2026-01-03" }, "en")
+    ).toBe("28 DEC 2025 – 3 JAN 2026");
+    expect(
+      formatRangeCaps({ start: "2026-10-16", end: "2026-10-16" }, "en")
+    ).toBe("16 OCT 2026");
   });
 
   it("formats hectares to one decimal with a sliver floor", () => {
-    expect(formatHa(0)).toBe("0");
-    expect(formatHa(0.04)).toBe("<0.1");
-    expect(formatHa(0.1)).toBe("0.1");
-    expect(formatHa(15.5)).toBe("15.5");
-    expect(formatHa(15.55)).toBe("15.6");
-    expect(formatHa(1312)).toBe("1,312");
-    expect(formatHa(1312.26)).toBe("1,312.3");
+    expect(formatHa(0, "en")).toBe("0");
+    expect(formatHa(0.04, "en")).toBe("<0.1");
+    expect(formatHa(0.1, "en")).toBe("0.1");
+    expect(formatHa(15.5, "en")).toBe("15.5");
+    expect(formatHa(15.55, "en")).toBe("15.6");
+    expect(formatHa(1312, "en")).toBe("1,312");
+    expect(formatHa(1312.26, "en")).toBe("1,312.3");
   });
 
   it("estimates the alert locations in the hectares on show, to two significant figures", () => {
     // Pacajá, Pará: the export held 158,507.
-    expect(estimateAlertPoints(1947.2)).toBe("160,000");
-    expect(estimateAlertPoints(4.5)).toBe("370");
-    expect(estimateAlertPoints(0.05)).toBe("4");
+    expect(estimateAlertPoints(1947.2, "en")).toBe("160,000");
+    expect(estimateAlertPoints(4.5, "en")).toBe("370");
+    expect(estimateAlertPoints(0.05, "en")).toBe("4");
   });
 });

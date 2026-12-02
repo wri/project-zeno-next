@@ -11,7 +11,6 @@ import {
 } from "@chakra-ui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChartLineIcon, XIcon } from "@phosphor-icons/react";
-import { format } from "date-fns";
 import { useShallow } from "zustand/react/shallow";
 
 import {
@@ -25,8 +24,8 @@ import {
 import {
   chartsToWidgets,
   resolveInsightTitle,
+  widgetVerification,
   type InsightRecord,
-  type InsightVerification,
 } from "@/src/entities/insight";
 // Deep imports (not the feature barrel) so the map's InsightsPanel doesn't pull
 // the dashboards pages into its bundle, and so mounting the pane on a dashboard
@@ -39,6 +38,7 @@ import { useCurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrent
 import { useUserInsights } from "./use-user-insights";
 import { CuratedInsightsList } from "./curated-insights-list";
 import {
+  formatGeneratedAt,
   INSIGHT_LABEL_COLOR,
   INSIGHT_SELECTED_BG,
   InsightDetail,
@@ -93,7 +93,7 @@ const INSIGHT_FILTERS: {
 
 /**
  * One card in the panel = one chart, enriched with its insight's card-level
- * metadata (source, timestamp, verification). The map surface's shape —
+ * metadata (source, timestamp). The map surface's shape —
  * mirrors how the on-map `InsightWorkspace` treats each widget as one
  * "analysis". The dashboard surface groups per insight instead
  * (`InsightGroupItem`).
@@ -102,21 +102,21 @@ interface InsightCardItem {
   widget: InsightWidget;
   source: string;
   createdAt: string;
-  verification: InsightVerification;
 }
 
 function recordToItems(record: InsightRecord): InsightCardItem[] {
   const curated = record.verification === "verified";
-  return chartsToWidgets(record.charts, record.id).map((widget) => ({
-    widget: {
-      ...widget,
-      title: resolveInsightTitle(record, widget.title),
-      curated,
-    },
-    source: record.source ?? "",
-    createdAt: record.createdAt,
-    verification: record.verification,
-  }));
+  return chartsToWidgets(record.charts, record.id, record.analysisInputs).map(
+    (widget) => ({
+      widget: {
+        ...widget,
+        title: resolveInsightTitle(record, widget.title),
+        curated,
+      },
+      source: record.source ?? "",
+      createdAt: record.createdAt,
+    })
+  );
 }
 
 function liveWidgetToItem(widget: InsightWidget): InsightCardItem {
@@ -124,7 +124,6 @@ function liveWidgetToItem(widget: InsightWidget): InsightCardItem {
     widget,
     source: widget.datasetName ?? "",
     createdAt: "",
-    verification: "ai-generated",
   };
 }
 
@@ -144,12 +143,6 @@ function mergeById(...lists: InsightCardItem[][]): InsightCardItem[] {
     }
   }
   return out;
-}
-
-function formatGeneratedAt(createdAt: string): string {
-  if (!createdAt) return "";
-  const date = new Date(createdAt);
-  return Number.isNaN(date.getTime()) ? "" : format(date, "d MMM yyyy");
 }
 
 function cardDescription(item: InsightCardItem): string {
@@ -479,6 +472,7 @@ function InsightsList({
         onIndexChange={(i) => setSelectedId(itemId(items[i]))}
         onBack={() => setSelectedId(null)}
         unit="analysis"
+        createdAt={items[selectedIndex].createdAt}
       />
     );
   }
@@ -601,7 +595,9 @@ function InsightCard({
         dataPanel="analyses"
         onInfoClick={onOpen}
         infoTooltip="View analysis"
-        badge={<VerificationBadge verification={item.verification} />}
+        badge={
+          <VerificationBadge verification={widgetVerification(item.widget)} />
+        }
       />
     </Box>
   );

@@ -11,12 +11,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 // The static-map thumbnail reads the map store (maplibre); stub it out so the
 // picker renders without the map stack.
@@ -37,7 +37,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "area-1",
       subtype: "custom-area",
       name: "My farm",
-      typeLabel: "Custom area",
       previousAnalyses: 2,
     },
     {
@@ -45,7 +44,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "BRA",
       subtype: "country",
       name: "Brazil",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
     {
@@ -53,7 +51,6 @@ const rowsState = vi.hoisted(() => ({
       src_id: "BRA.16_1",
       subtype: "state-province",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
   ],
@@ -89,8 +86,8 @@ vi.mock("@/app/hooks/useCustomAreasMutations", () => ({
   useCustomAreasDelete: () => ({ deleteAreaAsync, isDeleting: false }),
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { toaster } from "@/src/shared/ui/toaster";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { NewDashboardScreen } from "../NewDashboardScreen";
 
 function renderScreen(): RenderResult {

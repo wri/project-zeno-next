@@ -2,6 +2,8 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 /**
  * Keeps one failing widget from taking the dashboard down with it.
  *
@@ -54,15 +56,21 @@ export default class DashboardWidgetBoundary extends Component<
         color="fg.muted"
       >
         <WarningCircleIcon size={24} />
-        <Text fontSize="sm">This widget could not be displayed.</Text>
-        <Button
-          size="xs"
-          variant="outline"
-          onClick={() => this.setState({ failed: false })}
-        >
-          Try again
-        </Button>
+        <FallbackText onRetry={() => this.setState({ failed: false })} />
       </Flex>
     );
   }
+}
+
+/** The failed card's words and retry; a function component, for the hook. */
+function FallbackText({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Text fontSize="sm">{t("dashboards.widget.failed")}</Text>
+      <Button size="xs" variant="outline" onClick={onRetry}>
+        {t("dashboards.widget.retry")}
+      </Button>
+    </>
+  );
 }

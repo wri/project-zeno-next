@@ -21,7 +21,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import { OpacityControl } from "./OpacityControl";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import { ImageryInfoDialog } from "./ImageryInfoDialog";
 import type {
   CaptureThumbnail,
@@ -29,7 +29,7 @@ import type {
   ImageryLegendGroup,
   LayerActionHandler,
 } from "./types";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   IMAGERY_FOCUS_FLAG,
   ImageryPlaceholder,

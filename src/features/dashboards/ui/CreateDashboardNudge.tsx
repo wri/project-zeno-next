@@ -3,7 +3,7 @@ import { useRouter } from "@/src/shared/lib/router";
 import { SquaresFourIcon } from "@phosphor-icons/react";
 
 import type { CreateDashboardSuggestion } from "@/app/types/chat";
-import { trackEvent } from "@/app/lib/track-event";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 
 import { useCreateDashboardForArea } from "./useCreateDashboardForArea";
 

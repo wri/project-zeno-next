@@ -13,17 +13,19 @@ import {
   CircleHalfIcon,
 } from "@phosphor-icons/react";
 
-import { ColorBar } from "@/app/components/legend/ColorBar";
+import { useTranslation } from "@/src/shared/lib/i18n";
+
+import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
-import { OpacityControl } from "@/app/components/legend/OpacityControl";
-import { makeColorRamp } from "@/app/components/legend/makeColorRamp";
-import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
+import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
+import { LegendInfoButton } from "@/app/components/legend/LegendInfoButton";
+import type { ContextLegend } from "@/app/components/legend/types";
 import {
   mapLegendFor,
   type MapLegend,
   type MapLegendClass,
-  type MapLegendContext,
   type MapLegendScale,
 } from "../lib/mapLegend";
 import type { MapWidgetLayer } from "../lib/mapWidgets";
@@ -60,25 +62,24 @@ export default function DashboardMapLegend({
   onOpacityChange: (target: keyof MapWidgetOpacity, value: number) => void;
   print?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const legend = mapLegendFor(layer);
   if (!legend) return null;
-  const { title, info, context } = legend;
+  const { context } = legend;
 
   const controls = print ? null : (
     <Flex flexShrink={0}>
-      <LayerInfoButton
-        info={info}
-        label={`About ${title}`}
-        {...ICON_BUTTON_PROPS}
-      />
+      <LegendInfoButton entry={legend} {...ICON_BUTTON_PROPS} />
       <OpacityButton
-        label="Layer opacity"
+        label={t("dashboards.map.opacity")}
         value={opacity.main}
         onChange={(value) => onOpacityChange("main", value)}
       />
       <IconButton
-        aria-label={open ? "Show less" : "Show full legend"}
+        aria-label={t(
+          open ? "dashboards.map.legend.less" : "dashboards.map.legend.more"
+        )}
         aria-expanded={open}
         {...ICON_BUTTON_PROPS}
         onClick={() => setOpen(!open)}
@@ -91,15 +92,9 @@ export default function DashboardMapLegend({
   const contextControls =
     print || !context ? null : (
       <>
-        {context.info && (
-          <LayerInfoButton
-            info={context.info}
-            label={`About ${context.title}`}
-            {...ICON_BUTTON_PROPS}
-          />
-        )}
+        <LegendInfoButton entry={context} {...ICON_BUTTON_PROPS} />
         <OpacityButton
-          label={`${context.title} opacity`}
+          label={t("dashboards.map.contextOpacity", { layer: context.title })}
           value={opacity.context}
           onChange={(value) => onOpacityChange("context", value)}
         />
@@ -319,7 +314,7 @@ function ScaleLegend({ scale }: { scale: MapLegendScale }) {
   );
 }
 
-function Within({ context }: { context: MapLegendContext }) {
+function Within({ context }: { context: ContextLegend }) {
   return (
     <Flex align="center" gap="6px" minW={0} color="fg.muted">
       <Text as="span" fontStyle="italic" flexShrink={0}>

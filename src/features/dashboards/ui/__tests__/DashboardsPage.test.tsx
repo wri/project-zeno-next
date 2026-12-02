@@ -3,6 +3,7 @@ import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { i18n } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../../api/schemas";
 import { useDashboardAlertsSummary } from "../../hooks/useDashboardAlertsSummary";
 import { useIntegratedAlertsFreshness } from "../../hooks/useIntegratedAlertsFreshness";
@@ -128,5 +129,39 @@ describe("DashboardsPage reveal", () => {
 
     expect(skeletons()).toHaveLength(0);
     expect(cards()).toHaveLength(2);
+  });
+});
+
+describe("DashboardsPage in the chosen language", () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("switches its labels with the UI language, keeping the list on show", async () => {
+    // Over a page, so the pagination shows too.
+    const many = Array.from({ length: 13 }, (_, i) => dashboard(String(i)));
+    listState({ data: many, isLoading: false });
+    alertsState(false);
+    renderPage();
+    expect(screen.getByText("My dashboards")).toBeTruthy();
+
+    await act(() => i18n.changeLanguage("es"));
+
+    expect(screen.getByText("Mis tableros")).toBeTruthy();
+    expect(screen.getByText("Crear nuevo tablero")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Página siguiente" })
+    ).toBeTruthy();
+    // The names people gave their dashboards stay as typed.
+    expect(screen.getByText("Dashboard 0")).toBeTruthy();
+  });
+
+  it("shows its loading state in the chosen language", async () => {
+    await act(() => i18n.changeLanguage("fr"));
+    listState({ data: undefined, isLoading: true });
+    alertsState(false);
+    renderPage();
+
+    expect(screen.getByText("Chargement des tableaux de bord…")).toBeTruthy();
   });
 });

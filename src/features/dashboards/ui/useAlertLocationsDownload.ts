@@ -1,15 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { saveUrl } from "@/src/shared/lib/download";
+import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import {
   prepareAlertLocations,
   type AlertLocationsRequest,
 } from "../api/alert-locations";
 import { LOCATION_FORMATS } from "../lib/alertsWidgets";
-
-const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 /** One file in preparation: the view it follows, its abort and its toast. */
 interface Job {
@@ -34,6 +33,8 @@ interface Job {
 export function useAlertLocationsDownload(): (
   request: AlertLocationsRequest
 ) => void {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [inFlight] = useState(() => new Set<AbortController>());
   useEffect(
     () => () => inFlight.forEach((controller) => controller.abort()),
@@ -49,9 +50,12 @@ export function useAlertLocationsDownload(): (
       saveUrl(file.url);
       toaster.update(toastId, {
         type: "success",
-        title: `Saved ${COUNT_FORMAT.format(file.pointCount)} alert locations`,
+        title: t("dashboards.alertsList.locations.saved", {
+          count: file.pointCount,
+          formatted: new Intl.NumberFormat(locale).format(file.pointCount),
+        }),
         description: file.truncated
-          ? "The file holds the newest alerts. The period has more."
+          ? t("dashboards.alertsList.locations.truncated")
           : undefined,
         duration: file.truncated ? 8000 : 4000,
         action: undefined,
@@ -65,9 +69,8 @@ export function useAlertLocationsDownload(): (
       console.error("Alert locations download failed", error);
       toaster.update(toastId, {
         type: "error",
-        title: "Download failed",
-        description:
-          "The alert locations file couldn't be prepared. Please try again.",
+        title: t("dashboards.alertsList.locations.failed.title"),
+        description: t("dashboards.alertsList.locations.failed.description"),
         duration: 5000,
         action: undefined,
       });
@@ -82,9 +85,14 @@ export function useAlertLocationsDownload(): (
     inFlight.add(controller);
     const toastId = toaster.create({
       type: "loading",
-      title: "Preparing alert locations",
-      description: `The ${LOCATION_FORMATS[request.format].file} saves when it is ready.`,
-      action: { label: "Cancel", onClick: () => controller.abort() },
+      title: t("dashboards.alertsList.locations.preparing"),
+      description: t("dashboards.alertsList.locations.preparing.description", {
+        file: t(LOCATION_FORMATS[request.format].fileKey),
+      }),
+      action: {
+        label: t("dashboards.action.cancel"),
+        onClick: () => controller.abort(),
+      },
     });
     mutate({ request, controller, toastId });
   };
