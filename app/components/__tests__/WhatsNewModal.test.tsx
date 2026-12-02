@@ -32,6 +32,9 @@ import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
+import { writeProgress } from "@/src/features/onboarding/lib/progress-storage";
+import { EMPTY_PROGRESS } from "@/src/features/onboarding/model/onboarding-progress";
+import useOnboardingStore from "@/src/features/onboarding/model/onboarding-store";
 import {
   WHATS_NEW_FEATURES,
   type BoundaryAction,
@@ -193,6 +196,90 @@ describe("WhatsNewModal opening by itself", () => {
       expect(panelOpen()).toBe(false);
     }
   );
+});
+
+describe("WhatsNewModal on a visit that runs the first-run tour", () => {
+  // The tour and What's new share one rule (`firstRunTourStarts`): the
+  // onboarding flag, a new conversation, the desktop layout, no outcome yet.
+  const onDesktop = (matches: boolean) =>
+    vi
+      .spyOn(window, "matchMedia")
+      .mockReturnValue({ matches } as MediaQueryList);
+  /** A new page: the tour has not loaded stored progress yet. */
+  const newPage = (url: string) => {
+    useOnboardingStore.setState({
+      tour: null,
+      progress: EMPTY_PROGRESS,
+      hydrated: false,
+      tourAbandoned: false,
+    });
+    window.history.replaceState({}, "", url);
+  };
+  const storeOutcome = (tourOutcome: "completed" | "skipped") =>
+    writeProgress(localStorage, { ...EMPTY_PROGRESS, tourOutcome });
+
+  beforeEach(() => {
+    localStorage.clear();
+    useChatStore.setState({ currentThreadId: null });
+    onDesktop(true);
+    newPage("/app?ff=onboarding");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("waits during the tour and after it, and opens on a later visit", () => {
+    renderPanel();
+    expect(panelOpen()).toBe(false);
+
+    // The tour loads progress, then ends in this visit and saves its outcome.
+    act(() => {
+      const onboarding = useOnboardingStore.getState();
+      onboarding.hydrate(EMPTY_PROGRESS);
+      onboarding.recordTourOutcome("completed");
+    });
+    storeOutcome("completed");
+    expect(panelOpen()).toBe(false);
+    expect(isWhatsNewUnread()).toBe(true);
+
+    cleanup();
+    newPage("/app?ff=onboarding");
+    renderPanel();
+    expect(panelOpen()).toBe(true);
+  });
+
+  it("waits on a visit from the Take the tour link", () => {
+    storeOutcome("skipped");
+    newPage("/app?ff=onboarding&tour=1");
+    renderPanel();
+    expect(panelOpen()).toBe(false);
+  });
+
+  it.each([
+    ["the flag is off", "/app", () => {}],
+    [
+      "on the mobile layout, which has no tour",
+      "/app?ff=onboarding",
+      () => onDesktop(false),
+    ],
+    [
+      "the tour was finished before",
+      "/app?ff=onboarding",
+      () => storeOutcome("completed"),
+    ],
+    [
+      "the tour was skipped before",
+      "/app?ff=onboarding",
+      () => storeOutcome("skipped"),
+    ],
+  ])("opens as before when %s", (_, url, arrange) => {
+    arrange();
+    newPage(url);
+    renderPanel();
+    expect(panelOpen()).toBe(true);
+  });
 });
 
 describe("WhatsNewModal actions", () => {

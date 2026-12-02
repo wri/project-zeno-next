@@ -8,4 +8,5 @@
 export { OnboardingTour } from "./ui/OnboardingTour";
 export { useIsTourActive } from "./ui/use-is-tour-active";
 export { ONBOARDING_FEATURE_FLAG, startTourHref } from "./model/tour-entry";
+export { firstRunTourStarts } from "./ui/first-run-start";
 export { TAKE_THE_TOUR_LABEL } from "./ui/tour-entry";
