@@ -42,3 +42,20 @@ export function promoteImageryLayer(id: string): void {
     .map((l) => l.id);
   reorderLayers([...nonImageryIds, id, ...olderImageryIds]);
 }
+
+/**
+ * Remove one capture, from the legend's captures list. When it was the
+ * capture on the map, the newest remaining capture takes its place, so the
+ * legend keeps a live capture (the list is newest first, see
+ * promoteImageryLayer).
+ */
+export function removeImageryCapture(id: string): void {
+  const { layers, removeLayer } = useMapStore.getState();
+  const wasShown = layers.find((l) => l.id === id)?.visible ?? false;
+  removeLayer(id);
+  if (!wasShown) return;
+  const newest = useMapStore
+    .getState()
+    .layers.find((l) => isImageryLayerId(l.id));
+  if (newest) selectImageryCapture(newest.id);
+}

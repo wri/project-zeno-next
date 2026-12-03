@@ -324,6 +324,7 @@ export function ImageryLegendEntry(
                                 <CaptureRow
                                   key={capture.layerId}
                                   capture={capture}
+                                  onLayerAction={onLayerAction}
                                 />
                               ))}
                             </Flex>
@@ -344,9 +345,16 @@ export function ImageryLegendEntry(
 
 /**
  * One capture (mosaic) row in the captures radio group: thumbnail, date,
- * search meta, the LIVE badge on the capture on the map, and its radio.
+ * search meta, the LIVE badge on the capture on the map, its radio and a
+ * remove button.
  */
-function CaptureRow({ capture }: { capture: ImageryLegendCapture }) {
+function CaptureRow({
+  capture,
+  onLayerAction,
+}: {
+  capture: ImageryLegendCapture;
+  onLayerAction: LayerActionHandler;
+}) {
   return (
     <RadioGroup.Item
       value={capture.layerId}
@@ -402,6 +410,25 @@ function CaptureRow({ capture }: { capture: ImageryLegendCapture }) {
           </Flex>
         )}
         <RadioGroup.ItemIndicator />
+        <IconButton
+          variant="ghost"
+          size="2xs"
+          minW={5}
+          h={5}
+          color="#737C94"
+          aria-label={`Remove the ${capture.dateLabel} capture`}
+          onClick={(event) => {
+            // The row is the radio's label: a click must not also pick it.
+            event.preventDefault();
+            event.stopPropagation();
+            onLayerAction({
+              action: "remove",
+              payload: { id: capture.layerId },
+            });
+          }}
+        >
+          <XIcon size={12} />
+        </IconButton>
       </Flex>
     </RadioGroup.Item>
   );

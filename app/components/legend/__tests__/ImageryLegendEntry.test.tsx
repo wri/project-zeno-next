@@ -111,6 +111,17 @@ describe("ImageryLegendEntry", () => {
     expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
   });
 
+  it("fires a remove action for one capture from its row", () => {
+    renderEntry();
+    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+
+    fireEvent.click(screen.getByLabelText("Remove the 15 May 2026 capture"));
+
+    expect(actions).toEqual([
+      { action: "remove", payload: { id: "imagery-old" } },
+    ]);
+  });
+
   it("fires a group remove action from the header control", () => {
     renderEntry();
 

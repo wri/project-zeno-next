@@ -14,7 +14,10 @@ import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
 import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
-import { selectImageryCapture } from "@/app/store/chat-tools/imageryLayers";
+import {
+  removeImageryCapture,
+  selectImageryCapture,
+} from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
   CONTEXT_LAYER_METADATA,
@@ -338,6 +341,10 @@ export function useLegendHook() {
         case "remove":
           if (isImageryGroupId) {
             imageryLayers.forEach((l) => removeLayer(l.id));
+            break;
+          }
+          if (isImageryLayerId(payload.id)) {
+            removeImageryCapture(payload.id);
             break;
           }
           // The visible layer IS the scope — removing it is the only mutation.

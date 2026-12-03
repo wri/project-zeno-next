@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import { promoteImageryLayer, selectImageryCapture } from "../imageryLayers";
+import {
+  promoteImageryLayer,
+  removeImageryCapture,
+  selectImageryCapture,
+} from "../imageryLayers";
 
 // Stateful mapStore mock with the real slice's semantics for the calls
 // promoteImageryLayer makes.
@@ -10,6 +14,9 @@ const mapState = {
     mapState.layers = mapState.layers.map((l) =>
       l.id === id ? { ...l, visible } : l
     );
+  }),
+  removeLayer: vi.fn((id: string) => {
+    mapState.layers = mapState.layers.filter((l) => l.id !== id);
   }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
@@ -73,5 +80,25 @@ describe("imagery capture selection", () => {
       "imagery-planet",
       "imagery-s2-new",
     ]);
+  });
+
+  it("removing the capture on the map shows the newest remaining one", () => {
+    removeImageryCapture("imagery-planet");
+
+    expect(visibility()).toEqual({
+      "dataset-4": true,
+      "imagery-s2-new": true,
+      "imagery-s2-old": false,
+    });
+  });
+
+  it("removing a hidden capture leaves the capture on the map", () => {
+    removeImageryCapture("imagery-s2-old");
+
+    expect(visibility()).toEqual({
+      "dataset-4": true,
+      "imagery-planet": true,
+      "imagery-s2-new": false,
+    });
   });
 });
