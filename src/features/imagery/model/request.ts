@@ -168,14 +168,17 @@ export function decodeRecipe(
 }
 
 /**
- * The searched date range: targetDate ± windowDays, the end clamped to
- * `today` (the backend does the same; there are no future scenes).
+ * The searched date range: targetDate ± windowDays, clamped to `today`
+ * (there are no future scenes). A window wholly in the future (the agent
+ * can send any date) becomes today alone, never a range that starts after
+ * it ends, which the STAC search rejects.
  */
 export function searchRange(
   request: Sentinel2Request,
   today: string
 ): DateRange {
   const start = shiftIsoDate(request.targetDate, -request.windowDays);
-  const end = shiftIsoDate(request.targetDate, request.windowDays);
-  return { start, end: end < today ? end : today };
+  const target = shiftIsoDate(request.targetDate, request.windowDays);
+  const end = target < today ? target : today;
+  return { start: start < end ? start : end, end };
 }

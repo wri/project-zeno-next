@@ -131,4 +131,14 @@ describe("searchRange", () => {
       )
     ).toEqual({ start: "2026-11-13", end: "2026-11-25" });
   });
+
+  it("never starts after it ends when the whole window is in the future", () => {
+    // The agent can send any target date; the filter popover stops at today.
+    expect(
+      searchRange(
+        { ...twoAreas, targetDate: "2027-01-10", windowDays: 7 },
+        "2026-11-25"
+      )
+    ).toEqual({ start: "2026-11-25", end: "2026-11-25" });
+  });
 });
