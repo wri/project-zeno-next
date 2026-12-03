@@ -8,9 +8,10 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { BellIcon, CaretDownIcon, InfoIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { useWithFlags } from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
@@ -18,9 +19,15 @@ import { httpDetail } from "../api/http";
 import BetaTag from "./BetaTag";
 import { useSetEmailSubscription } from "./dashboardQueries";
 
+// The design's tint for the button when hovered, open or on. The theme has
+// no match: primary.25 is lighter and primary.50 darker.
+const ALERTS_TINT = "#F0F4FF";
+
 /**
- * The header's "Alerts" button and its popover with the email switch for
- * the dashboard's integrated alerts, and a link to all subscriptions.
+ * The header's alerts button and its popover with the email switch for the
+ * dashboard's integrated alerts, and a link to all subscriptions. While
+ * alerts are off the button invites ("Get alerts"); once on, it reads
+ * "Alerts" with the channel.
  */
 export default function DashboardAlertsMenu({
   dashboardId,
@@ -33,6 +40,10 @@ export default function DashboardAlertsMenu({
 }) {
   const { t } = useTranslation();
   const withFlags = useWithFlags();
+  // One trigger for the popover and the tooltip.
+  const triggerId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const setEmail = useSetEmailSubscription((error) =>
     toaster.create({
       title: t("dashboards.alertsMenu.failed"),
@@ -41,43 +52,91 @@ export default function DashboardAlertsMenu({
       duration: 4000,
     })
   );
+  const getAlertsLabel = t("dashboards.alertsMenu.get.label", {
+    area: areaName,
+  });
+
+  function setEmailEnabled(enabled: boolean) {
+    setEmail.mutate(
+      { id: dashboardId, enabled },
+      // Only off to on is confirmed: Undo and the switch turn it off quietly.
+      { onSuccess: enabled ? confirmAlertsOn : undefined }
+    );
+  }
+
+  function confirmAlertsOn() {
+    toaster.create({
+      type: "success",
+      title: t("dashboards.alertsMenu.on.title", { area: areaName }),
+      description: (
+        <ChakraLink asChild color="primary.600" textDecoration="underline">
+          <Link href={withFlags("/subscriptions")}>
+            {t("dashboards.alertsMenu.on.manage")}
+          </Link>
+        </ChakraLink>
+      ),
+      duration: 6000,
+      action: {
+        label: t("dashboards.alertsMenu.undo"),
+        onClick: () => setEmailEnabled(false),
+      },
+    });
+  }
 
   return (
-    <Popover.Root positioning={{ placement: "bottom-end" }} lazyMount>
-      <Popover.Trigger asChild>
-        <Button
-          variant="outline"
-          h="24px"
-          px="8px"
-          gap="6px"
-          rounded="sm"
-          borderColor="rgba(19,22,25,0.2)"
-          fontSize="13px"
-          fontWeight="medium"
-          color="rgba(19,22,25,0.7)"
-          _expanded={{
-            bg: "primary.25",
-            borderColor: "primary.500",
-            color: "primary.500",
-          }}
-        >
-          <BellIcon size={16} />
-          {t("dashboards.alertsMenu.button")}
-          <Box as="span" bg="white" rounded="lg" px="6px">
-            <Text
-              as="span"
-              fontSize="11px"
-              fontWeight="normal"
-              color="neutral.600"
-            >
-              {emailEnabled
-                ? t("dashboards.alertsMenu.email")
-                : t("dashboards.alertsMenu.off")}
-            </Text>
-          </Box>
-          <CaretDownIcon size={12} />
-        </Button>
-      </Popover.Trigger>
+    <Popover.Root
+      ids={{ trigger: triggerId }}
+      positioning={{ placement: "bottom-end" }}
+      lazyMount
+      onOpenChange={(e) => setMenuOpen(e.open)}
+    >
+      <Tooltip
+        ids={{ trigger: triggerId }}
+        content={getAlertsLabel}
+        variant="dark"
+        contentProps={{ color: "white", px: "10px", py: "6px", rounded: "6px" }}
+        // Only the invitation names the area. Hidden over the open menu,
+        // whose title names it.
+        open={tooltipOpen && !emailEnabled && !menuOpen}
+        onOpenChange={(e) => setTooltipOpen(e.open)}
+      >
+        <Popover.Trigger asChild>
+          <Button
+            variant="outline"
+            h="24px"
+            px="8px"
+            gap="6px"
+            rounded="sm"
+            borderColor="primary.500"
+            bg={emailEnabled ? ALERTS_TINT : "white"}
+            fontSize="13px"
+            fontWeight="medium"
+            color="primary.500"
+            _hover={{ bg: ALERTS_TINT }}
+            _focusVisible={{ bg: ALERTS_TINT }}
+            _expanded={{ bg: ALERTS_TINT }}
+            aria-label={emailEnabled ? undefined : getAlertsLabel}
+          >
+            <BellIcon size={16} />
+            {emailEnabled
+              ? t("dashboards.alertsMenu.button")
+              : t("dashboards.alertsMenu.get")}
+            {emailEnabled && (
+              <Box as="span" bg="white" rounded="lg" px="6px">
+                <Text
+                  as="span"
+                  fontSize="11px"
+                  fontWeight="normal"
+                  color="neutral.600"
+                >
+                  {t("dashboards.alertsMenu.email")}
+                </Text>
+              </Box>
+            )}
+            <CaretDownIcon size={12} />
+          </Button>
+        </Popover.Trigger>
+      </Tooltip>
       <Popover.Positioner>
         <Popover.Content
           width="360px"
@@ -97,9 +156,7 @@ export default function DashboardAlertsMenu({
                 beta
                 checked={emailEnabled}
                 disabled={setEmail.isPending}
-                onChange={(on) =>
-                  setEmail.mutate({ id: dashboardId, enabled: on })
-                }
+                onChange={setEmailEnabled}
               >
                 {t("dashboards.alertsMenu.email.description")}
               </AlertRow>

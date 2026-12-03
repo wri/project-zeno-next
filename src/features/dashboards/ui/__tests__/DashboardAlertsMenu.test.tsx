@@ -125,6 +125,17 @@ const expectPut = (channels: string[]) =>
     )
   );
 
+const successToasts = () =>
+  vi
+    .mocked(toaster.create)
+    .mock.calls.map(([toast]) => toast)
+    .filter((toast) => toast.type === "success");
+
+const alertsOnToast = async () => {
+  await waitFor(() => expect(successToasts()).toHaveLength(1));
+  return successToasts()[0];
+};
+
 const emailOffNotice = () =>
   vi
     .mocked(toaster.create)
@@ -190,9 +201,17 @@ describe("DashboardAlertsMenu", () => {
     );
   });
 
+  it("invites with Get alerts while off, naming the area", async () => {
+    renderHeader();
+    const button = screen.getByRole("button", {
+      name: "Get alerts for Paraná, Brazil",
+    });
+    expect(button.textContent).toContain("Get alerts");
+    expect(button.textContent).not.toContain("Email");
+  });
+
   it("starts off, names the area and shows the myGFW note", async () => {
     renderHeader();
-    expect(alertsButton()?.textContent).toContain("Off");
 
     const email = await openPopover();
     expect(
@@ -213,8 +232,45 @@ describe("DashboardAlertsMenu", () => {
 
     await expectPut(["email"]);
     await waitFor(() => expect(alertsButton()?.textContent).toContain("Email"));
+    expect(alertsButton()?.textContent).toContain("Alerts");
+    expect(alertsButton()?.textContent).not.toContain("Get alerts");
     await queryClient.refetchQueries({ queryKey: dashboardKeys.detail("d1") });
     expect(isOn(email)).toBe(true);
+  });
+
+  it("confirms alerts on with a toast that links to subscriptions", async () => {
+    renderHeader();
+    const email = await openPopover();
+
+    fireEvent.click(email);
+
+    const toast = await alertsOnToast();
+    expect(toast).toMatchObject({
+      type: "success",
+      title: "Alerts on for Paraná, Brazil",
+      action: { label: "Undo" },
+    });
+    render(
+      <ChakraProvider value={defaultSystem}>{toast.description}</ChakraProvider>
+    );
+    expect(
+      screen.getByRole("link", { name: "Manage subscriptions" })
+    ).toHaveProperty("pathname", "/subscriptions");
+  });
+
+  it("turns email back off from the toast's Undo, with no second toast", async () => {
+    renderHeader();
+    fireEvent.click(await openPopover());
+    const toast = await alertsOnToast();
+    vi.mocked(toaster.create).mockClear();
+
+    toast.action!.onClick();
+
+    await expectPut([]);
+    await waitFor(() =>
+      expect(alertsButton()?.textContent).toContain("Get alerts")
+    );
+    expect(toaster.create).not.toHaveBeenCalled();
   });
 
   it("turns email off", async () => {
@@ -225,7 +281,8 @@ describe("DashboardAlertsMenu", () => {
 
     await expectPut([]);
     await waitFor(() => expect(isOn(email)).toBe(false));
-    expect(alertsButton()?.textContent).toContain("Off");
+    expect(alertsButton()?.textContent).toContain("Get alerts");
+    expect(toaster.create).not.toHaveBeenCalled();
   });
 
   it("rolls the switch back and shows the backend's reason when saving fails", async () => {
@@ -252,6 +309,7 @@ describe("DashboardAlertsMenu", () => {
       )
     );
     await waitFor(() => expect(isOn(email)).toBe(false));
+    expect(successToasts()).toHaveLength(0);
   });
 
   it("disables the switch while a save is in flight", async () => {
