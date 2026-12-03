@@ -170,7 +170,6 @@ function captureLayers(
               ),
           }
         : {}),
-      visible: capture.visible,
       opacity: capture.opacity,
       sources: capture.scenes.filter((s) => s.rank === rank),
       getSource: (scene) => loadGeoTIFF(scene.visualHref),
@@ -219,6 +218,10 @@ export default function Sentinel2Layers({
   }, [mapRef]);
 
   const layers = useMemo(() => {
+    // Only visible captures get layers. A MosaicLayer's `visible: false` does
+    // not hide the scene layers it has cached: they keep a parent link to the
+    // layer instances they were made under, so a hidden capture kept drawing
+    // (the newest on top). Showing a capture again reloads its scenes.
     const visible = captures.filter((c) => c.visible);
     // Pass a stable callback (useCallback): a new one rebuilds the layers.
     const tracker = onViewportLoad
@@ -228,11 +231,9 @@ export default function Sentinel2Layers({
         )
       : undefined;
     // deck.gl draws later layers on top: oldest capture first.
-    return [...captures]
+    return [...visible]
       .reverse()
-      .flatMap((c) =>
-        captureLayers(c, beforeId, c.visible ? tracker : undefined)
-      );
+      .flatMap((c) => captureLayers(c, beforeId, tracker));
   }, [captures, beforeId, onViewportLoad]);
   return device ? <DeckOverlay layers={layers} device={device} /> : null;
 }
