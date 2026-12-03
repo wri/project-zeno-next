@@ -196,16 +196,16 @@ describe("imageryLegendParams", () => {
 describe("imageryLegendInfo", () => {
   it("mentions scene count, target date and attribution", () => {
     expect(imageryLegendInfo(toImageryMeta(fullMeta))).toBe(
-      "Sentinel-2 true-colour mosaic built from 9 scenes closest to Jun 15, 2026. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic built from 9 scenes closest to Jun 15, 2026. Contains modified Copernicus Sentinel data."
     );
   });
 
   it("singularises one scene and skips missing parts", () => {
     expect(imageryLegendInfo(toImageryMeta({ item_count: 1 }))).toBe(
-      "Sentinel-2 true-colour mosaic built from 1 scene. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic built from 1 scene. Contains modified Copernicus Sentinel data."
     );
     expect(imageryLegendInfo(toImageryMeta({}))).toBe(
-      "Sentinel-2 true-colour mosaic. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic. Contains modified Copernicus Sentinel data."
     );
   });
 
@@ -217,14 +217,14 @@ describe("imageryLegendInfo", () => {
 
   it("describes and attributes Planet mosaics, skipping null stats", () => {
     expect(imageryLegendInfo(toImageryMeta(planetMeta))).toBe(
-      "Planet monthly true-colour mosaic closest to Jul 1, 2026. Imagery © Planet Labs PBC."
+      "Planet monthly true-color mosaic closest to Jul 1, 2026. Imagery © Planet Labs PBC."
     );
   });
 });
 
 describe("provider display", () => {
   it("labels and attributes Sentinel-2 imagery", () => {
-    expect(imagerySubtitle("sentinel-2")).toBe("Sentinel-2 · True-colour");
+    expect(imagerySubtitle("sentinel-2")).toBe("Sentinel-2 · True color");
     expect(imageryAttribution("sentinel-2")).toBe(
       "Contains modified Copernicus Sentinel data"
     );
@@ -237,9 +237,12 @@ describe("provider display", () => {
 });
 
 describe("imageryCloudNote", () => {
-  it("returns a note above the default cloud limit", () => {
-    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: 80 }))).toBe(
-      "Searched with a loosened cloud-cover limit (80%) — imagery may contain clouds."
+  it.each([
+    [80, "Cloud limit raised to 80%. The imagery may show clouds."],
+    [100, "Cloud limit raised to 100%. The imagery may show clouds."],
+  ])("names the raised limit (%i%) above the default", (limit, note) => {
+    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: limit }))).toBe(
+      note
     );
   });
 
@@ -379,7 +382,7 @@ describe("buildImageryGroup", () => {
       kind: "imagery",
       id: "imagery-group",
       title: "Satellite Imagery",
-      subtitle: "Sentinel-2 · True-colour",
+      subtitle: "Sentinel-2 · True color",
       opacity: 80,
       updating: false,
       areaCount: 2,

@@ -179,14 +179,14 @@ const PROVIDER_DISPLAY: Record<
 > = {
   "sentinel-2": {
     name: "Sentinel-2",
-    subtitle: "Sentinel-2 · True-colour",
-    mosaicNoun: "Sentinel-2 true-colour mosaic",
+    subtitle: "Sentinel-2 · True color",
+    mosaicNoun: "Sentinel-2 true-color mosaic",
     attribution: "Contains modified Copernicus Sentinel data",
   },
   planet: {
     name: "Planet",
     subtitle: "Planet · Monthly mosaic",
-    mosaicNoun: "Planet monthly true-colour mosaic",
+    mosaicNoun: "Planet monthly true-color mosaic",
     attribution: "Imagery © Planet Labs PBC",
     metadata: PLANET_METADATA,
   },
@@ -201,7 +201,7 @@ function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
 }
 
-/** Legend subtitle for a provider, e.g. "Sentinel-2 · True-colour". */
+/** Legend subtitle for a provider, e.g. "Sentinel-2 · True color". */
 export function imagerySubtitle(provider: ImageryProvider): string {
   return providerDisplay(provider).subtitle;
 }
@@ -303,7 +303,7 @@ export function imageryCloudNote(meta: ImageryMeta): string | undefined {
   ) {
     return undefined;
   }
-  return `Searched with a loosened cloud-cover limit (${meta.maxCloudCover}%) — imagery may contain clouds.`;
+  return `Cloud limit raised to ${meta.maxCloudCover}%. The imagery may show clouds.`;
 }
 
 /**
