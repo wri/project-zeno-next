@@ -37,12 +37,8 @@ export interface Scene {
   datetime: string;
   /** Cloud cover of the scene's valid pixels, in percent. */
   cloudCover: number;
-  /**
-   * Share of the tile with no data, in percent: a tile at a swath edge is
-   * only partly imaged. Absent (read as 0) in scenes saved before it was
-   * added, e.g. in dashboard widgets.
-   */
-  nodata?: number;
+  /** Share of the tile with no data, in percent: a tile at a swath edge is only partly imaged. */
+  nodata: number;
   /** MGRS tile, e.g. "MGRS-20LNP". Several scenes can share one tile. */
   gridCode: string;
   /** The 8-bit true-colour COG (`visual` asset). */
@@ -179,7 +175,7 @@ export function itemsToScenes(items: StacItem[]): Scene[] {
  * cloud-free and still image only a sliver of the tile.
  */
 export function clearShare(scene: Pick<Scene, "nodata" | "cloudCover">) {
-  return ((100 - (scene.nodata ?? 0)) * (100 - scene.cloudCover)) / 100;
+  return ((100 - scene.nodata) * (100 - scene.cloudCover)) / 100;
 }
 
 /** Two scenes' nodata shares differ by more than this: other footprints. */
@@ -196,12 +192,10 @@ function pickForTile(scenes: Scene[], max: number): Scene[] {
   const picked: Scene[] = [];
   const rest = [...scenes];
   while (picked.length < max && rest.length > 0) {
-    const needsFill = picked.some((p) => (p.nodata ?? 0) > FOOTPRINT_DIFF);
+    const needsFill = picked.some((p) => p.nodata > FOOTPRINT_DIFF);
     const index = needsFill
       ? rest.findIndex((s) =>
-          picked.every(
-            (p) => Math.abs((s.nodata ?? 0) - (p.nodata ?? 0)) > FOOTPRINT_DIFF
-          )
+          picked.every((p) => Math.abs(s.nodata - p.nodata) > FOOTPRINT_DIFF)
         )
       : -1;
     picked.push(...rest.splice(index === -1 ? 0 : index, 1));

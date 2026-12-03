@@ -67,6 +67,7 @@ const request: Sentinel2Request = {
   windowDays: 7,
   maxCloudCover: 20,
   maxItems: 50,
+  sort: "cloud",
 };
 
 const scene: Scene = {
@@ -74,6 +75,7 @@ const scene: Scene = {
   bbox: [-77, -14, -76, -13],
   datetime: "2026-06-14T15:20:00Z",
   cloudCover: 4,
+  nodata: 0,
   gridCode: "MGRS-18LTM",
   visualHref: "https://sentinel-cogs/TCI.tif",
   thumbnailHref: "https://sentinel-cogs/preview.jpg",

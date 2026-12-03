@@ -24,6 +24,7 @@ const request = {
   windowDays: 7,
   maxCloudCover: 50,
   maxItems: 50,
+  sort: "cloud" as const,
 };
 
 function captureLayer(patch: Partial<Layer>): Layer {
@@ -90,6 +91,7 @@ describe("ImageryCard", () => {
                 bbox: [0, 0, 1, 1],
                 datetime: "2026-06-12T15:00:00Z",
                 cloudCover: 2,
+                nodata: 0,
                 gridCode: "MGRS-18LTM",
                 visualHref: "https://cogs/TCI.tif",
                 thumbnailHref: "https://cogs/preview.jpg",
@@ -131,6 +133,7 @@ describe("ImageryCard", () => {
                 bbox: [0, 0, 1, 1],
                 datetime: "2026-06-01T15:00:00Z",
                 cloudCover: 60,
+                nodata: 0,
                 gridCode: "MGRS-18LTM",
                 visualHref: "https://cogs/TCI.tif",
                 thumbnailHref: "https://cogs/fixed.jpg",

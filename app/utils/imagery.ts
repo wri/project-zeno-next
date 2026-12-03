@@ -9,7 +9,6 @@ import type {
 import type { Layer, Sentinel2LayerState } from "@/app/store/layerManagerSlice";
 import {
   DEFAULT_MAX_CLOUD_COVER,
-  DEFAULT_SORT,
   SCENE_LIMITS,
   SORT_LABELS,
   type CaptureStatus,
@@ -447,19 +446,17 @@ export function buildImageryGroup(
     opacity: (live?.opacity ?? 1) * 100,
     params: [
       ...(liveMeta ? imageryLegendParams(liveMeta) : []),
-      // Which scenes win, for imagery searched in the browser.
+      // Which scenes win, then the scene count, for imagery searched in the
+      // browser.
       ...(liveSentinel2
         ? [
             {
               label: "ON TOP",
-              value:
-                SORT_LABELS[
-                  liveSentinel2.request.sort ?? DEFAULT_SORT
-                ].toLowerCase(),
+              value: SORT_LABELS[liveSentinel2.request.sort].toLowerCase(),
             },
+            ...sceneCountParam(liveSentinel2),
           ]
         : []),
-      ...(liveSentinel2 ? sceneCountParam(liveSentinel2) : []),
     ],
     info: liveMeta ? imageryLegendInfo(liveMeta) : undefined,
     note:

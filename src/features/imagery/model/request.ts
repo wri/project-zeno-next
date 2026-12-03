@@ -31,10 +31,10 @@ export interface Sentinel2Request {
   /**
    * Which scenes win: "cloud" (default) puts the least cloudy scenes of the
    * window on top, so cloudy regions still get full coverage; "date" puts
-   * the scenes nearest the target date on top. Optional: absent means the
-   * default, as in every token the backend writes.
+   * the scenes nearest the target date on top. A token that omits it means
+   * the default (decodeRecipe fills it in).
    */
-  sort?: SceneSort;
+  sort: SceneSort;
 }
 
 export type SceneSort = "cloud" | "date";
@@ -76,7 +76,6 @@ export function normalizeRequest(request: Sentinel2Request): Sentinel2Request {
     windowDays: clamp(request.windowDays, 1, 183),
     maxCloudCover: clamp(request.maxCloudCover, 1, 100),
     maxItems: clamp(request.maxItems, 1, 100),
-    sort: request.sort ?? DEFAULT_SORT,
   };
 }
 

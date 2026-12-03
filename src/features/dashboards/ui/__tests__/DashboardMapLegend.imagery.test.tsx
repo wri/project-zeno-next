@@ -14,6 +14,7 @@ const request = {
   windowDays: 7,
   maxCloudCover: 20,
   maxItems: 50,
+  sort: "cloud" as const,
 };
 
 const sentinel2: MapWidgetLayer = {
@@ -36,6 +37,7 @@ const scene: Scene = {
   bbox: [0, 0, 1, 1],
   datetime: "2026-06-14T15:00:00Z",
   cloudCover: 4,
+  nodata: 0,
   gridCode: "MGRS-18LTM",
   visualHref: "https://cogs/TCI.tif",
   rank: 0,

@@ -28,6 +28,7 @@ const twoAreas: Sentinel2Request = {
   windowDays: 30,
   maxCloudCover: 50,
   maxItems: 50,
+  sort: "cloud",
 };
 
 describe("encodeRecipe", () => {
@@ -44,6 +45,7 @@ describe("encodeRecipe", () => {
         windowDays: 7,
         maxCloudCover: 50,
         maxItems: 50,
+        sort: "cloud",
       })
     ).toBe(BACKEND_TOKEN_CUSTOM);
   });
@@ -107,6 +109,7 @@ describe("normalizeRequest", () => {
       windowDays: 400,
       maxCloudCover: 0,
       maxItems: 500,
+      sort: "cloud",
     });
     expect([r.windowDays, r.maxCloudCover, r.maxItems]).toEqual([183, 1, 100]);
   });

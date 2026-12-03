@@ -285,11 +285,12 @@ describe("showImageryTool", () => {
       windowDays: 30,
       maxCloudCover: 50,
       maxItems: 50,
+      sort: "cloud" as const,
     };
     const decoded = {
       ...recipe,
       aoiNames: ["Paracas National Reserve"],
-      sort: "cloud",
+      sort: "cloud" as const,
     };
 
     beforeEach(() => {
@@ -377,6 +378,7 @@ describe("showImageryTool", () => {
         windowDays: 7,
         maxCloudCover: 50,
         maxItems: 50,
+        sort: "cloud" as const,
       };
       const addMessage = vi.fn();
       const order: string[] = [];

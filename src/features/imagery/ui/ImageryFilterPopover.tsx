@@ -12,7 +12,6 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   CLOUD_OPTIONS,
-  DEFAULT_SORT,
   FIRST_SCENE_DATE,
   SORT_LABELS,
   SORT_OPTIONS,
@@ -212,7 +211,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="On top"
                 options={SORT_OPTIONS}
-                value={draft.sort ?? DEFAULT_SORT}
+                value={draft.sort}
                 format={(v: SceneSort) => SORT_LABELS[v]}
                 onChange={(sort) => set({ sort })}
               />
@@ -239,7 +238,7 @@ export function ImageryFilterPopover(props: {
             </Flex>
             <Text fontSize="10px" color="fg.muted" mt={-2}>
               Up to {SCENE_LIMITS.maxScenes} scenes,{" "}
-              {(draft.sort ?? DEFAULT_SORT) === "cloud"
+              {draft.sort === "cloud"
                 ? "the least cloudy of the window first."
                 : "the nearest to the date first."}
             </Text>

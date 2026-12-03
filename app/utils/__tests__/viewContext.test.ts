@@ -245,6 +245,7 @@ describe("buildVisibleImagery", () => {
       windowDays: 7,
       maxCloudCover: 20,
       maxItems: 50,
+      sort: "cloud" as const,
     };
     expect(
       buildVisibleImagery([

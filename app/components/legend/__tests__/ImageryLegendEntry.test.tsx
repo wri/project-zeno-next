@@ -163,6 +163,7 @@ describe("ImageryLegendEntry", () => {
           windowDays: 7,
           maxCloudCover: 20,
           maxItems: 50,
+          sort: "cloud",
         },
         status: "ok",
       },

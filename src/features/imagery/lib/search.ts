@@ -1,11 +1,7 @@
 import area from "@turf/area";
 import convex from "@turf/convex";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import {
-  DEFAULT_SORT,
-  searchRange,
-  type Sentinel2Request,
-} from "../model/request";
+import { searchRange, type Sentinel2Request } from "../model/request";
 
 export const SENTINEL2_COLLECTION = "sentinel-2-l2a";
 
@@ -69,7 +65,7 @@ export function buildSearchBody(
     // Least cloudy first: if a window holds more than SEARCH_ITEM_CAP
     // items, the cap drops the cloudiest. Ranking (with nodata) happens
     // client-side in selectScenes.
-    ...((request.sort ?? DEFAULT_SORT) === "cloud"
+    ...(request.sort === "cloud"
       ? {
           sortby: [{ field: "properties.eo:cloud_cover", direction: "asc" }],
         }
