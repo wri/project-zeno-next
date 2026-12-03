@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { format, isSameDay, isSameMonth, isValid, parseISO } from "date-fns";
 import {
   buildDatesParam,
   formatDateRange,
@@ -236,13 +236,28 @@ function formatImageryDateRange(startIso: string, endIso: string): string {
   );
 }
 
-/** Capture-row date per the Figma spec, e.g. "15 Jun 2026". */
-export function formatCaptureDate(isoDate: string): string {
-  try {
-    return format(parseISO(isoDate), "d MMM yyyy");
-  } catch {
-    return isoDate;
+/**
+ * Capture-row image dates, e.g. "Nov 19 – 29, 2026" within one month and
+ * "Nov 19, 2026" for one day; longer spans as the DATES chip writes them.
+ */
+function formatCaptureDateRange(startIso: string, endIso: string): string {
+  const start = parseISO(startIso);
+  const end = parseISO(endIso);
+  if (isValid(start) && isValid(end) && isSameMonth(start, end)) {
+    return isSameDay(start, end)
+      ? format(start, "MMM d, yyyy")
+      : `${format(start, "MMM d")} – ${format(end, "d, yyyy")}`;
   }
+  return formatImageryDateRange(startIso, endIso);
+}
+
+/**
+ * A cloud limit as the legend and the chat card write it, e.g. "<50%" ("< 50%"
+ * with a gap, as the CLOUD chip has it). 100% filters no scene out
+ * (buildSearchBody), so it reads "any".
+ */
+function cloudLimit(maxCloudCover: number, gap = ""): string {
+  return maxCloudCover >= 100 ? "any" : `<${gap}${maxCloudCover}%`;
 }
 
 /** Legend/layer title, e.g. "Satellite Imagery (Jun 15, 2026)". */
@@ -266,7 +281,7 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
   }
   if (meta.maxCloudCover !== undefined) {
-    params.push({ label: "CLOUD", value: `< ${meta.maxCloudCover}%` });
+    params.push({ label: "CLOUD", value: cloudLimit(meta.maxCloudCover, " ") });
   }
   if (meta.aoiNames.length > 0) {
     params.push({ label: "AREA", value: meta.aoiNames.join(", ") });
@@ -307,7 +322,9 @@ export function imageryCloudNote(meta: ImageryMeta): string | undefined {
 }
 
 /**
- * Capture-row date, e.g. "15 Jun 2026". A Planet capture is a whole-month
+ * Capture-row date. A Sentinel-2 capture shows the dates of its images
+ * ("Nov 19 – 29, 2026"), and its target date ("Dec 3, 2026") while its
+ * search runs or when it has no images. A Planet capture is a whole-month
  * mosaic, so it is labelled by its month ("Aug 2026") from the start date:
  * its target date is only the day the agent asked for, and is null when the
  * agent asked for the latest mosaic.
@@ -320,7 +337,10 @@ export function captureDateLabel(meta: ImageryMeta): string {
       return meta.startDate;
     }
   }
-  return meta.targetDate ? formatCaptureDate(meta.targetDate) : "";
+  if (meta.startDate && meta.endDate) {
+    return formatCaptureDateRange(meta.startDate, meta.endDate);
+  }
+  return meta.targetDate ? formatImageryDate(meta.targetDate) : "";
 }
 
 export interface ImageryZoomTarget {
@@ -453,27 +473,20 @@ export function imageryCardDescription(
     parts.push(formatImageryDate(meta.targetDate));
   }
   if (meta.maxCloudCover !== undefined) {
-    parts.push(`cloud <${meta.maxCloudCover}%`);
+    parts.push(`cloud ${cloudLimit(meta.maxCloudCover)}`);
   }
   parts.push(providerDisplay(meta.provider).name);
   return parts.join(" · ");
 }
 
 /**
- * Capture-row meta line, e.g. "±30 days · cloud <50% · 9 scenes", or "Planet"
- * for a Planet capture. The window tells apart two Sentinel-2 captures that
- * an Edit made for the same date.
+ * Capture-row meta line: the provider, then the cloud limit and scene count
+ * when known, e.g. "Sentinel-2 · cloud <50% · 9 scenes", or "Planet".
  */
 export function captureMetaLabel(meta: ImageryMeta): string {
-  const parts: string[] = [];
-  if (meta.provider === "planet") {
-    parts.push(providerDisplay(meta.provider).name);
-  }
-  if (meta.windowDays !== undefined) {
-    parts.push(windowLabel(meta.windowDays));
-  }
+  const parts = [providerDisplay(meta.provider).name];
   if (meta.maxCloudCover !== undefined) {
-    parts.push(`cloud <${meta.maxCloudCover}%`);
+    parts.push(`cloud ${cloudLimit(meta.maxCloudCover)}`);
   }
   if (meta.itemCount !== undefined) {
     parts.push(`${meta.itemCount} scene${meta.itemCount === 1 ? "" : "s"}`);

@@ -377,11 +377,9 @@ function CaptureRow({
             >
               {capture.dateLabel}
             </Text>
-            {capture.metaLabel && (
-              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-                {capture.metaLabel}
-              </Text>
-            )}
+            <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
+              {capture.metaLabel}
+            </Text>
           </Flex>
         </Flex>
         <Flex gap={2} alignItems="center" flexShrink={0}>
