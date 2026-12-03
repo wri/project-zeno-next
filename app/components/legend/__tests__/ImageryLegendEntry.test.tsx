@@ -314,6 +314,34 @@ describe("ImageryLegendEntry", () => {
     );
   });
 
+  it("leaves the captures list closed when a new capture arrives", () => {
+    const { rerender } = renderEntry();
+    const newCapture: ImageryLegendCapture = {
+      layerId: "imagery-newest",
+      areaLabel: "Paracas National Reserve",
+      dateLabel: "Dec 3, 2026",
+      metaLabel: "Sentinel-2 · cloud <50%",
+      live: true,
+    };
+    const withNew = [
+      newCapture,
+      ...baseGroup.captures.map((c) => ({ ...c, live: false })),
+    ];
+
+    // From chat or from Edit: the group shows its search, then the capture.
+    rerender(entry({ captures: withNew, updating: true }));
+    rerender(entry({ captures: withNew, areaCount: 2 }));
+
+    const toggle = screen.getByRole("button", {
+      name: "Captures",
+      description: "4 captures · 2 areas",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      document.getElementById(toggle.getAttribute("aria-controls")!)?.hidden
+    ).toBe(true);
+  });
+
   it("shows the updating state instead of the summary while rebuilding", () => {
     renderEntry({ updating: true });
 
