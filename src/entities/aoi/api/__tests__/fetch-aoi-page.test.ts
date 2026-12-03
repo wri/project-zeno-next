@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 
 import { fetchAoiPage } from "../fetch-aoi-page";
 

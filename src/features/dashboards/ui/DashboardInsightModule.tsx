@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { ArrowArcLeftIcon, ArrowArcRightIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import InsightCaption from "@/app/components/InsightCaption";
 import InsightChartPills, {
   hasChartPills,
@@ -94,6 +96,7 @@ export default function DashboardInsightModule({
   /** Remove the whole widget from the dashboard. */
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const [confirmOpen, setConfirmOpen] = useState(false);
   // The chart on show, by position in the shown set.
   const [page, setPage] = useState(0);
@@ -165,9 +168,9 @@ export default function DashboardInsightModule({
 
   const placeholder =
     vm.allCharts.length === 0
-      ? "This analysis is not available."
+      ? t("dashboards.module.unavailable")
       : total === 0 && !showSummary && isOwner
-        ? "All content in this analysis is hidden — use Customize to show it."
+        ? t("dashboards.module.allHidden")
         : undefined;
 
   // The narrative and the chart's pills ride above the chart body. On paper
@@ -184,7 +187,7 @@ export default function DashboardInsightModule({
           <>
             {/* Same provenance rule as the chart card below, so the
                 narrative never contradicts it. */}
-            <InsightCaption curated={vm.curated} />
+            <InsightCaption curated={vm.curated} dataset={vm.dataset} />
             <Text fontSize="14px" lineHeight="20px" color="fg">
               {vm.summaryText}
             </Text>
@@ -284,8 +287,8 @@ export default function DashboardInsightModule({
               borderColor="rgba(19,22,25,0.05)"
             >
               <IconButton
-                aria-label="Previous chart"
-                title="Previous chart"
+                aria-label={t("dashboards.module.previousChart")}
+                title={t("dashboards.module.previousChart")}
                 size="xs"
                 variant="ghost"
                 border="1px solid"
@@ -301,11 +304,14 @@ export default function DashboardInsightModule({
                 aria-live="polite"
                 css={{ fontVariantNumeric: "tabular-nums" }}
               >
-                {index + 1} of {total} charts
+                {t("dashboards.module.chartCounter", {
+                  index: index + 1,
+                  total,
+                })}
               </Text>
               <IconButton
-                aria-label="Next chart"
-                title="Next chart"
+                aria-label={t("dashboards.module.nextChart")}
+                title={t("dashboards.module.nextChart")}
                 size="xs"
                 variant="ghost"
                 border="1px solid"

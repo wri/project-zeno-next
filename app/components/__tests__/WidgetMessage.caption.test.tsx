@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
 /**
  * Every chart card says how it was made (PZB-1738): in the workspace, in a
- * host with no shell of its own (today /chart-debug) and on paper. It names no
- * dataset for now, even when the inputs are recorded: a later PR adds it.
+ * host with no shell of its own (today /chart-debug) and on paper. A curated
+ * card names its dataset from the recorded inputs only, never from
+ * `datasetName` (the chat's guess from the map) and never when there are
+ * several.
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -19,13 +21,14 @@ vi.mock("@/app/components/widgets/ChartWidget", async (importOriginal) => ({
 }));
 
 import WidgetMessage from "../WidgetMessage";
+import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
 import type { InsightWidget } from "@/app/types/chat";
 import type { AnalysisInputs } from "@/src/entities/insight";
 
 const inputs: AnalysisInputs = {
   recorded: true,
   areas: [{ name: "Pará" }],
-  datasets: [{ name: "Tree cover loss" }],
+  datasets: [{ id: TREE_COVER_LOSS_DATASET_ID, name: "Tree cover loss" }],
   canopyCover: [30],
   years: [{ start: 2001, end: 2024 }],
 };
@@ -61,12 +64,47 @@ describe("WidgetMessage caption", () => {
     expect(caption().textContent).toBe("SOURCE DATA · Learn more");
   });
 
-  it("names no dataset even when the widget carries one", () => {
+  it("names the recorded dataset, and the name opens its metadata", () => {
+    renderCard(widget({ analysisInputs: inputs }));
+
+    expect(caption().textContent).toBe("SOURCE: Tree cover loss · Learn more");
+    expect(
+      screen.getByRole("button", { name: "Tree cover loss" })
+    ).toBeTruthy();
+  });
+
+  it("names no dataset from datasetName alone", () => {
+    renderCard(widget({ datasetName: "Tree cover loss" }));
+
+    expect(caption().textContent).toBe("SOURCE DATA · Learn more");
+  });
+
+  it("names no dataset when the analysis read several", () => {
     renderCard(
-      widget({ datasetName: "Tree cover loss", analysisInputs: inputs })
+      widget({
+        analysisInputs: {
+          ...inputs,
+          datasets: [
+            { id: TREE_COVER_LOSS_DATASET_ID, name: "Tree cover loss" },
+            { id: 3, name: "SBTN Natural Lands Map" },
+          ],
+        },
+      })
     );
 
     expect(caption().textContent).toBe("SOURCE DATA · Learn more");
+  });
+
+  it("names no dataset on an AI chart, even when it is recorded", () => {
+    renderCard(
+      widget({
+        curated: false,
+        generation: { code: "print(1)" } as InsightWidget["generation"],
+        analysisInputs: inputs,
+      })
+    );
+
+    expect(caption().textContent).toBe("AI-ASSISTED · Learn more");
   });
 
   it("labels an AI chart and keeps its disclaimer block", () => {
@@ -81,20 +119,20 @@ describe("WidgetMessage caption", () => {
     expect(screen.getByText(/AI models may produce/)).toBeTruthy();
   });
 
-  it("labels a direct analysis in the workspace SOURCE DATA", () => {
+  it("names the recorded dataset of a direct analysis in the workspace", () => {
     renderCard(widget({ analysisInputs: inputs }), { inWorkspace: true });
 
-    expect(caption().textContent).toBe("SOURCE DATA · Learn more");
+    expect(caption().textContent).toBe("SOURCE: Tree cover loss · Learn more");
   });
 
   it("keeps the caption label on a print card", () => {
-    renderCard(widget({ datasetName: "Tree cover loss" }), {
+    renderCard(widget({ analysisInputs: inputs }), {
       inWorkspace: true,
       print: true,
     });
 
-    // happy-dom cannot apply @media print, so hiding "Learn more" on paper is
-    // InsightCaption's CSS and is not asserted here.
-    expect(caption().textContent).toContain("SOURCE DATA");
+    // happy-dom cannot apply @media print, so hiding "Learn more" and printing
+    // the name as plain text are InsightCaption's CSS, not asserted here.
+    expect(caption().textContent).toContain("SOURCE: Tree cover loss");
   });
 });

@@ -1,7 +1,7 @@
 import { useRouter } from "@/src/shared/lib/router";
 import { SquaresFourIcon } from "@phosphor-icons/react";
 import { formatDistanceToNow } from "date-fns";
-import { InfoCard } from "./InfoCard";
+import { InfoCard } from "@/src/shared/ui/InfoCard";
 import { useDashboard } from "@/src/features/dashboards/ui/dashboardQueries";
 
 // Figma: data-visualisation/semantics/attention — the DASHBOARD label colour.

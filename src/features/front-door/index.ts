@@ -32,3 +32,4 @@ export {
 } from "./model/profile-ask";
 export type { ProfileCardPatch, ProfileSuggestion } from "./model/profile-card";
 export { personNames } from "./lib/person-names";
+export { pendingPrompt } from "./lib/pending-prompt";

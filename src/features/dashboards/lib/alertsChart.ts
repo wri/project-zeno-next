@@ -1,4 +1,5 @@
 import type { InsightWidget } from "@/app/types/chat";
+import type { MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 
 import { NRT_MONITORING } from "./analysis-templates";
@@ -25,12 +26,20 @@ export type AlertsChartPill =
 /** The preset pills in the toolbar's order, each the days it covers to the latest alert date, both ends counted. Custom follows them. */
 export const ALERTS_CHART_PRESETS: {
   value: Exclude<AlertsChartPill, "custom">;
-  label: string;
+  labelKey: MessageKey;
   days: number;
 }[] = [
-  { value: "last-30-days", label: "Last 30 days", days: 30 },
-  { value: "last-2-weeks", label: "Last 2 weeks", days: 14 },
-  { value: "last-week", label: "Last week", days: 7 },
+  {
+    value: "last-30-days",
+    labelKey: "dashboards.alertsChart.last30Days",
+    days: 30,
+  },
+  {
+    value: "last-2-weeks",
+    labelKey: "dashboards.alertsChart.last2Weeks",
+    days: 14,
+  },
+  { value: "last-week", labelKey: "dashboards.alertsChart.lastWeek", days: 7 },
 ];
 
 const ALERT_DATE = "alert_date";

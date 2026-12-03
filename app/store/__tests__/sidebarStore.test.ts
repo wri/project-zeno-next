@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
 }));
 
 // The store's transitive imports reach the Chakra toaster (.tsx) which node
 // can't transform. Stub at the module boundary — these tests don't touch
 // thread/network actions.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));

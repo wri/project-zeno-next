@@ -22,13 +22,17 @@ import {
 import { ListDashesIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import useMapStore from "@/app/store/mapStore";
 import useCookieStore from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 import MapAreaControls from "./MapAreaControls";
 import { basemapOptions } from "./map/BasemapSelector";
 import DynamicTileLayers, {
   RASTER_TOP_SENTINEL_ID,
 } from "./map/layers/DynamicTileLayers";
 import VectorDataLayers from "./map/layers/VectorDataLayers";
+import ClientImageryLayers, {
+  IMAGERY_SENTINEL_ID,
+} from "./map/layers/ClientImageryLayers";
+import { ImageryAnchor } from "@/src/features/imagery";
 import AoiVectorTileLayers from "./map/layers/AoiVectorTileLayers";
 import SelectAreaLayer from "./map/layers/select-area-layer";
 import { useLegendHook } from "@/app/components/legend/useLegendHook";
@@ -277,6 +281,9 @@ function Map({
             />
           </Box>
         </Flex>
+        {/* Anchor for client-rendered imagery (deck.gl): mounted before the
+            raster-top sentinel, so every raster layer sits above it. */}
+        <ImageryAnchor id={IMAGERY_SENTINEL_ID} />
         {/* Sentinel layer: caps raster layers below AOI/GeoJSON outlines.
             Must be added before DynamicTileLayers so the sentinel exists
             when the topmost raster layer references it as beforeId. */}
@@ -288,6 +295,7 @@ function Map({
           <Layer id={RASTER_TOP_SENTINEL_ID} type="line" paint={{}} />
         </Source>
         <DynamicTileLayers />
+        <ClientImageryLayers />
         <VectorDataLayers />
         <AoiVectorTileLayers basemapTheme={basemapTheme} />
         <GeoJsonLayers basemapTheme={basemapTheme} />

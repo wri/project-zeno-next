@@ -20,7 +20,7 @@ import { ConversationAreasList, MonitoredAreasList } from "./AreaLists";
 import { AreaSearchResults } from "./AreaSearchResults";
 import { BoundariesList } from "./BoundariesList";
 import { PanelEmpty, PanelPills } from "./PanelList";
-import { PanelSearchInput } from "./PanelSearchInput";
+import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 import { UserAoisBoundary } from "./UserAoisBoundary";
 
 /** Matches CatalogPanel compact/full-size enter & exit (slide from the left). */

@@ -1,6 +1,12 @@
 import { Box, Flex, Skeleton, Text } from "@chakra-ui/react";
 
 import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
+
+import {
   awaitingPeriodData,
   countWithNewAlerts,
   formatFreshness,
@@ -41,6 +47,9 @@ export default function DashboardsAlertsOverview({
    */
   loading: boolean;
 }) {
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   if (loading) {
     // Widths roughly those of the text each bar stands in for.
     return (
@@ -63,8 +72,9 @@ export default function DashboardsAlertsOverview({
   }
 
   const total = dashboardIds.length;
-  const period = formatPeriodRange(summary.startDate, summary.endDate);
-  const freshnessLabel = freshness && formatFreshness(freshness);
+  const period = formatPeriodRange(summary.startDate, summary.endDate, locale);
+  const freshnessMessage = freshness && formatFreshness(freshness, locale);
+  const freshnessLabel = freshnessMessage && text(freshnessMessage);
 
   return (
     <Flex
@@ -79,10 +89,12 @@ export default function DashboardsAlertsOverview({
         {freshness &&
         countWithNewAlerts(summary, dashboardIds) === 0 &&
         awaitingPeriodData(summary.startDate, freshness)
-          ? `No alerts detected ${period} yet`
-          : `${countWithNewAlerts(summary, dashboardIds)} of ${total} ${
-              total === 1 ? "dashboard has" : "dashboards have"
-            } new alerts detected ${period}`}
+          ? t("dashboards.list.alerts.noneYet", { period })
+          : t("dashboards.list.alerts.count", {
+              count: countWithNewAlerts(summary, dashboardIds),
+              total,
+              period,
+            })}
       </Text>
       {freshnessLabel && <AlertsDataDates size="md" label={freshnessLabel} />}
     </Flex>

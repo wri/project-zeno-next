@@ -27,11 +27,11 @@ import {
   type ContextKeys,
 } from "@/app/utils/messageContext";
 import { enrichMapViewContext } from "@/app/utils/viewContext";
-import { readDataStream } from "@/app/lib/read-data-stream";
+import { readDataStream } from "@/src/shared/lib/ndjson/read-data-stream";
 import { parseStreamMessage } from "@/app/lib/parse-stream-message";
 import { buildInsightChatMessages } from "@/app/lib/insight-chat-messages";
 import { mergeCitedArticlesIntoMap } from "@/app/lib/blog-citations";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { getToolErrorMessage, isKnownTool } from "@/app/lib/tool-display";
 import { generateInsightsTool } from "./chat-tools/generateInsights";
 import { pickAoiTool } from "./chat-tools/pickAoi";
@@ -40,7 +40,7 @@ import { pullDataTool } from "./chat-tools/pullData";
 import { showImageryTool } from "./chat-tools/showImagery";
 import { showBoundaryLayerTool } from "./chat-tools/showBoundaryLayer";
 import { isImageryTool } from "@/app/utils/imagery";
-import { queryClient } from "@/app/lib/query-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import {
   dashboardKeys,
   invalidateAlertsSummaries,
@@ -49,7 +49,7 @@ import {
   showApiError,
   showError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
+} from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "./authStore";
 import useInsightStore from "./insightStore";
 import { chatFeatureFlag } from "@/app/config/feature-flags";
@@ -557,7 +557,7 @@ async function processStreamMessage(
       // legend swaps "Updating mosaic…" → capture in a single render.
       void Promise.resolve().then(async () => {
         // Non-blocking: TileJSON fetch shouldn't stall the stream
-        await showImageryTool(streamMessage);
+        await showImageryTool(streamMessage, addMessage);
         useChatStore.getState().setImageryUpdating(false);
       });
       return;
@@ -845,7 +845,8 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     const viewContext = enrichMapViewContext(
       useViewContextStore.getState().viewContext,
       useMapStore.getState().mapRef,
-      useInsightStore.getState()
+      useInsightStore.getState(),
+      useMapStore.getState().layers
     );
     const ff = chatFeatureFlag(
       useAgentProfileStore.getState().agentProfile,

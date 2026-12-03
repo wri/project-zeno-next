@@ -1,7 +1,7 @@
 import i18next, { type i18n as I18n } from "i18next";
 import ICU from "i18next-icu";
 import { initReactI18next } from "react-i18next";
-import { catalogs } from "./catalogs";
+import { catalogs, type Message } from "./catalogs";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "./locale";
 
 /**
@@ -30,3 +30,15 @@ export function createI18n(locale: Locale = DEFAULT_LOCALE): I18n {
 
 /** The app's instance. Starts in English; the locale sync switches it. */
 export const i18n = createI18n();
+
+/**
+ * A message in English whatever the UI language: for analytics, which must
+ * compare across languages, and for tests. Unlike reading `catalogs.en`, it
+ * applies ICU (`''` is an apostrophe, `{name}` is filled in).
+ */
+export const englishT = i18n.getFixedT("en");
+
+/** A `Message` in English: `englishT` for code that holds one. */
+export function englishText(message: Message): string {
+  return englishT(message.key, message.values);
+}

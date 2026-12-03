@@ -17,32 +17,34 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("@/app/lib/api-client", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
   showError: vi.fn(),
   showServiceUnavailableError: vi.fn(),
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
-vi.mock("@/app/lib/ortto", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/lib/ortto")>()),
+vi.mock("@/src/shared/lib/analytics/ortto", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/src/shared/lib/analytics/ortto")
+  >()),
   submitOrttoProfile: vi.fn(),
 }));
 
-import system from "@/app/theme";
+import system from "@/src/shared/ui/theme";
 import MessageBubble from "@/app/components/MessageBubble";
-import { apiFetch } from "@/app/lib/api-client";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/app/lib/query-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import { profileOptionsQuery, profilePrefillQuery } from "../../api/queries";
 import type { ProfilePrefill } from "../../api/profile-prefill";
 

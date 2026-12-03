@@ -1,5 +1,4 @@
 import type { CustomArea } from "@/app/schemas/api/custom_areas/get";
-import { areaSourceLabel } from "@/app/utils/areaSourceLabel";
 
 import type { AoiSearchResult } from "@/src/entities/aoi";
 import type { UserAoi } from "@/src/entities/user-aoi";
@@ -13,7 +12,6 @@ export interface AreaPickerRow {
   src_id: string;
   subtype: string;
   name: string;
-  typeLabel: string;
   previousAnalyses: number;
   /** `[west, south, east, north]` when the search result provided one — powers
    * the static-map thumbnail without a geometry fetch. */
@@ -43,7 +41,6 @@ export function aoiSearchResultToRow(
     AoiSearchResult,
     "source" | "src_id" | "subtype" | "name" | "bbox"
   >,
-  typeLabel: string,
   analysesMap: Map<string, number>
 ): AreaPickerRow {
   return {
@@ -51,7 +48,6 @@ export function aoiSearchResultToRow(
     src_id: result.src_id,
     subtype: result.subtype,
     name: result.name,
-    typeLabel,
     previousAnalyses:
       analysesMap.get(analysesKey(result.source, result.src_id)) ?? 0,
     ...(result.bbox ? { bbox: result.bbox } : {}),
@@ -67,7 +63,6 @@ export function customAreaToRow(
     src_id: area.id,
     subtype: "custom-area",
     name: area.name,
-    typeLabel: "Custom area",
     previousAnalyses: analysesMap.get(analysesKey("custom", area.id)) ?? 0,
   };
 }
@@ -79,7 +74,6 @@ export function userAoiToRow(
 ): AreaPickerRow {
   return aoiSearchResultToRow(
     { ...userAoi, bbox: userAoi.bbox ?? undefined },
-    areaSourceLabel(userAoi.source),
     analysesMap
   );
 }

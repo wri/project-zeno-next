@@ -28,11 +28,13 @@ import {
   AI_PROVIDERS,
   type AIProvider,
 } from "@/app/utils/exportToAI";
-import { toaster } from "@/app/components/ui/toaster";
-import { AI_PROVIDER_ICONS } from "@/app/components/ui/AIProviderIcons";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { toaster } from "@/src/shared/ui/toaster";
+import { AI_PROVIDER_ICONS } from "@/src/shared/ui/AIProviderIcons";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import TableWidget from "./widgets/TableWidget";
 import DatasetCardWidget from "./widgets/DatasetCardWidget";
+import { ImageryCard } from "./ImageryCard";
+import type { ImageryCardData } from "@/app/utils/imagery";
 import ChartWidget, { AXIS_FIT_TYPES } from "./widgets/ChartWidget";
 import {
   fluxTreeTableProps,
@@ -42,13 +44,13 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
 import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
-import { isCuratedWidget } from "@/src/entities/insight";
+import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
-import VisualizationDisclaimer from "./VisualizationDisclaimer";
-import WidgetErrorBoundary from "./widgets/WidgetErrorBoundary";
-import ScrollableTableWrapper from "./widgets/ScrollableTableWrapper";
+import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
+import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
+import ScrollableTableWrapper from "@/src/shared/ui/ScrollableTableWrapper";
 import { AnalysisInputsChips } from "./widgets/AnalysisParameters";
-import DownloadMenu from "./widgets/DownloadMenu";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { exportChartImage } from "@/app/utils/exportChartImage";
 import { csvFilename } from "@/app/utils/csvExport";
 import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";
@@ -176,6 +178,10 @@ export default function WidgetMessage({
     return <DatasetCardWidget dataset={widget.data as DatasetInfo} />;
   }
 
+  if (widget.type === "imagery-card") {
+    return <ImageryCard imagery={widget.data as ImageryCardData} />;
+  }
+
   const handleOpen = () => {
     onOpen();
   };
@@ -295,11 +301,14 @@ export default function WidgetMessage({
         </Flex>
       )}
       <Flex gap={3} px={print ? 0 : 4} py={2} flexDir="column">
-        {/* Where the output came from (SOURCE DATA or AI-ASSISTED), above the
-            chart toolbar on every surface (the caption hides "Learn more" in
-            print itself). No dataset name yet: a later PR names it from the
-            recorded analysis inputs. */}
-        <InsightCaption curated={isCurated} />
+        {/* Where the output came from (SOURCE: <dataset> or AI-ASSISTED),
+            above the chart toolbar on every surface (the caption hides "Learn
+            more" in print itself). The dataset is the recorded one, never the
+            map's: that shows what is on screen now, not what was analyzed. */}
+        <InsightCaption
+          curated={isCurated}
+          dataset={soleDataset(widget.analysisInputs)}
+        />
         {/* Every surface with a shell of its own puts these pills above the
             card (see InsightChartPills); inline is the fallback for a host
             that has none, today only /chart-debug. */}

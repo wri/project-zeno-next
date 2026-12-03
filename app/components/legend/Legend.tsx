@@ -19,7 +19,7 @@ import { isImageryGroup, LayerActionHandler, LegendEntry } from "./types";
 import type { LegendAoi, LegendBoundary } from "./useLegendHook";
 import { LayerEntry } from "./LayerEntry";
 import { ImageryLegendEntry } from "./ImageryLegendEntry";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
 
 const ChReorderGroup = chakra(Reorder.Group);
 const ChReorderItem = chakra(Reorder.Item);

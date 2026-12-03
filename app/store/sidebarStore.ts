@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import { API_CONFIG } from "@/app/config/api";
-import { apiFetch } from "@/app/lib/api-client";
-import { queryClient } from "@/app/lib/query-client";
+import { API_CONFIG } from "@/src/shared/config/api";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { ThreadEntry } from "@/app/hooks/useThreadsInfinite";
 

@@ -7,8 +7,8 @@
  */
 
 import { z } from "zod";
-import { API_CONFIG } from "@/app/config/api";
-import { getAuthHeaders } from "@/app/lib/api-client";
+import { API_CONFIG } from "@/src/shared/config/api";
+import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { requestJson } from "./http";
 import type { GnwUser } from "../model/types";
 

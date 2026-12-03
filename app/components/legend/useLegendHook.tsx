@@ -13,6 +13,11 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
+import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
+import {
+  removeImageryCapture,
+  selectImageryCapture,
+} from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
   CONTEXT_LAYER_METADATA,
@@ -24,7 +29,7 @@ import {
   type ConcessionStyle,
   selectLayerOptions,
 } from "@/app/types/map";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
@@ -37,6 +42,7 @@ import {
   legendSymbology,
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
+import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -89,7 +95,7 @@ export function concessionLegendEntry(
     id: BOUNDARY_LEGEND_ID,
     title: style.title,
     opacity: opacity * 100,
-    info: style.info,
+    info: { kind: "text", text: style.info },
     // Drawn like a dataset layer's symbol legend (Grasslands), so the entry
     // matches the other layers in the legend.
     symbology: (
@@ -143,7 +149,6 @@ export function useLegendHook() {
   const {
     layers: managedLayers,
     setLayerOpacity,
-    setLayerVisibility,
     removeLayer,
     reorderLayers,
     selectAreaLayer,
@@ -221,7 +226,7 @@ export function useLegendHook() {
           baseLegend,
           palettesByDatasetId[relatedDataset.dataset_id]
         );
-        const { title, info, note } = legend;
+        const { title, note } = legend;
 
         const params = buildParams(relatedDataset, layer);
 
@@ -229,7 +234,10 @@ export function useLegendHook() {
           id: layer.id,
           title,
           opacity: (layer.opacity ?? 1) * 80,
-          info,
+          info: {
+            kind: "dataset",
+            card: datasetCardInfo(relatedDataset, layer.name),
+          },
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),
@@ -306,6 +314,23 @@ export function useLegendHook() {
         return;
       }
 
+      // The Edit popover asks for a new Sentinel-2 capture; it becomes the
+      // live capture.
+      if (action === "imagery-request") {
+        void showSentinel2Capture(payload.request);
+        return;
+      }
+
+      if (action === "imagery-select") {
+        selectImageryCapture(payload.id);
+        return;
+      }
+
+      if (action === "imagery-remove") {
+        removeImageryCapture(payload.id);
+        return;
+      }
+
       // The boundary entry's controls act on the boundary layer: removing
       // it turns the layer off (and its Boundaries card).
       if (payload.id === BOUNDARY_LEGEND_ID) {
@@ -342,16 +367,12 @@ export function useLegendHook() {
           }
           setLayerOpacity(payload.id, payload.opacity / 100);
           break;
-        case "visibility":
-          setLayerVisibility(payload.id, payload.visible);
-          break;
       }
     },
     [
       managedLayers,
       removeLayer,
       setLayerOpacity,
-      setLayerVisibility,
       reorderLayers,
       setSelectAreaLayer,
       setBoundaryOpacity,

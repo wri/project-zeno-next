@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Button, Dialog, Input, Menu, Portal } from "@chakra-ui/react";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useMapStore from "@/app/store/mapStore";
 import { findUserAoiLayer, removeUserAoiFromMap } from "@/app/utils/userAoiMap";
 import { renameCustomArea } from "@/app/utils/renameCustomArea";
@@ -12,7 +12,7 @@ import {
   type UserAoi,
 } from "@/src/entities/user-aoi";
 
-import { AreaCardMenu } from "./AreaCardMenu";
+import { AreaCardMenu } from "@/src/shared/ui/AreaCardMenu";
 
 /**
  * Kebab (⋮) menu for a "My areas" card: rename and remove, with toast

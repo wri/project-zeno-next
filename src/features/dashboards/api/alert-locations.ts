@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { wait } from "@/src/shared/lib/wait";
 import {

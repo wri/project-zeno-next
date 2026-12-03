@@ -1,4 +1,4 @@
-// app/constants/urls.ts
+// src/shared/config/urls.ts
 // Central registry for external links used across the app.
 
 export const URLS = {

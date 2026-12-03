@@ -94,6 +94,7 @@ export interface InsightWidget extends ChartColorFields {
     | "bar"
     | "table"
     | "dataset-card"
+    | "imagery-card"
     | "pie"
     | "stacked-bar"
     | "grouped-bar"
@@ -113,10 +114,9 @@ export interface InsightWidget extends ChartColorFields {
   lineField?: string;
   datasetName?: string;
   generation?: InsightGeneration; // Optional provenance for how the widget was generated
-  // Whether this insight is curated/verified rather than AI-generated. Set from
-  // InsightRecord.verification when a widget is built from stored insights; when
-  // undefined, the workspace falls back to treating a missing `generation` (the
-  // direct/curated flow) as curated.
+  // Whether this insight is curated/verified rather than AI-generated. Read it
+  // through `isCuratedWidget` / `widgetVerification`, which apply the fallback
+  // when it is undefined.
   curated?: boolean;
   // What the analysis was computed from, as the backend recorded it. Set on
   // every analysis widget (the "What was analyzed" toggle); undefined on
@@ -261,7 +261,9 @@ export interface ImageryInfo {
   // Absent on payloads written before wri/project-zeno#800, which were all
   // Sentinel-2.
   provider?: ImageryProvider | null;
-  tile_url: string;
+  // Absent on Sentinel-2, which the browser searches and draws from the
+  // recipe token in mosaic_id. Older Sentinel-2 payloads still carry one.
+  tile_url?: string | null;
   tilejson_url?: string | null;
   bounds?: [number, number, number, number] | null;
   min_zoom?: number | null;
@@ -469,6 +471,7 @@ export type DatasetDetails = Pick<
   | "cautions"
   | "citation"
   | "cadence"
+  | "resolution"
   | "geographic_coverage"
   | "provider"
 >;

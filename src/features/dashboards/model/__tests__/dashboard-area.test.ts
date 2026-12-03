@@ -7,8 +7,9 @@ import {
 } from "../dashboard-area";
 import {
   REFERENCE_AOI_SOURCES,
-  REFERENCE_AOI_SOURCE_LABELS,
+  REFERENCE_AOI_SOURCE_KEYS,
 } from "@/src/entities/aoi";
+import { englishT } from "@/src/shared/lib/i18n";
 
 describe("dashboard-area mappers", () => {
   it("maps each reference source to a valid dashboard AOI payload", () => {
@@ -61,6 +62,8 @@ describe("dashboard-area mappers", () => {
   });
 
   it("labels the landmark source as Indigenous lands", () => {
-    expect(REFERENCE_AOI_SOURCE_LABELS.landmark).toBe("Indigenous lands");
+    expect(englishT(REFERENCE_AOI_SOURCE_KEYS.landmark)).toBe(
+      "Indigenous lands"
+    );
   });
 });

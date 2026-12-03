@@ -15,7 +15,7 @@ import {
   LayerId,
   selectLayerOptions,
 } from "@/app/types/map";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 
 import useMapStore from "@/app/store/mapStore";
 
@@ -29,7 +29,7 @@ import {
   selectAreaFillPaint,
   selectAreaLinePaint,
 } from "./mapStyles";
-import "@/app/theme/popup.css";
+import "@/src/shared/ui/theme/popup.css";
 import { removeOtherReferenceAreas } from "@/app/utils/referenceArea";
 
 import { publishAreaSelection } from "./publishAreaSelection";

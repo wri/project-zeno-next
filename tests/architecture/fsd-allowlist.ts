@@ -47,9 +47,11 @@ export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
   },
   {
     // TODO(fsd) PZB-1708: chatStore ↔ mapStore cycle; layerManagerSlice's lazy
-    // import of chatStore is reversed (Split S3).
+    // import of chatStore is reversed (Split S3). imageryLayers and
+    // sentinel2Captures join it only through showImagery and mapStore.
     ticket: "PZB-1708",
     members: [
+      "app/store/chat-tools/imageryLayers.ts",
       "app/store/chat-tools/pickAoi.ts",
       "app/store/chat-tools/pickDataset.ts",
       "app/store/chat-tools/pullData.ts",
@@ -58,6 +60,7 @@ export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
       "app/store/chatStore.ts",
       "app/store/layerManagerSlice.ts",
       "app/store/mapStore.ts",
+      "app/store/sentinel2Captures.ts",
       "app/utils/messageContext.ts",
     ],
   },

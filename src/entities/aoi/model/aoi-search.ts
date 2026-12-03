@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { MessageKey } from "@/src/shared/lib/i18n";
+
 /** One AOI from `GET /api/aois` (a place within one of the boundary sets). */
 export const AoiSearchResultSchema = z.object({
   source: z.string(),
@@ -28,12 +30,13 @@ export const REFERENCE_AOI_SOURCES = [
 export type ReferenceAoiSource = (typeof REFERENCE_AOI_SOURCES)[number];
 
 /** Plural set names, for filter pills and section labels. */
-export const REFERENCE_AOI_SOURCE_LABELS: Record<ReferenceAoiSource, string> = {
-  gadm: "Administrative areas",
-  kba: "Key biodiversity areas",
-  wdpa: "Protected areas",
-  landmark: "Indigenous lands",
-};
+export const REFERENCE_AOI_SOURCE_KEYS: Record<ReferenceAoiSource, MessageKey> =
+  {
+    gadm: "area.set.gadm",
+    kba: "area.set.kba",
+    wdpa: "area.set.wdpa",
+    landmark: "area.set.landmark",
+  };
 
 /** Below this a fuzzy name search is too low-signal to send. */
 export const AOI_SEARCH_MIN_CHARS = 3;

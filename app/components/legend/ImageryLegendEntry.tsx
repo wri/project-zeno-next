@@ -1,14 +1,14 @@
 import { Fragment, useState } from "react";
 import {
   Box,
+  Button,
   ButtonGroup,
   Collapsible,
   Flex,
   Heading,
   IconButton,
-  Image,
+  RadioGroup,
   Spinner,
-  Switch,
   Text,
 } from "@chakra-ui/react";
 import {
@@ -20,19 +20,28 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import { OpacityControl } from "./OpacityControl";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import { ImageryInfoDialog } from "./ImageryInfoDialog";
 import type {
+  CaptureThumbnail,
   ImageryLegendCapture,
   ImageryLegendGroup,
   LayerActionHandler,
 } from "./types";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
+import {
+  CAPTURE_STATUS_COPY,
+  ImageryFilterPopover,
+  SceneThumbnail,
+  type Sentinel2Request,
+} from "@/src/features/imagery";
+import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
  * capture on the map (Figma node 1473:8288). Header controls act on the whole
- * group; the collapsed-by-default captures list toggles individual mosaics.
+ * group; the collapsed-by-default captures list picks the one capture on the
+ * map.
  * While the agent rebuilds a mosaic the body collapses to an updating state.
  */
 export function ImageryLegendEntry(
@@ -56,10 +65,14 @@ export function ImageryLegendEntry(
     areaCount,
     updating,
     thumbnailUrl,
+    sentinel2,
     onLayerAction,
     expanded = false,
     onToggleExpand,
   } = props;
+
+  const requestImagery = (request: Sentinel2Request) =>
+    onLayerAction({ action: "imagery-request", payload: { request } });
 
   // "Collapse state as default" (Figma) — captures expand on demand.
   const [capturesOpen, setCapturesOpen] = useState(false);
@@ -179,17 +192,22 @@ export function ImageryLegendEntry(
       <Collapsible.Root open={expanded}>
         <Collapsible.Content css={{ transition: "height 0.15s ease" }}>
           {updating ? (
-            <UpdatingBody />
+            <UpdatingBody searching={!!sentinel2} />
           ) : (
             <Flex flexDir="column" gap={2} pt={2} pr={4}>
               {/* Summary row: thumbnail + source/rendering label */}
               <Flex gap={2} alignItems="center" pl={3}>
-                <ImageryThumbnail src={thumbnailUrl} size={32} captioned />
+                <ImageryThumbnail
+                  src={thumbnailUrl}
+                  thumbnail={props.thumbnail}
+                  size={32}
+                  captioned
+                />
                 <Text fontSize="xs" color="#44505A" truncate>
                   {subtitle}
                 </Text>
               </Flex>
-              {params.length > 0 && (
+              {(params.length > 0 || sentinel2) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -201,6 +219,26 @@ export function ImageryLegendEntry(
                       maxValueWidth={p.maxValueWidth}
                     />
                   ))}
+                  {sentinel2 && (
+                    <ImageryFilterPopover
+                      request={sentinel2.request}
+                      onApply={requestImagery}
+                      preview={previewSentinel2}
+                    >
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        h="20px"
+                        px={1}
+                        fontSize="xs"
+                        color="primary.500"
+                        textDecoration="underline"
+                        aria-label="Edit imagery date, window and cloud cover"
+                      >
+                        Edit
+                      </Button>
+                    </ImageryFilterPopover>
+                  )}
                 </Flex>
               )}
               {note && <Text fontSize="xs">{note}</Text>}
@@ -247,7 +285,25 @@ export function ImageryLegendEntry(
                     <Collapsible.Content
                       css={{ transition: "height 0.15s ease" }}
                     >
-                      <Flex flexDir="column" gap="10px" pl={4} pt={1} pb={1}>
+                      <RadioGroup.Root
+                        value={captures.find((c) => c.live)?.layerId ?? null}
+                        onValueChange={({ value }) => {
+                          if (!value) return;
+                          onLayerAction({
+                            action: "imagery-select",
+                            payload: { id: value },
+                          });
+                        }}
+                        size="sm"
+                        colorPalette="primary"
+                        aria-label="Capture shown on the map"
+                        display="flex"
+                        flexDir="column"
+                        gap="10px"
+                        pl={4}
+                        pt={1}
+                        pb={1}
+                      >
                         {areaGroups.map((group, index) => (
                           <Fragment key={group.areaLabel}>
                             {index > 0 && <Box h="1px" bg="border" />}
@@ -272,7 +328,7 @@ export function ImageryLegendEntry(
                             </Flex>
                           </Fragment>
                         ))}
-                      </Flex>
+                      </RadioGroup.Root>
                     </Collapsible.Content>
                   </Collapsible.Root>
                 </>
@@ -285,94 +341,106 @@ export function ImageryLegendEntry(
   );
 }
 
-/**
- * One capture (mosaic) row: thumbnail, date, search meta, LIVE badge on the
- * newest capture and a visibility toggle.
- */
-function CaptureRow(props: {
+/** One capture (mosaic) row in the captures radio group. */
+function CaptureRow({
+  capture,
+  onLayerAction,
+}: {
   capture: ImageryLegendCapture;
   onLayerAction: LayerActionHandler;
 }) {
-  const { capture, onLayerAction } = props;
-
   return (
-    <Flex alignItems="center" justifyContent="space-between" pl={2} gap={2}>
-      <Flex gap={2} alignItems="center" minW={0}>
-        <ImageryThumbnail src={capture.thumbnailUrl} size={24} />
-        <Flex flexDir="column" gap="2px" minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight={capture.live ? "semibold" : "normal"}
-            color={capture.live ? "#3A4048" : "#737C94"}
-            truncate
-          >
-            {capture.dateLabel}
-          </Text>
-          {capture.metaLabel && (
-            <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-              {capture.metaLabel}
-            </Text>
-          )}
-        </Flex>
-      </Flex>
-      <Flex gap={2} alignItems="center" flexShrink={0}>
-        {capture.live && (
-          <Flex
-            h="16px"
-            px="4px"
-            alignItems="center"
-            rounded="4px"
-            bg="#F0F4FF"
-          >
+    <Flex alignItems="center" gap={2} w="100%" pl={2}>
+      <RadioGroup.Item
+        value={capture.layerId}
+        display="flex"
+        alignItems="center"
+        justifyContent="space-between"
+        flex={1}
+        minW={0}
+        gap={2}
+        cursor="pointer"
+      >
+        <RadioGroup.ItemHiddenInput />
+        <Flex gap={2} alignItems="center" minW={0}>
+          <ImageryThumbnail
+            src={capture.thumbnailUrl}
+            thumbnail={capture.thumbnail}
+            size={24}
+          />
+          <Flex flexDir="column" gap="2px" minW={0}>
             <Text
-              fontFamily="mono"
-              fontSize="8px"
-              fontWeight="bold"
-              letterSpacing="0.08px"
-              color="#21509A"
+              fontSize="xs"
+              fontWeight={capture.live ? "semibold" : "normal"}
+              color={capture.live ? "#3A4048" : "#737C94"}
+              truncate
             >
-              LIVE
+              {capture.dateLabel}
             </Text>
+            {capture.metaLabel && (
+              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
+                {capture.metaLabel}
+              </Text>
+            )}
           </Flex>
-        )}
-        <Switch.Root
-          size="sm"
-          checked={capture.visible}
-          onCheckedChange={(e: { checked: boolean }) =>
-            onLayerAction({
-              action: "visibility",
-              payload: { id: capture.layerId, visible: e.checked },
-            })
-          }
-          colorPalette="primary"
-          aria-label={
-            capture.visible
-              ? `Hide ${capture.dateLabel} capture`
-              : `Show ${capture.dateLabel} capture`
-          }
-        >
-          <Switch.HiddenInput />
-          <Switch.Control>
-            <Switch.Thumb bg="white" />
-          </Switch.Control>
-        </Switch.Root>
-      </Flex>
+        </Flex>
+        <Flex gap={2} alignItems="center" flexShrink={0}>
+          {capture.live && (
+            <Flex
+              h="16px"
+              px="4px"
+              alignItems="center"
+              rounded="4px"
+              bg="#F0F4FF"
+            >
+              <Text
+                fontFamily="mono"
+                fontSize="8px"
+                fontWeight="bold"
+                letterSpacing="0.08px"
+                color="#21509A"
+              >
+                LIVE
+              </Text>
+            </Flex>
+          )}
+          <RadioGroup.ItemIndicator />
+        </Flex>
+      </RadioGroup.Item>
+      <IconButton
+        variant="ghost"
+        size="2xs"
+        minW={5}
+        h={5}
+        flexShrink={0}
+        color="#737C94"
+        aria-label={`Remove the ${capture.dateLabel} capture`}
+        onClick={() =>
+          onLayerAction({
+            action: "imagery-remove",
+            payload: { id: capture.layerId },
+          })
+        }
+      >
+        <XIcon size={12} />
+      </IconButton>
     </Flex>
   );
 }
 
 /**
- * Mosaic preview: a single tile from the mosaic itself, with the Figma
- * "IMAGERY" caption strip on the 32px summary variant. Falls back to a plain
- * swatch when there is no URL (or the tile fails to load).
+ * Imagery preview with the Figma "IMAGERY" caption strip on the 32px summary
+ * variant: the best scene cropped to the area (client-rendered imagery), or
+ * one tile of a tiler mosaic. Falls back to the imagery placeholder when
+ * there is nothing to show (or the image fails to load).
  */
 function ImageryThumbnail(props: {
   src?: string;
+  thumbnail?: CaptureThumbnail;
   size: number;
   captioned?: boolean;
 }) {
-  const { src, size, captioned } = props;
-  const [failed, setFailed] = useState(false);
+  const { src, thumbnail, size, captioned } = props;
 
   return (
     <Box
@@ -384,16 +452,12 @@ function ImageryThumbnail(props: {
       bg="#E0E2E5"
       flexShrink={0}
     >
-      {src && !failed && (
-        <Image
-          src={src}
-          alt=""
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          onError={() => setFailed(true)}
-        />
-      )}
+      <SceneThumbnail
+        scenes={thumbnail?.scenes ?? []}
+        bounds={thumbnail?.bounds}
+        src={src}
+        size={size}
+      />
       {captioned && (
         <Flex
           position="absolute"
@@ -419,8 +483,11 @@ function ImageryThumbnail(props: {
   );
 }
 
-/** Body shown while the agent is rebuilding the mosaic (Figma 1473:8197). */
-function UpdatingBody() {
+/**
+ * Body shown while the agent is rebuilding the mosaic (Figma 1473:8197), or
+ * while the browser searches the scenes of a client-rendered capture.
+ */
+function UpdatingBody({ searching = false }: { searching?: boolean }) {
   return (
     <Flex flexDir="column" gap={2} pt={2} pr={4}>
       <Flex gap={2} alignItems="center" pl={3}>
@@ -434,7 +501,7 @@ function UpdatingBody() {
           flexShrink={0}
         />
         <Text fontSize="xs" color="#737C94">
-          Updating mosaic…
+          {searching ? CAPTURE_STATUS_COPY.searching.panel : "Updating mosaic…"}
         </Text>
       </Flex>
       <Flex

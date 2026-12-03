@@ -2,7 +2,7 @@ import { Button, Text } from "@chakra-ui/react";
 import { CheckIcon, ChartLineIcon } from "@phosphor-icons/react";
 
 import useChatStore from "@/app/store/chatStore";
-import { trackEvent } from "@/app/lib/track-event";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import type { ViewAnalysisSuggestion } from "@/app/types/chat";
 
 import { useAnalysis } from "./use-analysis";

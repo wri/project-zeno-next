@@ -12,9 +12,9 @@ export type InsightVerification = "verified" | "ai-generated";
  *
  * `verification` is a frontend classification, not a backend field: the API
  * has no "verified" flag, so it is derived from provenance by
- * `isCuratedInsight` — an insight with no CodeAct parts was produced by the
- * deterministic `POST /api/analyze` path and is "verified"; one with
- * provenance came from the agent and is "ai-generated".
+ * `isCuratedInsight` — an insight with no CodeAct parts was produced by a
+ * deterministic path (`POST /api/analyze` or the agent's curated chart) and is
+ * "verified"; one with provenance came from CodeAct and is "ai-generated".
  */
 export interface InsightRecord {
   id: string;

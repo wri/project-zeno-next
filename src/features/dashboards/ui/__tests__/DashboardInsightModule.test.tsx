@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The card's toaster import reaches a .tsx module boundary — stub it.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -42,6 +42,7 @@ import useNetFluxViewStore from "@/src/features/net-flux/model/net-flux-view-sto
 import DashboardInsightModule from "../DashboardInsightModule";
 import type { DashboardWidget } from "../../api/schemas";
 import {
+  INTEGRATED_ALERTS_DATASET_ID,
   withChartShown,
   withChartTitle,
   withSummaryShown,
@@ -215,6 +216,32 @@ describe("DashboardInsightModule", () => {
     });
     expect(screen.getByText(/SOURCE DATA/)).toBeTruthy();
     expect(screen.queryByText(/AI-ASSISTED/)).toBe(null);
+  });
+
+  it("names the recorded dataset in the curated caption", () => {
+    renderModule({
+      widget: widget({
+        insight: {
+          id: "ins-1",
+          insight_text: "There were 1,055 disturbance alerts.",
+          codeact_parts: null,
+          charts: [chart()],
+          analysis_inputs: [
+            {
+              areas: [{ name: "Pará", source: "gadm", src_id: "BRA.14" }],
+              dataset_id: INTEGRATED_ALERTS_DATASET_ID,
+              dataset_name: "Integrated alerts",
+              pulled_start_date: "2025-01-01",
+              pulled_end_date: "2025-06-30",
+              canopy_cover: null,
+            },
+          ],
+        },
+      }),
+    });
+    expect(
+      screen.getByRole("button", { name: "Integrated alerts" })
+    ).toBeTruthy();
   });
 
   it("hides the summary when config says so", () => {

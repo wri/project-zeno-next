@@ -21,7 +21,7 @@ import { Link } from "@/src/shared/lib/router";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import useAuthStore from "@/app/store/authStore";
 import { useLogout } from "@/app/hooks/useLogout";
-import { PREVIEW_HELP_CENTER_URL } from "@/app/constants/preview-content";
+import { PREVIEW_HELP_CENTER_URL } from "@/src/shared/config/preview-content";
 import AvailablePromptsCard from "./AvailablePromptsCard";
 import BackToMapLink from "./BackToMapLink";
 

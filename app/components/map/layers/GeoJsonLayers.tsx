@@ -1,7 +1,7 @@
 import React from "react";
 import { Source, Layer as MapLayer, Marker } from "react-map-gl/maplibre";
 import { Flex, Tag } from "@chakra-ui/react";
-import { ChatContextOptions } from "../../ContextButton";
+import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
 import { Feature, FeatureCollection } from "geojson";
 import useMapStore from "@/app/store/mapStore";
 import { CONCESSION_STYLES } from "@/app/types/map";

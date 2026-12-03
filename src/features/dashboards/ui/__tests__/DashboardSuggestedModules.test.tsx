@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The chatStore import chain reaches the Chakra toaster (.tsx) — stub it so the
 // test environment can parse the module boundary.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -27,7 +27,7 @@ import {
   addTextWidget,
   getDashboard,
 } from "../../api/dashboards";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   CURATED_SUGGESTED_MODULES,
   SUGGESTED_PROMPT_MODULES,
@@ -47,6 +47,7 @@ import type { Chart } from "@/src/entities/insight";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useViewContextStore from "@/app/store/viewContextStore";
+import { i18n } from "@/src/shared/lib/i18n";
 
 const sendSpy = vi.fn().mockResolvedValue({ isNew: false, id: "t1" });
 
@@ -195,8 +196,8 @@ describe("DashboardSuggestedModules", () => {
 
     const names = screen.getAllByRole("button").map((b) => b.textContent ?? "");
     const expectedStart = [
-      ...OFFERED_CURATED_MODULES.map((m) => m.label),
-      ...SUGGESTED_PROMPT_MODULES.map((m) => m.label),
+      ...OFFERED_CURATED_MODULES.map((m) => i18n.t(m.labelKey)),
+      ...SUGGESTED_PROMPT_MODULES.map((m) => i18n.t(m.labelKey)),
       "Summarize this dashboard",
       "Add a text block",
       "Create new section",
@@ -221,7 +222,7 @@ describe("DashboardSuggestedModules", () => {
       "Create new section",
     ]);
     expect(neutralRow).not.toBe(
-      tile(SUGGESTED_PROMPT_MODULES[0].label).parentElement
+      tile(i18n.t(SUGGESTED_PROMPT_MODULES[0].labelKey)).parentElement
     );
   });
 
@@ -290,12 +291,12 @@ describe("DashboardSuggestedModules", () => {
     renderModules();
 
     for (const card of SUGGESTED_PROMPT_MODULES) {
-      fireEvent.click(tile(card.label));
+      fireEvent.click(tile(i18n.t(card.labelKey)));
     }
 
     expect(sendSpy).toHaveBeenCalledTimes(SUGGESTED_PROMPT_MODULES.length);
     for (const card of SUGGESTED_PROMPT_MODULES) {
-      expect(sendSpy).toHaveBeenCalledWith(card.prompt);
+      expect(sendSpy).toHaveBeenCalledWith(i18n.t(card.promptKey));
     }
   });
 
@@ -439,14 +440,16 @@ describe("DashboardSuggestedModules", () => {
       ...SUGGESTED_PROMPT_MODULES,
       SUMMARISE_DASHBOARD_MODULE,
     ]) {
-      fireEvent.click(tile(card.label));
+      fireEvent.click(tile(i18n.t(card.labelKey)));
     }
 
     // A concurrent send clears the in-flight turn's tool steps and overwrites
     // its abort controller, orphaning the running request.
     expect(sendSpy).not.toHaveBeenCalled();
     expect(
-      tile(SUGGESTED_PROMPT_MODULES[0].label).getAttribute("aria-disabled")
+      tile(i18n.t(SUGGESTED_PROMPT_MODULES[0].labelKey)).getAttribute(
+        "aria-disabled"
+      )
     ).toBe("true");
   });
 
@@ -454,8 +457,8 @@ describe("DashboardSuggestedModules", () => {
     useAuthStore.setState({ usedPrompts: 10, totalPrompts: 10 });
     renderModules();
 
-    fireEvent.click(tile(SUGGESTED_PROMPT_MODULES[0].label));
-    fireEvent.click(tile(SUMMARISE_DASHBOARD_MODULE.label));
+    fireEvent.click(tile(i18n.t(SUGGESTED_PROMPT_MODULES[0].labelKey)));
+    fireEvent.click(tile(i18n.t(SUMMARISE_DASHBOARD_MODULE.labelKey)));
 
     expect(sendSpy).not.toHaveBeenCalled();
   });
@@ -476,7 +479,9 @@ describe("DashboardSuggestedModules", () => {
 
     fireEvent.click(tile("Summarize this dashboard"));
 
-    expect(sendSpy).toHaveBeenCalledWith(SUMMARISE_DASHBOARD_MODULE.prompt);
+    expect(sendSpy).toHaveBeenCalledWith(
+      i18n.t(SUMMARISE_DASHBOARD_MODULE.promptKey)
+    );
   });
 
   describe("'Create new section'", () => {

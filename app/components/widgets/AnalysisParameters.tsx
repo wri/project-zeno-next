@@ -1,6 +1,6 @@
 import { chakra, Flex, Text } from "@chakra-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { ParamChip } from "@/app/components/ui/ParamChip";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
 import type { AnalysisInputs } from "@/src/entities/insight";
 import { buildChips, ParamChipData } from "./analysis-params-utils";
 

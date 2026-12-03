@@ -1,5 +1,8 @@
 import { Tag } from "@chakra-ui/react";
-import { ChatContextOptions, ChatContextType } from "./ContextButton";
+import {
+  ChatContextOptions,
+  ChatContextType,
+} from "@/src/shared/ui/ContextButton";
 
 interface ContextTagProps {
   contextType?: ChatContextType;

@@ -3,7 +3,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { Nudge } from "@/app/types/chat";
 import useChatStore from "@/app/store/chatStore";
-import { trackEvent } from "@/app/lib/track-event";
+import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import {
   addSuggestedDatasetToMap,
   datasetChoiceEntry,

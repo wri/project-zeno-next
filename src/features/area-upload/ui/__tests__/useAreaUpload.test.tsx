@@ -4,13 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/lib/api-client", () => ({ apiFetch: vi.fn() }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { useAreaUpload } from "../useAreaUpload";
 import { fileOfSize, geoJsonFile, jsonResponse } from "./fixtures";
 
@@ -45,7 +45,10 @@ describe("useAreaUpload", () => {
     await act(() => result.current.selectFile(fileOfSize("areas.kml", 10)));
     expect(result.current.file).toBeNull();
     expect(result.current.error).toEqual({
-      message: "Only .geojson, .csv, .zip files are supported",
+      message: {
+        key: "areaUpload.error.unsupportedType",
+        values: { types: ".geojson, .csv, .zip" },
+      },
       details: [],
     });
   });
@@ -121,7 +124,28 @@ describe("useAreaUpload", () => {
 
     expect(uploaded).toBeUndefined();
     expect(result.current.file).toBeNull();
-    expect(result.current.error?.details).toEqual(["row 2: geom is empty"]);
+    expect(result.current.error).toEqual({
+      message: { key: "areaUpload.error.fixRows" },
+      details: ["row 2: geom is empty"],
+    });
+  });
+
+  it.each([
+    // The backend's own sentence for a refused file stays as sent.
+    [
+      jsonResponse(413, { detail: "file too large for this endpoint" }),
+      "File too large for this endpoint",
+    ],
+    // Anything else gets the catalog's generic line.
+    [jsonResponse(500, {}), { key: "areaUpload.error.uploadFailed" }],
+  ])("words a %# failed upload", async (response, message) => {
+    mockedFetch.mockResolvedValue(response);
+    const { result } = setup();
+    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
+    await act(async () => {
+      await result.current.upload();
+    });
+    expect(result.current.error).toEqual({ message, details: [] });
   });
 
   it("ignores a second upload and clear while one is in flight", async () => {

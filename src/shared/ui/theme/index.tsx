@@ -4,7 +4,7 @@ import {
   defineConfig,
   defineRecipe,
 } from "@chakra-ui/react";
-import globalCss from "@/app/theme/globalCss";
+import globalCss from "@/src/shared/ui/theme/globalCss";
 
 export const headingRecipe = defineRecipe({
   base: {

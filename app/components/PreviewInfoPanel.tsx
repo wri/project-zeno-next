@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { ArrowSquareOutIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
-import { PREVIEW_LINKS } from "@/app/constants/preview-content";
+import { PREVIEW_LINKS } from "@/src/shared/config/preview-content";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import PreviewSupportLinks from "./PreviewSupportLinks";
 
