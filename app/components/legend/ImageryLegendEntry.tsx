@@ -7,8 +7,8 @@ import {
   Flex,
   Heading,
   IconButton,
+  RadioGroup,
   Spinner,
-  Switch,
   Text,
 } from "@chakra-ui/react";
 import {
@@ -40,7 +40,8 @@ import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
  * capture on the map (Figma node 1473:8288). Header controls act on the whole
- * group; the collapsed-by-default captures list toggles individual mosaics.
+ * group; the collapsed-by-default captures list picks the one capture on the
+ * map.
  * While the agent rebuilds a mosaic the body collapses to an updating state.
  */
 export function ImageryLegendEntry(
@@ -284,7 +285,25 @@ export function ImageryLegendEntry(
                     <Collapsible.Content
                       css={{ transition: "height 0.15s ease" }}
                     >
-                      <Flex flexDir="column" gap="10px" pl={4} pt={1} pb={1}>
+                      <RadioGroup.Root
+                        value={captures.find((c) => c.live)?.layerId ?? null}
+                        onValueChange={({ value }) => {
+                          if (!value) return;
+                          onLayerAction({
+                            action: "imagery-select",
+                            payload: { id: value },
+                          });
+                        }}
+                        size="sm"
+                        colorPalette="primary"
+                        aria-label="Capture shown on the map"
+                        display="flex"
+                        flexDir="column"
+                        gap="10px"
+                        pl={4}
+                        pt={1}
+                        pb={1}
+                      >
                         {areaGroups.map((group, index) => (
                           <Fragment key={group.areaLabel}>
                             {index > 0 && <Box h="1px" bg="border" />}
@@ -309,7 +328,7 @@ export function ImageryLegendEntry(
                             </Flex>
                           </Fragment>
                         ))}
-                      </Flex>
+                      </RadioGroup.Root>
                     </Collapsible.Content>
                   </Collapsible.Root>
                 </>
@@ -322,82 +341,89 @@ export function ImageryLegendEntry(
   );
 }
 
-/**
- * One capture (mosaic) row: thumbnail, date, search meta, LIVE badge on the
- * newest capture and a visibility toggle.
- */
-function CaptureRow(props: {
+/** One capture (mosaic) row in the captures radio group. */
+function CaptureRow({
+  capture,
+  onLayerAction,
+}: {
   capture: ImageryLegendCapture;
   onLayerAction: LayerActionHandler;
 }) {
-  const { capture, onLayerAction } = props;
-
   return (
-    <Flex alignItems="center" justifyContent="space-between" pl={2} gap={2}>
-      <Flex gap={2} alignItems="center" minW={0}>
-        <ImageryThumbnail
-          src={capture.thumbnailUrl}
-          thumbnail={capture.thumbnail}
-          size={24}
-        />
-        <Flex flexDir="column" gap="2px" minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight={capture.live ? "semibold" : "normal"}
-            color={capture.live ? "#3A4048" : "#737C94"}
-            truncate
-          >
-            {capture.dateLabel}
-          </Text>
-          {capture.metaLabel && (
-            <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-              {capture.metaLabel}
-            </Text>
-          )}
-        </Flex>
-      </Flex>
-      <Flex gap={2} alignItems="center" flexShrink={0}>
-        {capture.live && (
-          <Flex
-            h="16px"
-            px="4px"
-            alignItems="center"
-            rounded="4px"
-            bg="#F0F4FF"
-          >
+    <Flex alignItems="center" gap={2} w="100%" pl={2}>
+      <RadioGroup.Item
+        value={capture.layerId}
+        display="flex"
+        alignItems="center"
+        justifyContent="space-between"
+        flex={1}
+        minW={0}
+        gap={2}
+        cursor="pointer"
+      >
+        <RadioGroup.ItemHiddenInput />
+        <Flex gap={2} alignItems="center" minW={0}>
+          <ImageryThumbnail
+            src={capture.thumbnailUrl}
+            thumbnail={capture.thumbnail}
+            size={24}
+          />
+          <Flex flexDir="column" gap="2px" minW={0}>
             <Text
-              fontFamily="mono"
-              fontSize="8px"
-              fontWeight="bold"
-              letterSpacing="0.08px"
-              color="#21509A"
+              fontSize="xs"
+              fontWeight={capture.live ? "semibold" : "normal"}
+              color={capture.live ? "#3A4048" : "#737C94"}
+              truncate
             >
-              LIVE
+              {capture.dateLabel}
             </Text>
+            {capture.metaLabel && (
+              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
+                {capture.metaLabel}
+              </Text>
+            )}
           </Flex>
-        )}
-        <Switch.Root
-          size="sm"
-          checked={capture.visible}
-          onCheckedChange={(e: { checked: boolean }) =>
-            onLayerAction({
-              action: "visibility",
-              payload: { id: capture.layerId, visible: e.checked },
-            })
-          }
-          colorPalette="primary"
-          aria-label={
-            capture.visible
-              ? `Hide ${capture.dateLabel} capture`
-              : `Show ${capture.dateLabel} capture`
-          }
-        >
-          <Switch.HiddenInput />
-          <Switch.Control>
-            <Switch.Thumb bg="white" />
-          </Switch.Control>
-        </Switch.Root>
-      </Flex>
+        </Flex>
+        <Flex gap={2} alignItems="center" flexShrink={0}>
+          {capture.live && (
+            <Flex
+              h="16px"
+              px="4px"
+              alignItems="center"
+              rounded="4px"
+              bg="#F0F4FF"
+            >
+              <Text
+                fontFamily="mono"
+                fontSize="8px"
+                fontWeight="bold"
+                letterSpacing="0.08px"
+                color="#21509A"
+              >
+                LIVE
+              </Text>
+            </Flex>
+          )}
+          <RadioGroup.ItemIndicator />
+        </Flex>
+      </RadioGroup.Item>
+      <IconButton
+        variant="ghost"
+        size="2xs"
+        minW={5}
+        h={5}
+        flexShrink={0}
+        color="#737C94"
+        aria-label={`Remove the ${capture.dateLabel} capture`}
+        onClick={() =>
+          onLayerAction({
+            action: "imagery-remove",
+            payload: { id: capture.layerId },
+          })
+        }
+      >
+        <XIcon size={12} />
+      </IconButton>
     </Flex>
   );
 }

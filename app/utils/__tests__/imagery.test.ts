@@ -282,9 +282,12 @@ describe("captureDateLabel", () => {
 });
 
 describe("captureMetaLabel", () => {
-  it("combines cloud limit and scene count", () => {
+  it("combines window, cloud limit and scene count", () => {
     expect(captureMetaLabel(toImageryMeta(fullMeta))).toBe(
-      "cloud <50% · 9 scenes"
+      "±30 days · cloud <50% · 9 scenes"
+    );
+    expect(captureMetaLabel(toImageryMeta({ window_days: 15 }))).toBe(
+      "±15 days"
     );
     expect(captureMetaLabel(toImageryMeta({ item_count: 1 }))).toBe("1 scene");
     expect(captureMetaLabel(toImageryMeta({ max_cloud_cover: 20 }))).toBe(
@@ -293,8 +296,8 @@ describe("captureMetaLabel", () => {
     expect(captureMetaLabel(toImageryMeta({}))).toBe("");
   });
 
-  it("renders nothing for explicit nulls instead of the string 'null'", () => {
-    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("");
+  it("names Planet and renders no 'null' for its explicit nulls", () => {
+    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("Planet");
   });
 });
 
@@ -391,14 +394,12 @@ describe("buildImageryGroup", () => {
     expect(group?.captures[0]).toMatchObject({
       layerId: "imagery-new",
       live: true,
-      visible: true,
       dateLabel: "15 Jun 2026",
-      metaLabel: "cloud <50% · 9 scenes",
+      metaLabel: "±30 days · cloud <50% · 9 scenes",
     });
     expect(group?.captures[1]).toMatchObject({
       layerId: "imagery-old",
       live: false,
-      visible: false,
       areaLabel: "Pacaya-Samiria",
     });
     expect(group?.captures[0].thumbnailUrl).toContain("/8/128/128");
@@ -410,7 +411,7 @@ describe("buildImageryGroup", () => {
       false
     );
     expect(group?.subtitle).toBe("Planet · Monthly mosaic");
-    expect(group?.captures[0].metaLabel).toBe("");
+    expect(group?.captures[0].metaLabel).toBe("Planet");
   });
 
   it("carries Planet's full metadata and the live capture's date", () => {
@@ -516,6 +517,40 @@ describe("buildImageryGroup with a client-rendered capture", () => {
             summary: { itemCount: scenes.length },
             found: scenes.length,
           },
+  });
+
+  // A Planet capture added after the Sentinel-2 one: newest, so listed first.
+  const planetLayer = (visible: boolean): Layer => ({
+    id: "imagery-planet",
+    name: "Satellite Imagery",
+    type: "raster",
+    visible,
+    tileUrl: "https://tiles.example.com/{z}/{x}/{y}.png",
+    imagery: toLayerImagery({ ...planetMeta, mosaic_id: "planet" }),
+  });
+
+  it("follows the capture on the map, not the newest, in list order", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), clientLayer("ok")],
+      false
+    )!;
+    expect(group.captures.map((c) => [c.layerId, c.live])).toEqual([
+      ["imagery-planet", false],
+      ["imagery-token", true],
+    ]);
+    // The live capture's Edit and chips, not Planet's.
+    expect(group.sentinel2).toEqual({ request, status: "ok" });
+    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  });
+
+  it("describes the newest capture but marks none live when none shows", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), { ...clientLayer("ok"), visible: false }],
+      false
+    )!;
+    expect(group.captures.every((c) => !c.live)).toBe(true);
+    expect(group.subtitle).toBe("Planet · Monthly mosaic");
+    expect(group.sentinel2).toBeUndefined();
   });
 
   it("exposes the live request for the focus editor", () => {

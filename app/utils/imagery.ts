@@ -167,6 +167,7 @@ export const IMAGERY_LAYER_NAME = "Satellite Imagery";
 const PROVIDER_DISPLAY: Record<
   ImageryProvider,
   {
+    name: string;
     subtitle: string;
     mosaicNoun: string;
     attribution: string;
@@ -174,17 +175,24 @@ const PROVIDER_DISPLAY: Record<
   }
 > = {
   "sentinel-2": {
+    name: "Sentinel-2",
     subtitle: "Sentinel-2 · True-colour",
     mosaicNoun: "Sentinel-2 true-colour mosaic",
     attribution: "Contains modified Copernicus Sentinel data",
   },
   planet: {
+    name: "Planet",
     subtitle: "Planet · Monthly mosaic",
     mosaicNoun: "Planet monthly true-colour mosaic",
     attribution: "Imagery © Planet Labs PBC",
     metadata: PLANET_METADATA,
   },
 };
+
+/** The search window as shown to the user, e.g. "±30 days". */
+function windowLabel(windowDays: number): string {
+  return `±${windowDays} days`;
+}
 
 function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
@@ -252,7 +260,7 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     );
   }
   if (meta.windowDays !== undefined) {
-    params.push({ label: "WINDOW", value: `±${meta.windowDays} days` });
+    params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
   }
   if (meta.maxCloudCover !== undefined) {
     params.push({ label: "CLOUD", value: `< ${meta.maxCloudCover}%` });
@@ -444,13 +452,23 @@ export function imageryCardDescription(
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
   }
-  parts.push(meta.provider === "planet" ? "Planet" : "Sentinel-2");
+  parts.push(providerDisplay(meta.provider).name);
   return parts.join(" · ");
 }
 
-/** Capture-row meta line, e.g. "cloud <50% · 9 scenes". */
+/**
+ * Capture-row meta line, e.g. "±30 days · cloud <50% · 9 scenes", or "Planet"
+ * for a Planet capture. The window tells apart two Sentinel-2 captures that
+ * an Edit made for the same date.
+ */
 export function captureMetaLabel(meta: ImageryMeta): string {
   const parts: string[] = [];
+  if (meta.provider === "planet") {
+    parts.push(providerDisplay(meta.provider).name);
+  }
+  if (meta.windowDays !== undefined) {
+    parts.push(windowLabel(meta.windowDays));
+  }
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
   }
@@ -463,7 +481,8 @@ export function captureMetaLabel(meta: ImageryMeta): string {
 /**
  * Builds the single "Satellite Imagery" legend group from the imagery map
  * layers (one per show_imagery capture, newest first in the layer array).
- * Summary fields come from the newest (live) capture. Returns null when
+ * Summary fields come from the live capture: the one on the map (one shows
+ * at a time, see selectImageryCapture), else the newest. Returns null when
  * there is nothing to show. Shared by the explorer legend hook and the
  * dashboard map-widget legend.
  */
@@ -473,7 +492,10 @@ export function buildImageryGroup(
 ): ImageryLegendGroup | null {
   if (imageryLayers.length === 0 && !updating) return null;
 
-  const live = imageryLayers[0];
+  // -1 when nothing shows: the summary then follows the newest capture.
+  const shownIndex = imageryLayers.findIndex((l) => l.visible);
+  const liveIndex = Math.max(shownIndex, 0);
+  const live = imageryLayers[liveIndex];
   const liveMeta = live?.imagery;
   const liveSentinel2 = live?.sentinel2;
   const captures = imageryLayers.map((layer, index) => {
@@ -483,8 +505,7 @@ export function buildImageryGroup(
       areaLabel: meta.aoiNames.join(", ") || layer.name,
       dateLabel: captureDateLabel(meta),
       metaLabel: captureMetaLabel(meta),
-      visible: layer.visible,
-      live: index === 0,
+      live: index === shownIndex,
       thumbnailUrl: captureThumbnailUrl(layer),
       ...(layer.sentinel2
         ? {
@@ -496,6 +517,8 @@ export function buildImageryGroup(
         : {}),
     };
   });
+
+  const liveCapture = captures[liveIndex];
 
   return {
     kind: "imagery",
@@ -533,8 +556,8 @@ export function buildImageryGroup(
     sentinel2: liveSentinel2
       ? { request: liveSentinel2.request, status: liveSentinel2.status }
       : undefined,
-    thumbnailUrl: captures[0]?.thumbnailUrl,
-    thumbnail: captures[0]?.thumbnail,
+    thumbnailUrl: liveCapture?.thumbnailUrl,
+    thumbnail: liveCapture?.thumbnail,
   };
 }
 

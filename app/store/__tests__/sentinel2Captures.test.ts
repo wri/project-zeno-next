@@ -18,11 +18,6 @@ const mapState = {
       l.id === id ? { ...l, ...patch } : l
     );
   }),
-  setLayerVisibility: vi.fn((id: string, visible: boolean) => {
-    mapState.layers = mapState.layers.map((l) =>
-      l.id === id ? { ...l, visible } : l
-    );
-  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -30,7 +25,12 @@ const mapState = {
   }),
 };
 vi.mock("@/app/store/mapStore", () => ({
-  default: { getState: () => mapState },
+  default: {
+    getState: () => mapState,
+    setState: (update: (s: typeof mapState) => Partial<typeof mapState>) => {
+      Object.assign(mapState, update(mapState));
+    },
+  },
 }));
 
 const fetchGeometry = vi.fn();
