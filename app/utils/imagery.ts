@@ -186,6 +186,11 @@ const PROVIDER_DISPLAY: Record<
   },
 };
 
+/** The search window as shown to the user, e.g. "±30 days". */
+function windowLabel(windowDays: number): string {
+  return `±${windowDays} days`;
+}
+
 function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
 }
@@ -252,7 +257,7 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     );
   }
   if (meta.windowDays !== undefined) {
-    params.push({ label: "WINDOW", value: `±${meta.windowDays} days` });
+    params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
   }
   if (meta.maxCloudCover !== undefined) {
     params.push({ label: "CLOUD", value: `< ${meta.maxCloudCover}%` });
@@ -459,7 +464,7 @@ export function captureMetaLabel(meta: ImageryMeta): string {
     parts.push("Planet");
   }
   if (meta.windowDays !== undefined) {
-    parts.push(`±${meta.windowDays} days`);
+    parts.push(windowLabel(meta.windowDays));
   }
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
