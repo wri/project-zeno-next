@@ -13,11 +13,10 @@ type Bounds = [number, number, number, number];
 /** proj4 definition of a WGS 84 / UTM zone EPSG code (326xx north, 327xx south). */
 function utmDefinition(epsg: number): string | null {
   const zone = epsg % 100;
-  if (Math.floor(epsg / 100) === 326 && zone >= 1 && zone <= 60) {
-    return `+proj=utm +zone=${zone} +datum=WGS84 +units=m +no_defs`;
-  }
-  if (Math.floor(epsg / 100) === 327 && zone >= 1 && zone <= 60) {
-    return `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`;
+  const series = Math.floor(epsg / 100);
+  if ((series === 326 || series === 327) && zone >= 1 && zone <= 60) {
+    const south = series === 327 ? " +south" : "";
+    return `+proj=utm +zone=${zone}${south} +datum=WGS84 +units=m +no_defs`;
   }
   return null;
 }
