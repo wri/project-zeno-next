@@ -231,7 +231,7 @@ export default function Sentinel2Layers({
         )
       : undefined;
     // deck.gl draws later layers on top: oldest capture first.
-    return [...visible]
+    return visible
       .reverse()
       .flatMap((c) => captureLayers(c, beforeId, tracker));
   }, [captures, beforeId, onViewportLoad]);
