@@ -6,8 +6,8 @@ import { PolygonIcon, XIcon } from "@phosphor-icons/react";
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
-} from "@/app/chatPanelShared";
-import { getCatalogLeftPx } from "@/app/explorationLayout";
+} from "@/src/shared/ui/exploration-panel/chat-panel-shared";
+import { getCatalogLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useCustomAreasCreate } from "@/app/hooks/useCustomAreasCreate";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore, {
@@ -19,8 +19,8 @@ import { AreaActionBar } from "./AreaActionBar";
 import { ConversationAreasList, MonitoredAreasList } from "./AreaLists";
 import { AreaSearchResults } from "./AreaSearchResults";
 import { BoundariesList } from "./BoundariesList";
-import { PanelEmpty, PanelPills } from "./PanelList";
-import { PanelSearchInput } from "./PanelSearchInput";
+import { PanelEmpty, PanelPills } from "@/src/shared/ui/panel-list/PanelList";
+import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 import { UserAoisBoundary } from "./UserAoisBoundary";
 
 /** Matches CatalogPanel compact/full-size enter & exit (slide from the left). */

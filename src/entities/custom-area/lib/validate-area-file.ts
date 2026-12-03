@@ -8,8 +8,9 @@ import {
   MAX_FILE_SIZE_MB,
   UPLOAD_FILE_TYPES,
 } from "../model/upload-limits";
-import { calculateAreaKm2 } from "@/app/utils/calculateAreaKm2";
-import { formatAreaWithUnits } from "@/app/utils/formatArea";
+import { calculateAreaKm2 } from "@/src/shared/lib/calculate-area-km2/calculate-area-km2";
+import { formatAreaWithUnits } from "@/src/shared/lib/format-area/format-area";
+import type { Message } from "@/src/shared/lib/i18n";
 
 export type AreaFileErrorType =
   | "file-too-large"
@@ -26,7 +27,8 @@ export type AreaFileValidation =
   | {
       ok: false;
       errorType: AreaFileErrorType;
-      errorMessage: string;
+      /** The catalog's sentence for the problem; the UI words it. */
+      error: Message;
     };
 
 function extractPolygonFeatures(
@@ -97,7 +99,10 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: `Only ${UPLOAD_FILE_TYPES.join(", ")} files are supported`,
+      error: {
+        key: "areaUpload.error.unsupportedType",
+        values: { types: UPLOAD_FILE_TYPES.join(", ") },
+      },
     };
   }
 
@@ -110,7 +115,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-too-large",
-      errorMessage: `File size exceeds ${maxSizeMb}MB limit`,
+      error: { key: "areaUpload.error.tooBig", values: { mb: maxSizeMb } },
     };
   }
 
@@ -118,7 +123,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-empty",
-      errorMessage: "File is empty",
+      error: { key: "areaUpload.error.empty" },
     };
   }
 
@@ -131,7 +136,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "Invalid JSON format",
+      error: { key: "areaUpload.error.invalidJson" },
     };
   }
 
@@ -139,7 +144,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "Invalid GeoJSON format",
+      error: { key: "areaUpload.error.invalidGeojson" },
     };
   }
 
@@ -148,7 +153,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "No valid Polygon or MultiPolygon features found",
+      error: { key: "areaUpload.error.noPolygonFeatures" },
     };
   }
 
@@ -161,9 +166,13 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-area-too-large",
-      errorMessage: `Area is too large (${formatAreaWithUnits(
-        areaSizeKm2
-      )}). Maximum area is ${formatAreaWithUnits(MAX_AREA_KM2)}.`,
+      error: {
+        key: "areaUpload.error.areaTooLarge",
+        values: {
+          area: formatAreaWithUnits(areaSizeKm2),
+          max: formatAreaWithUnits(MAX_AREA_KM2),
+        },
+      },
     };
   }
 
@@ -177,7 +186,7 @@ export async function validateAreaFile(
     return {
       ok: false,
       errorType: "file-format-invalid",
-      errorMessage: "No valid Polygon features found",
+      error: { key: "areaUpload.error.noPolygons" },
     };
   }
 

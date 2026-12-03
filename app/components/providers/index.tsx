@@ -3,13 +3,13 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { jwtDecode } from "jwt-decode";
 
-import theme from "@/app/theme";
-import { Toaster } from "@/app/components/ui/toaster";
+import theme from "@/src/shared/ui/theme";
+import { Toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
 import { getToken, clearToken, apiFetch } from "@/src/shared/api/api-client";
 import { parseAuthMe } from "@/app/lib/auth-me";
-import { queryClient } from "@/app/lib/query-client";
-import { uiLocale } from "@/app/utils/uiLocale";
+import { queryClient } from "@/src/shared/api/query-client";
+import { uiLocale } from "@/src/shared/lib/i18n/ui-locale";
 import { applyLocale, i18n, I18nextProvider } from "@/src/shared/lib/i18n";
 import { usePathname } from "@/src/shared/lib/router";
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useRouter } from "@/src/shared/lib/router";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";

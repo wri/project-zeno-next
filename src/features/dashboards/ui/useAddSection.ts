@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { addSection } from "../api/dashboards";
 import type { Dashboard } from "../api/schemas";
-import { dashboardKeys } from "../hooks/dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 import { scrollToSectionWhenRendered } from "./scrollToSection";
 
 /**
@@ -17,6 +18,7 @@ import { scrollToSectionWhenRendered } from "./scrollToSection";
  * that asked, and a `mutate` callback would never run.
  */
 export function useAddSection(dashboardId: string) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -34,9 +36,9 @@ export function useAddSection(dashboardId: string) {
     },
     onError: (error) =>
       toaster.create({
-        title: "Couldn't create a section",
+        title: t("dashboards.section.createFailed"),
         description:
-          error instanceof Error ? error.message : "Please try again.",
+          error instanceof Error ? error.message : t("dashboards.tryAgain"),
         type: "error",
         duration: 4000,
       }),

@@ -11,7 +11,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -33,10 +33,10 @@ import {
   addInsightWidget,
   getDashboard,
 } from "@/src/features/dashboards/api/dashboards";
-import { toaster } from "@/app/components/ui/toaster";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { toaster } from "@/src/shared/ui/toaster";
+import { dashboardKeys } from "@/src/features/dashboards";
 import type { Dashboard } from "@/src/features/dashboards/api/schemas";
-import type { CurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import type { CurrentDashboardArea } from "@/src/features/dashboards";
 import { usePendingInsightWidgetsStore } from "@/src/features/dashboards/model/pending-insight-widgets-store";
 import {
   AnalysisJobFailedError,

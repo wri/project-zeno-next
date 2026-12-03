@@ -8,11 +8,11 @@ import {
 } from "@phosphor-icons/react";
 
 import useMapStore from "../store/mapStore";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { BasemapSelector } from "./map/BasemapSelector";
 import { ScaleBar } from "./map/ScaleBar";
 import useSidebarStore from "../store/sidebarStore";
-import { getMapControlsLeftPx } from "../explorationLayout";
+import { getMapControlsLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 function Wrapper({
   children,

@@ -4,12 +4,12 @@ vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
   getToken: () => "token",
 }));
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
   showError: vi.fn(),
   showServiceUnavailableError: vi.fn(),
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -24,7 +24,7 @@ vi.mock("@/src/shared/lib/analytics/track-event", () => ({
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   agentTextLine,
   humanLine,
@@ -33,7 +33,7 @@ import {
 import { MemoryStorage } from "../../lib/__tests__/memory-storage";
 import { submitOrttoProfile } from "@/src/shared/lib/analytics/ortto";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
-import { queryClient } from "@/app/lib/query-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import {

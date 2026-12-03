@@ -29,7 +29,7 @@ import {
   selectAreaFillPaint,
   selectAreaLinePaint,
 } from "./mapStyles";
-import "@/app/theme/popup.css";
+import "@/src/shared/ui/theme/popup.css";
 import { removeOtherReferenceAreas } from "@/app/utils/referenceArea";
 
 import { publishAreaSelection } from "./publishAreaSelection";

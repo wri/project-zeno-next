@@ -1,11 +1,15 @@
-import type { LegendParam } from "@/app/components/legend/types";
-import { CONTEXT_LAYER_METADATA } from "@/app/constants/datasets";
-import { formatCanopyThreshold } from "@/app/utils/formatCanopyThreshold";
+import type { ContextLegend, LegendParam } from "@/app/components/legend/types";
+import {
+  CONTEXT_LAYER_METADATA,
+  DATASET_CARD_BY_ID,
+} from "@/app/constants/datasets";
+import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import { formatCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
 import {
   buildDatesParam,
   buildYearParam,
   formatDateRange,
-} from "@/app/utils/formatYearRange";
+} from "@/src/shared/lib/format-year-range/format-year-range";
 import type {
   DatasetCardConfig,
   DatasetLegendConfig,
@@ -53,19 +57,20 @@ export function legendSymbology(legend: DatasetLegendConfig): LegendSymbology {
 
 /**
  * A context layer's legend entry: its title, a swatch colour (the first
- * item's, else the legend's own) and its info text. Unknown names fall back
- * to the name and a grey swatch.
+ * item's, else the legend's own), and the dataset card it comes from, with
+ * the legend's info text as the note. Unknown names fall back to the name, a
+ * grey swatch and no info.
  */
-export function contextLegendFor(name: string): {
-  title: string;
-  color: string;
-  info?: string;
-} {
-  const legend = CONTEXT_LAYER_METADATA[name]?.legend;
+export function contextLegendFor(name: string): ContextLegend {
+  const metadata = CONTEXT_LAYER_METADATA[name];
+  const legend = metadata?.legend;
+  const card = metadata && DATASET_CARD_BY_ID[metadata.dataset_id];
   return {
     title: legend?.title ?? name,
     color: legend?.items?.[0]?.color ?? legend?.color ?? "#888",
-    info: legend?.info,
+    info: card
+      ? { kind: "dataset", card: datasetCardInfo(card), note: legend?.info }
+      : undefined,
   };
 }
 

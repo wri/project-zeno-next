@@ -5,6 +5,7 @@ vi.mock("@/src/shared/api/api-client", () => ({
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
+import { createI18n, type Locale, type Message } from "@/src/shared/lib/i18n";
 import {
   ALERTS_SUMMARY_MAX_IDS,
   addSection,
@@ -144,15 +145,45 @@ describe("dashboard AOI helpers", () => {
 });
 
 describe("dashboard date helpers", () => {
+  /** A helper's message as a reader of `locale` sees it. */
+  const read = (message: Message, locale: Locale = "en") =>
+    createI18n(locale).t(message.key, message.values);
+
   it("uses a neutral updated label for invalid or future timestamps", () => {
-    expect(updatedLabel("not-a-date")).toBe("Updated recently");
-    expect(updatedLabel("2999-01-01T00:00:00Z")).toBe("Updated recently");
+    expect(read(updatedLabel("not-a-date", "en"))).toBe("Updated recently");
+    expect(read(updatedLabel("2999-01-01T00:00:00Z", "en"))).toBe(
+      "Updated recently"
+    );
+  });
+
+  it("says how long ago, in the largest whole unit", () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    expect(read(updatedLabel(daysAgo(3), "en"))).toBe("Updated 3 days ago");
+    expect(read(updatedLabel(daysAgo(1), "en"))).toBe("Updated yesterday");
+    expect(read(updatedLabel(daysAgo(120), "fr"), "fr")).toBe(
+      "Mis à jour il y a 4 mois"
+    );
   });
 
   it("dates the export with a calendar date", () => {
     // Midday UTC, so the calendar day is the same in any test runner's zone.
-    expect(updatedOnLabel("2026-07-01T12:00:00Z")).toBe("Updated 1 July 2026");
-    expect(updatedOnLabel("not-a-date")).toBe("Updated recently");
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "en"))).toBe(
+      "Updated 1 July 2026"
+    );
+    expect(read(updatedOnLabel("not-a-date", "en"))).toBe("Updated recently");
+  });
+
+  it("dates the export in the chosen language", () => {
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "es"), "es")).toBe(
+      "Actualizado el 1 de julio de 2026"
+    );
+    expect(read(updatedOnLabel("2026-07-01T12:00:00Z", "fr"), "fr")).toBe(
+      "Mis à jour le 1 juillet 2026"
+    );
+    expect(read(updatedLabel("not-a-date", "pt"), "pt")).toBe(
+      "Atualizado recentemente"
+    );
   });
 
   it("treats a dashboard as just created within the 10-minute window", () => {

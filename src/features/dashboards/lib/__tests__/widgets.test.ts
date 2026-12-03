@@ -44,6 +44,15 @@ function chart(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function defaultInsight() {
+  return {
+    id: "ins-1",
+    insight_text: "Loss rose 12%.",
+    codeact_parts: null,
+    charts: [chart()],
+  };
+}
+
 function widget(overrides: Partial<DashboardWidget> = {}): DashboardWidget {
   return {
     id: "w-1",
@@ -52,14 +61,24 @@ function widget(overrides: Partial<DashboardWidget> = {}): DashboardWidget {
     insight_id: "ins-1",
     config: {},
     created_at: "2026-07-03T14:10:00",
-    insight: {
-      id: "ins-1",
-      insight_text: "Loss rose 12%.",
-      codeact_parts: null,
-      charts: [chart()],
-    },
+    insight: defaultInsight(),
     ...overrides,
   };
+}
+
+// One recorded tree cover loss pull, as the backend sends it.
+const tclPull = {
+  areas: [{ name: "Acre, Brazil", source: "gadm", src_id: "BRA.1" }],
+  dataset_id: 4,
+  dataset_name: "Tree cover loss",
+  pulled_start_date: "2001-01-01",
+  pulled_end_date: "2024-12-31",
+  canopy_cover: 30,
+};
+
+// The default fixture's insight, plus the pulls the backend recorded.
+function insightWith(pulls: (typeof tclPull)[]) {
+  return { ...defaultInsight(), analysis_inputs: pulls };
 }
 
 describe("withSize", () => {
@@ -357,19 +376,7 @@ describe("dashboardWidgetToInsightWidgets", () => {
           insight_text: null,
           codeact_parts: null,
           charts: [chart({ id: "c-1" }), chart({ id: "c-2", position: 1 })],
-          analysis_inputs: [
-            {
-              areas: [
-                { name: "Acre, Brazil", source: "gadm", src_id: "BRA.1" },
-              ],
-              dataset_id: 4,
-              dataset_name: "Tree cover loss",
-              pulled_start_date: "2001-01-01",
-              pulled_end_date: "2024-12-31",
-              canopy_cover: 30,
-              context_layer: null,
-            },
-          ],
+          analysis_inputs: [tclPull],
         },
       })
     );
@@ -653,6 +660,31 @@ describe("insightModule", () => {
       })
     );
     expect(vm.customizable).toBe(true);
+  });
+
+  it("names the insight's one recorded dataset, even with every chart hidden", () => {
+    // A module showing only its summary still captions it with the dataset.
+    const vm = insightModule(
+      widget({
+        config: { chartIds: [] },
+        insight: insightWith([tclPull]),
+      })
+    );
+    expect(vm.cards).toEqual([]);
+    expect(vm.dataset).toEqual({ id: 4, name: "Tree cover loss" });
+  });
+
+  it("names no dataset when the inputs are not recorded or hold several", () => {
+    expect(insightModule(widget()).dataset).toBeUndefined();
+    const several = insightModule(
+      widget({
+        insight: insightWith([
+          tclPull,
+          { ...tclPull, dataset_id: 3, dataset_name: "SBTN Natural Lands Map" },
+        ]),
+      })
+    );
+    expect(several.dataset).toBeUndefined();
   });
 
   it("derives curated from the generation provenance, like the cards do", () => {

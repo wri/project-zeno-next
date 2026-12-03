@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Box, Container } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "@/src/shared/lib/router";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import { WelcomeHeader } from "./WelcomeHeader";
 import { WelcomePageShell } from "./WelcomePageShell";
 import { TERMS_VERSION } from "@/src/shared/config/terms";

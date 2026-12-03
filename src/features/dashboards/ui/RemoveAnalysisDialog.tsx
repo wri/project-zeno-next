@@ -1,5 +1,7 @@
 import { Button, Dialog, Portal, Text } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 /**
  * Confirmation for removing a whole analysis from a dashboard — the widget
  * DELETE, not a per-chart hide.
@@ -25,6 +27,7 @@ export default function RemoveAnalysisDialog({
   customized: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog.Root
       open={open}
@@ -37,21 +40,23 @@ export default function RemoveAnalysisDialog({
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>Remove analysis?</Dialog.Title>
+              <Dialog.Title>
+                {t("dashboards.removeAnalysis.title")}
+              </Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               <Text>
-                All its charts and summary are removed from this dashboard.
-                {customized
-                  ? " Its layout and visibility changes are lost."
-                  : ""}{" "}
-                The underlying analysis is not deleted.
+                {t(
+                  customized
+                    ? "dashboards.removeAnalysis.body.customized"
+                    : "dashboards.removeAnalysis.body"
+                )}
               </Text>
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
                 <Button variant="outline" size="sm">
-                  Cancel
+                  {t("dashboards.action.cancel")}
                 </Button>
               </Dialog.ActionTrigger>
               <Button
@@ -62,7 +67,7 @@ export default function RemoveAnalysisDialog({
                   onConfirm();
                 }}
               >
-                Remove
+                {t("dashboards.action.remove")}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

@@ -24,17 +24,17 @@ vi.mock("@/src/shared/api/api-client", () => ({
   getToken: () => "token",
 }));
 
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
 }));
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
-import { showApiError } from "@/app/hooks/useErrorHandler";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import { TERMS_VERSION } from "@/src/shared/config/terms";
 import useAuthStore from "@/app/store/authStore";
 import { WelcomePage } from "../WelcomePage";

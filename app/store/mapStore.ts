@@ -10,14 +10,14 @@ import {
   createSelectAnalysisSlice,
 } from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
-import { showError } from "@/app/hooks/useErrorHandler";
+import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
   CornerFootprint,
   MAP_LEGEND_ATTR,
   getMapCoveredLeftPx,
   getMapFitPadding,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import {
   LayerManagerSlice,
   createLayerManagerSlice,

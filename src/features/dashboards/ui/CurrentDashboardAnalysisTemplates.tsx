@@ -1,6 +1,7 @@
 import { Text } from "@chakra-ui/react";
 
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { ANALYSIS_TEMPLATES_BLURB } from "../lib/analysis-templates";
 import {
   AnalysisTemplateCards,
@@ -22,21 +23,20 @@ function PaneMessage({ children }: { children: React.ReactNode }) {
  * compact card, stacked one per row at the pane's card width.
  */
 export default function CurrentDashboardAnalysisTemplates() {
+  const { t } = useTranslation();
   const { dashboard, isOwner } = useCurrentDashboard();
   const cards = useTemplateCards(isOwner);
 
-  if (!dashboard) return <PaneMessage>Loading this dashboard...</PaneMessage>;
+  if (!dashboard) {
+    return <PaneMessage>{t("dashboards.templates.pane.loading")}</PaneMessage>;
+  }
   if (!isOwner) {
     return (
-      <PaneMessage>
-        Only the dashboard&apos;s owner can add a template to it.
-      </PaneMessage>
+      <PaneMessage>{t("dashboards.templates.pane.ownerOnly")}</PaneMessage>
     );
   }
   if (cards.length === 0) {
-    return (
-      <PaneMessage>No analysis templates are available right now.</PaneMessage>
-    );
+    return <PaneMessage>{t("dashboards.templates.pane.none")}</PaneMessage>;
   }
 
   return (
@@ -47,7 +47,7 @@ export default function CurrentDashboardAnalysisTemplates() {
         lineHeight="1.5"
         color="#565E7B"
       >
-        {ANALYSIS_TEMPLATES_BLURB}
+        {t(ANALYSIS_TEMPLATES_BLURB)}
       </Text>
       <AnalysisTemplateCards
         dashboard={dashboard}

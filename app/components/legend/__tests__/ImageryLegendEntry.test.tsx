@@ -27,7 +27,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Paracas National Reserve",
       dateLabel: "15 Jun 2026",
       metaLabel: "cloud <50% · 9 scenes",
-      visible: true,
       live: true,
     },
     {
@@ -35,7 +34,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Paracas National Reserve",
       dateLabel: "15 May 2026",
       metaLabel: "cloud <30% · 8 scenes",
-      visible: false,
       live: false,
     },
     {
@@ -43,7 +41,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Pacaya-Samiria",
       dateLabel: "02 Jun 2026",
       metaLabel: "cloud <30% · 6 scenes",
-      visible: false,
       live: false,
     },
   ],
@@ -98,17 +95,28 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByText("LIVE")).toBeDefined();
   });
 
-  it("renders capture toggles reflecting layer visibility", () => {
-    // Zag's switch state machine cannot be actuated through happy-dom
+  it("renders one radio per capture, checked on the live capture", () => {
+    // Zag's radio group state machine cannot be actuated through happy-dom
     // synthetic events, so assert the rendered checked state; the
-    // onCheckedChange → visibility-action wiring is a one-line callback.
+    // onValueChange → imagery-select wiring is a one-line callback.
     const { container } = renderEntry();
     fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
 
-    const inputs = Array.from(
-      container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")
+    const radios = Array.from(
+      container.querySelectorAll<HTMLInputElement>("input[type=radio]")
     );
-    expect(inputs.map((i) => i.checked)).toEqual([true, false, false]);
+    expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
+  });
+
+  it("fires a remove action for one capture from its row", () => {
+    renderEntry();
+    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+
+    fireEvent.click(screen.getByLabelText("Remove the 15 May 2026 capture"));
+
+    expect(actions).toEqual([
+      { action: "imagery-remove", payload: { id: "imagery-old" } },
+    ]);
   });
 
   it("fires a group remove action from the header control", () => {
@@ -151,5 +159,28 @@ describe("ImageryLegendEntry", () => {
     });
 
     expect(screen.getByText("1 capture · 1 area")).toBeDefined();
+  });
+
+  it("offers Edit for a capture rendered in the browser", () => {
+    renderEntry({
+      sentinel2: {
+        request: {
+          aois: [{ source: "gadm", srcId: "PER.11_1" }],
+          aoiNames: ["Paracas National Reserve"],
+          targetDate: "2026-06-15",
+          windowDays: 7,
+          maxCloudCover: 20,
+          maxItems: 50,
+          sort: "cloud",
+        },
+        status: "ok",
+      },
+    });
+    expect(screen.getByRole("button", { name: /edit imagery/i })).toBeDefined();
+  });
+
+  it("offers no Edit for a tiler capture", () => {
+    renderEntry();
+    expect(screen.queryByRole("button", { name: /edit imagery/i })).toBeNull();
   });
 });

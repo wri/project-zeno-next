@@ -1,7 +1,7 @@
 import { Box, BoxProps, Text, Link as ChLink } from "@chakra-ui/react";
 import { Link } from "@/src/shared/lib/router";
 
-import ChatStatusInfo from "./components/ChatStatusInfo";
+import ChatStatusInfo from "@/src/shared/ui/ChatStatusInfo";
 import { usePromptQuota } from "./hooks/usePromptQuota";
 
 /**

@@ -10,7 +10,12 @@ import {
 } from "@chakra-ui/react";
 import { ArrowLeftIcon, PrinterIcon } from "@phosphor-icons/react";
 
-import { useDocumentTitle } from "@/app/hooks/useDocumentTitle";
+import { useDocumentTitle } from "@/src/shared/lib/hooks/use-document-title";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+} from "@/src/shared/lib/i18n";
 import { Link, useParams } from "@/src/shared/lib/router";
 import { updatedOnLabel } from "../lib/dates";
 import { useDashboard } from "./dashboardQueries";
@@ -82,11 +87,28 @@ const cssString = (value: string) =>
     .replace(/\p{Cc}/gu, (c) => `\\${c.codePointAt(0)?.toString(16)} `)}"`;
 
 /**
+ * The page counter as CSS `content`: the translated words as strings around
+ * the `counter()` calls. `template` keeps `{page}` and `{pages}` as written.
+ */
+const pageCounterCss = (template: string) =>
+  template
+    .split(/(\{page\}|\{pages\})/)
+    .filter(Boolean)
+    .map((part) =>
+      part === "{page}"
+        ? "counter(page)"
+        : part === "{pages}"
+          ? "counter(pages)"
+          : cssString(part)
+    )
+    .join(" ");
+
+/**
  * The printed page. Defining the margin boxes replaces the browser's own
  * header and footer (date, title, URL) with the dashboard's name and page
  * numbers; the empty top boxes are what switch the browser's header off.
  */
-const pageCss = (name: string | undefined) => `@page {
+const pageCss = (name: string | undefined, counterTemplate: string) => `@page {
   size: landscape;
   margin: ${PAGE_MARGIN};
   @top-left { content: ""; }
@@ -98,7 +120,7 @@ const pageCss = (name: string | undefined) => `@page {
     color: rgba(19, 22, 25, 0.6);
   }
   @bottom-right {
-    content: "Page " counter(page) " of " counter(pages);
+    content: ${pageCounterCss(counterTemplate)};
     font-size: 9px;
     color: rgba(19, 22, 25, 0.6);
   }
@@ -111,6 +133,7 @@ const pageCss = (name: string | undefined) => `@page {
  * the document.
  */
 function SaveAsPdfButton({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation();
   const [waitingForMaps, setWaitingForMaps] = useState(false);
   // Leaving the page mid-wait must not print whatever replaced it.
   const mounted = useRef(false);
@@ -136,11 +159,11 @@ function SaveAsPdfButton({ disabled }: { disabled: boolean }) {
       {...DASHBOARD_ACTION_PROPS}
       disabled={disabled}
       loading={waitingForMaps}
-      loadingText="Loading maps…"
+      loadingText={t("dashboards.report.loadingMaps")}
       onClick={saveAsPdf}
     >
       <PrinterIcon size={16} />
-      Save as PDF
+      {t("dashboards.report.savePdf")}
     </Button>
   );
 }
@@ -152,6 +175,9 @@ function SaveAsPdfButton({ disabled }: { disabled: boolean }) {
  * itself off the printout. The page never prints on its own.
  */
 export default function DashboardReportPage() {
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
   const params = useParams<{ id: string }>();
   const dashboardId = params?.id ?? "";
   const { data: dashboard, isLoading, isError } = useDashboard(dashboardId);
@@ -167,7 +193,15 @@ export default function DashboardReportPage() {
       // chips and pills are backgrounds, which browsers drop by default.
       css={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
     >
-      <style>{pageCss(dashboard?.name)}</style>
+      <style>
+        {pageCss(
+          dashboard?.name,
+          t("dashboards.report.pageCounter", {
+            page: "{page}",
+            pages: "{pages}",
+          })
+        )}
+      </style>
 
       <Flex
         justify="space-between"
@@ -185,7 +219,7 @@ export default function DashboardReportPage() {
         <ChakraLink asChild color="#565E7B" fontSize="14px">
           <Link href={`/dashboards/${dashboardId}`}>
             <ArrowLeftIcon size={16} />
-            Back to dashboard
+            {t("dashboards.report.back")}
           </Link>
         </ChakraLink>
         <SaveAsPdfButton disabled={!dashboard} />
@@ -206,11 +240,11 @@ export default function DashboardReportPage() {
         <Box w={PAPER_WIDTH}>
           {isLoading ? (
             <Flex align="center" gap={2} color="fg.muted" py={12}>
-              <Spinner size="sm" /> Loading dashboard...
+              <Spinner size="sm" /> {t("dashboards.detail.loading")}
             </Flex>
           ) : isError || !dashboard ? (
             <Text color="fg.error" py={12}>
-              Could not load this dashboard.
+              {t("dashboards.detail.error")}
             </Text>
           ) : (
             <>
@@ -229,11 +263,13 @@ export default function DashboardReportPage() {
                   lineHeight="16px"
                   color="rgba(19,22,25,0.7)"
                 >
-                  {updatedOnLabel(dashboard.updated_at)}
+                  {text(updatedOnLabel(dashboard.updated_at, locale))}
                 </Text>
                 {dashboard.aois[0]?.name && (
                   <Text mt="4px" fontSize="12px" color="#565E7B">
-                    Area of interest: {dashboard.aois[0].name}
+                    {t("dashboards.report.area", {
+                      name: dashboard.aois[0].name,
+                    })}
                   </Text>
                 )}
               </Box>
@@ -244,7 +280,7 @@ export default function DashboardReportPage() {
                 <DashboardWidgetsGrid dashboard={dashboard} print />
               ) : (
                 <Text color="fg.muted" py={12}>
-                  This dashboard has no widgets to export.
+                  {t("dashboards.report.empty")}
                 </Text>
               )}
             </>

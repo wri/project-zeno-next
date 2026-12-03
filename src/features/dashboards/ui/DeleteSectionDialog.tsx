@@ -1,5 +1,7 @@
 import { Button, Dialog, Portal, Text } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 /**
  * Confirmation for deleting a section that holds modules. The backend can
  * delete the section alone, dropping its modules to the top of the dashboard,
@@ -19,11 +21,11 @@ export default function DeleteSectionDialog({
   moduleCount: number;
   onConfirm: (deleteWidgets: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const confirm = (deleteWidgets: boolean) => {
     onOpenChange(false);
     onConfirm(deleteWidgets);
   };
-  const modules = moduleCount === 1 ? "1 module" : `${moduleCount} modules`;
 
   return (
     <Dialog.Root
@@ -37,19 +39,22 @@ export default function DeleteSectionDialog({
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>Delete section?</Dialog.Title>
+              <Dialog.Title>
+                {t("dashboards.section.deleteDialog.title")}
+              </Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               <Text>
-                &ldquo;{title}&rdquo; holds {modules}. Delete them with the
-                section, or keep them on the dashboard, above the sections. The
-                underlying analyses are not deleted.
+                {t("dashboards.section.deleteDialog.body", {
+                  title,
+                  count: moduleCount,
+                })}
               </Text>
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
                 <Button variant="outline" size="sm">
-                  Cancel
+                  {t("dashboards.action.cancel")}
                 </Button>
               </Dialog.ActionTrigger>
               <Button
@@ -57,14 +62,14 @@ export default function DeleteSectionDialog({
                 size="sm"
                 onClick={() => confirm(false)}
               >
-                Keep modules
+                {t("dashboards.section.deleteDialog.keep")}
               </Button>
               <Button
                 colorPalette="red"
                 size="sm"
                 onClick={() => confirm(true)}
               >
-                Delete section and modules
+                {t("dashboards.section.deleteDialog.deleteAll")}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

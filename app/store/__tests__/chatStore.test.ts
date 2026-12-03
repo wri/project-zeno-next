@@ -4,9 +4,9 @@ vi.mock("@/src/shared/api/api-client", () => ({
   apiFetch: vi.fn(),
 }));
 
-// useErrorHandler pulls in the Chakra toaster (.tsx/JSX), which the node test
+// error-handler pulls in the Chakra toaster (.tsx/JSX), which the node test
 // environment can't transform. We only care about message state here, not toasts.
-vi.mock("@/app/hooks/useErrorHandler", () => ({
+vi.mock("@/src/shared/lib/notify/error-handler", () => ({
   showApiError: vi.fn(),
   showError: vi.fn(),
   showServiceUnavailableError: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("@/app/hooks/useErrorHandler", () => ({
 
 // The store import chain also reaches the Chakra toaster (.tsx) directly — stub
 // the module boundary so node can parse it.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -27,8 +27,8 @@ import useMapStore from "../mapStore";
 import { findRegistryEntry } from "../layerManagerSlice";
 import useInsightStore from "../insightStore";
 import { apiFetch } from "@/src/shared/api/api-client";
-import { queryClient } from "@/app/lib/query-client";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { queryClient } from "@/src/shared/api/query-client";
+import { dashboardKeys } from "@/src/features/dashboards/api/query-keys";
 import { agentTextLine, humanLine, ndjsonResponse } from "./stream-fixtures";
 import { deriveContext } from "@/app/utils/messageContext";
 import type {

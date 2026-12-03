@@ -9,11 +9,11 @@ vi.mock("@/src/entities/user-aoi", async (importOriginal) => ({
   useSaveUserAoi: () => ({ saveUserAoiAsync, isSaving: false }),
   useUserAois: () => ({ data: [] }),
 }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { chooseFromMenu } from "@/src/features/dashboards/ui/__tests__/chakraMenu";
 

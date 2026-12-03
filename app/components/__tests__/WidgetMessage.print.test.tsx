@@ -3,7 +3,7 @@ import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -14,7 +14,7 @@ vi.mock("@/app/components/widgets/ChartWidget", async (importOriginal) => ({
   default: () => <div data-testid="chart" />,
 }));
 // The scroller only matters by its presence: paper has no scroll.
-vi.mock("@/app/components/widgets/ScrollableTableWrapper", () => ({
+vi.mock("@/src/shared/ui/ScrollableTableWrapper", () => ({
   default: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="table-scroller">{children}</div>
   ),

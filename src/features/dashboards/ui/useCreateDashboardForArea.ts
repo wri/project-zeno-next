@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useChatStore from "@/app/store/chatStore";
 import {
   analysisService,
@@ -10,7 +10,7 @@ import {
 
 import { addInsightWidget, createDashboard } from "../api/dashboards";
 import type { Dashboard } from "../api/schemas";
-import { dashboardKeys } from "../hooks/dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 import { findDashboardForArea } from "../model/find-dashboard-for-area";
 import { useDashboards } from "../hooks/useDashboards";
 

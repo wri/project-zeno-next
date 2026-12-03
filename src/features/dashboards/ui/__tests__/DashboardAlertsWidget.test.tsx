@@ -32,7 +32,7 @@ vi.mock("../../api/analytics", () => ({
   fetchIntegratedAlertsFreshness: vi.fn(),
 }));
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn(), update: vi.fn(), dismiss: vi.fn() },
 }));
 
@@ -74,7 +74,7 @@ import {
   type AlertLocationsFile,
 } from "../../api/alert-locations";
 import { fetchIntegratedAlertsFreshness } from "../../api/analytics";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import DashboardAlertsWidget from "../DashboardAlertsWidget";
 import { chooseFromMenu } from "./chakraMenu";

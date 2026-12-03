@@ -7,8 +7,10 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
+
 import InsightCaption from "@/app/components/InsightCaption";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { usePromptQuota } from "@/app/hooks/usePromptQuota";
 import useChatStore from "@/app/store/chatStore";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
@@ -49,31 +51,30 @@ const CARD_TONES = {
   neutral: { bg: "#F4F5F6", border: "#C2C7D0" },
 } as const;
 const CARD_LABEL_COLOR = "#0049AA";
-// The heading the backend requires (1–100 characters) for a section the owner
-// has not named yet.
-const NEW_SECTION_TITLE = "New section";
-
 /** Toast per run-then-add outcome; the tile itself has no room for state copy. */
 const OUTCOME_TOASTS: Partial<
   Record<
     AddCuratedAnalysisOutcome,
-    { title: string; description: string; type: "warning" | "error" }
+    {
+      titleKey: MessageKey;
+      descriptionKey: MessageKey;
+      type: "warning" | "error";
+    }
   >
 > = {
   unavailable: {
-    title: "Not available for this area right now",
-    description:
-      "The analysis couldn't be produced for this area. Try again in a moment.",
+    titleKey: "dashboards.modules.unavailable.title",
+    descriptionKey: "dashboards.modules.unavailable.description",
     type: "warning",
   },
   "no-data": {
-    title: "No data for this area",
-    description: "The analysis ran but produced no charts for this area.",
+    titleKey: "dashboards.modules.noData.title",
+    descriptionKey: "dashboards.modules.noData.description",
     type: "warning",
   },
   error: {
-    title: "Couldn't run this analysis",
-    description: "Please try again.",
+    titleKey: "dashboards.modules.error.title",
+    descriptionKey: "dashboards.tryAgain",
     type: "error",
   },
 };
@@ -170,13 +171,21 @@ function CuratedModuleTile({
   area: CurrentDashboardArea;
   service?: AnalysisService;
 }) {
+  const { t } = useTranslation();
   const curated = useAddCuratedAnalysisToDashboard(spec, area, service);
   const status = curatedTileStatus(curated.added, curated.busy);
 
   const run = async () => {
     const outcome = await curated.addNow();
     const toast = OUTCOME_TOASTS[outcome];
-    if (toast) toaster.create({ ...toast, duration: 5000 });
+    if (toast) {
+      toaster.create({
+        title: t(toast.titleKey),
+        description: t(toast.descriptionKey),
+        type: toast.type,
+        duration: 5000,
+      });
+    }
   };
 
   return (
@@ -189,12 +198,12 @@ function CuratedModuleTile({
           <CheckCircleIcon size={24} />
         ) : undefined
       }
-      label={module.label}
+      label={t(module.labelKey)}
       caption={
         status === "on-dashboard" ? (
-          <StatusCaption>On dashboard</StatusCaption>
+          <StatusCaption>{t("dashboards.modules.onDashboard")}</StatusCaption>
         ) : status === "pending" ? (
-          <StatusCaption>Running...</StatusCaption>
+          <StatusCaption>{t("dashboards.modules.running")}</StatusCaption>
         ) : (
           <InsightCaption curated showLearnMore={false} />
         )
@@ -202,7 +211,9 @@ function CuratedModuleTile({
       tone="analysis"
       disabled={status !== "idle"}
       title={
-        status === "on-dashboard" ? "Already on this dashboard" : undefined
+        status === "on-dashboard"
+          ? t("dashboards.modules.alreadyAdded")
+          : undefined
       }
       onClick={() => void run()}
     />
@@ -231,6 +242,7 @@ export default function DashboardSuggestedModules({
   dashboard: Dashboard;
   service?: AnalysisService;
 }) {
+  const { t } = useTranslation();
   const sendMessage = useChatStore((s) => s.sendMessage);
   const isStreaming = useChatStore((s) => s.isLoading);
   const { promptsExhausted } = usePromptQuota();
@@ -280,7 +292,9 @@ export default function DashboardSuggestedModules({
     // "Add a text block" and "Create new section" would post into a panel the
     // user cannot see. Drop the block until the mobile bottom sheet lands.
     <Flex direction="column" gap="40px" display={{ base: "none", md: "flex" }}>
-      <DashboardFooterHeading>More suggested modules</DashboardFooterHeading>
+      <DashboardFooterHeading>
+        {t("dashboards.modules.heading")}
+      </DashboardFooterHeading>
       <Flex direction="column" gap="20px">
         <Flex wrap="wrap" gap="20px">
           {CURATED_SUGGESTED_MODULES.map((module) => {
@@ -301,7 +315,7 @@ export default function DashboardSuggestedModules({
               <ModuleCard
                 key={module.id}
                 icon={module.icon}
-                label={module.label}
+                label={t(module.labelKey)}
                 caption={<InsightCaption curated showLearnMore={false} />}
                 tone="analysis"
                 disabled
@@ -313,35 +327,37 @@ export default function DashboardSuggestedModules({
             <ModuleCard
               key={card.id}
               icon={card.icon}
-              label={card.label}
+              label={t(card.labelKey)}
               tone="analysis"
               disabled={chatDisabled}
-              onClick={() => void sendMessage(card.prompt)}
+              onClick={() => void sendMessage(t(card.promptKey))}
             />
           ))}
         </Flex>
         <Flex wrap="wrap" gap="20px">
           <ModuleCard
             icon={SUMMARISE_DASHBOARD_MODULE.icon}
-            label={SUMMARISE_DASHBOARD_MODULE.label}
+            label={t(SUMMARISE_DASHBOARD_MODULE.labelKey)}
             tone="neutral"
             disabled={chatDisabled}
-            onClick={() => void sendMessage(SUMMARISE_DASHBOARD_MODULE.prompt)}
+            onClick={() =>
+              void sendMessage(t(SUMMARISE_DASHBOARD_MODULE.promptKey))
+            }
           />
           <ModuleCard
             icon={TextTIcon}
-            label="Add a text block"
+            label={t("dashboards.modules.textBlock")}
             tone="neutral"
             disabled={addTextWidget.isPending}
             onClick={() =>
               addTextWidget.mutate(undefined, {
                 onError: (error) =>
                   toaster.create({
-                    title: "Couldn't add text block",
+                    title: t("dashboards.modules.textBlock.failed"),
                     description:
                       error instanceof Error
                         ? error.message
-                        : "Please try again.",
+                        : t("dashboards.tryAgain"),
                     type: "error",
                     duration: 4000,
                   }),
@@ -350,10 +366,14 @@ export default function DashboardSuggestedModules({
           />
           <ModuleCard
             icon={RowsPlusBottomIcon}
-            label="Create new section"
+            label={t("dashboards.modules.newSection")}
             tone="neutral"
             disabled={addSection.isPending}
-            onClick={() => addSection.mutate(NEW_SECTION_TITLE)}
+            // The heading the backend requires (1–100 characters) for a
+            // section the owner has not named yet.
+            onClick={() =>
+              addSection.mutate(t("dashboards.modules.newSection.title"))
+            }
           />
         </Flex>
       </Flex>

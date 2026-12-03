@@ -7,6 +7,7 @@ import {
 } from "@/app/components/legend/legendModel";
 import {
   CONTEXT_LAYER_METADATA,
+  DATASET_CARD_BY_ID,
   type DatasetLegendConfig,
 } from "@/app/constants/datasets";
 
@@ -58,12 +59,26 @@ describe("legendSymbology", () => {
 });
 
 describe("contextLegendFor", () => {
-  it("takes the title, first item colour and info from the metadata", () => {
+  it("takes the title, first item colour, card and note from the metadata", () => {
     const legend = CONTEXT_LAYER_METADATA.primary_forest.legend;
+    const card = DATASET_CARD_BY_ID[100];
     expect(contextLegendFor("primary_forest")).toEqual({
       title: "Primary Forests (2001)",
       color: legend?.items?.[0]?.color,
-      info: legend?.info,
+      info: {
+        kind: "dataset",
+        card: { dataset: card, img: card.img },
+        note: legend?.info,
+      },
+    });
+  });
+
+  it("opens the source dataset's card for a filter layer", () => {
+    // The natural forest filter is a class of the SBTN Natural Lands Map, so
+    // its info button describes that map; its info stays as the filter note.
+    expect(contextLegendFor("natural_forest").info).toMatchObject({
+      kind: "dataset",
+      card: { dataset: DATASET_CARD_BY_ID[3] },
     });
   });
 

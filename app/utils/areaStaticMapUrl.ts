@@ -1,6 +1,6 @@
 import bbox from "@turf/bbox";
 import type { AOISelection } from "@/app/types/chat";
-import { unionAoiBboxes } from "@/app/utils/bboxUtils";
+import { unionAoiBboxes } from "@/src/shared/lib/bbox/bbox-utils";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 
 const MAPBOX_TOKEN = import.meta.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aoiFlyBounds } from "@/app/utils/bboxUtils";
+import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 
 describe("aoiFlyBounds", () => {
   it("turns a bbox into flyToBounds corners", () => {

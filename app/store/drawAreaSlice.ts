@@ -2,10 +2,10 @@ import { TerraDraw, TerraDrawPolygonMode } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
 import { StateCreator } from "zustand";
 import type { Map } from "maplibre-gl";
-import { generateRandomName } from "../utils/generateRandomName";
+import { generateRandomName } from "@/src/shared/lib/generate-random-name/generate-random-name";
 import bbox from "@turf/bbox";
 import type { MapState } from "./mapStore";
-import { calculateAreaKm2 } from "../utils/calculateAreaKm2";
+import { calculateAreaKm2 } from "@/src/shared/lib/calculate-area-km2/calculate-area-km2";
 import { MAX_AREA_KM2 } from "@/src/entities/custom-area";
 import type {
   CreateCustomAreaRequest,

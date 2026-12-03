@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -15,13 +15,8 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
     <a href={href} {...rest} />
   ),
 }));
-let flagOn = true;
-vi.mock("@/src/shared/lib/feature-flags", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useFeatureFlag: (flag: string) => flagOn && flag === "email-subscriptions",
-}));
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import DashboardHeader from "../DashboardHeader";
 import { dashboardKeys, useDashboard } from "../dashboardQueries";
@@ -136,7 +131,6 @@ const emailOffNotice = () =>
     .mock.calls.some(([toast]) => toast.title === "Email alerts turned off");
 
 beforeEach(() => {
-  flagOn = true;
   vi.mocked(toaster.create).mockClear();
   vi.mocked(apiFetch).mockReset();
   vi.mocked(apiFetch).mockImplementation(async (path, init) => {
@@ -151,12 +145,6 @@ beforeEach(() => {
 });
 
 describe("DashboardHeader alerts gate", () => {
-  it("shows no alerts control outside the beta", () => {
-    flagOn = false;
-    renderHeader();
-    expect(alertsButton()).toBeNull();
-  });
-
   it("shows no alerts control to a non-owner", () => {
     renderHeader({ isOwner: false });
     expect(alertsButton()).toBeNull();

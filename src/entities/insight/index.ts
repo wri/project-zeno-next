@@ -7,6 +7,7 @@
 export type { Chart } from "./model/chart";
 export type {
   AnalysisInputs,
+  AnalyzedDataset,
   RecordedAnalysisInputs,
 } from "./model/analysis-inputs";
 export { soleDataset, toAnalysisInputs } from "./lib/analysis-inputs";
@@ -22,6 +23,7 @@ export {
   codeActParts,
   isCuratedInsight,
   isCuratedWidget,
+  widgetVerification,
 } from "./lib/is-curated-insight";
 export { generateInsightTitle } from "./lib/insight-title";
 export type { InsightTitleInput } from "./lib/insight-title";

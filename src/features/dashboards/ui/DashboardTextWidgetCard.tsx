@@ -27,7 +27,9 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { useTranslation } from "@/src/shared/lib/i18n";
+
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   bulletApply,
   headingApply,
@@ -82,6 +84,7 @@ export default function DashboardTextWidgetCard({
   onSaveText: (text: string) => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const [confirmOpen, setConfirmOpen] = useState(false);
   // null = not editing; a string is the in-progress markdown draft.
   const [draft, setDraft] = useState<string | null>(null);
@@ -112,9 +115,8 @@ export default function DashboardTextWidgetCard({
   const addToConversation = () => {
     // False door — measure interest before building the real flow.
     toaster.create({
-      title: "Coming soon",
-      description:
-        "Adding a widget to the AI conversation isn't available yet.",
+      title: t("dashboards.header.comingSoon"),
+      description: t("dashboards.widget.addToChat.unavailable"),
       type: "info",
       duration: 3000,
     });
@@ -149,21 +151,21 @@ export default function DashboardTextWidgetCard({
     [
       {
         key: "h1",
-        label: "Heading 1",
+        label: t("dashboards.note.toolbar.heading1"),
         Glyph: TextHOneIcon,
         run: () =>
           applyEdit((v, s, e) => prefixLines(v, s, e, headingApply(1))),
       },
       {
         key: "h2",
-        label: "Heading 2",
+        label: t("dashboards.note.toolbar.heading2"),
         Glyph: TextHTwoIcon,
         run: () =>
           applyEdit((v, s, e) => prefixLines(v, s, e, headingApply(2))),
       },
       {
         key: "h3",
-        label: "Heading 3",
+        label: t("dashboards.note.toolbar.heading3"),
         Glyph: TextHThreeIcon,
         run: () =>
           applyEdit((v, s, e) => prefixLines(v, s, e, headingApply(3))),
@@ -172,7 +174,7 @@ export default function DashboardTextWidgetCard({
     [
       {
         key: "bold",
-        label: "Bold",
+        label: t("dashboards.note.toolbar.bold"),
         Glyph: TextBIcon,
         run: () =>
           applyEdit((v, s, e) =>
@@ -181,7 +183,7 @@ export default function DashboardTextWidgetCard({
       },
       {
         key: "italic",
-        label: "Italic",
+        label: t("dashboards.note.toolbar.italic"),
         Glyph: TextItalicIcon,
         run: () =>
           applyEdit((v, s, e) =>
@@ -192,7 +194,7 @@ export default function DashboardTextWidgetCard({
     [
       {
         key: "link",
-        label: "Link",
+        label: t("dashboards.note.toolbar.link"),
         Glyph: LinkIcon,
         run: () =>
           applyEdit((v, s, e) =>
@@ -201,13 +203,13 @@ export default function DashboardTextWidgetCard({
       },
       {
         key: "ol",
-        label: "Numbered list",
+        label: t("dashboards.note.toolbar.numberedList"),
         Glyph: ListNumbersIcon,
         run: () => applyEdit((v, s, e) => prefixLines(v, s, e, numberApply())),
       },
       {
         key: "ul",
-        label: "Bulleted list",
+        label: t("dashboards.note.toolbar.bulletedList"),
         Glyph: ListBulletsIcon,
         run: () => applyEdit((v, s, e) => prefixLines(v, s, e, bulletApply())),
       },
@@ -281,7 +283,7 @@ export default function DashboardTextWidgetCard({
               onClick={commitEdit}
             >
               <CheckIcon size={16} />
-              Done
+              {t("dashboards.note.done")}
             </Button>
           </>
         ) : (
@@ -294,7 +296,7 @@ export default function DashboardTextWidgetCard({
                   color="fg.muted"
                   cursor="grab"
                   flexShrink={0}
-                  aria-label="Drag to reposition"
+                  aria-label={t("dashboards.widget.drag")}
                   onPointerDown={onArmDrag}
                 />
               )}
@@ -303,8 +305,8 @@ export default function DashboardTextWidgetCard({
             {isOwner && (
               <Flex align="center" gap="4px" flexShrink={0}>
                 <IconButton
-                  aria-label="Edit note"
-                  title="Edit note"
+                  aria-label={t("dashboards.note.edit")}
+                  title={t("dashboards.note.edit")}
                   size="2xs"
                   variant="ghost"
                   color="fg.muted"
@@ -313,8 +315,8 @@ export default function DashboardTextWidgetCard({
                   <PencilSimpleIcon size={16} />
                 </IconButton>
                 <IconButton
-                  aria-label="Add to AI conversation"
-                  title="Add to AI conversation"
+                  aria-label={t("dashboards.widget.addToChat")}
+                  title={t("dashboards.widget.addToChat")}
                   size="2xs"
                   variant="ghost"
                   color="fg.muted"
@@ -323,12 +325,16 @@ export default function DashboardTextWidgetCard({
                   <ChatTeardropDotsIcon size={16} />
                 </IconButton>
                 <IconButton
-                  aria-label={
-                    isDouble ? "Shrink to one column" : "Expand to full width"
-                  }
-                  title={
-                    isDouble ? "Shrink to one column" : "Expand to full width"
-                  }
+                  aria-label={t(
+                    isDouble
+                      ? "dashboards.widget.shrink"
+                      : "dashboards.widget.expand"
+                  )}
+                  title={t(
+                    isDouble
+                      ? "dashboards.widget.shrink"
+                      : "dashboards.widget.expand"
+                  )}
                   size="2xs"
                   variant="ghost"
                   color="fg.muted"
@@ -337,8 +343,8 @@ export default function DashboardTextWidgetCard({
                   <ArrowsOutLineHorizontalIcon size={16} />
                 </IconButton>
                 <IconButton
-                  aria-label="Remove from dashboard"
-                  title="Remove from dashboard"
+                  aria-label={t("dashboards.widget.remove")}
+                  title={t("dashboards.widget.remove")}
                   size="2xs"
                   variant="ghost"
                   color="fg.muted"
@@ -380,7 +386,8 @@ export default function DashboardTextWidgetCard({
               if (e.key === "Escape") exitEditing();
             }}
             autoFocus
-            placeholder="Write a note in markdown…"
+            placeholder={t("dashboards.note.placeholder")}
+            aria-label={t("dashboards.note.editor")}
             resize="none"
             h="100%"
             // No min-height while locked: the textarea fills the pinned body so
@@ -410,9 +417,11 @@ export default function DashboardTextWidgetCard({
             px={6}
             textAlign="center"
           >
-            <Text fontSize="sm">{placeholder ?? "This note is empty."}</Text>
+            <Text fontSize="sm">
+              {placeholder ?? t("dashboards.widget.placeholder.emptyNote")}
+            </Text>
             {isOwner && (
-              <Text fontSize="xs">Use the pencil to add a note.</Text>
+              <Text fontSize="xs">{t("dashboards.note.emptyHint")}</Text>
             )}
           </Flex>
         )}
@@ -429,15 +438,15 @@ export default function DashboardTextWidgetCard({
           <Dialog.Positioner>
             <Dialog.Content>
               <Dialog.Header>
-                <Dialog.Title>Remove note?</Dialog.Title>
+                <Dialog.Title>{t("dashboards.note.remove.title")}</Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
-                <Text>This note will be removed from the dashboard.</Text>
+                <Text>{t("dashboards.note.remove.body")}</Text>
               </Dialog.Body>
               <Dialog.Footer>
                 <Dialog.ActionTrigger asChild>
                   <Button variant="outline" size="sm">
-                    Cancel
+                    {t("dashboards.action.cancel")}
                   </Button>
                 </Dialog.ActionTrigger>
                 <Button
@@ -448,7 +457,7 @@ export default function DashboardTextWidgetCard({
                     onRemove();
                   }}
                 >
-                  Remove
+                  {t("dashboards.action.remove")}
                 </Button>
               </Dialog.Footer>
             </Dialog.Content>

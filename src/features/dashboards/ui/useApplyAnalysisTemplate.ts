@@ -4,10 +4,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { applyAnalysisTemplate } from "../api/dashboards";
-import { dashboardKeys } from "../hooks/dashboardKeys";
-import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
+import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
 import { templateErrorMessage } from "../lib/analysis-templates";
 import { scrollToSectionWhenRendered } from "./scrollToSection";
 
@@ -23,6 +23,7 @@ import { scrollToSectionWhenRendered } from "./scrollToSection";
  * for the grid, or the Analyses pane closes).
  */
 export function useApplyAnalysisTemplate(dashboardId: string) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -37,7 +38,7 @@ export function useApplyAnalysisTemplate(dashboardId: string) {
       invalidateAlertsSummaries(queryClient);
       for (const warning of result.warnings) {
         toaster.create({
-          title: "Part of the template was left out",
+          title: t("dashboards.templates.warning"),
           description: warning,
           type: "warning",
           duration: 8000,
@@ -45,12 +46,15 @@ export function useApplyAnalysisTemplate(dashboardId: string) {
       }
       scrollToSectionWhenRendered(result.section_id);
     },
-    onError: (error) =>
+    onError: (error) => {
+      const message = templateErrorMessage(error);
       toaster.create({
-        ...templateErrorMessage(error),
+        title: t(message.titleKey),
+        description: t(message.descriptionKey),
         type: "error",
         duration: 6000,
-      }),
+      });
+    },
   });
 }
 

@@ -4,9 +4,18 @@ import {
   type UploadCustomAreasResponse,
 } from "@/app/schemas/api/custom_areas/upload";
 
+/**
+ * Why an upload failed: `rows` (a 422 listing the file's problems in
+ * `details`), `server` (the backend's own sentence, kept as sent) or
+ * `unknown` (anything else). The message stays English, for logs; the UI
+ * words `rows` and `unknown` itself.
+ */
+export type AreaUploadErrorKind = "rows" | "server" | "unknown";
+
 export class AreaUploadError extends Error {
   constructor(
     message: string,
+    readonly kind: AreaUploadErrorKind,
     readonly details: string[] = []
   ) {
     super(message);
@@ -42,6 +51,7 @@ export async function uploadCustomAreasFile(
   if (res.status === 422 && Array.isArray(detail?.errors)) {
     throw new AreaUploadError(
       "The file could not be uploaded. Fix these problems and try again:",
+      "rows",
       detail.errors.map(String)
     );
   }
@@ -49,7 +59,13 @@ export async function uploadCustomAreasFile(
     (res.status === 413 || res.status === 415) &&
     typeof detail === "string"
   ) {
-    throw new AreaUploadError(detail.charAt(0).toUpperCase() + detail.slice(1));
+    throw new AreaUploadError(
+      detail.charAt(0).toUpperCase() + detail.slice(1),
+      "server"
+    );
   }
-  throw new AreaUploadError("Failed to upload file. Please try again.");
+  throw new AreaUploadError(
+    "Failed to upload file. Please try again.",
+    "unknown"
+  );
 }

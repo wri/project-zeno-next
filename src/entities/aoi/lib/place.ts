@@ -1,16 +1,26 @@
 import type { AOI } from "@/app/types/chat";
 import { areaSourceLabel } from "@/app/utils/areaSourceLabel";
+import { englishT, type MessageKey } from "@/src/shared/lib/i18n";
 
 import type { AoiSearchResult } from "../model/aoi-search";
 
 /**
- * GADM levels in words. The subtype is the same for every country, so this
- * can't say what a country calls the level ("Province", "Department").
+ * The subtypes the backend sends for reference areas, in words. A GADM
+ * subtype is the same for every country, so this can't say what a country
+ * calls the level ("Province", "Department").
  */
-const GADM_LEVEL_LABELS: Record<string, string> = {
-  country: "Country",
-  "state-province": "State or province",
-  "district-county": "District or county",
+export const AREA_SUBTYPE_KEYS: Record<string, MessageKey> = {
+  country: "area.subtype.country",
+  state: "area.subtype.state",
+  "state-province": "area.subtype.stateProvince",
+  district: "area.subtype.district",
+  "district-county": "area.subtype.districtCounty",
+  municipality: "area.subtype.municipality",
+  locality: "area.subtype.locality",
+  ward: "area.subtype.ward",
+  "key-biodiversity-area": "area.subtype.kba",
+  "protected-area": "area.subtype.protectedArea",
+  "indigenous-and-community-land": "area.subtype.indigenousLand",
 };
 
 /** A backend subtype in words: `state-province` → "State province". */
@@ -20,7 +30,8 @@ export function subtypeLabel(subtype: string): string {
 }
 
 function gadmLevelLabel(subtype: string): string {
-  return GADM_LEVEL_LABELS[subtype] ?? (subtypeLabel(subtype) || "Area");
+  const key = AREA_SUBTYPE_KEYS[subtype];
+  return key ? englishT(key) : subtypeLabel(subtype) || "Area";
 }
 
 /**

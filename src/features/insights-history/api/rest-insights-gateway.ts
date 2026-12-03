@@ -80,8 +80,8 @@ function toInsightRecord(raw: RawInsight): InsightRecord {
     id: raw.id,
     createdAt: raw.created_at,
     insightText: raw.insight_text,
-    // Curated (deterministic) insights carry no CodeAct provenance; the
-    // agent's always do. Same rule as the dashboard grid and the workspace.
+    // Curated (deterministic) insights carry no CodeAct provenance;
+    // CodeAct charts always do. Same rule as the dashboard grid and the workspace.
     verification: isCuratedInsight(raw.codeact_parts)
       ? "verified"
       : "ai-generated",

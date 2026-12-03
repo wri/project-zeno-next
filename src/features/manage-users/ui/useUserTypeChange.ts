@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import type { AssignableUserType } from "@/app/schemas/api/admin/users/patch";
-import { toSentenceCase } from "@/app/utils/formatText";
+import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import {
   useAdminUserTypeUpdate,
   usePendingUserTypes,

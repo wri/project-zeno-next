@@ -20,8 +20,8 @@ import useChatStore from "@/app/store/chatStore";
 import ContextButton, {
   ChatContextType,
   PanelToggleButton,
-} from "./ContextButton";
-import ContextTag from "./ContextTag";
+} from "@/src/shared/ui/ContextButton";
+import ContextTag from "@/src/shared/ui/ContextTag";
 import ContextMenu from "./ContextMenu";
 import VoiceListeningPanel from "./voice/VoiceListeningPanel";
 import VoiceErrorPanel from "./voice/VoiceErrorPanel";
@@ -29,7 +29,7 @@ import useMapStore from "../store/mapStore";
 import { isAreaLayer } from "../store/layerManagerSlice";
 import useSidebarStore from "../store/sidebarStore";
 import useSpeechInput from "../hooks/useSpeechInput";
-import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion";
+import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import { speechLangForLocale } from "../utils/speechLang";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";

@@ -4,7 +4,7 @@ import {
   CONTEXT_LAYER_METADATA,
 } from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import { patchPrimaryForestTileUrl } from "./primaryForestTileProtocol";
+import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 
 // One of a dataset's primary, mutually exclusive data layers (see
 // DatasetLayer in app/types/chat.ts).

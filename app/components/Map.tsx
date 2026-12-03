@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import "@/app/utils/maplibreWorker";
+import "@/src/shared/lib/maplibre/maplibre-worker";
 import MapGl, {
   AttributionControl,
   Layer,
@@ -7,7 +7,7 @@ import MapGl, {
   MapRef,
 } from "react-map-gl/maplibre";
 import { useState, useRef, useEffect, type ReactNode } from "react";
-import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
+import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import {
   AbsoluteCenter,
   Code,
@@ -29,6 +29,10 @@ import DynamicTileLayers, {
   RASTER_TOP_SENTINEL_ID,
 } from "./map/layers/DynamicTileLayers";
 import VectorDataLayers from "./map/layers/VectorDataLayers";
+import ClientImageryLayers, {
+  IMAGERY_SENTINEL_ID,
+} from "./map/layers/ClientImageryLayers";
+import { ImageryAnchor } from "@/src/features/imagery";
 import AoiVectorTileLayers from "./map/layers/AoiVectorTileLayers";
 import SelectAreaLayer from "./map/layers/select-area-layer";
 import { useLegendHook } from "@/app/components/legend/useLegendHook";
@@ -39,9 +43,9 @@ import InsightWorkspace from "./InsightWorkspace";
 import DisclaimerPanel from "./DisclaimerPanel";
 import useInsightStore from "@/app/store/insightStore";
 import useChatStore from "@/app/store/chatStore";
-import { buildBasemapTileUrl } from "@/app/utils/basemapTileUrl";
+import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
 import DebugToastsPanel from "@/app/components/DebugToastsPanel";
-import { MAP_LEGEND_ATTR } from "@/app/explorationLayout";
+import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { ImageryZoomHint } from "./map/ImageryZoomHint";
 
 const MAPBOX_ACCESS_TOKEN = import.meta.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
@@ -277,6 +281,9 @@ function Map({
             />
           </Box>
         </Flex>
+        {/* Anchor for client-rendered imagery (deck.gl): mounted before the
+            raster-top sentinel, so every raster layer sits above it. */}
+        <ImageryAnchor id={IMAGERY_SENTINEL_ID} />
         {/* Sentinel layer: caps raster layers below AOI/GeoJSON outlines.
             Must be added before DynamicTileLayers so the sentinel exists
             when the topmost raster layer references it as beforeId. */}
@@ -288,6 +295,7 @@ function Map({
           <Layer id={RASTER_TOP_SENTINEL_ID} type="line" paint={{}} />
         </Source>
         <DynamicTileLayers />
+        <ClientImageryLayers />
         <VectorDataLayers />
         <AoiVectorTileLayers basemapTheme={basemapTheme} />
         <GeoJsonLayers basemapTheme={basemapTheme} />

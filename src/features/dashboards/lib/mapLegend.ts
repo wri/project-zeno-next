@@ -3,7 +3,9 @@ import {
   contextLegendFor,
   legendSymbology,
 } from "@/app/components/legend/legendModel";
+import type { ContextLegend, LegendInfo } from "@/app/components/legend/types";
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import type { MapWidgetLayer } from "./mapWidgets";
 
 /** One colour class in a dashboard map's legend. */
@@ -28,22 +30,16 @@ export interface MapLegendScale {
   unit: string;
 }
 
-/** The context layer the data sits within, e.g. "Primary Forests (2001)". */
-export interface MapLegendContext {
-  title: string;
-  color: string;
-  info?: string;
-}
-
 /** A dashboard map's legend, settled once from the widget layer and its dataset card. */
 export interface MapLegend {
   title: string;
-  info: string;
+  /** The layer's dataset card, whose full metadata the info button opens. */
+  info: LegendInfo;
   note: string;
   symbology: MapLegendClasses | MapLegendScale;
   /** The layer's settings as one line, e.g. "YEARS 2001–25 · CANOPY 30%". Empty when none. */
   params: string;
-  context?: MapLegendContext;
+  context?: ContextLegend;
 }
 
 /**
@@ -54,7 +50,7 @@ export function mapLegendFor(layer: MapWidgetLayer): MapLegend | null {
   const card =
     layer.datasetId != null ? DATASET_CARD_BY_ID[layer.datasetId] : undefined;
   if (!card?.legend) return null;
-  const { title, info, note } = card.legend;
+  const { title, note } = card.legend;
   const s = legendSymbology(card.legend);
   const symbology: MapLegend["symbology"] =
     "classes" in s ? { kind: "classes", classes: s.classes } : s;
@@ -65,5 +61,12 @@ export function mapLegendFor(layer: MapWidgetLayer): MapLegend | null {
 
   const context = layer.context && contextLegendFor(layer.context.name);
 
-  return { title, info, note, symbology, params, context };
+  return {
+    title,
+    info: { kind: "dataset", card: datasetCardInfo(card) },
+    note,
+    symbology,
+    params,
+    context,
+  };
 }

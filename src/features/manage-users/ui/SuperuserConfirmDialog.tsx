@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, Dialog, Portal, Text } from "@chakra-ui/react";
-import { toSentenceCase } from "@/app/utils/formatText";
+import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import type { TypeChange } from "./useUserTypeChange";
 
 export function SuperuserConfirmDialog({

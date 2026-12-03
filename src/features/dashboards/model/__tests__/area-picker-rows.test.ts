@@ -83,7 +83,6 @@ describe("row mappers", () => {
         name: "Paraná",
         bbox: [0, 0, 1, 1],
       },
-      "Administrative areas",
       analysesMap
     );
 
@@ -92,7 +91,6 @@ describe("row mappers", () => {
       src_id: "BRA.16_1",
       subtype: "adm1",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 3,
       bbox: [0, 0, 1, 1],
     });
@@ -107,7 +105,6 @@ describe("row mappers", () => {
         name: "Some KBA",
         bbox: [0, 0, 1, 1],
       },
-      "Key biodiversity areas",
       analysesMap
     );
 
@@ -125,7 +122,6 @@ describe("row mappers", () => {
       src_id: "area-1",
       subtype: "custom-area",
       name: "My farm",
-      typeLabel: "Custom area",
       previousAnalyses: 5,
     });
   });
@@ -152,7 +148,6 @@ describe("userAoiToRow", () => {
       src_id: "BRA",
       subtype: "country",
       name: "Project country",
-      typeLabel: "Administrative area",
       previousAnalyses: 2,
       bbox: [-74, -34, -34, 5],
     });
@@ -173,7 +168,6 @@ describe("userAoiToRow", () => {
     expect(row).toMatchObject({
       source: "custom",
       src_id: "area-1",
-      typeLabel: "Custom area",
     });
   });
 });
@@ -185,7 +179,6 @@ describe("filterRowsBySearch", () => {
       src_id: "1",
       subtype: "adm1",
       name: "Paraná",
-      typeLabel: "Administrative areas",
       previousAnalyses: 0,
     },
     {
@@ -193,7 +186,6 @@ describe("filterRowsBySearch", () => {
       src_id: "2",
       subtype: "park",
       name: "Virunga",
-      typeLabel: "Protected areas",
       previousAnalyses: 5,
     },
   ];

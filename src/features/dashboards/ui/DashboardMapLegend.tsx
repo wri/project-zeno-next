@@ -13,20 +13,30 @@ import {
   CircleHalfIcon,
 } from "@phosphor-icons/react";
 
-import { ColorBar } from "@/app/components/legend/ColorBar";
+import { useTranslation } from "@/src/shared/lib/i18n";
+
+import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
-import { OpacityControl } from "@/app/components/legend/OpacityControl";
-import { makeColorRamp } from "@/app/components/legend/makeColorRamp";
-import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
+import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
+import { LegendInfoButton } from "@/app/components/legend/LegendInfoButton";
+import type { ContextLegend } from "@/app/components/legend/types";
 import {
   mapLegendFor,
   type MapLegend,
   type MapLegendClass,
-  type MapLegendContext,
   type MapLegendScale,
 } from "../lib/mapLegend";
 import type { MapWidgetLayer } from "../lib/mapWidgets";
+import { ParamChip } from "@/src/shared/ui/ParamChip";
+import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
+import {
+  CAPTURE_STATUS_COPY,
+  type SceneSearchResult,
+} from "@/src/features/imagery";
+import type { Layer } from "@/app/store/layerManagerSlice";
+import { buildImageryGroup, withSceneSummary } from "@/app/utils/imagery";
 
 /** Per-sub-layer legend opacity, 0–100 (main dataset · context sub-layer). */
 export interface MapWidgetOpacity {
@@ -53,6 +63,145 @@ export default function DashboardMapLegend({
   layer,
   opacity,
   onOpacityChange,
+  imageryScenes,
+  print = false,
+}: {
+  layer: MapWidgetLayer;
+  opacity: MapWidgetOpacity;
+  onOpacityChange: (target: keyof MapWidgetOpacity, value: number) => void;
+  /** Imagery kind, Sentinel-2: the scene search; undefined while it runs. */
+  imageryScenes?: SceneSearchResult;
+  print?: boolean;
+}) {
+  if (layer.kind === "imagery" && layer.imagery) {
+    return (
+      <ImageryWidgetLegend
+        layer={layer}
+        scenes={imageryScenes}
+        opacity={opacity.main}
+        onOpacityChange={(value) => onOpacityChange("main", value)}
+        print={print}
+      />
+    );
+  }
+  return (
+    <DatasetWidgetLegend
+      layer={layer}
+      opacity={opacity}
+      onOpacityChange={onOpacityChange}
+      print={print}
+    />
+  );
+}
+
+/**
+ * An imagery map's legend: the explorer legend's parameter chips (dates,
+ * window, cloud limit, area, ranking, scene count), read-only, and the note
+ * when no scene matched. One block, the same on screen and on paper.
+ */
+function ImageryWidgetLegend({
+  layer,
+  scenes,
+  opacity,
+  onOpacityChange,
+  print,
+}: {
+  layer: MapWidgetLayer;
+  scenes?: SceneSearchResult;
+  opacity: number;
+  onOpacityChange: (value: number) => void;
+  print: boolean;
+}) {
+  const { t } = useTranslation();
+  const group = buildImageryGroup(
+    [imageryLegendLayer(layer, scenes, opacity)],
+    false
+  );
+  if (!group) return null;
+  return (
+    <Flex direction="column" gap="6px" pt="8px" fontSize="xs">
+      <Flex align="center" gap="12px" minH="24px">
+        <Text flex="1" minW={0} truncate>
+          <Text as="span" fontWeight="semibold">
+            {group.title}
+          </Text>{" "}
+          <Text as="span" color="fg.muted">
+            {group.subtitle}
+          </Text>
+        </Text>
+        {!print && (
+          <Flex flexShrink={0}>
+            {group.info && (
+              <LayerInfoButton
+                info={group.info}
+                label={`About ${group.title}`}
+                {...ICON_BUTTON_PROPS}
+              />
+            )}
+            <OpacityButton
+              label={t("dashboards.map.opacity")}
+              value={opacity}
+              onChange={onOpacityChange}
+            />
+          </Flex>
+        )}
+      </Flex>
+      {group.updating ? (
+        <Text color="fg.muted">{CAPTURE_STATUS_COPY.searching.card}</Text>
+      ) : (
+        <Flex gap={1} flexWrap="wrap" align="center">
+          {group.params.map((p) => (
+            <ParamChip
+              key={p.label}
+              label={p.label}
+              value={p.value}
+              colorScheme="purple"
+              bg="white"
+              maxValueWidth={p.maxValueWidth}
+            />
+          ))}
+        </Flex>
+      )}
+      {group.note && <Text color="fg.muted">{group.note}</Text>}
+    </Flex>
+  );
+}
+
+/**
+ * The widget's imagery as an explorer map layer, so the legend reads the
+ * same chips and notes as the explorer's (buildImageryGroup). Sentinel-2
+ * dates and scene counts come from the browser's search.
+ */
+export function imageryLegendLayer(
+  layer: MapWidgetLayer,
+  scenes: SceneSearchResult | undefined,
+  opacity: number
+): Layer {
+  const { summary } = scenes ?? {};
+  return {
+    id: "widget-imagery",
+    name: layer.title,
+    type: "raster",
+    visible: true,
+    opacity: opacity / 100,
+    imagery: summary
+      ? withSceneSummary(layer.imagery!, summary)
+      : layer.imagery!,
+    ...(layer.sentinel2
+      ? {
+          sentinel2: scenes
+            ? { request: layer.sentinel2, ...scenes }
+            : { request: layer.sentinel2, status: "searching" as const },
+        }
+      : {}),
+  };
+}
+
+/** A dataset map's legend (classes or a colour scale, and parameters). */
+function DatasetWidgetLegend({
+  layer,
+  opacity,
+  onOpacityChange,
   print = false,
 }: {
   layer: MapWidgetLayer;
@@ -60,25 +209,24 @@ export default function DashboardMapLegend({
   onOpacityChange: (target: keyof MapWidgetOpacity, value: number) => void;
   print?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const legend = mapLegendFor(layer);
   if (!legend) return null;
-  const { title, info, context } = legend;
+  const { context } = legend;
 
   const controls = print ? null : (
     <Flex flexShrink={0}>
-      <LayerInfoButton
-        info={info}
-        label={`About ${title}`}
-        {...ICON_BUTTON_PROPS}
-      />
+      <LegendInfoButton entry={legend} {...ICON_BUTTON_PROPS} />
       <OpacityButton
-        label="Layer opacity"
+        label={t("dashboards.map.opacity")}
         value={opacity.main}
         onChange={(value) => onOpacityChange("main", value)}
       />
       <IconButton
-        aria-label={open ? "Show less" : "Show full legend"}
+        aria-label={t(
+          open ? "dashboards.map.legend.less" : "dashboards.map.legend.more"
+        )}
         aria-expanded={open}
         {...ICON_BUTTON_PROPS}
         onClick={() => setOpen(!open)}
@@ -91,15 +239,9 @@ export default function DashboardMapLegend({
   const contextControls =
     print || !context ? null : (
       <>
-        {context.info && (
-          <LayerInfoButton
-            info={context.info}
-            label={`About ${context.title}`}
-            {...ICON_BUTTON_PROPS}
-          />
-        )}
+        <LegendInfoButton entry={context} {...ICON_BUTTON_PROPS} />
         <OpacityButton
-          label={`${context.title} opacity`}
+          label={t("dashboards.map.contextOpacity", { layer: context.title })}
           value={opacity.context}
           onChange={(value) => onOpacityChange("context", value)}
         />
@@ -319,7 +461,7 @@ function ScaleLegend({ scale }: { scale: MapLegendScale }) {
   );
 }
 
-function Within({ context }: { context: MapLegendContext }) {
+function Within({ context }: { context: ContextLegend }) {
   return (
     <Flex align="center" gap="6px" minW={0} color="fg.muted">
       <Text as="span" fontStyle="italic" flexShrink={0}>

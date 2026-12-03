@@ -24,8 +24,8 @@ import WidgetMessage from "./WidgetMessage";
 import {
   ChartCardSkeleton,
   skeletonToneCss,
-} from "./widgets/ChartCardSkeleton";
-import { Tooltip } from "./ui/tooltip";
+} from "@/src/shared/ui/ChartCardSkeleton";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import AnalysisParametersToggle, {
   AnalysisInputsChips,
 } from "./widgets/AnalysisParameters";

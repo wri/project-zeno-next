@@ -1,7 +1,7 @@
 import React from "react";
 import { Source, Layer as MapLayer, Marker } from "react-map-gl/maplibre";
 import { Flex, Tag } from "@chakra-ui/react";
-import { ChatContextOptions } from "../../ContextButton";
+import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
 import { Feature, FeatureCollection } from "geojson";
 import useMapStore from "@/app/store/mapStore";
 import { CONCESSION_STYLES } from "@/app/types/map";
@@ -13,7 +13,10 @@ import {
 } from "@/app/store/layerManagerSlice";
 import { BasemapTheme } from "../BasemapSelector";
 import bbox from "@turf/bbox";
-import { createBboxPolygon, unionAoiBboxes } from "@/app/utils/bboxUtils";
+import {
+  createBboxPolygon,
+  unionAoiBboxes,
+} from "@/src/shared/lib/bbox/bbox-utils";
 import { boundaryLayerId } from "@/app/utils/areaHelpers";
 import {
   aoiBboxLinePaint,

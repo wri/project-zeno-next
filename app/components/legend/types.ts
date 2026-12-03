@@ -1,27 +1,43 @@
 import { ReactNode } from "react";
 import type { ImageryMetadata } from "@/app/constants/planet-metadata";
+import type {
+  CaptureStatus,
+  Scene,
+  Sentinel2Request,
+} from "@/src/features/imagery";
+import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
+import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
 
 /**
  * A single read-only parameter chip shown beneath a layer title.
  * e.g. { label: "YEAR", value: "2025" } or { label: "CANOPY", value: "> 30%" }
  */
-export interface LegendParam {
-  label: string;
-  value: string;
-  /** ParamChip passthrough for values wider than the 15ch default (dates). */
-  maxValueWidth?: string;
+export type LegendParam = ParamChipValue;
+
+/**
+ * What a legend row's info button opens: the full metadata of the dataset
+ * card the row comes from, with an optional "On this map" note (how the map
+ * uses it, e.g. the filter a "within" row applies), or, for a row with no
+ * card (a concession boundary), a text popover.
+ */
+export type LegendInfo =
+  | { kind: "dataset"; card: DatasetCardInfo; note?: string }
+  | { kind: "text"; text: string };
+
+/** The context layer the data sits within, e.g. "Primary Forests (2001)". */
+export interface ContextLegend {
+  title: string;
+  color: string;
+  info?: LegendInfo;
 }
 
 /**
  * A contextual sub-layer shown indented under a parent layer card with a
  * "within" prefix. e.g. "within ■ Primary Forests (2001)".
  */
-export interface LegendContextLayer {
+export interface LegendContextLayer extends ContextLegend {
   id: string;
-  title: string;
-  color: string;
   opacity: number;
-  info?: string;
   /**
    * Symbol list for context layers whose legend has more than one class.
    * Single-class layers (e.g. Primary Forests) are fully described by the
@@ -43,7 +59,7 @@ export interface LegendLayer {
   contextLayer?: LegendContextLayer;
   symbology: ReactNode;
   children?: ReactNode;
-  info?: string;
+  info?: LegendInfo;
   hideOpacityControl?: boolean;
 }
 
@@ -57,12 +73,22 @@ export interface ImageryLegendCapture {
   areaLabel: string;
   /** e.g. "15 Jun 2026" */
   dateLabel: string;
-  /** e.g. "cloud <50% · 9 scenes" — empty when the payload lacks the fields */
+  /** e.g. "±15 days · cloud <20% · 6 scenes", or "Planet"; empty when the
+   * payload lacks the fields */
   metaLabel: string;
-  visible: boolean;
-  /** The most recent capture — the one the agent updates in place. */
+  /** The capture on the map (one shows at a time). */
   live: boolean;
   thumbnailUrl?: string;
+  /**
+   * Client-rendered capture: its scenes and the area's bounds, for a
+   * thumbnail cropped to the area (SceneThumbnail). Replaces thumbnailUrl.
+   */
+  thumbnail?: CaptureThumbnail;
+}
+
+export interface CaptureThumbnail {
+  scenes: Scene[];
+  bounds?: [number, number, number, number];
 }
 
 /**
@@ -89,6 +115,13 @@ export interface ImageryLegendGroup {
   /** show_imagery announced but its result not yet streamed. */
   updating: boolean;
   thumbnailUrl?: string;
+  /** The live capture's scene thumbnail (client-rendered imagery). */
+  thumbnail?: CaptureThumbnail;
+  /**
+   * Set when the live capture is rendered in the browser (Sentinel-2): its
+   * request and its scene search status.
+   */
+  sentinel2?: { request: Sentinel2Request; status: CaptureStatus };
 }
 
 /** A renderable legend entry: a dataset layer card or the imagery group. */
@@ -109,19 +142,23 @@ export type LayerActionArgs =
       payload: { id: string; opacity: number };
     }
   | {
-      action: "visibility";
-      payload: { id: string; visible: boolean };
-    }
-  | {
       action: "reorder";
       payload: { layers: LegendEntry[] };
+    }
+  | {
+      /** Show a Sentinel-2 capture for this request (the Edit popover). */
+      action: "imagery-request";
+      payload: { request: Sentinel2Request };
+    }
+  | {
+      /** Put this capture on the map (the captures radio). */
+      action: "imagery-select";
+      payload: { id: string };
+    }
+  | {
+      /** Remove one capture from the captures list. */
+      action: "imagery-remove";
+      payload: { id: string };
     };
 
 export type LayerActionHandler = (args: LayerActionArgs) => void;
-
-export type SymbolColor = string;
-export type SymbolColorValue<T = number | string> = {
-  color: string;
-  value?: T;
-  label?: T;
-};
