@@ -44,6 +44,7 @@ export type {
   Sentinel2LayerCapture,
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
+export { ImageryAnchor } from "./ui/ImageryAnchor";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
 export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";

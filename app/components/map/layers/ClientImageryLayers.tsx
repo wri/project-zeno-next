@@ -21,18 +21,6 @@ import { RASTER_TOP_SENTINEL_ID } from "./DynamicTileLayers";
  */
 export const IMAGERY_SENTINEL_ID = "client-imagery-sentinel";
 
-export function ImageryAnchorLayer() {
-  return (
-    <Source
-      id="client-imagery-sentinel-source"
-      type="geojson"
-      data={{ type: "FeatureCollection", features: [] }}
-    >
-      <Layer id={IMAGERY_SENTINEL_ID} type="line" paint={{}} />
-    </Source>
-  );
-}
-
 /**
  * The client-rendered Sentinel-2 captures (layers with `sentinel2` state).
  * The deck.gl chunk loads only once the first such capture exists.
