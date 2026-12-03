@@ -3,7 +3,8 @@ import type { DatasetParameter, ImageryInfo } from "@/app/types/chat";
 import { legendParameters } from "@/app/utils/datasetLayerContext";
 import { patchPrimaryForestTileUrl } from "@/app/utils/primaryForestTileProtocol";
 import type { DateRange } from "@/src/shared/lib/iso-date";
-import { decodeRecipe, type Sentinel2Request } from "@/src/features/imagery";
+import { clientImageryRequest } from "@/app/utils/imagery";
+import type { Sentinel2Request } from "@/src/features/imagery";
 import type { DashboardAoi } from "../api/schemas";
 
 /** The dashboard's area as a map body needs it: outline, label and viewport fit. */
@@ -129,20 +130,15 @@ export function mapWidgetLayer(
       (targetDate ? `Sentinel-2 imagery, ${targetDate}` : "Sentinel-2 imagery");
     // Sentinel-2 renders in the browser from the recipe token in
     // mosaic_id, also for widgets saved with a tile URL to a server mosaic.
-    if ((str(im.provider) ?? "sentinel-2") === "sentinel-2") {
-      const names = Array.isArray(im.aoi_names)
-        ? im.aoi_names.filter((n): n is string => typeof n === "string")
-        : [];
-      const request = decodeRecipe(str(im.mosaic_id) ?? "", names);
-      if (request) {
-        return {
-          kind: "imagery",
-          title,
-          tileUrl: "",
-          sentinel2: request,
-          imagery: info,
-        };
-      }
+    const request = clientImageryRequest(info);
+    if (request) {
+      return {
+        kind: "imagery",
+        title,
+        tileUrl: "",
+        sentinel2: request,
+        imagery: info,
+      };
     }
     const tileUrl = str(im.tile_url);
     if (!tileUrl) return null;

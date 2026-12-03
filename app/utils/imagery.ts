@@ -10,8 +10,10 @@ import type { Layer, Sentinel2LayerState } from "@/app/store/layerManagerSlice";
 import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
+  decodeRecipe,
   SORT_LABELS,
   type CaptureStatus,
+  type Sentinel2Request,
 } from "@/src/features/imagery";
 import {
   PLANET_METADATA,
@@ -355,6 +357,18 @@ function formatCardDateRange(startIso: string, endIso: string): string {
   } catch {
     return `${startIso} – ${endIso}`;
   }
+}
+
+/**
+ * The Sentinel-2 request that an imagery payload's recipe token encodes, or
+ * null for tiler imagery (Planet, or a Sentinel-2 id that is not a recipe).
+ * A missing provider means Sentinel-2 (payloads from before project-zeno #800).
+ */
+export function clientImageryRequest(
+  info: Pick<ImageryInfo, "provider" | "mosaic_id" | "aoi_names">
+): Sentinel2Request | null {
+  if ((info.provider ?? "sentinel-2") !== "sentinel-2") return null;
+  return decodeRecipe(info.mosaic_id, info.aoi_names);
 }
 
 /**

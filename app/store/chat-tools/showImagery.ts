@@ -10,6 +10,7 @@ import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   IMAGERY_LAYER_NAME,
+  clientImageryRequest,
   imageryAttribution,
   imageryLayerId,
   imageryLayerTitle,
@@ -17,7 +18,6 @@ import {
   toImageryMeta,
   type ImageryCardData,
 } from "@/app/utils/imagery";
-import { decodeRecipe } from "@/src/features/imagery";
 import { showSentinel2Capture } from "../sentinel2Captures";
 import { promoteImageryLayer } from "./imageryLayers";
 
@@ -88,19 +88,20 @@ export async function showImageryTool(
   // itself. This covers new payloads (no tile_url) and older ones that still
   // carry a tile URL to a server mosaic. Planet, and Sentinel-2 ids that are
   // not a recipe, keep the tiler path below.
-  if ((imagery.provider ?? "sentinel-2") === "sentinel-2") {
-    const request = decodeRecipe(imagery.mosaic_id, imagery.aoi_names);
-    if (request) {
-      // Added before the search: the card follows the capture's layer, so
-      // it shows "Searching scenes…" and then the result.
-      addCard(imagery);
-      await showSentinel2Capture(request, imagery.mosaic_id);
-      return;
-    }
-    if (!imagery.tile_url) {
-      console.warn("Sentinel-2 payload without a recipe or tiles; not shown");
-      return;
-    }
+  const request = clientImageryRequest(imagery);
+  if (request) {
+    // Added before the search: the card follows the capture's layer, so
+    // it shows "Searching scenes…" and then the result.
+    addCard(imagery);
+    await showSentinel2Capture(request, imagery.mosaic_id);
+    return;
+  }
+  if (
+    (imagery.provider ?? "sentinel-2") === "sentinel-2" &&
+    !imagery.tile_url
+  ) {
+    console.warn("Sentinel-2 payload without a recipe or tiles; not shown");
+    return;
   }
 
   const { addLayer } = useMapStore.getState();

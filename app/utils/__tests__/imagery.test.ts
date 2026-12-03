@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   buildImageryGroup,
+  clientImageryRequest,
   imageryCardDescription,
   captureDateLabel,
   captureMetaLabel,
@@ -23,7 +24,11 @@ import {
 } from "@/app/utils/imagery";
 import type { ImageryLegendMeta } from "@/app/utils/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { CaptureStatus } from "@/src/features/imagery";
+import {
+  encodeRecipe,
+  type CaptureStatus,
+  type Sentinel2Request,
+} from "@/src/features/imagery";
 import { PLANET_METADATA } from "@/app/constants/planet-metadata";
 
 describe("toImageryMeta", () => {
@@ -712,5 +717,54 @@ describe("sceneCountParam", () => {
     for (const status of ["searching", "too_large", "error"] as const) {
       expect(sceneCountParam({ status, scenes: [] })).toEqual([]);
     }
+  });
+});
+
+describe("clientImageryRequest", () => {
+  const request: Sentinel2Request = {
+    aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
+    aoiNames: ["Paracas"],
+    targetDate: "2026-06-15",
+    windowDays: 30,
+    maxCloudCover: 50,
+    maxItems: 50,
+    sort: "cloud",
+  };
+  const token = encodeRecipe(request);
+
+  it("decodes the recipe of a Sentinel-2 payload", () => {
+    expect(
+      clientImageryRequest({
+        provider: "sentinel-2",
+        mosaic_id: token,
+        aoi_names: ["Paracas"],
+      })
+    ).toEqual(request);
+  });
+
+  it("treats a missing provider as Sentinel-2", () => {
+    expect(
+      clientImageryRequest({ mosaic_id: token, aoi_names: ["Paracas"] })
+    ).toEqual(request);
+  });
+
+  it("is null for Planet, even with a recipe-shaped id", () => {
+    expect(
+      clientImageryRequest({
+        provider: "planet",
+        mosaic_id: token,
+        aoi_names: ["Paracas"],
+      })
+    ).toBeNull();
+  });
+
+  it("is null for a Sentinel-2 id that is not a recipe", () => {
+    expect(
+      clientImageryRequest({
+        provider: "sentinel-2",
+        mosaic_id: "abc",
+        aoi_names: [],
+      })
+    ).toBeNull();
   });
 });

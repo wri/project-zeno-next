@@ -321,6 +321,19 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
     expect(layer?.sentinel2?.windowDays).toBe(30);
   });
 
+  it("treats an unknown provider as Sentinel-2 on its tile URL", () => {
+    const layer = mapWidgetLayer({
+      imagery: {
+        provider: "landsat",
+        tile_url: "https://tiles.example.org/{z}/{x}/{y}.png",
+        mosaic_id: "abc",
+      },
+    });
+    expect(layer?.tileUrl).toBe("https://tiles.example.org/{z}/{x}/{y}.png");
+    expect(layer?.sentinel2).toBeUndefined();
+    expect(layer?.imagery?.provider).toBe("sentinel-2");
+  });
+
   it("keeps Planet on its tile URL", () => {
     const layer = mapWidgetLayer({
       imagery: {
