@@ -19,21 +19,14 @@ import {
   type SceneSort,
   type Sentinel2Request,
 } from "../model/request";
-import { SCENE_LIMITS, type CaptureStatus } from "../model/scenes";
-
-/** What a request would show, for the preview line. */
-export interface ScenePreview {
-  status: Exclude<CaptureStatus, "searching">;
-  /** Scenes the map would draw, after the scene limits. */
-  sceneCount: number;
-  /** Scenes the search found, before the limits. */
-  found: number;
-}
+import { SCENE_LIMITS } from "../model/scenes";
+import type { SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
-function previewText(preview: ScenePreview): string {
-  switch (preview.status) {
+function previewText(result: SceneSearchResult): string {
+  const sceneCount = result.scenes.length;
+  switch (result.status) {
     case "no_scenes":
       return "No scenes. Try a wider window or a higher cloud limit.";
     case "too_large":
@@ -41,9 +34,9 @@ function previewText(preview: ScenePreview): string {
     case "error":
       return "Couldn't search for scenes.";
     case "ok":
-      return preview.found > preview.sceneCount
-        ? `${preview.found} scenes found, the best ${preview.sceneCount} are shown`
-        : `${preview.sceneCount} scene${preview.sceneCount === 1 ? "" : "s"} in range`;
+      return result.found > sceneCount
+        ? `${result.found} scenes found, the best ${sceneCount} are shown`
+        : `${sceneCount} scene${sceneCount === 1 ? "" : "s"} in range`;
   }
 }
 
@@ -101,7 +94,7 @@ function Segmented<T extends string | number>(props: {
 export function ImageryFilterPopover(props: {
   request: Sentinel2Request;
   onApply: (request: Sentinel2Request) => void;
-  preview: (request: Sentinel2Request) => Promise<ScenePreview>;
+  preview: (request: Sentinel2Request) => Promise<SceneSearchResult>;
   children: ReactNode;
 }) {
   const { request, onApply, preview, children } = props;
@@ -111,7 +104,7 @@ export function ImageryFilterPopover(props: {
   // until a result for the current draft arrives.
   const [previewed, setPreviewed] = useState<{
     draft: Sentinel2Request;
-    result: ScenePreview;
+    result: SceneSearchResult;
   } | null>(null);
   const result = previewed?.draft === draft ? previewed.result : null;
 

@@ -25,6 +25,11 @@ export interface SceneSearchResult {
   found: number;
 }
 
+/** A search that found nothing because it could not run. */
+export function failedSearch(status: "too_large" | "error"): SceneSearchResult {
+  return { status, scenes: [], summary: { itemCount: 0 }, found: 0 };
+}
+
 // One search per recipe per session: thread replay, the legend preview and
 // re-applying the same filters all reuse it. Failed searches are dropped so
 // a retry runs again.
@@ -43,16 +48,11 @@ export function findScenes(
   if (cached) return cached;
 
   const run = async (): Promise<SceneSearchResult> => {
-    const empty = {
-      scenes: [],
-      summary: { itemCount: 0 },
-      found: 0,
-    };
     if (areaKm2(aoi) > SCENE_LIMITS.maxAreaKm2) {
-      return { status: "too_large", ...empty };
+      return failedSearch("too_large");
     }
     const geometry = searchGeometry(aoi);
-    if (!geometry) return { status: "error", ...empty };
+    if (!geometry) return failedSearch("error");
     const items = await searchStac(
       buildSearchBody(request, geometry, todayIso()),
       // Every item of the window, not request.maxItems: coverage needs
@@ -76,12 +76,7 @@ export function findScenes(
   const promise = run().catch((error: unknown) => {
     console.warn("Sentinel-2 scene search failed", error);
     cache.delete(key);
-    return {
-      status: "error" as const,
-      scenes: [],
-      summary: { itemCount: 0 },
-      found: 0,
-    };
+    return failedSearch("error");
   });
   cache.set(key, promise);
   return promise;

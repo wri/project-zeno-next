@@ -3,9 +3,10 @@ import type { FeatureCollection } from "geojson";
 import {
   SCENE_LIMITS,
   encodeRecipe,
+  failedSearch,
   findScenes,
   toFeatureCollection,
-  type ScenePreview,
+  type SceneSearchResult,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import type { ImageryInfo } from "@/app/types/chat";
@@ -129,15 +130,10 @@ export async function showSentinel2Capture(
 /** What a request would show, for the legend's Edit popover. */
 export async function previewSentinel2(
   request: Sentinel2Request
-): Promise<ScenePreview> {
+): Promise<SceneSearchResult> {
   try {
-    const result = await findScenes(request, await loadAoiGeometry(request));
-    return {
-      status: result.status,
-      sceneCount: result.scenes.length,
-      found: result.found,
-    };
+    return await findScenes(request, await loadAoiGeometry(request));
   } catch {
-    return { status: "error", sceneCount: 0, found: 0 };
+    return failedSearch("error");
   }
 }

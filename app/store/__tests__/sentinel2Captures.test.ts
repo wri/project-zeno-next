@@ -198,8 +198,7 @@ describe("previewSentinel2", () => {
     fetchGeometry.mockResolvedValue({ geometry: square });
     findScenes.mockResolvedValue({ ...okResult, found: 30 });
     expect(await previewSentinel2(request)).toEqual({
-      status: "ok",
-      sceneCount: 1,
+      ...okResult,
       found: 30,
     });
     expect(mapState.layers).toHaveLength(0);

@@ -34,16 +34,17 @@ export {
   type SceneSummary,
 } from "./model/scenes";
 export { toFeatureCollection } from "./lib/search";
-export { findScenes, type SceneSearchResult } from "./api/find-scenes";
+export {
+  failedSearch,
+  findScenes,
+  type SceneSearchResult,
+} from "./api/find-scenes";
 export type {
   Sentinel2LayerCapture,
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
-export {
-  ImageryFilterPopover,
-  type ScenePreview,
-} from "./ui/ImageryFilterPopover";
+export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,
