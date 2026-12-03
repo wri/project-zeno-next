@@ -12,12 +12,14 @@ import { isImageryLayerId } from "@/app/utils/imagery";
  * under it.
  */
 export function selectImageryCapture(id: string): void {
-  const { setLayerVisibility } = useMapStore.getState();
-  setLayerVisibility(id, true);
-  useMapStore
-    .getState()
-    .layers.filter((l) => isImageryLayerId(l.id) && l.id !== id && l.visible)
-    .forEach((l) => setLayerVisibility(l.id, false));
+  // One write, so subscribers never see two captures visible.
+  useMapStore.setState((state) => ({
+    layers: state.layers.map((l) =>
+      isImageryLayerId(l.id) && l.visible !== (l.id === id)
+        ? { ...l, visible: l.id === id }
+        : l
+    ),
+  }));
 }
 
 /**

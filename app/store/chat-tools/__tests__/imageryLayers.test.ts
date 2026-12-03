@@ -10,11 +10,6 @@ import {
 // promoteImageryLayer makes.
 const mapState = {
   layers: [] as Layer[],
-  setLayerVisibility: vi.fn((id: string, visible: boolean) => {
-    mapState.layers = mapState.layers.map((l) =>
-      l.id === id ? { ...l, visible } : l
-    );
-  }),
   removeLayer: vi.fn((id: string) => {
     mapState.layers = mapState.layers.filter((l) => l.id !== id);
   }),
@@ -25,7 +20,12 @@ const mapState = {
   }),
 };
 vi.mock("@/app/store/mapStore", () => ({
-  default: { getState: () => mapState },
+  default: {
+    getState: () => mapState,
+    setState: (update: (s: typeof mapState) => Partial<typeof mapState>) => {
+      Object.assign(mapState, update(mapState));
+    },
+  },
 }));
 
 const layer = (id: string, visible: boolean): Layer => ({
