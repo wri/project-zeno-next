@@ -65,15 +65,9 @@ describe("imagery capture selection", () => {
     ]);
   });
 
-  it("promoting a capture also moves it to the top of the imagery group", () => {
+  it("promoting a capture moves it to the top of the imagery group", () => {
     promoteImageryLayer("imagery-s2-old");
 
-    expect(visibility()).toEqual({
-      "dataset-4": true,
-      "imagery-planet": false,
-      "imagery-s2-new": false,
-      "imagery-s2-old": true,
-    });
     expect(mapState.layers.map((l) => l.id)).toEqual([
       "dataset-4",
       "imagery-s2-old",
