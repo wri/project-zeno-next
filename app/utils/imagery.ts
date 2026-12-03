@@ -167,6 +167,7 @@ export const IMAGERY_LAYER_NAME = "Satellite Imagery";
 const PROVIDER_DISPLAY: Record<
   ImageryProvider,
   {
+    name: string;
     subtitle: string;
     mosaicNoun: string;
     attribution: string;
@@ -174,11 +175,13 @@ const PROVIDER_DISPLAY: Record<
   }
 > = {
   "sentinel-2": {
+    name: "Sentinel-2",
     subtitle: "Sentinel-2 · True-colour",
     mosaicNoun: "Sentinel-2 true-colour mosaic",
     attribution: "Contains modified Copernicus Sentinel data",
   },
   planet: {
+    name: "Planet",
     subtitle: "Planet · Monthly mosaic",
     mosaicNoun: "Planet monthly true-colour mosaic",
     attribution: "Imagery © Planet Labs PBC",
@@ -449,7 +452,7 @@ export function imageryCardDescription(
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
   }
-  parts.push(meta.provider === "planet" ? "Planet" : "Sentinel-2");
+  parts.push(providerDisplay(meta.provider).name);
   return parts.join(" · ");
 }
 
@@ -461,7 +464,7 @@ export function imageryCardDescription(
 export function captureMetaLabel(meta: ImageryMeta): string {
   const parts: string[] = [];
   if (meta.provider === "planet") {
-    parts.push("Planet");
+    parts.push(providerDisplay(meta.provider).name);
   }
   if (meta.windowDays !== undefined) {
     parts.push(windowLabel(meta.windowDays));
