@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { ChakraProvider } from "@chakra-ui/react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageryLegendEntry } from "../ImageryLegendEntry";
 import type { ImageryLegendGroup, LayerActionArgs } from "../types";
@@ -42,6 +42,7 @@ const baseGroup: ImageryLegendGroup = {
       dateLabel: "Mar 2026",
       metaLabel: "Planet",
       live: false,
+      thumbnailUrl: "https://tiles.example.com/10/301/520.png",
     },
   ],
   areaCount: 2,
@@ -49,6 +50,14 @@ const baseGroup: ImageryLegendGroup = {
 };
 
 let actions: LayerActionArgs[];
+
+/** Opens the captures list; Zag shows the list on its next frame. */
+async function openCaptures() {
+  const toggle = screen.getByRole("button", { name: "Captures" });
+  fireEvent.click(toggle);
+  const list = document.getElementById(toggle.getAttribute("aria-controls")!);
+  await waitFor(() => expect(list?.hidden).toBe(false));
+}
 
 /**
  * The declarations of the rules Chakra wrote for an element's own style
@@ -76,17 +85,31 @@ function contrastOnWhite(hex: string): number {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
 }
 
-function renderEntry(overrides: Partial<ImageryLegendGroup> = {}) {
-  return render(
+type EntryProps = Partial<
+  Pick<Parameters<typeof ImageryLegendEntry>[0], "expanded" | "onToggleExpand">
+>;
+
+function entry(
+  overrides: Partial<ImageryLegendGroup> = {},
+  props: EntryProps = { expanded: true }
+) {
+  return (
     <ChakraProvider value={system}>
       <ImageryLegendEntry
         {...baseGroup}
         {...overrides}
-        expanded
+        {...props}
         onLayerAction={(args) => actions.push(args)}
       />
     </ChakraProvider>
   );
+}
+
+function renderEntry(
+  overrides: Partial<ImageryLegendGroup> = {},
+  props?: EntryProps
+) {
+  return render(entry(overrides, props));
 }
 
 describe("ImageryLegendEntry", () => {
@@ -105,13 +128,11 @@ describe("ImageryLegendEntry", () => {
     }
   });
 
-  it("collapses the captures list by default and expands it on demand", () => {
+  it("collapses the captures list by default and expands it on demand", async () => {
     renderEntry();
 
     expect(screen.getByText("3 captures · 2 areas")).toBeDefined();
-    const toggle = screen.getByRole("button", { name: "Expand captures" });
-
-    fireEvent.click(toggle);
+    await openCaptures();
 
     // "Paracas National Reserve" appears twice: the AREA chip and the
     // captures-list area header revealed by the toggle.
@@ -120,12 +141,12 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByText("Jun 12 – 16, 2026")).toBeDefined();
   });
 
-  it("marks the live capture by its filled radio and a semibold date only", () => {
+  it("marks the live capture by its filled radio and a semibold date only", async () => {
     // Zag's radio group state machine cannot be actuated through happy-dom
     // synthetic events, so assert the rendered checked state; the
     // onValueChange → imagery-select wiring is a one-line callback.
     const { container } = renderEntry();
-    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+    await openCaptures();
 
     const radios = Array.from(
       container.querySelectorAll<HTMLInputElement>("input[type=radio]")
@@ -140,9 +161,9 @@ describe("ImageryLegendEntry", () => {
     );
   });
 
-  it("keeps captures not on the map legible, 4.5:1 or more on white", () => {
+  it("keeps captures not on the map legible, 4.5:1 or more on white", async () => {
     renderEntry();
-    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+    await openCaptures();
 
     expect(ownStyle(screen.getByText("May 2 – 9, 2026"))).toContain(
       "color:var(--chakra-colors-neutral-600)"
@@ -155,11 +176,13 @@ describe("ImageryLegendEntry", () => {
     }
   });
 
-  it("gives each capture a 24px remove target beside its radio", () => {
+  it("gives each capture a 24px remove target beside its radio", async () => {
     renderEntry();
-    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+    await openCaptures();
 
-    const remove = screen.getByLabelText("Remove the May 2 – 9, 2026 capture");
+    const remove = screen.getByRole("button", {
+      name: "Remove capture: May 2 – 9, 2026, Sentinel-2 · cloud <30% · 8 scenes",
+    });
     // Outside the radio's label, so a click on it never picks the capture.
     expect(remove.closest("label")).toBeNull();
     expect(remove.previousElementSibling?.tagName).toBe("LABEL");
@@ -172,12 +195,14 @@ describe("ImageryLegendEntry", () => {
     expect(system.token("spacing.2")).toBe("0.5rem");
   });
 
-  it("fires a remove action for one capture from its row", () => {
+  it("fires a remove action for one capture from its row", async () => {
     renderEntry();
-    fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
+    await openCaptures();
 
     fireEvent.click(
-      screen.getByLabelText("Remove the May 2 – 9, 2026 capture")
+      screen.getByRole("button", {
+        name: "Remove capture: May 2 – 9, 2026, Sentinel-2 · cloud <30% · 8 scenes",
+      })
     );
 
     expect(actions).toEqual([
@@ -188,14 +213,99 @@ describe("ImageryLegendEntry", () => {
   it("fires a group remove action from the header control", () => {
     renderEntry();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove satellite imagery" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove all imagery" }));
 
     expect(actions).toContainEqual({
       action: "remove",
       payload: { id: "imagery-group" },
     });
+  });
+
+  it("makes the title a button that opens and closes the entry", () => {
+    const onToggleExpand = vi.fn();
+    const { rerender } = renderEntry({}, { expanded: false, onToggleExpand });
+
+    const title = screen.getByRole("button", { name: "Satellite Imagery" });
+    // A native button: Tab reaches it, Enter and Space press it.
+    expect(title.tagName).toBe("BUTTON");
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    const body = document.getElementById(title.getAttribute("aria-controls")!);
+    expect(body?.textContent).toContain("Sentinel-2 · True color");
+
+    fireEvent.click(title);
+    expect(onToggleExpand).toHaveBeenCalledOnce();
+
+    rerender(entry({}, { expanded: true, onToggleExpand }));
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("makes the captures toggle a button described by its summary", async () => {
+    renderEntry();
+
+    const toggle = screen.getByRole("button", {
+      name: "Captures",
+      description: "3 captures · 2 areas",
+    });
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const list = document.getElementById(toggle.getAttribute("aria-controls")!);
+    expect(list?.hidden).toBe(true);
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(list?.hidden).toBe(false));
+    expect(
+      list?.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")
+    ).toBe("Capture shown on the map");
+  });
+
+  it("names each radio by its row and makes the group one Tab stop", async () => {
+    renderEntry();
+    await openCaptures();
+
+    // The thumbnail is decorative, so its alt text does not open the name.
+    expect(
+      screen.getByRole("radio", { name: "Mar 2026 Planet" })
+    ).toBeDefined();
+    // One shared name: the browser gives the group one Tab stop and moves
+    // the choice with the arrow keys.
+    const names = screen
+      .getAllByRole("radio")
+      .map((radio) => (radio as HTMLInputElement).name);
+    expect(names).toHaveLength(3);
+    expect(new Set(names).size).toBe(1);
+    expect(names[0]).not.toBe("");
+  });
+
+  it("names each remove button after its capture's row", async () => {
+    renderEntry();
+    await openCaptures();
+
+    expect(
+      screen
+        .getAllByRole("button", { name: /^Remove capture: / })
+        .map((b) => b.getAttribute("aria-label"))
+    ).toEqual([
+      "Remove capture: Jun 12 – 16, 2026, Sentinel-2 · cloud <50% · 9 scenes",
+      "Remove capture: May 2 – 9, 2026, Sentinel-2 · cloud <30% · 8 scenes",
+      "Remove capture: Mar 2026, Planet",
+    ]);
+  });
+
+  it("names the header buttons, with a tooltip on Remove all imagery", async () => {
+    renderEntry();
+
+    expect(
+      screen.getByRole("button", { name: "Imagery opacity" })
+    ).toBeDefined();
+    fireEvent.pointerMove(
+      screen.getByRole("button", { name: "Remove all imagery" }),
+      { pointerType: "mouse" }
+    );
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "Remove all imagery"
+    );
   });
 
   it("shows the updating state instead of the summary while rebuilding", () => {

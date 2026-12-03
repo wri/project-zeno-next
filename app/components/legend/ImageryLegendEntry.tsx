@@ -1,8 +1,9 @@
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import {
   Box,
   Button,
   ButtonGroup,
+  chakra,
   Collapsible,
   Flex,
   Heading,
@@ -21,6 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
 import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { ImageryInfoDialog } from "./ImageryInfoDialog";
 import type {
   CaptureThumbnail,
@@ -36,6 +38,12 @@ import {
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+
+const FOCUS_RING = {
+  outline: "2px solid",
+  outlineColor: "neutral.600",
+  outlineOffset: "2px",
+};
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -76,6 +84,11 @@ export function ImageryLegendEntry(
 
   // "Collapse state as default" (Figma) — captures expand on demand.
   const [capturesOpen, setCapturesOpen] = useState(false);
+  // Tie each toggle to what it opens (aria-controls), and the captures
+  // toggle to its "3 captures · 1 area" summary (aria-describedby).
+  const bodyId = useId();
+  const listId = useId();
+  const countId = useId();
 
   // Captures grouped by area, preserving capture order (newest first).
   const areaGroups: { areaLabel: string; captures: ImageryLegendCapture[] }[] =
@@ -99,31 +112,40 @@ export function ImageryLegendEntry(
     >
       {/* Header row — always visible */}
       <Flex justifyContent="space-between" gap={1} alignItems="center">
-        <Flex
-          gap={1}
-          alignItems="center"
-          fontSize="sm"
-          cursor="pointer"
-          onClick={onToggleExpand}
-          flex={1}
-          minW={0}
-        >
-          <IconButton
-            variant="ghost"
-            size="xs"
-            p={0}
-            minW="14px"
-            h="14px"
-            pointerEvents="none"
-            css={{
-              transform: expanded ? "rotate(0deg)" : "rotate(-90deg)",
-              transition: "transform 0.15s ease",
-            }}
-          >
-            <CaretDownIcon size={12} />
-          </IconButton>
-          <Heading as="h3" size="sm" m={0} truncate>
-            {title}
+        <Flex gap={1} alignItems="center" fontSize="sm" flex={1} minW={0}>
+          <Heading as="h3" size="sm" m={0} minW={0}>
+            <chakra.button
+              type="button"
+              display="flex"
+              alignItems="center"
+              gap={1}
+              maxW="100%"
+              cursor="pointer"
+              rounded="4px"
+              _focusVisible={FOCUS_RING}
+              aria-expanded={expanded}
+              aria-controls={bodyId}
+              onClick={onToggleExpand}
+            >
+              <Flex
+                as="span"
+                aria-hidden
+                w="14px"
+                h="14px"
+                alignItems="center"
+                justifyContent="center"
+                flexShrink={0}
+                css={{
+                  transform: expanded ? "rotate(0deg)" : "rotate(-90deg)",
+                  transition: "transform 0.15s ease",
+                }}
+              >
+                <CaretDownIcon size={12} />
+              </Flex>
+              <Text as="span" truncate>
+                {title}
+              </Text>
+            </chakra.button>
           </Heading>
           {/* IMAGERY badge — secondary/200 per Figma */}
           <Flex
@@ -175,21 +197,30 @@ export function ImageryLegendEntry(
               })
             }
           >
-            <IconButton>
+            <IconButton aria-label="Imagery opacity">
               <CircleHalfIcon />
             </IconButton>
           </OpacityControl>
-          <IconButton
-            aria-label="Remove satellite imagery"
-            onClick={() => onLayerAction({ action: "remove", payload: { id } })}
+          <Tooltip
+            content="Remove all imagery"
+            variant="dark"
+            positioning={{ placement: "top" }}
+            showArrow
           >
-            <XIcon />
-          </IconButton>
+            <IconButton
+              aria-label="Remove all imagery"
+              onClick={() =>
+                onLayerAction({ action: "remove", payload: { id } })
+              }
+            >
+              <XIcon />
+            </IconButton>
+          </Tooltip>
         </ButtonGroup>
       </Flex>
 
       {/* Collapsible body */}
-      <Collapsible.Root open={expanded}>
+      <Collapsible.Root open={expanded} ids={{ content: bodyId }}>
         <Collapsible.Content css={{ transition: "height 0.15s ease" }}>
           {updating ? (
             <UpdatingBody searching={!!sentinel2} />
@@ -246,23 +277,34 @@ export function ImageryLegendEntry(
                 <>
                   <Box h="1px" bg="border" mx={-4} />
                   {/* Captures summary row — toggles the captures list */}
-                  <Flex
+                  <chakra.button
+                    type="button"
+                    display="flex"
                     alignItems="center"
                     justifyContent="space-between"
+                    w="100%"
+                    minH={6}
                     cursor="pointer"
+                    rounded="4px"
+                    _focusVisible={FOCUS_RING}
                     onClick={() => setCapturesOpen((prev) => !prev)}
-                    role="button"
                     aria-expanded={capturesOpen}
-                    aria-label={
-                      capturesOpen ? "Collapse captures" : "Expand captures"
-                    }
+                    aria-controls={listId}
+                    aria-label="Captures"
+                    aria-describedby={countId}
                   >
                     <Flex alignItems="center" gap={1}>
                       <ArrowBendDownRightIcon
                         size={12}
                         color="var(--chakra-colors-fg-muted)"
                       />
-                      <Text fontFamily="mono" fontSize="10px" color="#737C94">
+                      <Text
+                        as="span"
+                        id={countId}
+                        fontFamily="mono"
+                        fontSize="10px"
+                        color="neutral.500"
+                      >
                         {captures.length} capture
                         {captures.length === 1 ? "" : "s"} · {areaCount} area
                         {areaCount === 1 ? "" : "s"}
@@ -270,7 +312,8 @@ export function ImageryLegendEntry(
                     </Flex>
                     <Box
                       as="span"
-                      color="#737C94"
+                      aria-hidden
+                      color="neutral.500"
                       css={{
                         transform: capturesOpen
                           ? "rotate(180deg)"
@@ -280,8 +323,11 @@ export function ImageryLegendEntry(
                     >
                       <CaretDownIcon size={12} />
                     </Box>
-                  </Flex>
-                  <Collapsible.Root open={capturesOpen}>
+                  </chakra.button>
+                  <Collapsible.Root
+                    open={capturesOpen}
+                    ids={{ content: listId }}
+                  >
                     <Collapsible.Content
                       css={{ transition: "height 0.15s ease" }}
                     >
@@ -398,7 +444,9 @@ function CaptureRow({
         h={6}
         flexShrink={0}
         color="neutral.500"
-        aria-label={`Remove the ${capture.dateLabel} capture`}
+        aria-label={`Remove capture: ${[capture.dateLabel, capture.metaLabel]
+          .filter(Boolean)
+          .join(", ")}`}
         onClick={() =>
           onLayerAction({
             action: "imagery-remove",
@@ -426,8 +474,11 @@ function ImageryThumbnail(props: {
 }) {
   const { src, thumbnail, size, captioned } = props;
 
+  // Decorative: the text beside it names the capture. Inside a capture's
+  // radio label, its alt text would open every radio's name.
   return (
     <Box
+      aria-hidden
       position="relative"
       w={`${size}px`}
       h={`${size}px`}
