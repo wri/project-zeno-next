@@ -8,8 +8,8 @@ import type {
 } from "@/app/components/legend/types";
 import type { Layer, Sentinel2LayerState } from "@/app/store/layerManagerSlice";
 import {
+  CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
-  SCENE_LIMITS,
   SORT_LABELS,
   type CaptureStatus,
 } from "@/src/features/imagery";
@@ -357,13 +357,6 @@ function formatCardDateRange(startIso: string, endIso: string): string {
   }
 }
 
-const CARD_STATUS_TEXT: Partial<Record<CaptureStatus, string>> = {
-  searching: "Searching scenes…",
-  no_scenes: "No scenes found",
-  too_large: "Area too large",
-  error: "Search failed",
-};
-
 /**
  * The chat card's caption, e.g. "Jun 12–16 · cloud <50% · Sentinel-2".
  * Falls back to the target date when the acquired range is unknown; a
@@ -374,7 +367,8 @@ export function imageryCardDescription(
   status?: CaptureStatus
 ): string {
   const parts: string[] = [];
-  const statusText = status ? CARD_STATUS_TEXT[status] : undefined;
+  const statusText =
+    status && status !== "ok" ? CAPTURE_STATUS_COPY[status].card : undefined;
   if (statusText) {
     parts.push(statusText);
   } else if (meta.startDate && meta.endDate) {
@@ -503,17 +497,10 @@ export function sceneCountParam(
  * The legend note for a client-rendered capture whose search showed nothing.
  * Undefined while searching or when there are scenes.
  */
-export function sentinel2StatusNote(status: CaptureStatus): string | undefined {
-  switch (status) {
-    case "no_scenes":
-      return "No Sentinel-2 scenes match. Try a wider window or a higher cloud limit.";
-    case "too_large":
-      return `This area is too large for satellite imagery (over ${SCENE_LIMITS.maxAreaKm2.toLocaleString("en")} km²). Pick a smaller area.`;
-    case "error":
-      return "Couldn't search for Sentinel-2 scenes.";
-    default:
-      return undefined;
-  }
+function sentinel2StatusNote(status: CaptureStatus): string | undefined {
+  return status === "searching" || status === "ok"
+    ? undefined
+    : CAPTURE_STATUS_COPY[status].panel;
 }
 
 /**

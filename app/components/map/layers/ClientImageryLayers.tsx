@@ -6,8 +6,8 @@ import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
 import { createBboxPolygon } from "@/app/utils/bboxUtils";
 import {
+  CAPTURE_STATUS_COPY,
   Sentinel2Layers,
-  type CaptureStatus,
   type Sentinel2LayerCapture,
 } from "@/src/features/imagery";
 import { RASTER_TOP_SENTINEL_ID } from "./DynamicTileLayers";
@@ -66,13 +66,6 @@ export default function ClientImageryLayers() {
   );
 }
 
-const STATUS_TEXT: Partial<Record<CaptureStatus, string>> = {
-  searching: "Searching Sentinel-2 scenes…",
-  no_scenes: "No imagery: no scenes match the date, window and cloud limit",
-  too_large: "No imagery: this area is too large",
-  error: "No imagery: the scene search failed",
-};
-
 /**
  * Where a visible Sentinel-2 capture shows nothing, say so on the map: an
  * empty dashed box over the area's bounds with the reason, instead of a map
@@ -85,7 +78,7 @@ function ImageryStatusMarkers() {
     () =>
       layers.flatMap((l) => {
         const status = l.sentinel2?.status;
-        if (!l.visible || !status || !STATUS_TEXT[status] || !l.bounds) {
+        if (!l.visible || !status || status === "ok" || !l.bounds) {
           return [];
         }
         return [{ id: l.id, status, bounds: l.bounds }];
@@ -148,7 +141,7 @@ function ImageryStatusMarkers() {
               <ImageBrokenIcon size={14} color="#3A4048" />
             )}
             <Text fontSize="xs" color="#3A4048">
-              {STATUS_TEXT[status]}
+              {CAPTURE_STATUS_COPY[status].map}
             </Text>
           </Flex>
         </Marker>

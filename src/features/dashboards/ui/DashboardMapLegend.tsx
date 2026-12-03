@@ -31,7 +31,10 @@ import {
 import type { MapWidgetLayer } from "../lib/mapWidgets";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import type { SceneSearchResult } from "@/src/features/imagery";
+import {
+  CAPTURE_STATUS_COPY,
+  type SceneSearchResult,
+} from "@/src/features/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { buildImageryGroup } from "@/app/utils/imagery";
 
@@ -144,7 +147,7 @@ function ImageryWidgetLegend({
         )}
       </Flex>
       {group.updating ? (
-        <Text color="fg.muted">Searching scenes…</Text>
+        <Text color="fg.muted">{CAPTURE_STATUS_COPY.searching.card}</Text>
       ) : (
         <Flex gap={1} flexWrap="wrap" align="center">
           {group.params.map((p) => (

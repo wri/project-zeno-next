@@ -33,6 +33,7 @@ export {
   type Scene,
   type SceneSummary,
 } from "./model/scenes";
+export { CAPTURE_STATUS_COPY } from "./model/status-copy";
 export { toFeatureCollection } from "./lib/search";
 export {
   failedSearch,

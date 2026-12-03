@@ -31,6 +31,7 @@ import type {
 } from "./types";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
+  CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
   ImageryPlaceholder,
   SceneThumbnail,
@@ -489,7 +490,7 @@ function UpdatingBody({ searching = false }: { searching?: boolean }) {
           flexShrink={0}
         />
         <Text fontSize="xs" color="#737C94">
-          {searching ? "Searching Sentinel-2 scenes…" : "Updating mosaic…"}
+          {searching ? CAPTURE_STATUS_COPY.searching.panel : "Updating mosaic…"}
         </Text>
       </Flex>
       <Flex

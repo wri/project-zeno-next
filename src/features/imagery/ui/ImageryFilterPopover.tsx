@@ -20,6 +20,7 @@ import {
   type Sentinel2Request,
 } from "../model/request";
 import { SCENE_LIMITS } from "../model/scenes";
+import { CAPTURE_STATUS_COPY } from "../model/status-copy";
 import type { SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -28,11 +29,11 @@ function previewText(result: SceneSearchResult): string {
   const sceneCount = result.scenes.length;
   switch (result.status) {
     case "no_scenes":
-      return "No scenes. Try a wider window or a higher cloud limit.";
+      return CAPTURE_STATUS_COPY.no_scenes.panel;
     case "too_large":
-      return "This area is too large for satellite imagery.";
+      return CAPTURE_STATUS_COPY.too_large.panel;
     case "error":
-      return "Couldn't search for scenes.";
+      return CAPTURE_STATUS_COPY.error.panel;
     case "ok":
       return result.found > sceneCount
         ? `${result.found} scenes found, the best ${sceneCount} are shown`
@@ -222,7 +223,7 @@ export function ImageryFilterPopover(props: {
               {!result ? (
                 <>
                   <Spinner size="xs" />
-                  <Text>Searching scenes…</Text>
+                  <Text>{CAPTURE_STATUS_COPY.searching.card}</Text>
                 </>
               ) : (
                 <>
