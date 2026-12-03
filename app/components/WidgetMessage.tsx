@@ -43,7 +43,7 @@ import {
   isFluxTreeWidget,
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
-import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
+import { AddToDashboardToggle } from "@/src/features/dashboards";
 import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";

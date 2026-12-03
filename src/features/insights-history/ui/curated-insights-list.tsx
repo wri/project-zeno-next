@@ -14,9 +14,11 @@ import {
 } from "@/src/features/analysis";
 // Deep imports into dashboards/ui, matching insights-panel.tsx (see the note
 // there): the pane reaches the dashboards feature only through its ui hooks.
-import RemoveAnalysisDialog from "@/src/features/dashboards/ui/RemoveAnalysisDialog";
-import { useAddCuratedAnalysisToDashboard } from "@/src/features/dashboards/ui/useAddCuratedAnalysisToDashboard";
-import type { CurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import {
+  RemoveAnalysisDialog,
+  useAddCuratedAnalysisToDashboard,
+  type CurrentDashboardArea,
+} from "@/src/features/dashboards";
 
 import { analysisResultToGroup } from "../lib/insight-groups";
 import {

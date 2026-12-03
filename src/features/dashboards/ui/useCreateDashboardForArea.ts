@@ -10,7 +10,7 @@ import {
 
 import { addInsightWidget, createDashboard } from "../api/dashboards";
 import type { Dashboard } from "../api/schemas";
-import { dashboardKeys } from "../hooks/dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 import { findDashboardForArea } from "../model/find-dashboard-for-area";
 import { useDashboards } from "../hooks/useDashboards";
 

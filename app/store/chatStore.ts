@@ -44,7 +44,7 @@ import { queryClient } from "@/src/shared/api/query-client";
 import {
   dashboardKeys,
   invalidateAlertsSummaries,
-} from "@/src/features/dashboards/ui/dashboardQueries";
+} from "@/src/features/dashboards/api/query-keys";
 import {
   showApiError,
   showError,

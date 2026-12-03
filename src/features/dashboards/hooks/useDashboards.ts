@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { listDashboards } from "../api/dashboards";
-import { dashboardKeys } from "./dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 
 export function useDashboards() {
   return useQuery({
