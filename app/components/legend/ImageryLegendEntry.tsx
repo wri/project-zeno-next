@@ -292,8 +292,8 @@ export function ImageryLegendEntry(
                         onValueChange={({ value }) => {
                           if (!value) return;
                           onLayerAction({
-                            action: "visibility",
-                            payload: { id: value, visible: true },
+                            action: "imagery-select",
+                            payload: { id: value },
                           });
                         }}
                         size="sm"
@@ -422,7 +422,7 @@ function CaptureRow({
             event.preventDefault();
             event.stopPropagation();
             onLayerAction({
-              action: "remove",
+              action: "imagery-remove",
               payload: { id: capture.layerId },
             });
           }}

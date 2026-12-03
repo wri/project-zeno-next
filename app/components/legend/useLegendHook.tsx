@@ -34,7 +34,6 @@ import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
-  isImageryLayerId,
 } from "@/app/utils/imagery";
 import { useDatasetsCatalog } from "@/app/hooks/useDatasetsCatalog";
 import {
@@ -150,7 +149,6 @@ export function useLegendHook() {
   const {
     layers: managedLayers,
     setLayerOpacity,
-    setLayerVisibility,
     removeLayer,
     reorderLayers,
     selectAreaLayer,
@@ -323,6 +321,16 @@ export function useLegendHook() {
         return;
       }
 
+      if (action === "imagery-select") {
+        selectImageryCapture(payload.id);
+        return;
+      }
+
+      if (action === "imagery-remove") {
+        removeImageryCapture(payload.id);
+        return;
+      }
+
       // The boundary entry's controls act on the boundary layer: removing
       // it turns the layer off (and its Boundaries card).
       if (payload.id === BOUNDARY_LEGEND_ID) {
@@ -343,10 +351,6 @@ export function useLegendHook() {
             imageryLayers.forEach((l) => removeLayer(l.id));
             break;
           }
-          if (isImageryLayerId(payload.id)) {
-            removeImageryCapture(payload.id);
-            break;
-          }
           // The visible layer IS the scope — removing it is the only mutation.
           // Also drop any context sub-layers parented to this dataset layer.
           managedLayers
@@ -363,22 +367,12 @@ export function useLegendHook() {
           }
           setLayerOpacity(payload.id, payload.opacity / 100);
           break;
-        case "visibility":
-          // Picking a capture makes it the live capture: the others
-          // switch off, and the group's chips and Edit follow it.
-          if (payload.visible && isImageryLayerId(payload.id)) {
-            selectImageryCapture(payload.id);
-            break;
-          }
-          setLayerVisibility(payload.id, payload.visible);
-          break;
       }
     },
     [
       managedLayers,
       removeLayer,
       setLayerOpacity,
-      setLayerVisibility,
       reorderLayers,
       setSelectAreaLayer,
       setBoundaryOpacity,

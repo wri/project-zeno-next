@@ -101,7 +101,7 @@ describe("ImageryLegendEntry", () => {
   it("renders one radio per capture, checked on the live capture", () => {
     // Zag's radio group state machine cannot be actuated through happy-dom
     // synthetic events, so assert the rendered checked state; the
-    // onValueChange → visibility-action wiring is a one-line callback.
+    // onValueChange → imagery-select wiring is a one-line callback.
     const { container } = renderEntry();
     fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
 
@@ -118,7 +118,7 @@ describe("ImageryLegendEntry", () => {
     fireEvent.click(screen.getByLabelText("Remove the 15 May 2026 capture"));
 
     expect(actions).toEqual([
-      { action: "remove", payload: { id: "imagery-old" } },
+      { action: "imagery-remove", payload: { id: "imagery-old" } },
     ]);
   });
 

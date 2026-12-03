@@ -146,10 +146,6 @@ export type LayerActionArgs =
       payload: { id: string; opacity: number };
     }
   | {
-      action: "visibility";
-      payload: { id: string; visible: boolean };
-    }
-  | {
       action: "reorder";
       payload: { layers: LegendEntry[] };
     }
@@ -157,6 +153,16 @@ export type LayerActionArgs =
       /** Show a Sentinel-2 capture for this request (the Edit popover). */
       action: "imagery-request";
       payload: { request: Sentinel2Request };
+    }
+  | {
+      /** Put this capture on the map (the captures radio). */
+      action: "imagery-select";
+      payload: { id: string };
+    }
+  | {
+      /** Remove one capture from the captures list. */
+      action: "imagery-remove";
+      payload: { id: string };
     };
 
 export type LayerActionHandler = (args: LayerActionArgs) => void;
