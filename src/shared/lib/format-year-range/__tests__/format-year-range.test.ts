@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { buildYearParam, formatDateRange, yearParam } from "../formatYearRange";
+import {
+  buildYearParam,
+  formatDateRange,
+  yearParam,
+} from "../format-year-range";
 
 describe("yearParam", () => {
   it.each([

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildBasemapTileUrl } from "../basemapTileUrl";
+import { buildBasemapTileUrl } from "../basemap-tile-url";
 
 describe("buildBasemapTileUrl", () => {
   it("builds a 1x tile URL when pixel ratio is 1", () => {

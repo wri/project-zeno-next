@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { toSentenceCase } from "@/app/utils/formatText";
+import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import {
   Badge,
   Box,

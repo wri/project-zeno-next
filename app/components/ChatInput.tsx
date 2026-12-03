@@ -29,7 +29,7 @@ import useMapStore from "../store/mapStore";
 import { isAreaLayer } from "../store/layerManagerSlice";
 import useSidebarStore from "../store/sidebarStore";
 import useSpeechInput from "../hooks/useSpeechInput";
-import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion";
+import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import { speechLangForLocale } from "../utils/speechLang";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";

@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { Box, Button, Stack, Text } from "@chakra-ui/react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 
-import { CatalogCard } from "@/app/components/CatalogCard";
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CatalogCard } from "@/src/shared/ui/catalog-card/CatalogCard";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import {
   curatedCatalogue,

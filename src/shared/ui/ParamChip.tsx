@@ -52,6 +52,12 @@ export interface ParamChipProps {
   tooltip?: string;
 }
 
+/** The content of a chip: what callers build before rendering a `ParamChip`. */
+export type ParamChipValue = Pick<
+  ParamChipProps,
+  "label" | "value" | "maxValueWidth"
+>;
+
 /**
  * Compact monospace "LABEL value" chip used to surface analysis parameters
  * (area, dataset, canopy threshold, year range) across the insight workspace
