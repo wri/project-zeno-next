@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import {
   promoteImageryLayer,
+  removeAllImagery,
   removeImageryCapture,
+  restoreImagery,
   selectImageryCapture,
 } from "../imageryLayers";
 
@@ -94,5 +96,86 @@ describe("imagery capture selection", () => {
       "imagery-planet": true,
       "imagery-s2-new": false,
     });
+  });
+});
+
+describe("remove all imagery and its undo", () => {
+  const ids = () => mapState.layers.map((l) => l.id);
+
+  beforeEach(() => {
+    mapState.layers = [
+      layer("area", true),
+      { ...layer("imagery-planet", false), opacity: 0.4 },
+      { ...layer("imagery-s2-new", true), opacity: 0.4 },
+      { ...layer("imagery-s2-old", false), opacity: 0.4 },
+      layer("dataset-4", true),
+    ];
+  });
+
+  it("removes every capture and leaves the other layers", () => {
+    const removed = removeAllImagery();
+
+    expect(ids()).toEqual(["area", "dataset-4"]);
+    expect(removed.layers.map((l) => l.id)).toEqual([
+      "imagery-planet",
+      "imagery-s2-new",
+      "imagery-s2-old",
+    ]);
+  });
+
+  it("puts every capture back in place, the same one live, same opacity", () => {
+    const before = mapState.layers;
+
+    restoreImagery(removeAllImagery());
+
+    expect(mapState.layers).toEqual(before);
+  });
+
+  it("clamps the place when layers before the group went meanwhile", () => {
+    const removed = removeAllImagery();
+    mapState.layers = [layer("dataset-4", true)];
+
+    restoreImagery(removed);
+
+    expect(ids()).toEqual([
+      "dataset-4",
+      "imagery-planet",
+      "imagery-s2-new",
+      "imagery-s2-old",
+    ]);
+  });
+
+  it("keeps a capture added since newest and live, the rest hidden under it", () => {
+    const removed = removeAllImagery();
+    mapState.layers = [...mapState.layers, layer("imagery-latest", true)];
+
+    restoreImagery(removed);
+
+    expect(ids()).toEqual([
+      "area",
+      "dataset-4",
+      "imagery-latest",
+      "imagery-planet",
+      "imagery-s2-new",
+      "imagery-s2-old",
+    ]);
+    expect(visibility()).toMatchObject({
+      "imagery-latest": true,
+      "imagery-planet": false,
+      "imagery-s2-new": false,
+      "imagery-s2-old": false,
+    });
+  });
+
+  it("keeps a capture shown again since rather than its older copy", () => {
+    const removed = removeAllImagery();
+    const again = { ...layer("imagery-s2-old", true), opacity: 1 };
+    mapState.layers = [...mapState.layers, again];
+
+    restoreImagery(removed);
+
+    expect(mapState.layers.filter((l) => l.id === "imagery-s2-old")).toEqual([
+      again,
+    ]);
   });
 });

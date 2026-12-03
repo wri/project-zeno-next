@@ -13,8 +13,12 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
-import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
 import {
+  restoreImageryCaptures,
+  showSentinel2Capture,
+} from "@/app/store/sentinel2Captures";
+import {
+  removeAllImagery,
   removeImageryCapture,
   selectImageryCapture,
 } from "@/app/store/chat-tools/imageryLayers";
@@ -30,6 +34,7 @@ import {
   selectLayerOptions,
 } from "@/app/types/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
+import { toaster } from "@/src/shared/ui/toaster";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
@@ -129,6 +134,29 @@ export function concessionLegendEntry(
       </Text>
     ),
   };
+}
+
+/**
+ * "Remove all imagery": every capture goes at once, and the toast's Undo
+ * puts them all back. A new or other conversation resets the map, so Undo
+ * does nothing once the thread has changed.
+ */
+function removeAllImageryWithUndo(): void {
+  const threadId = useChatStore.getState().currentThreadId;
+  const removed = removeAllImagery();
+  if (removed.layers.length === 0) return;
+  toaster.create({
+    title: "Imagery removed",
+    type: "success",
+    duration: 6000,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        if (useChatStore.getState().currentThreadId !== threadId) return;
+        restoreImageryCaptures(removed);
+      },
+    },
+  });
 }
 
 export interface LegendAoi {
@@ -348,7 +376,7 @@ export function useLegendHook() {
       switch (action) {
         case "remove":
           if (isImageryGroupId) {
-            imageryLayers.forEach((l) => removeLayer(l.id));
+            removeAllImageryWithUndo();
             break;
           }
           // The visible layer IS the scope — removing it is the only mutation.
