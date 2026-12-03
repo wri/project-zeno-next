@@ -1,6 +1,8 @@
 import type { MapRef } from "react-map-gl/maplibre";
 
-import type { InsightWidget } from "@/app/types/chat";
+import type { ImageryProvider, InsightWidget } from "@/app/types/chat";
+import { toImageryMeta } from "@/app/utils/imagery";
+import type { CaptureStatus } from "@/src/features/imagery";
 import type { InsightState } from "@/app/store/insightStore";
 import type { ViewContext } from "@/app/store/viewContextStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -30,9 +32,8 @@ type FocusedInsight = { id: string; chart_position?: number };
  */
 export type VisibleImagery = {
   imagery_id: string;
-  provider: string;
-  render: "client" | "tiler";
-  status?: string;
+  provider: ImageryProvider;
+  status?: CaptureStatus;
   aoi_names: string[];
   target_date?: string;
   window_days?: number;
@@ -116,28 +117,25 @@ function buildFocusedInsight({
   return { id: widget.insightId, chart_position: widget.chartPosition };
 }
 
-const orUndefined = <T>(value: T | null | undefined): T | undefined =>
-  value ?? undefined;
-
 export function buildVisibleImagery(
   layers: Layer[]
 ): VisibleImagery[] | undefined {
   const entries = layers.flatMap((layer): VisibleImagery[] => {
     const imagery = layer.imagery;
     if (!imagery || !layer.visible) return [];
+    const meta = toImageryMeta(imagery);
     return [
       {
         imagery_id: imagery.mosaic_id,
-        provider: imagery.provider ?? "sentinel-2",
-        render: layer.sentinel2 ? "client" : "tiler",
+        provider: meta.provider,
         ...(layer.sentinel2 && { status: layer.sentinel2.status }),
-        aoi_names: imagery.aoi_names,
-        target_date: orUndefined(imagery.target_date),
-        window_days: orUndefined(imagery.window_days),
-        max_cloud_cover: orUndefined(imagery.max_cloud_cover),
-        item_count: orUndefined(imagery.item_count),
-        start_date: orUndefined(imagery.start_date ?? imagery.date_start),
-        end_date: orUndefined(imagery.end_date ?? imagery.date_end),
+        aoi_names: meta.aoiNames,
+        target_date: meta.targetDate,
+        window_days: meta.windowDays,
+        max_cloud_cover: meta.maxCloudCover,
+        item_count: meta.itemCount,
+        start_date: meta.startDate,
+        end_date: meta.endDate,
       },
     ];
   });

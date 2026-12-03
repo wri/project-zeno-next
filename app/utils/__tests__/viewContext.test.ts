@@ -254,7 +254,6 @@ describe("buildVisibleImagery", () => {
       {
         imagery_id: "x",
         provider: "sentinel-2",
-        render: "client",
         status: "no_scenes",
         aoi_names: ["Paracas"],
         target_date: "2026-06-15",
@@ -274,7 +273,38 @@ describe("buildVisibleImagery", () => {
       { id: "d", name: "Tree cover loss", type: "raster", visible: true },
     ]);
     expect(result).toHaveLength(1);
-    expect(result?.[0].render).toBe("tiler");
+    expect(result?.[0].imagery_id).toBe("x");
+  });
+
+  it("reads explicit nulls and legacy date fields like the legend does", () => {
+    const [entry] = buildVisibleImagery([
+      layer({
+        imagery: {
+          mosaic_id: "x",
+          aoi_names: ["Paracas"],
+          provider: null,
+          target_date: null,
+          window_days: null,
+          max_cloud_cover: null,
+          item_count: null,
+          start_date: null,
+          end_date: null,
+          date_start: "2026-05-01",
+          date_end: "2026-05-31",
+        },
+      }),
+    ])!;
+    expect(entry).toEqual({
+      imagery_id: "x",
+      provider: "sentinel-2",
+      aoi_names: ["Paracas"],
+      target_date: undefined,
+      window_days: undefined,
+      max_cloud_cover: undefined,
+      item_count: undefined,
+      start_date: "2026-05-01",
+      end_date: "2026-05-31",
+    });
   });
 
   it("is sent with the map view context", () => {
