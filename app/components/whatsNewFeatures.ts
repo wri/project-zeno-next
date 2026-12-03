@@ -53,7 +53,7 @@ export const WHATS_NEW_FEATURES: WhatsNewFeature[] = [
   },
   {
     step: 2,
-    title: "Analyse concession areas",
+    title: "Analyze concession areas",
     description:
       "Logging, mining, oil palm, RSPO oil palm and wood fiber concessions are now under 'Boundaries' in the 'Areas' panel. Show a concession layer, zoom in, click a concession on the map to select it, and ask the AI-assistant to analyze it.",
     action: {
@@ -88,7 +88,7 @@ export const WHATS_NEW_FEATURES: WhatsNewFeature[] = [
       "Ask the assistant to limit tree cover loss to natural forests, or integrated alerts to natural lands, using the SBTN Natural Lands Map. Plantations, cropland and built-up areas are left out, which suits deforestation-free and no-conversion questions. Natural forest loss is available from 2021.",
     action: {
       kind: "prompt",
-      label: "Analyse natural forest loss in Brazil",
+      label: "Analyze natural forest loss in Brazil",
       prompt: "Show tree cover loss in natural forests in Brazil since 2021",
     },
   },
