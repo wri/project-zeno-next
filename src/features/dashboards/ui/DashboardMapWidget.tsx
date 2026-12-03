@@ -8,8 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Box, Flex, Tag } from "@chakra-ui/react";
-import { PolygonIcon } from "@phosphor-icons/react";
+import { Box, Flex, Tag, Text } from "@chakra-ui/react";
+import { MagnifyingGlassPlusIcon, PolygonIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import turfBbox from "@turf/bbox";
 import MapGl, {
@@ -101,6 +101,12 @@ export default function DashboardMapWidget({
   print?: boolean;
 }) {
   const mapRef = useRef<MapRef>(null);
+
+  // The map's zoom, to warn while imagery is below the zoom it draws from.
+  // Updated on `zoomend` so it re-renders once per gesture.
+  const [zoom, setZoom] = useState<number>();
+  const tooZoomedOut =
+    layer.minZoom !== undefined && zoom !== undefined && zoom < layer.minZoom;
 
   // Legend-controlled raster opacity (0–100). 80 matches the explorer's
   // default dataset opacity and the legend's default display value.
@@ -249,7 +255,9 @@ export default function DashboardMapWidget({
         onLoad={() => {
           setLoaded(true);
           fitToBounds();
+          setZoom(mapRef.current?.getMap().getZoom());
         }}
+        onZoomEnd={(e) => setZoom(e.target.getZoom())}
         // No scroll-zoom in the page: the widget must not trap the wheel.
         // Pan/double-click zoom remain available; full screen allows it.
         scrollZoom={!!fill}
@@ -265,6 +273,30 @@ export default function DashboardMapWidget({
           print ? { preserveDrawingBuffer: true } : undefined
         }
       >
+        {/* Nothing draws below the imagery's min zoom, so the imagery
+            otherwise looks like it never loaded. The map's own zoom buttons
+            stay available. Not in an export: it is a picture of the area. */}
+        {!print && tooZoomedOut && (
+          <Flex
+            role="status"
+            position="absolute"
+            top={2}
+            left="50%"
+            transform="translateX(-50%)"
+            maxW="calc(100% - 16px)"
+            alignItems="center"
+            gap={2}
+            px={3}
+            py={1}
+            bg="bg"
+            rounded="full"
+            boxShadow="md"
+            pointerEvents="none"
+          >
+            <MagnifyingGlassPlusIcon size={16} />
+            <Text fontSize="sm">Zoom in to see the satellite imagery</Text>
+          </Flex>
+        )}
         {/* The attribution stacks beneath the zoom buttons. */}
         {!print && (
           <NavigationControl position="bottom-left" showCompass={false} />

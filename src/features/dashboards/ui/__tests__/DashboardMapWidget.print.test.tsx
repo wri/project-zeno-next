@@ -11,6 +11,8 @@ const maplibre = vi.hoisted(() => {
   const idle: (() => void)[] = [];
   return {
     idle,
+    // What the map reports as its zoom.
+    zoom: 1,
     // The props the last rendered map was created with.
     props: {} as { interactive?: boolean },
     map: {
@@ -19,6 +21,7 @@ const maplibre = vi.hoisted(() => {
       }),
       off: vi.fn(),
       triggerRepaint: vi.fn(),
+      getZoom: () => maplibre.zoom,
     },
   };
 });
@@ -99,6 +102,7 @@ const readiness = (container: HTMLElement) =>
 describe("DashboardMapWidget print readiness", () => {
   beforeEach(() => {
     maplibre.idle.length = 0;
+    maplibre.zoom = 1;
     vi.clearAllMocks();
   });
 
@@ -196,5 +200,41 @@ describe("DashboardMapWidget legend", () => {
 
     expect(screen.getByText("within")).toBeTruthy();
     expect(screen.getByText("Primary Forests (2001)")).toBeTruthy();
+  });
+});
+
+describe("DashboardMapWidget zoom warning", () => {
+  const imageryLayer: MapWidgetLayer = {
+    kind: "imagery",
+    title: "Imagery",
+    tileUrl: "https://example.test/mosaic/{z}/{x}/{y}.png",
+    minZoom: 8,
+  };
+  const warning = () => screen.queryByText(/Zoom in to see the satellite/);
+
+  beforeEach(() => {
+    maplibre.zoom = 1;
+    vi.clearAllMocks();
+  });
+
+  it("warns while the map is zoomed out past the imagery's min zoom", () => {
+    renderMap({ layer: imageryLayer });
+    expect(warning()).toBeTruthy();
+  });
+
+  it("stays away once the map reaches the min zoom", () => {
+    maplibre.zoom = 8;
+    renderMap({ layer: imageryLayer });
+    expect(warning()).toBeNull();
+  });
+
+  it("stays away for a layer with no min zoom", () => {
+    renderMap({ layer: { ...imageryLayer, minZoom: undefined } });
+    expect(warning()).toBeNull();
+  });
+
+  it("stays out of the export", () => {
+    renderMap({ layer: imageryLayer, print: true });
+    expect(warning()).toBeNull();
   });
 });

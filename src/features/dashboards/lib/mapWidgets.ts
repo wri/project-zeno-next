@@ -9,7 +9,7 @@ import {
   type ImageryLegendMeta,
   type LayerImagery,
 } from "@/app/utils/imagery";
-import type { Sentinel2Request } from "@/src/features/imagery";
+import { SCENE_LIMITS, type Sentinel2Request } from "@/src/features/imagery";
 import type { DashboardAoi } from "../api/schemas";
 
 /** The dashboard's area as a map body needs it: outline, label and viewport fit. */
@@ -29,6 +29,11 @@ export interface MapWidgetLayer {
   title: string;
   /** Raster tiles to draw. Empty for client-rendered imagery (`sentinel2`). */
   tileUrl: string;
+  /**
+   * Imagery kind: the lowest map zoom the imagery draws at. Below it the map
+   * shows nothing, so the widget warns.
+   */
+  minZoom?: number;
   /**
    * Set on Sentinel-2 imagery, which renders in the browser:
    * the request decoded from the recipe token in `mosaic_id`. The widget
@@ -141,13 +146,24 @@ export function mapWidgetLayer(
         kind: "imagery",
         title,
         tileUrl: "",
+        minZoom: SCENE_LIMITS.minZoom,
         sentinel2: request,
         imagery: toLayerImagery(info),
       };
     }
     const tileUrl = str(im.tile_url);
     if (!tileUrl) return null;
-    return { kind: "imagery", title, tileUrl, imagery: toLayerImagery(info) };
+    const minZoom =
+      typeof im.min_zoom === "number" && Number.isFinite(im.min_zoom)
+        ? im.min_zoom
+        : undefined;
+    return {
+      kind: "imagery",
+      title,
+      tileUrl,
+      ...(minZoom !== undefined ? { minZoom } : {}),
+      imagery: toLayerImagery(info),
+    };
   }
 
   return null;
