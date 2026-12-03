@@ -148,10 +148,6 @@ export function imageryAttribution(provider: ImageryProvider): string {
   return providerDisplay(provider).attribution;
 }
 
-// Backend default for show_imagery's max_cloud_cover; anything above it
-// means the search was loosened and clouds are expected.
-export const IMAGERY_DEFAULT_MAX_CLOUD_COVER = DEFAULT_MAX_CLOUD_COVER;
-
 export function imageryLayerId(mosaicId: string): string {
   return `${IMAGERY_LAYER_ID_PREFIX}${mosaicId}`;
 }
@@ -240,7 +236,7 @@ export function imageryLegendInfo(meta: ImageryMeta): string {
 export function imageryCloudNote(meta: ImageryMeta): string | undefined {
   if (
     meta.maxCloudCover === undefined ||
-    meta.maxCloudCover <= IMAGERY_DEFAULT_MAX_CLOUD_COVER
+    meta.maxCloudCover <= DEFAULT_MAX_CLOUD_COVER
   ) {
     return undefined;
   }

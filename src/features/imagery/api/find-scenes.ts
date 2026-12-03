@@ -13,7 +13,6 @@ import {
   summarizeScenes,
   type CaptureStatus,
   type Scene,
-  type SceneLimits,
   type SceneSummary,
 } from "../model/scenes";
 import { searchStac } from "./earth-search";
@@ -37,8 +36,7 @@ const cache = new Map<string, Promise<SceneSearchResult>>();
  */
 export function findScenes(
   request: Sentinel2Request,
-  aoi: FeatureCollection,
-  limits: SceneLimits = SCENE_LIMITS
+  aoi: FeatureCollection
 ): Promise<SceneSearchResult> {
   const key = encodeRecipe(request);
   const cached = cache.get(key);
@@ -50,7 +48,7 @@ export function findScenes(
       summary: { itemCount: 0 },
       found: 0,
     };
-    if (areaKm2(aoi) > limits.maxAreaKm2) {
+    if (areaKm2(aoi) > SCENE_LIMITS.maxAreaKm2) {
       return { status: "too_large", ...empty };
     }
     const geometry = searchGeometry(aoi);
@@ -64,7 +62,7 @@ export function findScenes(
     const scenes = selectScenes(
       items,
       request.targetDate,
-      limits,
+      SCENE_LIMITS,
       request.sort
     );
     return {

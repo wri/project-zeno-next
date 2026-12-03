@@ -14,28 +14,23 @@
 import { lazy } from "react";
 
 export {
-  CLOUD_OPTIONS,
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_MAX_ITEMS,
   DEFAULT_SORT,
   DEFAULT_WINDOW_DAYS,
   FIRST_SCENE_DATE,
   SORT_LABELS,
-  SORT_OPTIONS,
-  WINDOW_OPTIONS,
   decodeRecipe,
   encodeRecipe,
   normalizeRequest,
   searchRange,
   type AoiRef,
-  type SceneSort,
   type Sentinel2Request,
 } from "./model/request";
 export {
   SCENE_LIMITS,
   type CaptureStatus,
   type Scene,
-  type SceneLimits,
   type SceneSummary,
 } from "./model/scenes";
 export { toFeatureCollection } from "./lib/search";
