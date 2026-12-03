@@ -285,8 +285,6 @@ export function ImageryLegendEntry(
                     <Collapsible.Content
                       css={{ transition: "height 0.15s ease" }}
                     >
-                      {/* One capture shows at a time: picking one makes it
-                          the live capture, and the list keeps its order. */}
                       <RadioGroup.Root
                         value={captures.find((c) => c.live)?.layerId ?? null}
                         onValueChange={({ value }) => {
@@ -343,11 +341,7 @@ export function ImageryLegendEntry(
   );
 }
 
-/**
- * One capture (mosaic) row in the captures radio group: thumbnail, date,
- * search meta, the LIVE badge on the capture on the map, its radio and a
- * remove button.
- */
+/** One capture (mosaic) row in the captures radio group. */
 function CaptureRow({
   capture,
   onLayerAction,
