@@ -9,6 +9,7 @@ import {
   imageryCardDescription,
   imageryLayerId,
   imageryLegendInfo,
+  sentinel2Scenes,
   toImageryMeta,
   type ImageryCardData,
 } from "@/app/utils/imagery";
@@ -41,7 +42,7 @@ export function ImageryCard({ imagery }: ImageryCardProps) {
   // imagery: one tile of the mosaic. Otherwise the imagery placeholder.
   const thumbnail = (
     <SceneThumbnail
-      scenes={layer?.sentinel2?.scenes ?? []}
+      scenes={layer?.sentinel2 ? sentinel2Scenes(layer.sentinel2) : []}
       bounds={layer?.bounds}
       src={tileThumbnail}
       size={80}

@@ -197,12 +197,9 @@ export function imageryLegendLayer(
     },
     ...(layer.sentinel2
       ? {
-          sentinel2: {
-            request: layer.sentinel2,
-            status: scenes?.status ?? "searching",
-            scenes: scenes?.scenes ?? [],
-            found: scenes?.found,
-          },
+          sentinel2: scenes
+            ? { request: layer.sentinel2, ...scenes }
+            : { request: layer.sentinel2, status: "searching" as const },
         }
       : {}),
   };

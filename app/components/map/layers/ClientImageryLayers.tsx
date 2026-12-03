@@ -4,6 +4,7 @@ import { ImageBrokenIcon } from "@phosphor-icons/react";
 import type { FeatureCollection } from "geojson";
 import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
+import { sentinel2Scenes } from "@/app/utils/imagery";
 import { createBboxPolygon } from "@/app/utils/bboxUtils";
 import {
   CAPTURE_STATUS_COPY,
@@ -34,7 +35,7 @@ export default function ClientImageryLayers() {
           ? [
               {
                 id: l.id,
-                scenes: l.sentinel2.scenes,
+                scenes: sentinel2Scenes(l.sentinel2),
                 visible: l.visible,
                 opacity: l.opacity ?? 1,
               },

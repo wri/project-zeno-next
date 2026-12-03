@@ -45,6 +45,18 @@ const renderCard = () =>
     </ChakraProvider>
   );
 
+const okSearch = {
+  status: "ok" as const,
+  summary: { itemCount: 1 },
+  found: 1,
+};
+const noScenes = {
+  status: "no_scenes" as const,
+  scenes: [],
+  summary: { itemCount: 0 },
+  found: 0,
+};
+
 describe("ImageryCard", () => {
   beforeEach(() => {
     useMapStore.setState({ layers: [] });
@@ -63,7 +75,7 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          sentinel2: { request, status: "searching", scenes: [] },
+          sentinel2: { request, status: "searching" },
         }),
       ],
     });
@@ -84,7 +96,7 @@ describe("ImageryCard", () => {
           },
           sentinel2: {
             request,
-            status: "ok",
+            ...okSearch,
             scenes: [
               {
                 id: "s",
@@ -126,7 +138,7 @@ describe("ImageryCard", () => {
           },
           sentinel2: {
             request: { ...request, maxCloudCover: 80 },
-            status: "ok",
+            ...okSearch,
             scenes: [
               {
                 id: "s",
@@ -144,7 +156,7 @@ describe("ImageryCard", () => {
         }),
         // The card's own capture: no scenes.
         captureLayer({
-          sentinel2: { request, status: "no_scenes", scenes: [] },
+          sentinel2: { request, ...noScenes },
         }),
       ],
     });
@@ -159,7 +171,7 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          sentinel2: { request, status: "no_scenes", scenes: [] },
+          sentinel2: { request, ...noScenes },
         }),
       ],
     });

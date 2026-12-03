@@ -30,6 +30,13 @@ export function failedSearch(status: "too_large" | "error"): SceneSearchResult {
   return { status, scenes: [], summary: { itemCount: 0 }, found: 0 };
 }
 
+/** Whether the scene limits dropped some of the scenes the search found. */
+export function droppedByLimits(
+  result: Pick<SceneSearchResult, "scenes" | "found">
+): boolean {
+  return result.found > result.scenes.length;
+}
+
 // One search per recipe per session: thread replay, the legend preview and
 // re-applying the same filters all reuse it. Failed searches are dropped so
 // a retry runs again.

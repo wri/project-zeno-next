@@ -6,13 +6,19 @@ import type {
   ImageryLegendGroup,
   LegendParam,
 } from "@/app/components/legend/types";
-import type { Layer, Sentinel2LayerState } from "@/app/store/layerManagerSlice";
+import type {
+  Layer,
+  Sentinel2LayerState,
+  Sentinel2Search,
+} from "@/app/store/layerManagerSlice";
 import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
   decodeRecipe,
+  droppedByLimits,
   SORT_LABELS,
   type CaptureStatus,
+  type Scene,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import {
@@ -438,7 +444,7 @@ export function buildImageryGroup(
       ...(layer.sentinel2
         ? {
             thumbnail: {
-              scenes: layer.sentinel2.scenes,
+              scenes: sentinel2Scenes(layer.sentinel2),
               bounds: layer.bounds,
             },
           }
@@ -493,18 +499,22 @@ export function buildImageryGroup(
  * ("24 of 130"). A low count tells the user that few scenes matched. None
  * while searching, or when the search did not run or failed.
  */
-export function sceneCountParam(
-  state: Pick<Sentinel2LayerState, "status" | "scenes" | "found">
-): LegendParam[] {
+export function sceneCountParam(state: Sentinel2Search): LegendParam[] {
   if (state.status !== "ok" && state.status !== "no_scenes") return [];
   const shown = state.scenes.length;
-  const found = state.found ?? shown;
   return [
     {
       label: "SCENES",
-      value: found > shown ? `${shown} of ${found}` : String(shown),
+      value: droppedByLimits(state)
+        ? `${shown} of ${state.found}`
+        : String(shown),
     },
   ];
+}
+
+/** The scenes a capture draws: none while its search runs. */
+export function sentinel2Scenes(state: Sentinel2Search): Scene[] {
+  return state.status === "searching" ? [] : state.scenes;
 }
 
 /**

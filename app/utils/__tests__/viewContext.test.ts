@@ -249,7 +249,15 @@ describe("buildVisibleImagery", () => {
     };
     expect(
       buildVisibleImagery([
-        layer({ sentinel2: { request, status: "no_scenes", scenes: [] } }),
+        layer({
+          sentinel2: {
+            request,
+            status: "no_scenes",
+            scenes: [],
+            summary: { itemCount: 0 },
+            found: 0,
+          },
+        }),
       ])
     ).toEqual([
       {

@@ -4,8 +4,7 @@ import type { AOISelection, ImageryInfo } from "@/app/types/chat";
 import type { VectorStyleSpec } from "@/app/constants/datasets";
 import type { MapState } from "./mapStore";
 import type {
-  CaptureStatus,
-  Scene,
+  SceneSearchResult,
   Sentinel2Request,
 } from "@/src/features/imagery";
 
@@ -94,13 +93,12 @@ export interface Layer {
   sentinel2?: Sentinel2LayerState;
 }
 
-export interface Sentinel2LayerState {
+/** A scene search that is still running, or its finished result. */
+export type Sentinel2Search = { status: "searching" } | SceneSearchResult;
+
+export type Sentinel2LayerState = {
   request: Sentinel2Request;
-  status: CaptureStatus;
-  scenes: Scene[];
-  /** Scenes the search found, before the scene limits. */
-  found?: number;
-}
+} & Sentinel2Search;
 
 // The two MVT renderers partition vector layers by whether they carry a
 // data-driven `vectorStyle`. Mutually exclusive by construction:

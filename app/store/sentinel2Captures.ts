@@ -91,7 +91,7 @@ export async function showSentinel2Capture(
     sentinel2:
       existing?.sentinel2 && existing.sentinel2.status !== "error"
         ? existing.sentinel2
-        : { request, status: "searching", scenes: [] },
+        : { request, status: "searching" },
   });
   promoteImageryLayer(id);
 
@@ -100,7 +100,7 @@ export async function showSentinel2Capture(
     aoi = await loadAoiGeometry(request);
   } catch (error) {
     console.warn("Imagery AOI geometry unavailable", error);
-    updateLayer(id, { sentinel2: { request, status: "error", scenes: [] } });
+    updateLayer(id, { sentinel2: { request, ...failedSearch("error") } });
     return;
   }
 
@@ -111,12 +111,7 @@ export async function showSentinel2Capture(
   const { summary } = result;
   // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
-    sentinel2: {
-      request,
-      status: result.status,
-      scenes: result.scenes,
-      found: result.found,
-    },
+    sentinel2: { request, ...result },
     imagery: {
       ...imageryInfo(request, token),
       item_count: summary.itemCount,

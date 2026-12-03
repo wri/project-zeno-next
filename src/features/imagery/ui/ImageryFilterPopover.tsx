@@ -21,7 +21,7 @@ import {
 } from "../model/request";
 import { SCENE_LIMITS } from "../model/scenes";
 import { CAPTURE_STATUS_COPY } from "../model/status-copy";
-import type { SceneSearchResult } from "../api/find-scenes";
+import { droppedByLimits, type SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
@@ -35,7 +35,7 @@ function previewText(result: SceneSearchResult): string {
     case "error":
       return CAPTURE_STATUS_COPY.error.panel;
     case "ok":
-      return result.found > sceneCount
+      return droppedByLimits(result)
         ? `${result.found} scenes found, the best ${sceneCount} are shown`
         : `${sceneCount} scene${sceneCount === 1 ? "" : "s"} in range`;
   }

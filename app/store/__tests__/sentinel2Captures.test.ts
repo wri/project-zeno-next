@@ -120,12 +120,7 @@ describe("showSentinel2Capture", () => {
     expect(added.sentinel2?.status).toBe("searching");
 
     const layer = mapState.layers[0];
-    expect(layer.sentinel2).toEqual({
-      request,
-      status: "ok",
-      scenes: [scene],
-      found: 1,
-    });
+    expect(layer.sentinel2).toEqual({ request, ...okResult });
     expect(layer.imagery).toMatchObject({
       provider: "sentinel-2",
       mosaic_id: encodeRecipe(request),
@@ -171,6 +166,20 @@ describe("showSentinel2Capture", () => {
     await showSentinel2Capture(request);
     await showSentinel2Capture(request);
     expect(mapState.layers).toHaveLength(1);
+  });
+
+  it("keeps the scenes on screen while a repeat search runs", async () => {
+    fetchGeometry.mockResolvedValue({ geometry: square });
+    await showSentinel2Capture(request);
+    let finish!: (result: SceneSearchResult) => void;
+    findScenes.mockReturnValueOnce(
+      new Promise<SceneSearchResult>((resolve) => (finish = resolve))
+    );
+    const repeat = showSentinel2Capture(request);
+    await vi.waitFor(() => expect(findScenes).toHaveBeenCalledTimes(2));
+    expect(mapState.layers[0].sentinel2).toEqual({ request, ...okResult });
+    finish(okResult);
+    await repeat;
   });
 
   it("searches again after a failed search", async () => {

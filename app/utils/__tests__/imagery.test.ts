@@ -501,7 +501,16 @@ describe("buildImageryGroup with a client-rendered capture", () => {
       aoi_names: ["Paracas"],
       item_count: scenes.length,
     },
-    sentinel2: { request, status, scenes },
+    sentinel2:
+      status === "searching"
+        ? { request, status }
+        : {
+            request,
+            status,
+            scenes,
+            summary: { itemCount: scenes.length },
+            found: scenes.length,
+          },
   });
 
   it("exposes the live request for the focus editor", () => {
@@ -697,28 +706,42 @@ describe("imageryCardDescription", () => {
 
 describe("sceneCountParam", () => {
   const scene = { id: "s" } as never;
+  const summary = { itemCount: 0 };
 
   it("shows the scenes drawn", () => {
     expect(
-      sceneCountParam({ status: "ok", scenes: [scene, scene], found: 2 })
+      sceneCountParam({
+        status: "ok",
+        scenes: [scene, scene],
+        summary,
+        found: 2,
+      })
     ).toEqual([{ label: "SCENES", value: "2" }]);
   });
 
   it("shows the scenes found when the limits dropped some", () => {
     expect(
-      sceneCountParam({ status: "ok", scenes: [scene, scene], found: 130 })
+      sceneCountParam({
+        status: "ok",
+        scenes: [scene, scene],
+        summary,
+        found: 130,
+      })
     ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
   });
 
-  it("shows zero when no scene matched", () => {
-    expect(sceneCountParam({ status: "no_scenes", scenes: [] })).toEqual([
-      { label: "SCENES", value: "0" },
-    ]);
+  it("shows zero when no scenes matched", () => {
+    expect(
+      sceneCountParam({ status: "no_scenes", scenes: [], summary, found: 0 })
+    ).toEqual([{ label: "SCENES", value: "0" }]);
   });
 
   it("shows nothing while searching, for a too-large area or on error", () => {
-    for (const status of ["searching", "too_large", "error"] as const) {
-      expect(sceneCountParam({ status, scenes: [] })).toEqual([]);
+    expect(sceneCountParam({ status: "searching" })).toEqual([]);
+    for (const status of ["too_large", "error"] as const) {
+      expect(
+        sceneCountParam({ status, scenes: [], summary, found: 0 })
+      ).toEqual([]);
     }
   });
 });

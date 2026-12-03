@@ -36,6 +36,7 @@ export {
 export { CAPTURE_STATUS_COPY } from "./model/status-copy";
 export { toFeatureCollection } from "./lib/search";
 export {
+  droppedByLimits,
   failedSearch,
   findScenes,
   type SceneSearchResult,
