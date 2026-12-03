@@ -426,6 +426,29 @@ describe("buildImageryGroup", () => {
     expect(sentinel?.metadata).toBeUndefined();
   });
 
+  it("offers the month Edit only while a Planet capture is live", () => {
+    const planetLive = buildImageryGroup(
+      [
+        imageryLayer("imagery-planet:2026-07", {}, planetMeta),
+        imageryLayer("imagery-new", { visible: false }),
+      ],
+      false
+    );
+    expect(planetLive?.planet).toEqual({
+      layerId: "imagery-planet:2026-07",
+      month: "2026-07",
+    });
+
+    const sentinelLive = buildImageryGroup(
+      [
+        imageryLayer("imagery-new"),
+        imageryLayer("imagery-planet:2026-07", { visible: false }, planetMeta),
+      ],
+      false
+    );
+    expect(sentinelLive?.planet).toBeUndefined();
+  });
+
   it("dates every Planet capture, including the undated latest mosaic", () => {
     const group = buildImageryGroup(
       [

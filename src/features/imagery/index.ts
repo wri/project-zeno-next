@@ -45,6 +45,7 @@ export {
   findScenes,
   type SceneSearchResult,
 } from "./api/find-scenes";
+export { planetMonthMosaic } from "./model/planet";
 export type {
   Sentinel2LayerCapture,
   Sentinel2LayersProps,

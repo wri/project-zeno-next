@@ -122,6 +122,11 @@ export interface ImageryLegendGroup {
    * request and its scene search status.
    */
   sentinel2?: { request: Sentinel2Request; status: CaptureStatus };
+  /**
+   * Set when the live capture is a Planet monthly mosaic: its layer and its
+   * month (YYYY-MM), for the month Edit.
+   */
+  planet?: { layerId: string; month: string };
 }
 
 /** A renderable legend entry: a dataset layer card or the imagery group. */
@@ -149,6 +154,11 @@ export type LayerActionArgs =
       /** Show a Sentinel-2 capture for this request (the Edit popover). */
       action: "imagery-request";
       payload: { request: Sentinel2Request };
+    }
+  | {
+      /** Show this Planet capture's area in another month (the month Edit). */
+      action: "imagery-planet-month";
+      payload: { id: string; month: string };
     }
   | {
       /** Put this capture on the map (the captures radio). */
