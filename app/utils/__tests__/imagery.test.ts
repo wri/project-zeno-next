@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 
 import {
   buildImageryGroup,
+  clientImageryRequest,
+  imageryCardDescription,
   captureDateLabel,
   captureMetaLabel,
   formatCaptureDate,
@@ -17,10 +19,17 @@ import {
   imageryZoomTarget,
   isImageryLayerId,
   isImageryTool,
+  sceneCountParam,
   toImageryMeta,
+  toLayerImagery,
 } from "@/app/utils/imagery";
 import type { ImageryLegendMeta } from "@/app/utils/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
+import {
+  encodeRecipe,
+  type CaptureStatus,
+  type Sentinel2Request,
+} from "@/src/features/imagery";
 import { PLANET_METADATA } from "@/app/constants/planet-metadata";
 
 describe("toImageryMeta", () => {
@@ -229,14 +238,14 @@ describe("provider display", () => {
 
 describe("imageryCloudNote", () => {
   it("returns a note above the default cloud limit", () => {
-    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: 50 }))).toBe(
-      "Searched with a loosened cloud-cover limit (50%) — imagery may contain clouds."
+    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: 80 }))).toBe(
+      "Searched with a loosened cloud-cover limit (80%) — imagery may contain clouds."
     );
   });
 
   it("returns undefined at or below the default, or when unknown", () => {
     expect(
-      imageryCloudNote(toImageryMeta({ max_cloud_cover: 20 }))
+      imageryCloudNote(toImageryMeta({ max_cloud_cover: 50 }))
     ).toBeUndefined();
     expect(
       imageryCloudNote(toImageryMeta({ max_cloud_cover: 10 }))
@@ -273,9 +282,12 @@ describe("captureDateLabel", () => {
 });
 
 describe("captureMetaLabel", () => {
-  it("combines cloud limit and scene count", () => {
+  it("combines window, cloud limit and scene count", () => {
     expect(captureMetaLabel(toImageryMeta(fullMeta))).toBe(
-      "cloud <50% · 9 scenes"
+      "±30 days · cloud <50% · 9 scenes"
+    );
+    expect(captureMetaLabel(toImageryMeta({ window_days: 15 }))).toBe(
+      "±15 days"
     );
     expect(captureMetaLabel(toImageryMeta({ item_count: 1 }))).toBe("1 scene");
     expect(captureMetaLabel(toImageryMeta({ max_cloud_cover: 20 }))).toBe(
@@ -284,8 +296,8 @@ describe("captureMetaLabel", () => {
     expect(captureMetaLabel(toImageryMeta({}))).toBe("");
   });
 
-  it("renders nothing for explicit nulls instead of the string 'null'", () => {
-    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("");
+  it("names Planet and renders no 'null' for its explicit nulls", () => {
+    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("Planet");
   });
 });
 
@@ -338,7 +350,11 @@ describe("buildImageryGroup", () => {
       bounds: [-1, -1, 1, 1],
       minzoom: 8,
       maxzoom: 14,
-      imagery: { ...fullMeta, mosaic_id: id, ...metaOverrides },
+      imagery: toLayerImagery({
+        ...fullMeta,
+        mosaic_id: id,
+        ...metaOverrides,
+      }),
       ...overrides,
     }) as Layer;
 
@@ -378,14 +394,12 @@ describe("buildImageryGroup", () => {
     expect(group?.captures[0]).toMatchObject({
       layerId: "imagery-new",
       live: true,
-      visible: true,
       dateLabel: "15 Jun 2026",
-      metaLabel: "cloud <50% · 9 scenes",
+      metaLabel: "±30 days · cloud <50% · 9 scenes",
     });
     expect(group?.captures[1]).toMatchObject({
       layerId: "imagery-old",
       live: false,
-      visible: false,
       areaLabel: "Pacaya-Samiria",
     });
     expect(group?.captures[0].thumbnailUrl).toContain("/8/128/128");
@@ -397,7 +411,7 @@ describe("buildImageryGroup", () => {
       false
     );
     expect(group?.subtitle).toBe("Planet · Monthly mosaic");
-    expect(group?.captures[0].metaLabel).toBe("");
+    expect(group?.captures[0].metaLabel).toBe("Planet");
   });
 
   it("carries Planet's full metadata and the live capture's date", () => {
@@ -454,6 +468,141 @@ describe("buildImageryGroup", () => {
       areaCount: 0,
     });
     expect(group?.info).toBeUndefined();
+  });
+});
+
+describe("buildImageryGroup with a client-rendered capture", () => {
+  const request = {
+    aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
+    aoiNames: ["Paracas"],
+    targetDate: "2026-06-15",
+    windowDays: 7,
+    maxCloudCover: 20,
+    maxItems: 50,
+    sort: "cloud" as const,
+  };
+  const scene = {
+    id: "s",
+    bbox: [0, 0, 1, 1] as [number, number, number, number],
+    datetime: "2026-06-14T15:00:00Z",
+    cloudCover: 4,
+    nodata: 0,
+    gridCode: "MGRS-18LTM",
+    visualHref: "https://cogs/TCI.tif",
+    thumbnailHref: "https://cogs/preview.jpg",
+    rank: 0,
+  };
+  const clientLayer = (status: CaptureStatus, scenes = [scene]): Layer => ({
+    id: "imagery-token",
+    name: "Satellite Imagery",
+    type: "raster",
+    visible: true,
+    minzoom: 8,
+    imagery: {
+      provider: "sentinel-2",
+      mosaicId: "token",
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
+      itemCount: scenes.length,
+    },
+    sentinel2:
+      status === "searching"
+        ? { request, status }
+        : {
+            request,
+            status,
+            scenes,
+            summary: { itemCount: scenes.length },
+            found: scenes.length,
+          },
+  });
+
+  // A Planet capture added after the Sentinel-2 one: newest, so listed first.
+  const planetLayer = (visible: boolean): Layer => ({
+    id: "imagery-planet",
+    name: "Satellite Imagery",
+    type: "raster",
+    visible,
+    tileUrl: "https://tiles.example.com/{z}/{x}/{y}.png",
+    imagery: toLayerImagery({ ...planetMeta, mosaic_id: "planet" }),
+  });
+
+  it("follows the capture on the map, not the newest, in list order", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), clientLayer("ok")],
+      false
+    )!;
+    expect(group.captures.map((c) => [c.layerId, c.live])).toEqual([
+      ["imagery-planet", false],
+      ["imagery-token", true],
+    ]);
+    // The live capture's Edit and chips, not Planet's.
+    expect(group.sentinel2).toEqual({ request, status: "ok" });
+    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  });
+
+  it("describes the newest capture but marks none live when none shows", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), { ...clientLayer("ok"), visible: false }],
+      false
+    )!;
+    expect(group.captures.every((c) => !c.live)).toBe(true);
+    expect(group.subtitle).toBe("Planet · Monthly mosaic");
+    expect(group.sentinel2).toBeUndefined();
+  });
+
+  it("exposes the live request for the focus editor", () => {
+    const group = buildImageryGroup([clientLayer("ok")], false)!;
+    expect(group.sentinel2).toEqual({ request, status: "ok" });
+    expect(group.updating).toBe(false);
+  });
+
+  it("shows which scenes are on top as a chip", () => {
+    const group = buildImageryGroup([clientLayer("ok")], false)!;
+    expect(group.params).toContainEqual({
+      label: "ON TOP",
+      value: "least cloudy",
+    });
+  });
+
+  it("hands the scenes to the thumbnail instead of a URL", () => {
+    const group = buildImageryGroup([clientLayer("ok")], false)!;
+    expect(group.captures[0].thumbnailUrl).toBeUndefined();
+    expect(group.captures[0].thumbnail?.scenes[0].thumbnailHref).toBe(
+      "https://cogs/preview.jpg"
+    );
+    expect(group.thumbnail?.scenes).toHaveLength(1);
+  });
+
+  it("shows the updating state while the scene search runs", () => {
+    expect(
+      buildImageryGroup([clientLayer("searching", [])], false)!.updating
+    ).toBe(true);
+  });
+
+  it("explains an empty or failed search in the note", () => {
+    expect(
+      buildImageryGroup([clientLayer("no_scenes", [])], false)!.note
+    ).toMatch(/No Sentinel-2 scenes/);
+    expect(
+      buildImageryGroup([clientLayer("too_large", [])], false)!.note
+    ).toMatch(/too large/);
+  });
+
+  it("shows the scene count as a chip", () => {
+    const group = buildImageryGroup([clientLayer("ok")], false)!;
+    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  });
+
+  it("leaves tiler captures without Edit state", () => {
+    const tiler: Layer = {
+      ...clientLayer("ok"),
+      sentinel2: undefined,
+      tileUrl: "https://tiles/{z}/{x}/{y}.png",
+    };
+    expect(buildImageryGroup([tiler], false)!.sentinel2).toBeUndefined();
   });
 });
 
@@ -567,5 +716,121 @@ describe("imageryThumbnailUrl", () => {
   it("returns undefined without bounds or with a degenerate extent", () => {
     expect(imageryThumbnailUrl(template)).toBeUndefined();
     expect(imageryThumbnailUrl(template, [10, 10, 10, 10])).toBeUndefined();
+  });
+});
+
+describe("imageryCardDescription", () => {
+  const meta = toImageryMeta({
+    provider: "sentinel-2",
+    start_date: "2026-06-12",
+    end_date: "2026-06-16",
+    target_date: "2026-06-15",
+    max_cloud_cover: 50,
+  });
+
+  it("gives the acquired dates, cloud limit and provider", () => {
+    expect(imageryCardDescription(meta)).toBe(
+      "Jun 12–16 · cloud <50% · Sentinel-2"
+    );
+  });
+
+  it("shows the search state while there are no dates", () => {
+    expect(imageryCardDescription(meta, "searching")).toBe(
+      "Searching scenes… · cloud <50% · Sentinel-2"
+    );
+    expect(imageryCardDescription(meta, "no_scenes")).toBe(
+      "No scenes found · cloud <50% · Sentinel-2"
+    );
+  });
+});
+
+describe("sceneCountParam", () => {
+  const scene = { id: "s" } as never;
+  const summary = { itemCount: 0 };
+
+  it("shows the scenes drawn", () => {
+    expect(
+      sceneCountParam({
+        status: "ok",
+        scenes: [scene, scene],
+        summary,
+        found: 2,
+      })
+    ).toEqual([{ label: "SCENES", value: "2" }]);
+  });
+
+  it("shows the scenes found when the limits dropped some", () => {
+    expect(
+      sceneCountParam({
+        status: "ok",
+        scenes: [scene, scene],
+        summary,
+        found: 130,
+      })
+    ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
+  });
+
+  it("shows zero when no scenes matched", () => {
+    expect(
+      sceneCountParam({ status: "no_scenes", scenes: [], summary, found: 0 })
+    ).toEqual([{ label: "SCENES", value: "0" }]);
+  });
+
+  it("shows nothing while searching, for a too-large area or on error", () => {
+    expect(sceneCountParam({ status: "searching" })).toEqual([]);
+    for (const status of ["too_large", "error"] as const) {
+      expect(
+        sceneCountParam({ status, scenes: [], summary, found: 0 })
+      ).toEqual([]);
+    }
+  });
+});
+
+describe("clientImageryRequest", () => {
+  const request: Sentinel2Request = {
+    aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
+    aoiNames: ["Paracas"],
+    targetDate: "2026-06-15",
+    windowDays: 30,
+    maxCloudCover: 50,
+    maxItems: 50,
+    sort: "cloud",
+  };
+  const token = encodeRecipe(request);
+
+  it("decodes the recipe of a Sentinel-2 payload", () => {
+    expect(
+      clientImageryRequest({
+        provider: "sentinel-2",
+        mosaic_id: token,
+        aoi_names: ["Paracas"],
+      })
+    ).toEqual(request);
+  });
+
+  it("treats a missing provider as Sentinel-2", () => {
+    expect(
+      clientImageryRequest({ mosaic_id: token, aoi_names: ["Paracas"] })
+    ).toEqual(request);
+  });
+
+  it("is null for Planet, even with a recipe-shaped id", () => {
+    expect(
+      clientImageryRequest({
+        provider: "planet",
+        mosaic_id: token,
+        aoi_names: ["Paracas"],
+      })
+    ).toBeNull();
+  });
+
+  it("is null for a Sentinel-2 id that is not a recipe", () => {
+    expect(
+      clientImageryRequest({
+        provider: "sentinel-2",
+        mosaic_id: "abc",
+        aoi_names: [],
+      })
+    ).toBeNull();
   });
 });
