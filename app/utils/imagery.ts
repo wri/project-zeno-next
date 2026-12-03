@@ -518,11 +518,10 @@ function sentinel2StatusNote(status: CaptureStatus): string | undefined {
 }
 
 /**
- * A capture's thumbnail: the preview image of its best scene when rendered
- * in the browser, else one tile of its tiler mosaic.
+ * A tiler capture's thumbnail: one tile of its mosaic. A client capture's
+ * thumbnail is its `thumbnail` (scenes and bounds), not a URL.
  */
 function captureThumbnailUrl(layer: Layer): string | undefined {
-  if (layer.sentinel2) return layer.sentinel2.scenes[0]?.thumbnailHref;
   return layer.tileUrl
     ? imageryThumbnailUrl(
         layer.tileUrl,

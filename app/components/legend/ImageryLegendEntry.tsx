@@ -7,7 +7,6 @@ import {
   Flex,
   Heading,
   IconButton,
-  Image,
   Spinner,
   Switch,
   Text,
@@ -33,7 +32,6 @@ import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
-  ImageryPlaceholder,
   SceneThumbnail,
   type Sentinel2Request,
 } from "@/src/features/imagery";
@@ -417,7 +415,6 @@ function ImageryThumbnail(props: {
   captioned?: boolean;
 }) {
   const { src, thumbnail, size, captioned } = props;
-  const [failed, setFailed] = useState(false);
 
   return (
     <Box
@@ -429,24 +426,12 @@ function ImageryThumbnail(props: {
       bg="#E0E2E5"
       flexShrink={0}
     >
-      {thumbnail ? (
-        <SceneThumbnail
-          scenes={thumbnail.scenes}
-          bounds={thumbnail.bounds}
-          size={size}
-        />
-      ) : src && !failed ? (
-        <Image
-          src={src}
-          alt=""
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <ImageryPlaceholder size={size} />
-      )}
+      <SceneThumbnail
+        scenes={thumbnail?.scenes ?? []}
+        bounds={thumbnail?.bounds}
+        src={src}
+        size={size}
+      />
       {captioned && (
         <Flex
           position="absolute"

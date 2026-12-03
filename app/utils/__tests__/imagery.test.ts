@@ -518,10 +518,13 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     });
   });
 
-  it("uses the best scene's preview image as the thumbnail", () => {
+  it("hands the scenes to the thumbnail instead of a URL", () => {
     const group = buildImageryGroup([clientLayer("ok")], false)!;
-    expect(group.captures[0].thumbnailUrl).toBe("https://cogs/preview.jpg");
-    expect(group.thumbnailUrl).toBe("https://cogs/preview.jpg");
+    expect(group.captures[0].thumbnailUrl).toBeUndefined();
+    expect(group.captures[0].thumbnail?.scenes[0].thumbnailHref).toBe(
+      "https://cogs/preview.jpg"
+    );
+    expect(group.thumbnail?.scenes).toHaveLength(1);
   });
 
   it("shows the updating state while the scene search runs", () => {

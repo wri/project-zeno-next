@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Image, Popover, Portal, Text } from "@chakra-ui/react";
+import { Popover, Portal, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
-import { ImageryPlaceholder, SceneThumbnail } from "@/src/features/imagery";
+import { SceneThumbnail } from "@/src/features/imagery";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import {
@@ -34,32 +33,19 @@ export function ImageryCard({ imagery }: ImageryCardProps) {
   const layer = useMapStore((s) =>
     shownCapture(s.layers, imageryLayerId(imagery.mosaic_id))
   );
-  // The URL that failed to load, so a later capture's preview still shows.
-  const [failedUrl, setFailedUrl] = useState<string>();
-
   const meta = toImageryMeta(layer?.imagery ?? imagery);
   const status = layer?.sentinel2?.status;
   const tileThumbnail = !layer?.sentinel2 ? imagery.thumbnail_url : undefined;
 
   // Client-rendered imagery: the best scene cropped to the area. Tiler
   // imagery: one tile of the mosaic. Otherwise the imagery placeholder.
-  const thumbnail = layer?.sentinel2 ? (
+  const thumbnail = (
     <SceneThumbnail
-      scenes={layer.sentinel2.scenes}
-      bounds={layer.bounds}
+      scenes={layer?.sentinel2?.scenes ?? []}
+      bounds={layer?.bounds}
+      src={tileThumbnail}
       size={80}
     />
-  ) : tileThumbnail && tileThumbnail !== failedUrl ? (
-    <Image
-      objectFit="cover"
-      width="80px"
-      height="80px"
-      src={tileThumbnail}
-      alt={IMAGERY_LAYER_NAME}
-      onError={() => setFailedUrl(tileThumbnail)}
-    />
-  ) : (
-    <ImageryPlaceholder size={80} />
   );
 
   const infoAction = (

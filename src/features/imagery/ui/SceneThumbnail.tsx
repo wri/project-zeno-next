@@ -65,18 +65,21 @@ async function resolveThumb(
 /**
  * A satellite-imagery thumbnail: the best scene's preview cropped to the
  * area (`bounds`, lon/lat), or the uncropped preview when the area or the
- * scene's projection is unknown, or `fallback` (the imagery placeholder)
- * when there is no preview or it fails to load.
+ * scene's projection is unknown, or `src` (one tile of a tiler mosaic) when
+ * there is no scene preview, or `fallback` (the imagery placeholder) when
+ * there is no image or it fails to load.
  */
 export function SceneThumbnail({
   scenes,
   bounds,
   size,
+  src,
   fallback,
 }: {
   scenes: Scene[];
   bounds?: Bounds;
   size: number;
+  src?: string;
   fallback?: ReactNode;
 }) {
   const [thumb, setThumb] = useState<Thumb | null>(null);
@@ -98,7 +101,7 @@ export function SceneThumbnail({
     };
   }, [scenes, bounds]);
 
-  const href = thumb?.href ?? firstHref;
+  const href = thumb?.href ?? firstHref ?? src;
   if (!href || href === failedHref) {
     return <>{fallback ?? <ImageryPlaceholder size={size} />}</>;
   }
