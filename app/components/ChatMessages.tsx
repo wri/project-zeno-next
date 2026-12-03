@@ -3,7 +3,7 @@ import { Box, BoxProps } from "@chakra-ui/react";
 import useChatStore from "@/app/store/chatStore";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { usePinnedPrompt } from "@/app/hooks/usePinnedPrompt";
-import DashboardChatNudges from "@/src/features/dashboards/ui/DashboardChatNudges";
+import { DashboardChatNudges } from "@/src/features/dashboards";
 import MessageBubble from "./MessageBubble";
 import PinnedPrompt from "./PinnedPrompt";
 import Reasoning from "./Reasoning";

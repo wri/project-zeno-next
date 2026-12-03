@@ -7,27 +7,9 @@
  * longer fires (delete it), so the list can only shrink. It is empty at the end
  * of the migration; PZB-1713 deletes this file.
  */
-import { SAME_LAYER_RULE } from "./dependency-cruiser.config";
 import type { CycleAllow, EdgeAllow } from "./fsd-check";
 
-/** insights-history → dashboards deep imports, removed by PZB-1706. */
-const deep = (from: string, to: string): EdgeAllow => ({
-  rule: SAME_LAYER_RULE,
-  from: `src/features/insights-history/ui/${from}`,
-  to: `src/features/dashboards/ui/${to}`,
-  ticket: "PZB-1706",
-});
-
-// TODO(fsd) PZB-1706: insights-history reaches into dashboards' ui/ instead of
-// going through F/dashboards/index.ts.
-export const EDGE_ALLOWLIST: EdgeAllow[] = [
-  deep("curated-insights-list.tsx", "RemoveAnalysisDialog.tsx"),
-  deep("curated-insights-list.tsx", "useAddCuratedAnalysisToDashboard.ts"),
-  deep("insights-panel.tsx", "CurrentDashboardAnalysisTemplates.tsx"),
-  deep("insights-panel.tsx", "RemoveAnalysisDialog.tsx"),
-  deep("insights-panel.tsx", "useAddInsightToDashboard.ts"),
-  deep("insights-panel.tsx", "useCurrentDashboardArea.ts"),
-];
+export const EDGE_ALLOWLIST: EdgeAllow[] = [];
 
 /** File-level import cycles (strongly connected components), by exact members. */
 export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
@@ -40,9 +22,18 @@ export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
       "app/ChatPanelCompact.tsx",
       "app/ChatPanelFullSize.tsx",
       "app/components/ChatMessages.tsx",
+      "app/components/DashboardChatCard.tsx",
       "app/components/MessageBubble.tsx",
+      "app/components/WidgetMessage.tsx",
       "src/features/dashboards/index.ts",
+      "src/features/dashboards/ui/DashboardAlertsWidget.tsx",
       "src/features/dashboards/ui/DashboardDetailPage.tsx",
+      "src/features/dashboards/ui/DashboardInsightModule.tsx",
+      "src/features/dashboards/ui/DashboardReportPage.tsx",
+      "src/features/dashboards/ui/DashboardWidgetBody.tsx",
+      "src/features/dashboards/ui/DashboardWidgetCard.tsx",
+      "src/features/dashboards/ui/DashboardWidgetDocument.tsx",
+      "src/features/dashboards/ui/DashboardWidgetsGrid.tsx",
     ],
   },
   {

@@ -31,10 +31,12 @@ import {
 // the dashboards pages into its bundle, and so mounting the pane on a dashboard
 // can't create a feature import cycle — matching how the app already reaches
 // dashboards/ui (e.g. WidgetMessage → AddToDashboardToggle).
-import CurrentDashboardAnalysisTemplates from "@/src/features/dashboards/ui/CurrentDashboardAnalysisTemplates";
-import RemoveAnalysisDialog from "@/src/features/dashboards/ui/RemoveAnalysisDialog";
-import { useAddInsightToDashboard } from "@/src/features/dashboards/ui/useAddInsightToDashboard";
-import { useCurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import {
+  CurrentDashboardAnalysisTemplates,
+  RemoveAnalysisDialog,
+  useAddInsightToDashboard,
+  useCurrentDashboardArea,
+} from "@/src/features/dashboards";
 import { useUserInsights } from "./use-user-insights";
 import { CuratedInsightsList } from "./curated-insights-list";
 import {
