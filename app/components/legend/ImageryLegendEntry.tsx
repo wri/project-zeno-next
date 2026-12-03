@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -57,6 +57,12 @@ export function ImageryLegendEntry(
     onLayerAction: LayerActionHandler;
     expanded?: boolean;
     onToggleExpand?: () => void;
+    /**
+     * Moves focus to a control outside the entry. Called before an action
+     * that removes the whole entry (the last capture, or all imagery), so
+     * focus does not fall back to the page.
+     */
+    focusOutside?: () => void;
   }
 ) {
   const {
@@ -77,6 +83,7 @@ export function ImageryLegendEntry(
     onLayerAction,
     expanded = false,
     onToggleExpand,
+    focusOutside,
   } = props;
 
   const requestImagery = (request: Sentinel2Request) =>
@@ -89,6 +96,35 @@ export function ImageryLegendEntry(
   const bodyId = useId();
   const listId = useId();
   const countId = useId();
+
+  const radioGroupRef = useRef<HTMLDivElement>(null);
+  // The capture just removed from the list, until the list no longer has it.
+  const removedIdRef = useRef<string | null>(null);
+
+  const removeCapture = (layerId: string) => {
+    if (captures.length === 1) {
+      focusOutside?.();
+    } else {
+      removedIdRef.current = layerId;
+    }
+    onLayerAction({ action: "imagery-remove", payload: { id: layerId } });
+  };
+
+  // The removed row's button is gone, so focus moves to the radio of the
+  // capture now on the map rather than falling back to the page.
+  useEffect(() => {
+    const removedId = removedIdRef.current;
+    if (!removedId || captures.some((c) => c.layerId === removedId)) return;
+    removedIdRef.current = null;
+    const liveId = captures.find((c) => c.live)?.layerId;
+    const radios =
+      radioGroupRef.current?.querySelectorAll<HTMLInputElement>(
+        "input[type=radio]"
+      ) ?? [];
+    Array.from(radios)
+      .find((radio) => radio.value === liveId)
+      ?.focus();
+  }, [captures]);
 
   // Captures grouped by area, preserving capture order (newest first).
   const areaGroups: { areaLabel: string; captures: ImageryLegendCapture[] }[] =
@@ -209,9 +245,10 @@ export function ImageryLegendEntry(
           >
             <IconButton
               aria-label="Remove all imagery"
-              onClick={() =>
-                onLayerAction({ action: "remove", payload: { id } })
-              }
+              onClick={() => {
+                focusOutside?.();
+                onLayerAction({ action: "remove", payload: { id } });
+              }}
             >
               <XIcon />
             </IconButton>
@@ -332,6 +369,7 @@ export function ImageryLegendEntry(
                       css={{ transition: "height 0.15s ease" }}
                     >
                       <RadioGroup.Root
+                        ref={radioGroupRef}
                         value={captures.find((c) => c.live)?.layerId ?? null}
                         onValueChange={({ value }) => {
                           if (!value) return;
@@ -368,7 +406,9 @@ export function ImageryLegendEntry(
                                 <CaptureRow
                                   key={capture.layerId}
                                   capture={capture}
-                                  onLayerAction={onLayerAction}
+                                  onRemove={() =>
+                                    removeCapture(capture.layerId)
+                                  }
                                 />
                               ))}
                             </Flex>
@@ -390,10 +430,10 @@ export function ImageryLegendEntry(
 /** One capture (mosaic) row in the captures radio group. */
 function CaptureRow({
   capture,
-  onLayerAction,
+  onRemove,
 }: {
   capture: ImageryLegendCapture;
-  onLayerAction: LayerActionHandler;
+  onRemove: () => void;
 }) {
   return (
     <Flex alignItems="center" gap={2} w="100%" pl={2}>
@@ -447,12 +487,7 @@ function CaptureRow({
         aria-label={`Remove capture: ${[capture.dateLabel, capture.metaLabel]
           .filter(Boolean)
           .join(", ")}`}
-        onClick={() =>
-          onLayerAction({
-            action: "imagery-remove",
-            payload: { id: capture.layerId },
-          })
-        }
+        onClick={onRemove}
       >
         <XIcon size={14} />
       </IconButton>

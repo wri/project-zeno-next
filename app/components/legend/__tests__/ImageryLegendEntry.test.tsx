@@ -3,8 +3,14 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useState } from "react";
 import { ImageryLegendEntry } from "../ImageryLegendEntry";
-import type { ImageryLegendGroup, LayerActionArgs } from "../types";
+import { Legend } from "../Legend";
+import type {
+  ImageryLegendCapture,
+  ImageryLegendGroup,
+  LayerActionArgs,
+} from "../types";
 import { PLANET_METADATA } from "@/app/constants/planet-metadata";
 import system from "@/src/shared/ui/theme";
 
@@ -358,5 +364,109 @@ describe("ImageryLegendEntry", () => {
   it("offers no Edit for a tiler capture", () => {
     renderEntry();
     expect(screen.queryByRole("button", { name: /edit imagery/i })).toBeNull();
+  });
+});
+
+/**
+ * The entry over a list of captures that the remove action changes as the
+ * store does: the capture goes, and when it was on the map the newest one
+ * left takes its place (removeImageryCapture).
+ */
+function StatefulEntry() {
+  const [captures, setCaptures] = useState(baseGroup.captures);
+  const remove = (id: string) =>
+    setCaptures((prev) => {
+      const left = prev.filter((c) => c.layerId !== id);
+      const wasLive = prev.find((c) => c.layerId === id)?.live;
+      return wasLive
+        ? left.map((c, i): ImageryLegendCapture => ({ ...c, live: i === 0 }))
+        : left;
+    });
+  return (
+    <ImageryLegendEntry
+      {...baseGroup}
+      captures={captures}
+      expanded
+      onLayerAction={(args) => {
+        if (args.action === "imagery-remove") remove(args.payload.id);
+      }}
+    />
+  );
+}
+
+const radioOf = (layerId: string) =>
+  screen
+    .getAllByRole("radio")
+    .find((radio) => (radio as HTMLInputElement).value === layerId);
+
+describe("ImageryLegendEntry focus after a remove", () => {
+  it("moves focus to the radio of the capture now on the map", async () => {
+    render(
+      <ChakraProvider value={system}>
+        <StatefulEntry />
+      </ChakraProvider>
+    );
+    await openCaptures();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Remove capture: Jun 12 – 16/ })
+    );
+
+    // The newest capture left took the removed one's place on the map.
+    expect(document.activeElement).toBe(radioOf("imagery-old"));
+  });
+
+  it("keeps focus on the live capture when a hidden one goes", async () => {
+    render(
+      <ChakraProvider value={system}>
+        <StatefulEntry />
+      </ChakraProvider>
+    );
+    await openCaptures();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove capture: Mar 2026, Planet" })
+    );
+
+    expect(document.activeElement).toBe(radioOf("imagery-new"));
+  });
+
+  it("moves focus out before the last capture or all imagery goes", async () => {
+    const calls: string[] = [];
+    const props = {
+      expanded: true,
+      focusOutside: () => calls.push("focus"),
+      onLayerAction: (args: LayerActionArgs) => calls.push(args.action),
+    };
+    render(
+      <ChakraProvider value={system}>
+        <ImageryLegendEntry
+          {...baseGroup}
+          captures={[baseGroup.captures[0]]}
+          areaCount={1}
+          {...props}
+        />
+      </ChakraProvider>
+    );
+    await openCaptures();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Remove capture: / }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove all imagery" }));
+
+    expect(calls).toEqual(["focus", "imagery-remove", "focus", "remove"]);
+  });
+
+  it("lands on the legend's collapse button when the imagery goes", () => {
+    render(
+      <ChakraProvider value={system}>
+        <Legend layers={[baseGroup]} onLayerAction={() => {}} />
+      </ChakraProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove all imagery" }));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Collapse legend" })
+    );
   });
 });
