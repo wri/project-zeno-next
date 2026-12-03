@@ -6,11 +6,7 @@ import type {
   ImageryLegendGroup,
   LegendParam,
 } from "@/app/components/legend/types";
-import type {
-  Layer,
-  Sentinel2LayerState,
-  Sentinel2Search,
-} from "@/app/store/layerManagerSlice";
+import type { Layer, Sentinel2Search } from "@/app/store/layerManagerSlice";
 import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
