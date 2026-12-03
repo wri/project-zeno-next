@@ -27,7 +27,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Paracas National Reserve",
       dateLabel: "15 Jun 2026",
       metaLabel: "cloud <50% · 9 scenes",
-      visible: true,
       live: true,
     },
     {
@@ -35,7 +34,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Paracas National Reserve",
       dateLabel: "15 May 2026",
       metaLabel: "cloud <30% · 8 scenes",
-      visible: false,
       live: false,
     },
     {
@@ -43,7 +41,6 @@ const baseGroup: ImageryLegendGroup = {
       areaLabel: "Pacaya-Samiria",
       dateLabel: "02 Jun 2026",
       metaLabel: "cloud <30% · 6 scenes",
-      visible: false,
       live: false,
     },
   ],

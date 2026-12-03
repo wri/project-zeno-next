@@ -484,19 +484,20 @@ export function buildImageryGroup(
 ): ImageryLegendGroup | null {
   if (imageryLayers.length === 0 && !updating) return null;
 
-  const shown = imageryLayers.find((l) => l.visible);
-  const live = shown ?? imageryLayers[0];
+  // -1 when nothing shows: the summary then follows the newest capture.
+  const shownIndex = imageryLayers.findIndex((l) => l.visible);
+  const liveIndex = Math.max(shownIndex, 0);
+  const live = imageryLayers[liveIndex];
   const liveMeta = live?.imagery;
   const liveSentinel2 = live?.sentinel2;
-  const captures = imageryLayers.map((layer) => {
+  const captures = imageryLayers.map((layer, index) => {
     const meta = layer.imagery!;
     return {
       layerId: layer.id,
       areaLabel: meta.aoiNames.join(", ") || layer.name,
       dateLabel: captureDateLabel(meta),
       metaLabel: captureMetaLabel(meta),
-      visible: layer.visible,
-      live: layer === shown,
+      live: index === shownIndex,
       thumbnailUrl: captureThumbnailUrl(layer),
       ...(layer.sentinel2
         ? {
@@ -509,7 +510,7 @@ export function buildImageryGroup(
     };
   });
 
-  const liveCapture = captures.find((c) => c.layerId === live?.id);
+  const liveCapture = captures[liveIndex];
 
   return {
     kind: "imagery",

@@ -77,10 +77,10 @@ export interface ImageryLegendCapture {
   areaLabel: string;
   /** e.g. "15 Jun 2026" */
   dateLabel: string;
-  /** e.g. "cloud <50% · 9 scenes" — empty when the payload lacks the fields */
+  /** e.g. "±15 days · cloud <20% · 6 scenes", or "Planet"; empty when the
+   * payload lacks the fields */
   metaLabel: string;
-  visible: boolean;
-  /** The most recent capture — the one the agent updates in place. */
+  /** The capture on the map (one shows at a time). */
   live: boolean;
   thumbnailUrl?: string;
   /**
