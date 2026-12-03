@@ -59,7 +59,9 @@ function FieldLabel({ children }: { children: ReactNode }) {
 function Segmented<T extends string | number>(props: {
   label: string;
   options: readonly T[];
-  value: T;
+  // Any number: the agent can set values the menu does not list, and then
+  // no option shows as selected.
+  value: string | number;
   format: (value: T) => string;
   onChange: (value: T) => void;
 }) {
@@ -191,7 +193,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="Window"
                 options={WINDOW_OPTIONS}
-                value={draft.windowDays as (typeof WINDOW_OPTIONS)[number]}
+                value={draft.windowDays}
                 format={(v) => `±${v} d`}
                 onChange={(windowDays) => set({ windowDays })}
               />
@@ -201,7 +203,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="Max cloud cover"
                 options={CLOUD_OPTIONS}
-                value={draft.maxCloudCover as (typeof CLOUD_OPTIONS)[number]}
+                value={draft.maxCloudCover}
                 format={(v) => `${v}%`}
                 onChange={(maxCloudCover) => set({ maxCloudCover })}
               />
