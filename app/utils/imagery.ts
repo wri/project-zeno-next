@@ -473,7 +473,8 @@ export function captureMetaLabel(meta: ImageryMeta): string {
 /**
  * Builds the single "Satellite Imagery" legend group from the imagery map
  * layers (one per show_imagery capture, newest first in the layer array).
- * Summary fields come from the newest (live) capture. Returns null when
+ * Summary fields come from the live capture: the one on the map (one shows
+ * at a time, see selectImageryCapture), else the newest. Returns null when
  * there is nothing to show. Shared by the explorer legend hook and the
  * dashboard map-widget legend.
  */
@@ -483,10 +484,11 @@ export function buildImageryGroup(
 ): ImageryLegendGroup | null {
   if (imageryLayers.length === 0 && !updating) return null;
 
-  const live = imageryLayers[0];
+  const shown = imageryLayers.find((l) => l.visible);
+  const live = shown ?? imageryLayers[0];
   const liveMeta = live?.imagery;
   const liveSentinel2 = live?.sentinel2;
-  const captures = imageryLayers.map((layer, index) => {
+  const captures = imageryLayers.map((layer) => {
     const meta = layer.imagery!;
     return {
       layerId: layer.id,
@@ -494,7 +496,7 @@ export function buildImageryGroup(
       dateLabel: captureDateLabel(meta),
       metaLabel: captureMetaLabel(meta),
       visible: layer.visible,
-      live: index === 0,
+      live: layer === shown,
       thumbnailUrl: captureThumbnailUrl(layer),
       ...(layer.sentinel2
         ? {
@@ -506,6 +508,8 @@ export function buildImageryGroup(
         : {}),
     };
   });
+
+  const liveCapture = captures.find((c) => c.layerId === live?.id);
 
   return {
     kind: "imagery",
@@ -543,8 +547,8 @@ export function buildImageryGroup(
     sentinel2: liveSentinel2
       ? { request: liveSentinel2.request, status: liveSentinel2.status }
       : undefined,
-    thumbnailUrl: captures[0]?.thumbnailUrl,
-    thumbnail: captures[0]?.thumbnail,
+    thumbnailUrl: liveCapture?.thumbnailUrl,
+    thumbnail: liveCapture?.thumbnail,
   };
 }
 

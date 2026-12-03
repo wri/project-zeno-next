@@ -98,17 +98,17 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByText("LIVE")).toBeDefined();
   });
 
-  it("renders capture toggles reflecting layer visibility", () => {
-    // Zag's switch state machine cannot be actuated through happy-dom
+  it("renders one radio per capture, checked on the live capture", () => {
+    // Zag's radio group state machine cannot be actuated through happy-dom
     // synthetic events, so assert the rendered checked state; the
-    // onCheckedChange → visibility-action wiring is a one-line callback.
+    // onValueChange → visibility-action wiring is a one-line callback.
     const { container } = renderEntry();
     fireEvent.click(screen.getByRole("button", { name: "Expand captures" }));
 
-    const inputs = Array.from(
-      container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")
+    const radios = Array.from(
+      container.querySelectorAll<HTMLInputElement>("input[type=radio]")
     );
-    expect(inputs.map((i) => i.checked)).toEqual([true, false, false]);
+    expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
   });
 
   it("fires a group remove action from the header control", () => {

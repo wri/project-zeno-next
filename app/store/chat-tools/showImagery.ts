@@ -58,8 +58,8 @@ async function fetchTileJson(
  * from the `imagery` agent-state entry as a raster layer.
  *
  * Each run adds a capture to the imagery legend group. The newest capture is
- * shown and earlier ones are hidden (not removed) — the legend's per-capture
- * toggles bring them back for comparison. Re-running an identical request
+ * shown and earlier ones are hidden (not removed) — the legend's captures
+ * list picks one back for comparison. Re-running an identical request
  * yields the same mosaic_id and simply upserts the existing layer, which
  * also makes thread replay idempotent.
  *

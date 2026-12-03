@@ -14,6 +14,7 @@ import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
 import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
+import { selectImageryCapture } from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
   CONTEXT_LAYER_METADATA,
@@ -30,6 +31,7 @@ import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
+  isImageryLayerId,
 } from "@/app/utils/imagery";
 import { useDatasetsCatalog } from "@/app/hooks/useDatasetsCatalog";
 import {
@@ -355,6 +357,12 @@ export function useLegendHook() {
           setLayerOpacity(payload.id, payload.opacity / 100);
           break;
         case "visibility":
+          // Picking a capture makes it the live capture: the others
+          // switch off, and the group's chips and Edit follow it.
+          if (payload.visible && isImageryLayerId(payload.id)) {
+            selectImageryCapture(payload.id);
+            break;
+          }
           setLayerVisibility(payload.id, payload.visible);
           break;
       }

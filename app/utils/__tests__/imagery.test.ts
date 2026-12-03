@@ -521,6 +521,40 @@ describe("buildImageryGroup with a client-rendered capture", () => {
           },
   });
 
+  // A Planet capture added after the Sentinel-2 one: newest, so listed first.
+  const planetLayer = (visible: boolean): Layer => ({
+    id: "imagery-planet",
+    name: "Satellite Imagery",
+    type: "raster",
+    visible,
+    tileUrl: "https://tiles.example.com/{z}/{x}/{y}.png",
+    imagery: toLayerImagery({ ...planetMeta, mosaic_id: "planet" }),
+  });
+
+  it("follows the capture on the map, not the newest, in list order", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), clientLayer("ok")],
+      false
+    )!;
+    expect(group.captures.map((c) => [c.layerId, c.live])).toEqual([
+      ["imagery-planet", false],
+      ["imagery-token", true],
+    ]);
+    // The live capture's Edit and chips, not Planet's.
+    expect(group.sentinel2).toEqual({ request, status: "ok" });
+    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  });
+
+  it("describes the newest capture but marks none live when none shows", () => {
+    const group = buildImageryGroup(
+      [planetLayer(false), { ...clientLayer("ok"), visible: false }],
+      false
+    )!;
+    expect(group.captures.every((c) => !c.live)).toBe(true);
+    expect(group.subtitle).toBe("Planet · Monthly mosaic");
+    expect(group.sentinel2).toBeUndefined();
+  });
+
   it("exposes the live request for the focus editor", () => {
     const group = buildImageryGroup([clientLayer("ok")], false)!;
     expect(group.sentinel2).toEqual({ request, status: "ok" });

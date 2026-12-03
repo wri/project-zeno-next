@@ -2,23 +2,38 @@ import useMapStore from "../mapStore";
 import { isImageryLayerId } from "@/app/utils/imagery";
 
 /**
- * Make an imagery capture the one on show: hide the other captures (they stay
- * in the legend's captures list for toggling back) and move it to the top of
- * the imagery group. Shared by every way a capture is added: the agent's
- * show_imagery / show_planet_imagery, and the imagery focus editor.
+ * Make an imagery capture the live one, the capture on the map: show it and
+ * hide the other captures (they stay in the legend's captures list, to pick
+ * again). The legend's chips and Edit follow the live capture. The legend's
+ * capture picker calls this; it keeps the list's order.
  *
- * addLayer appends, which would leave the new capture under earlier ones it
- * overlaps. The imagery group itself stays below dataset rasters (see
- * DynamicTileLayers and Map.tsx).
+ * Only one capture shows at a time: a tiler capture (Planet) draws above
+ * every client-rendered one, so a second visible capture could be hidden
+ * under it.
  */
-export function promoteImageryLayer(id: string): void {
-  const { setLayerVisibility, reorderLayers } = useMapStore.getState();
+export function selectImageryCapture(id: string): void {
+  const { setLayerVisibility } = useMapStore.getState();
+  setLayerVisibility(id, true);
   useMapStore
     .getState()
     .layers.filter((l) => isImageryLayerId(l.id) && l.id !== id && l.visible)
     .forEach((l) => setLayerVisibility(l.id, false));
+}
 
-  const layers = useMapStore.getState().layers;
+/**
+ * Make a new (or re-shown) capture the live one and move it to the top of
+ * the imagery group, so the captures list stays newest first. Shared by
+ * every way a capture is added: the agent's show_imagery /
+ * show_planet_imagery, and the legend's Edit.
+ *
+ * addLayer appends, which would leave the new capture under earlier ones.
+ * The imagery group itself stays below dataset rasters (see
+ * DynamicTileLayers and Map.tsx).
+ */
+export function promoteImageryLayer(id: string): void {
+  selectImageryCapture(id);
+
+  const { layers, reorderLayers } = useMapStore.getState();
   const nonImageryIds = layers
     .filter((l) => !isImageryLayerId(l.id))
     .map((l) => l.id);

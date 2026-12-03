@@ -7,8 +7,8 @@ import {
   Flex,
   Heading,
   IconButton,
+  RadioGroup,
   Spinner,
-  Switch,
   Text,
 } from "@chakra-ui/react";
 import {
@@ -40,7 +40,8 @@ import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
  * capture on the map (Figma node 1473:8288). Header controls act on the whole
- * group; the collapsed-by-default captures list toggles individual mosaics.
+ * group; the collapsed-by-default captures list picks the one capture on the
+ * map.
  * While the agent rebuilds a mosaic the body collapses to an updating state.
  */
 export function ImageryLegendEntry(
@@ -284,7 +285,27 @@ export function ImageryLegendEntry(
                     <Collapsible.Content
                       css={{ transition: "height 0.15s ease" }}
                     >
-                      <Flex flexDir="column" gap="10px" pl={4} pt={1} pb={1}>
+                      {/* One capture shows at a time: picking one makes it
+                          the live capture, and the list keeps its order. */}
+                      <RadioGroup.Root
+                        value={captures.find((c) => c.live)?.layerId ?? null}
+                        onValueChange={({ value }) => {
+                          if (!value) return;
+                          onLayerAction({
+                            action: "visibility",
+                            payload: { id: value, visible: true },
+                          });
+                        }}
+                        size="sm"
+                        colorPalette="primary"
+                        aria-label="Capture shown on the map"
+                        display="flex"
+                        flexDir="column"
+                        gap="10px"
+                        pl={4}
+                        pt={1}
+                        pb={1}
+                      >
                         {areaGroups.map((group, index) => (
                           <Fragment key={group.areaLabel}>
                             {index > 0 && <Box h="1px" bg="border" />}
@@ -303,13 +324,12 @@ export function ImageryLegendEntry(
                                 <CaptureRow
                                   key={capture.layerId}
                                   capture={capture}
-                                  onLayerAction={onLayerAction}
                                 />
                               ))}
                             </Flex>
                           </Fragment>
                         ))}
-                      </Flex>
+                      </RadioGroup.Root>
                     </Collapsible.Content>
                   </Collapsible.Root>
                 </>
@@ -323,17 +343,22 @@ export function ImageryLegendEntry(
 }
 
 /**
- * One capture (mosaic) row: thumbnail, date, search meta, LIVE badge on the
- * newest capture and a visibility toggle.
+ * One capture (mosaic) row in the captures radio group: thumbnail, date,
+ * search meta, the LIVE badge on the capture on the map, and its radio.
  */
-function CaptureRow(props: {
-  capture: ImageryLegendCapture;
-  onLayerAction: LayerActionHandler;
-}) {
-  const { capture, onLayerAction } = props;
-
+function CaptureRow({ capture }: { capture: ImageryLegendCapture }) {
   return (
-    <Flex alignItems="center" justifyContent="space-between" pl={2} gap={2}>
+    <RadioGroup.Item
+      value={capture.layerId}
+      display="flex"
+      alignItems="center"
+      justifyContent="space-between"
+      w="100%"
+      pl={2}
+      gap={2}
+      cursor="pointer"
+    >
+      <RadioGroup.ItemHiddenInput />
       <Flex gap={2} alignItems="center" minW={0}>
         <ImageryThumbnail
           src={capture.thumbnailUrl}
@@ -376,29 +401,9 @@ function CaptureRow(props: {
             </Text>
           </Flex>
         )}
-        <Switch.Root
-          size="sm"
-          checked={capture.visible}
-          onCheckedChange={(e: { checked: boolean }) =>
-            onLayerAction({
-              action: "visibility",
-              payload: { id: capture.layerId, visible: e.checked },
-            })
-          }
-          colorPalette="primary"
-          aria-label={
-            capture.visible
-              ? `Hide ${capture.dateLabel} capture`
-              : `Show ${capture.dateLabel} capture`
-          }
-        >
-          <Switch.HiddenInput />
-          <Switch.Control>
-            <Switch.Thumb bg="white" />
-          </Switch.Control>
-        </Switch.Root>
+        <RadioGroup.ItemIndicator />
       </Flex>
-    </Flex>
+    </RadioGroup.Item>
   );
 }
 
