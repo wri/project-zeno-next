@@ -11,7 +11,6 @@ import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   IMAGERY_LAYER_NAME,
   imageryAttribution,
-  imageryCardDescription,
   imageryLayerId,
   imageryLayerTitle,
   imageryThumbnailUrl,
@@ -194,7 +193,8 @@ function imageryCardWidget(card: ImageryCardData): InsightWidget {
   return {
     type: "imagery-card",
     title: IMAGERY_LAYER_NAME,
-    description: imageryCardDescription(toImageryMeta(card as ImageryInfo)),
+    // WidgetMessage renders ImageryCard before it reads the description.
+    description: "",
     data: card,
     xAxis: "",
     yAxis: "",
