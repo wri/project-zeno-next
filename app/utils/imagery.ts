@@ -14,7 +14,6 @@ import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
   decodeRecipe,
-  droppedByLimits,
   SORT_LABELS,
   type CaptureStatus,
   type Scene,
@@ -192,11 +191,6 @@ const PROVIDER_DISPLAY: Record<
   },
 };
 
-/** The search window as shown to the user, e.g. "±30 days". */
-function windowLabel(windowDays: number): string {
-  return `±${windowDays} days`;
-}
-
 function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
 }
@@ -276,9 +270,6 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     params.push(
       buildDatesParam(formatImageryDateRange(meta.startDate, meta.endDate))
     );
-  }
-  if (meta.windowDays !== undefined) {
-    params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
   }
   if (meta.maxCloudCover !== undefined) {
     params.push({ label: "CLOUD", value: cloudLimit(meta.maxCloudCover, " ") });
@@ -544,15 +535,14 @@ export function buildImageryGroup(
     opacity: (live?.opacity ?? 1) * 100,
     params: [
       ...(liveMeta ? imageryLegendParams(liveMeta) : []),
-      // Which scenes win, then the scene count, for imagery searched in the
-      // browser.
+      // Which scenes win, for imagery searched in the browser. The scene
+      // count is in the capture row and the info sentence, not a chip.
       ...(liveSentinel2
         ? [
             {
               label: "ON TOP",
               value: SORT_LABELS[liveSentinel2.request.sort].toLowerCase(),
             },
-            ...sceneCountParam(liveSentinel2),
           ]
         : []),
     ],
@@ -575,25 +565,6 @@ export function buildImageryGroup(
     thumbnailUrl: liveCapture?.thumbnailUrl,
     thumbnail: liveCapture?.thumbnail,
   };
-}
-
-/**
- * The SCENES chip of a client-rendered capture: how many scenes the map
- * draws, and how many the search found when the scene limits dropped some
- * ("24 of 130"). A low count tells the user that few scenes matched. None
- * while searching, or when the search did not run or failed.
- */
-export function sceneCountParam(state: Sentinel2Search): LegendParam[] {
-  if (state.status !== "ok" && state.status !== "no_scenes") return [];
-  const shown = state.scenes.length;
-  return [
-    {
-      label: "SCENES",
-      value: droppedByLimits(state)
-        ? `${shown} of ${state.found}`
-        : String(shown),
-    },
-  ];
 }
 
 /** The scenes a capture draws: none while its search runs. */

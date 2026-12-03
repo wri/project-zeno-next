@@ -18,7 +18,6 @@ import {
   imageryZoomTarget,
   isImageryLayerId,
   isImageryTool,
-  sceneCountParam,
   toImageryMeta,
   toLayerImagery,
 } from "@/app/utils/imagery";
@@ -137,7 +136,7 @@ const planetMeta: ImageryLegendMeta = {
 };
 
 describe("imageryLegendParams", () => {
-  it("builds DATES, WINDOW, CLOUD and AREA chips from full metadata", () => {
+  it("builds DATES, CLOUD and AREA chips from full metadata, no WINDOW", () => {
     const params = imageryLegendParams(toImageryMeta(fullMeta));
     expect(params).toEqual([
       {
@@ -145,7 +144,6 @@ describe("imageryLegendParams", () => {
         value: "Jun 12 – Jun 16, 2026",
         maxValueWidth: "26ch",
       },
-      { label: "WINDOW", value: "±30 days" },
       { label: "CLOUD", value: "< 50%" },
       { label: "AREA", value: "Paracas National Reserve" },
     ]);
@@ -423,7 +421,6 @@ describe("buildImageryGroup", () => {
     });
     expect(group?.params.map((p) => p.label)).toEqual([
       "DATES",
-      "WINDOW",
       "CLOUD",
       "AREA",
     ]);
@@ -577,7 +574,10 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     ]);
     // The live capture's Edit and chips, not Planet's.
     expect(group.sentinel2).toEqual({ request, status: "ok" });
-    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+    expect(group.params).toContainEqual({
+      label: "ON TOP",
+      value: "least cloudy",
+    });
   });
 
   it("describes the newest capture but marks none live when none shows", () => {
@@ -628,9 +628,26 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     ).toMatch(/too large/);
   });
 
-  it("shows the scene count as a chip", () => {
-    const group = buildImageryGroup([clientLayer("ok")], false)!;
-    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  it("shows DATES, CLOUD, AREA and ON TOP chips only", () => {
+    const live: Layer = {
+      ...clientLayer("ok"),
+      imagery: {
+        ...clientLayer("ok").imagery!,
+        startDate: "2026-06-14",
+        endDate: "2026-06-14",
+      },
+    };
+    const group = buildImageryGroup([live], false)!;
+    expect(group.params.map((p) => p.label)).toEqual([
+      "DATES",
+      "CLOUD",
+      "AREA",
+      "ON TOP",
+    ]);
+    // The scene count stays in the capture row.
+    expect(group.captures[0].metaLabel).toBe(
+      "Sentinel-2 · cloud <20% · 1 scene"
+    );
   });
 
   it("leaves tiler captures without Edit state", () => {
@@ -784,48 +801,6 @@ describe("imageryCardDescription", () => {
     expect(imageryCardDescription({ ...meta, maxCloudCover: 100 })).toBe(
       "Jun 12–16 · cloud any · Sentinel-2"
     );
-  });
-});
-
-describe("sceneCountParam", () => {
-  const scene = { id: "s" } as never;
-  const summary = { itemCount: 0 };
-
-  it("shows the scenes drawn", () => {
-    expect(
-      sceneCountParam({
-        status: "ok",
-        scenes: [scene, scene],
-        summary,
-        found: 2,
-      })
-    ).toEqual([{ label: "SCENES", value: "2" }]);
-  });
-
-  it("shows the scenes found when the limits dropped some", () => {
-    expect(
-      sceneCountParam({
-        status: "ok",
-        scenes: [scene, scene],
-        summary,
-        found: 130,
-      })
-    ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
-  });
-
-  it("shows zero when no scenes matched", () => {
-    expect(
-      sceneCountParam({ status: "no_scenes", scenes: [], summary, found: 0 })
-    ).toEqual([{ label: "SCENES", value: "0" }]);
-  });
-
-  it("shows nothing while searching, for a too-large area or on error", () => {
-    expect(sceneCountParam({ status: "searching" })).toEqual([]);
-    for (const status of ["too_large", "error"] as const) {
-      expect(
-        sceneCountParam({ status, scenes: [], summary, found: 0 })
-      ).toEqual([]);
-    }
   });
 });
 

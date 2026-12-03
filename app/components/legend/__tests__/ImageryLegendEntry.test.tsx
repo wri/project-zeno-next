@@ -15,7 +15,6 @@ const baseGroup: ImageryLegendGroup = {
   opacity: 100,
   params: [
     { label: "DATES", value: "Jun 12 – Jun 16, 2026", maxValueWidth: "26ch" },
-    { label: "WINDOW", value: "±30 days" },
     { label: "CLOUD", value: "< 50%" },
     { label: "AREA", value: "Paracas National Reserve" },
   ],
@@ -74,7 +73,7 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByText("Satellite Imagery")).toBeDefined();
     expect(screen.getByText("Imagery")).toBeDefined();
     expect(screen.getByText("Sentinel-2 · True color")).toBeDefined();
-    for (const label of ["DATES", "WINDOW", "CLOUD", "AREA"]) {
+    for (const label of ["DATES", "CLOUD", "AREA"]) {
       expect(screen.getByText(label)).toBeDefined();
     }
   });
