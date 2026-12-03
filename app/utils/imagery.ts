@@ -448,9 +448,19 @@ export function imageryCardDescription(
   return parts.join(" · ");
 }
 
-/** Capture-row meta line, e.g. "cloud <50% · 9 scenes". */
+/**
+ * Capture-row meta line, e.g. "±30 days · cloud <50% · 9 scenes", or "Planet"
+ * for a Planet capture. The window tells apart two Sentinel-2 captures that
+ * an Edit made for the same date.
+ */
 export function captureMetaLabel(meta: ImageryMeta): string {
   const parts: string[] = [];
+  if (meta.provider === "planet") {
+    parts.push("Planet");
+  }
+  if (meta.windowDays !== undefined) {
+    parts.push(`±${meta.windowDays} days`);
+  }
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
   }

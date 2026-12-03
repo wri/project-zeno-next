@@ -282,9 +282,12 @@ describe("captureDateLabel", () => {
 });
 
 describe("captureMetaLabel", () => {
-  it("combines cloud limit and scene count", () => {
+  it("combines window, cloud limit and scene count", () => {
     expect(captureMetaLabel(toImageryMeta(fullMeta))).toBe(
-      "cloud <50% · 9 scenes"
+      "±30 days · cloud <50% · 9 scenes"
+    );
+    expect(captureMetaLabel(toImageryMeta({ window_days: 15 }))).toBe(
+      "±15 days"
     );
     expect(captureMetaLabel(toImageryMeta({ item_count: 1 }))).toBe("1 scene");
     expect(captureMetaLabel(toImageryMeta({ max_cloud_cover: 20 }))).toBe(
@@ -293,8 +296,8 @@ describe("captureMetaLabel", () => {
     expect(captureMetaLabel(toImageryMeta({}))).toBe("");
   });
 
-  it("renders nothing for explicit nulls instead of the string 'null'", () => {
-    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("");
+  it("names Planet and renders no 'null' for its explicit nulls", () => {
+    expect(captureMetaLabel(toImageryMeta(planetMeta))).toBe("Planet");
   });
 });
 
@@ -393,7 +396,7 @@ describe("buildImageryGroup", () => {
       live: true,
       visible: true,
       dateLabel: "15 Jun 2026",
-      metaLabel: "cloud <50% · 9 scenes",
+      metaLabel: "±30 days · cloud <50% · 9 scenes",
     });
     expect(group?.captures[1]).toMatchObject({
       layerId: "imagery-old",
@@ -410,7 +413,7 @@ describe("buildImageryGroup", () => {
       false
     );
     expect(group?.subtitle).toBe("Planet · Monthly mosaic");
-    expect(group?.captures[0].metaLabel).toBe("");
+    expect(group?.captures[0].metaLabel).toBe("Planet");
   });
 
   it("carries Planet's full metadata and the live capture's date", () => {
