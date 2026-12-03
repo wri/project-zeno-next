@@ -1,4 +1,5 @@
 import type { FeatureCollection } from "geojson";
+import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   SEARCH_ITEM_CAP,
   areaKm2,
@@ -24,8 +25,6 @@ export interface SceneSearchResult {
   /** Items the STAC search returned, before the scene limits. */
   found: number;
 }
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 // One search per recipe per session: thread replay, the legend preview and
 // re-applying the same filters all reuse it. Failed searches are dropped so

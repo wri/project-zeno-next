@@ -4,7 +4,6 @@ import {
   encodeRecipe,
   normalizeRequest,
   searchRange,
-  shiftIsoDate,
   type Sentinel2Request,
 } from "../request";
 
@@ -128,9 +127,5 @@ describe("searchRange", () => {
         "2026-11-25"
       )
     ).toEqual({ start: "2026-11-13", end: "2026-11-25" });
-  });
-
-  it("crosses month and year ends", () => {
-    expect(shiftIsoDate("2026-12-28", 7)).toBe("2027-01-04");
   });
 });

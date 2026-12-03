@@ -4,6 +4,7 @@
  * client-side imagery path, whatever produced it (the agent's show_imagery
  * payload, the imagery focus editor, and later the agent's client payload).
  */
+import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 
 /** An area by its backend reference, as the geometry endpoint takes it. */
 export interface AoiRef {
@@ -167,13 +168,6 @@ export function decodeRecipe(
   }
 }
 
-/** Shift an ISO date by whole days (UTC, so no time-zone drift). */
-export function shiftIsoDate(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 /**
  * The searched date range: targetDate ± windowDays, the end clamped to
  * `today` (the backend does the same; there are no future scenes).
@@ -181,7 +175,7 @@ export function shiftIsoDate(iso: string, days: number): string {
 export function searchRange(
   request: Sentinel2Request,
   today: string
-): { start: string; end: string } {
+): DateRange {
   const start = shiftIsoDate(request.targetDate, -request.windowDays);
   const end = shiftIsoDate(request.targetDate, request.windowDays);
   return { start, end: end < today ? end : today };

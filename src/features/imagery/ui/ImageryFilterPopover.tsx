@@ -9,6 +9,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   CLOUD_OPTIONS,
   DEFAULT_SORT,
@@ -31,8 +32,6 @@ export interface ScenePreview {
 }
 
 const PREVIEW_DEBOUNCE_MS = 400;
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function previewText(preview: ScenePreview): string {
   switch (preview.status) {
