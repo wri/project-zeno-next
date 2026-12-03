@@ -19,6 +19,7 @@ import {
   SORT_LABELS,
   type CaptureStatus,
   type Scene,
+  type SceneSummary,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import {
@@ -101,6 +102,54 @@ export function toImageryMeta(meta: ImageryLegendMeta): ImageryMeta {
     maxCloudCover: meta.max_cloud_cover ?? undefined,
     aoiNames: meta.aoi_names ?? [],
   };
+}
+
+/**
+ * What a map layer keeps of its imagery payload: the parsed metadata plus the
+ * mosaic id the legend and `view_context` identify it by. Built once where a
+ * payload enters (`toLayerImagery`, `sentinel2Imagery`).
+ */
+export type LayerImagery = ImageryMeta & { mosaicId: string };
+
+/** The layer's imagery from a wire payload (the agent's, or a saved widget's). */
+export function toLayerImagery(
+  info: ImageryLegendMeta & { mosaic_id: string }
+): LayerImagery {
+  return { ...toImageryMeta(info), mosaicId: info.mosaic_id };
+}
+
+/** The imagery with the acquired dates and counts of a scene search. */
+export function withSceneSummary(
+  imagery: LayerImagery,
+  summary: SceneSummary
+): LayerImagery {
+  return {
+    ...imagery,
+    itemCount: summary.itemCount,
+    startDate: summary.startDate,
+    endDate: summary.endDate,
+    meanCloudCover: summary.meanCloudCover,
+  };
+}
+
+/**
+ * The imagery of a client-rendered Sentinel-2 capture: the request's values,
+ * and the search's dates and counts once it has run.
+ */
+export function sentinel2Imagery(
+  request: Sentinel2Request,
+  token: string,
+  summary?: SceneSummary
+): LayerImagery {
+  const imagery: LayerImagery = {
+    provider: "sentinel-2",
+    mosaicId: token,
+    targetDate: request.targetDate,
+    windowDays: request.windowDays,
+    maxCloudCover: request.maxCloudCover,
+    aoiNames: request.aoiNames,
+  };
+  return summary ? withSceneSummary(imagery, summary) : imagery;
 }
 
 const IMAGERY_TOOL_NAMES: readonly string[] = [
@@ -429,10 +478,10 @@ export function buildImageryGroup(
   if (imageryLayers.length === 0 && !updating) return null;
 
   const live = imageryLayers[0];
-  const liveMeta = live?.imagery ? toImageryMeta(live.imagery) : undefined;
+  const liveMeta = live?.imagery;
   const liveSentinel2 = live?.sentinel2;
   const captures = imageryLayers.map((layer, index) => {
-    const meta = toImageryMeta(layer.imagery!);
+    const meta = layer.imagery!;
     return {
       layerId: layer.id,
       areaLabel: meta.aoiNames.join(", ") || layer.name,

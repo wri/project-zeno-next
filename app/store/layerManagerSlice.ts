@@ -1,6 +1,7 @@
 import { StateCreator } from "zustand";
 import { FeatureCollection, Feature } from "geojson";
-import type { AOISelection, ImageryInfo } from "@/app/types/chat";
+import type { AOISelection } from "@/app/types/chat";
+import type { LayerImagery } from "@/app/utils/imagery";
 import type { VectorStyleSpec } from "@/app/constants/datasets";
 import type { MapState } from "./mapStore";
 import type {
@@ -87,7 +88,7 @@ export interface Layer {
   bounds?: [number, number, number, number];
   attribution?: string;
   // Set when added from show_imagery (Sentinel-2 mosaic legend metadata)
-  imagery?: ImageryInfo;
+  imagery?: LayerImagery;
   // Set on a client-rendered Sentinel-2 capture (no tileUrl): the request it
   // shows, its scene search state and the scenes deck.gl draws.
   sentinel2?: Sentinel2LayerState;

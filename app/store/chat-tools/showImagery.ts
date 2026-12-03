@@ -15,7 +15,7 @@ import {
   imageryLayerId,
   imageryLayerTitle,
   imageryThumbnailUrl,
-  toImageryMeta,
+  toLayerImagery,
   type ImageryCardData,
 } from "@/app/utils/imagery";
 import { showSentinel2Capture } from "../sentinel2Captures";
@@ -108,7 +108,7 @@ export async function showImageryTool(
 
   // Normalize once at the boundary (ImageryLegendMeta's raw nulls/legacy
   // field names never leak past this call) — see toImageryMeta.
-  const meta = toImageryMeta(imagery);
+  const layerImagery = toLayerImagery(imagery);
 
   // The backend serialises fields it has no value for as explicit JSON null
   // (see ImageryInfo); normalise to undefined so the checks below hold.
@@ -154,17 +154,17 @@ export async function showImageryTool(
 
   addLayer({
     id,
-    name: imageryLayerTitle(meta.targetDate),
+    name: imageryLayerTitle(layerImagery.targetDate),
     type: "raster",
     visible: true,
     tileUrl: imagery.tile_url ?? undefined,
     minzoom: tileMetadata.minzoom,
     maxzoom: tileMetadata.maxzoom,
     bounds: tileMetadata.bounds,
-    attribution: imageryAttribution(meta.provider),
-    startDate: meta.startDate,
-    endDate: meta.endDate,
-    imagery,
+    attribution: imageryAttribution(layerImagery.provider),
+    startDate: layerImagery.startDate,
+    endDate: layerImagery.endDate,
+    imagery: layerImagery,
   });
 
   // Newest capture wins: earlier captures are hidden (not removed) and the

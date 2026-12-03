@@ -24,11 +24,11 @@ const sentinel2: MapWidgetLayer = {
   sentinel2: request,
   imagery: {
     provider: "sentinel-2",
-    mosaic_id: "token",
-    target_date: "2026-06-15",
-    window_days: 7,
-    max_cloud_cover: 20,
-    aoi_names: ["Paracas"],
+    mosaicId: "token",
+    targetDate: "2026-06-15",
+    windowDays: 7,
+    maxCloudCover: 20,
+    aoiNames: ["Paracas"],
   },
 };
 
@@ -110,10 +110,10 @@ describe("DashboardMapLegend for imagery", () => {
       tileUrl: "https://tiles.planet.com/{z}/{x}/{y}.png",
       imagery: {
         provider: "planet",
-        mosaic_id: "planet_2026_06",
-        start_date: "2026-06-01",
-        end_date: "2026-06-30",
-        aoi_names: ["Paracas"],
+        mosaicId: "planet_2026_06",
+        startDate: "2026-06-01",
+        endDate: "2026-06-30",
+        aoiNames: ["Paracas"],
       },
     });
     expect(screen.getByText("DATES")).toBeDefined();

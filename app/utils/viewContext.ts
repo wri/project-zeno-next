@@ -1,7 +1,6 @@
 import type { MapRef } from "react-map-gl/maplibre";
 
 import type { ImageryProvider, InsightWidget } from "@/app/types/chat";
-import { toImageryMeta } from "@/app/utils/imagery";
 import type { CaptureStatus } from "@/src/features/imagery";
 import type { InsightState } from "@/app/store/insightStore";
 import type { ViewContext } from "@/app/store/viewContextStore";
@@ -123,19 +122,18 @@ export function buildVisibleImagery(
   const entries = layers.flatMap((layer): VisibleImagery[] => {
     const imagery = layer.imagery;
     if (!imagery || !layer.visible) return [];
-    const meta = toImageryMeta(imagery);
     return [
       {
-        imagery_id: imagery.mosaic_id,
-        provider: meta.provider,
+        imagery_id: imagery.mosaicId,
+        provider: imagery.provider,
         ...(layer.sentinel2 && { status: layer.sentinel2.status }),
-        aoi_names: meta.aoiNames,
-        target_date: meta.targetDate,
-        window_days: meta.windowDays,
-        max_cloud_cover: meta.maxCloudCover,
-        item_count: meta.itemCount,
-        start_date: meta.startDate,
-        end_date: meta.endDate,
+        aoi_names: imagery.aoiNames,
+        target_date: imagery.targetDate,
+        window_days: imagery.windowDays,
+        max_cloud_cover: imagery.maxCloudCover,
+        item_count: imagery.itemCount,
+        start_date: imagery.startDate,
+        end_date: imagery.endDate,
       },
     ];
   });

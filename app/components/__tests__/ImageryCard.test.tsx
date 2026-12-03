@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ImageryCard } from "../ImageryCard";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { ImageryCardData } from "@/app/utils/imagery";
+import { toLayerImagery, type ImageryCardData } from "@/app/utils/imagery";
 
 const card: ImageryCardData = {
   provider: "sentinel-2",
@@ -33,7 +33,7 @@ function captureLayer(patch: Partial<Layer>): Layer {
     name: "Satellite Imagery",
     type: "raster",
     visible: true,
-    imagery: card,
+    imagery: toLayerImagery(card),
     ...patch,
   };
 }
@@ -89,11 +89,11 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          imagery: {
+          imagery: toLayerImagery({
             ...card,
             start_date: "2026-06-12",
             end_date: "2026-06-16",
-          },
+          }),
           sentinel2: {
             request,
             ...okSearch,
@@ -129,13 +129,13 @@ describe("ImageryCard", () => {
         // Newer (on top): the user's quick fix, with imagery.
         captureLayer({
           id: "imagery-fixed",
-          imagery: {
+          imagery: toLayerImagery({
             ...card,
             mosaic_id: "fixed",
             start_date: "2026-06-01",
             end_date: "2026-06-03",
             max_cloud_cover: 80,
-          },
+          }),
           sentinel2: {
             request: { ...request, maxCloudCover: 80 },
             ...okSearch,

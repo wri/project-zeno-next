@@ -9,12 +9,12 @@ import {
   type SceneSearchResult,
   type Sentinel2Request,
 } from "@/src/features/imagery";
-import type { ImageryInfo } from "@/app/types/chat";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
   imageryAttribution,
   imageryLayerId,
   imageryLayerTitle,
+  sentinel2Imagery,
 } from "@/app/utils/imagery";
 import useMapStore from "./mapStore";
 import { promoteImageryLayer } from "./chat-tools/imageryLayers";
@@ -43,18 +43,6 @@ async function loadAoiGeometry(
     })
   );
   return toFeatureCollection(shapes);
-}
-
-/** Legend metadata for a capture, in the agent's ImageryInfo wire shape. */
-function imageryInfo(request: Sentinel2Request, mosaicId: string): ImageryInfo {
-  return {
-    provider: "sentinel-2",
-    mosaic_id: mosaicId,
-    target_date: request.targetDate,
-    window_days: request.windowDays,
-    max_cloud_cover: request.maxCloudCover,
-    aoi_names: request.aoiNames,
-  };
 }
 
 /**
@@ -86,7 +74,7 @@ export async function showSentinel2Capture(
     minzoom: SCENE_LIMITS.minZoom,
     bounds: existing?.bounds,
     attribution: imageryAttribution("sentinel-2"),
-    imagery: existing?.imagery ?? imageryInfo(request, token),
+    imagery: existing?.imagery ?? sentinel2Imagery(request, token),
     // Re-showing a capture keeps its scenes; a failed one searches again.
     sentinel2:
       existing?.sentinel2 && existing.sentinel2.status !== "error"
@@ -108,17 +96,10 @@ export async function showSentinel2Capture(
   // Bounds before the search, so the map can mark the area while it runs.
   updateLayer(id, { bounds: [west, south, east, north] });
   const result = await findScenes(request, aoi);
-  const { summary } = result;
   // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
     sentinel2: { request, ...result },
-    imagery: {
-      ...imageryInfo(request, token),
-      item_count: summary.itemCount,
-      start_date: summary.startDate ?? null,
-      end_date: summary.endDate ?? null,
-      mean_cloud_cover: summary.meanCloudCover ?? null,
-    },
+    imagery: sentinel2Imagery(request, token, result.summary),
   });
 }
 

@@ -21,6 +21,7 @@ import {
   isImageryTool,
   sceneCountParam,
   toImageryMeta,
+  toLayerImagery,
 } from "@/app/utils/imagery";
 import type { ImageryLegendMeta } from "@/app/utils/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -346,7 +347,11 @@ describe("buildImageryGroup", () => {
       bounds: [-1, -1, 1, 1],
       minzoom: 8,
       maxzoom: 14,
-      imagery: { ...fullMeta, mosaic_id: id, ...metaOverrides },
+      imagery: toLayerImagery({
+        ...fullMeta,
+        mosaic_id: id,
+        ...metaOverrides,
+      }),
       ...overrides,
     }) as Layer;
 
@@ -494,12 +499,12 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     minzoom: 8,
     imagery: {
       provider: "sentinel-2",
-      mosaic_id: "token",
-      target_date: "2026-06-15",
-      window_days: 7,
-      max_cloud_cover: 20,
-      aoi_names: ["Paracas"],
-      item_count: scenes.length,
+      mosaicId: "token",
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
+      itemCount: scenes.length,
     },
     sentinel2:
       status === "searching"

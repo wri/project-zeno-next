@@ -36,7 +36,7 @@ import {
   type SceneSearchResult,
 } from "@/src/features/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import { buildImageryGroup } from "@/app/utils/imagery";
+import { buildImageryGroup, withSceneSummary } from "@/app/utils/imagery";
 
 /** Per-sub-layer legend opacity, 0–100 (main dataset · context sub-layer). */
 export interface MapWidgetOpacity {
@@ -184,17 +184,9 @@ export function imageryLegendLayer(
     type: "raster",
     visible: true,
     opacity: opacity / 100,
-    imagery: {
-      ...layer.imagery!,
-      ...(summary
-        ? {
-            item_count: summary.itemCount,
-            start_date: summary.startDate ?? null,
-            end_date: summary.endDate ?? null,
-            mean_cloud_cover: summary.meanCloudCover ?? null,
-          }
-        : {}),
-    },
+    imagery: summary
+      ? withSceneSummary(layer.imagery!, summary)
+      : layer.imagery!,
     ...(layer.sentinel2
       ? {
           sentinel2: scenes

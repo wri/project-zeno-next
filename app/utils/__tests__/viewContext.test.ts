@@ -7,6 +7,7 @@ import {
   type InsightWorkspaceState,
 } from "../viewContext";
 import type { Layer } from "@/app/store/layerManagerSlice";
+import { toLayerImagery } from "@/app/utils/imagery";
 import type { InsightWidget } from "@/app/types/chat";
 
 function fakeMapRef(bounds: {
@@ -225,14 +226,14 @@ describe("buildVisibleImagery", () => {
     visible: true,
     imagery: {
       provider: "sentinel-2",
-      mosaic_id: "x",
-      target_date: "2026-06-15",
-      window_days: 7,
-      max_cloud_cover: 20,
-      aoi_names: ["Paracas"],
-      item_count: 9,
-      start_date: "2026-06-10",
-      end_date: "2026-06-18",
+      mosaicId: "x",
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
+      itemCount: 9,
+      startDate: "2026-06-10",
+      endDate: "2026-06-18",
     },
     ...overrides,
   });
@@ -288,7 +289,7 @@ describe("buildVisibleImagery", () => {
   it("reads explicit nulls and legacy date fields like the legend does", () => {
     const [entry] = buildVisibleImagery([
       layer({
-        imagery: {
+        imagery: toLayerImagery({
           mosaic_id: "x",
           aoi_names: ["Paracas"],
           provider: null,
@@ -300,7 +301,7 @@ describe("buildVisibleImagery", () => {
           end_date: null,
           date_start: "2026-05-01",
           date_end: "2026-05-31",
-        },
+        }),
       }),
     ])!;
     expect(entry).toEqual({

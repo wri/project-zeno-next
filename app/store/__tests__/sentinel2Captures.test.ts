@@ -121,14 +121,17 @@ describe("showSentinel2Capture", () => {
 
     const layer = mapState.layers[0];
     expect(layer.sentinel2).toEqual({ request, ...okResult });
-    expect(layer.imagery).toMatchObject({
+    expect(layer.imagery).toEqual({
       provider: "sentinel-2",
-      mosaic_id: encodeRecipe(request),
-      item_count: 1,
-      start_date: "2026-06-14",
-      window_days: 7,
-      max_cloud_cover: 20,
-      aoi_names: ["Paracas"],
+      mosaicId: encodeRecipe(request),
+      itemCount: 1,
+      startDate: "2026-06-14",
+      endDate: "2026-06-14",
+      meanCloudCover: 4,
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
     });
     expect(layer.bounds).toEqual([-77, -14, -76, -13]);
     expect(layer.minzoom).toBe(8);

@@ -34,7 +34,7 @@ export function ImageryCard({ imagery }: ImageryCardProps) {
   const layer = useMapStore((s) =>
     shownCapture(s.layers, imageryLayerId(imagery.mosaic_id))
   );
-  const meta = toImageryMeta(layer?.imagery ?? imagery);
+  const meta = layer?.imagery ?? toImageryMeta(imagery);
   const status = layer?.sentinel2?.status;
   const tileThumbnail = !layer?.sentinel2 ? imagery.thumbnail_url : undefined;
 
