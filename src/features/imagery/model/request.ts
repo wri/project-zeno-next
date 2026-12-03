@@ -4,6 +4,7 @@
  * client-side imagery path, whatever produced it (the agent's show_imagery
  * payload, the imagery focus editor, and later the agent's client payload).
  */
+import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 
 /** An area by its backend reference, as the geometry endpoint takes it. */
 export interface AoiRef {
@@ -30,10 +31,10 @@ export interface Sentinel2Request {
   /**
    * Which scenes win: "cloud" (default) puts the least cloudy scenes of the
    * window on top, so cloudy regions still get full coverage; "date" puts
-   * the scenes nearest the target date on top. Optional: absent means the
-   * default, as in every token the backend writes.
+   * the scenes nearest the target date on top. A token that omits it means
+   * the default (decodeRecipe fills it in).
    */
-  sort?: SceneSort;
+  sort: SceneSort;
 }
 
 export type SceneSort = "cloud" | "date";
@@ -75,7 +76,6 @@ export function normalizeRequest(request: Sentinel2Request): Sentinel2Request {
     windowDays: clamp(request.windowDays, 1, 183),
     maxCloudCover: clamp(request.maxCloudCover, 1, 100),
     maxItems: clamp(request.maxItems, 1, 100),
-    sort: request.sort ?? DEFAULT_SORT,
   };
 }
 
@@ -167,13 +167,6 @@ export function decodeRecipe(
   }
 }
 
-/** Shift an ISO date by whole days (UTC, so no time-zone drift). */
-export function shiftIsoDate(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 /**
  * The searched date range: targetDate ± windowDays, the end clamped to
  * `today` (the backend does the same; there are no future scenes).
@@ -181,7 +174,7 @@ export function shiftIsoDate(iso: string, days: number): string {
 export function searchRange(
   request: Sentinel2Request,
   today: string
-): { start: string; end: string } {
+): DateRange {
   const start = shiftIsoDate(request.targetDate, -request.windowDays);
   const end = shiftIsoDate(request.targetDate, request.windowDays);
   return { start, end: end < today ? end : today };

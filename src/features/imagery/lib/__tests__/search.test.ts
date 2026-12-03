@@ -56,6 +56,7 @@ describe("buildSearchBody", () => {
         windowDays: 7,
         maxCloudCover: 20,
         maxItems: 50,
+        sort: "cloud" as const,
       },
       square(1),
       "2026-11-25"
@@ -79,6 +80,7 @@ describe("buildSearchBody", () => {
         windowDays: 3,
         maxCloudCover: 100,
         maxItems: 50,
+        sort: "cloud" as const,
       },
       square(1),
       "2026-11-25"
@@ -95,6 +97,7 @@ describe("buildSearchBody", () => {
       windowDays: 7,
       maxCloudCover: 50,
       maxItems: 50,
+      sort: "cloud" as const,
     };
     expect(buildSearchBody(request, square(1), "2026-11-25").sortby).toEqual([
       { field: "properties.eo:cloud_cover", direction: "asc" },

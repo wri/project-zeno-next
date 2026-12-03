@@ -3,17 +3,18 @@ import type { FeatureCollection } from "geojson";
 import {
   SCENE_LIMITS,
   encodeRecipe,
+  failedSearch,
   findScenes,
   toFeatureCollection,
-  type ScenePreview,
+  type SceneSearchResult,
   type Sentinel2Request,
 } from "@/src/features/imagery";
-import type { ImageryInfo } from "@/app/types/chat";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
   imageryAttribution,
   imageryLayerId,
   imageryLayerTitle,
+  sentinel2Imagery,
 } from "@/app/utils/imagery";
 import useMapStore from "./mapStore";
 import { promoteImageryLayer } from "./chat-tools/imageryLayers";
@@ -42,18 +43,6 @@ async function loadAoiGeometry(
     })
   );
   return toFeatureCollection(shapes);
-}
-
-/** Legend metadata for a capture, in the agent's ImageryInfo wire shape. */
-function imageryInfo(request: Sentinel2Request, mosaicId: string): ImageryInfo {
-  return {
-    provider: "sentinel-2",
-    mosaic_id: mosaicId,
-    target_date: request.targetDate,
-    window_days: request.windowDays,
-    max_cloud_cover: request.maxCloudCover,
-    aoi_names: request.aoiNames,
-  };
 }
 
 /**
@@ -85,12 +74,12 @@ export async function showSentinel2Capture(
     minzoom: SCENE_LIMITS.minZoom,
     bounds: existing?.bounds,
     attribution: imageryAttribution("sentinel-2"),
-    imagery: existing?.imagery ?? imageryInfo(request, token),
+    imagery: existing?.imagery ?? sentinel2Imagery(request, token),
     // Re-showing a capture keeps its scenes; a failed one searches again.
     sentinel2:
       existing?.sentinel2 && existing.sentinel2.status !== "error"
         ? existing.sentinel2
-        : { request, status: "searching", scenes: [] },
+        : { request, status: "searching" },
   });
   promoteImageryLayer(id);
 
@@ -99,7 +88,7 @@ export async function showSentinel2Capture(
     aoi = await loadAoiGeometry(request);
   } catch (error) {
     console.warn("Imagery AOI geometry unavailable", error);
-    updateLayer(id, { sentinel2: { request, status: "error", scenes: [] } });
+    updateLayer(id, { sentinel2: { request, ...failedSearch("error") } });
     return;
   }
 
@@ -107,40 +96,20 @@ export async function showSentinel2Capture(
   // Bounds before the search, so the map can mark the area while it runs.
   updateLayer(id, { bounds: [west, south, east, north] });
   const result = await findScenes(request, aoi);
-  const { summary } = result;
   // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
-    bounds: [west, south, east, north],
-    sentinel2: {
-      request,
-      status: result.status,
-      scenes: result.scenes,
-      found: result.found,
-    },
-    imagery: {
-      ...imageryInfo(request, token),
-      item_count: summary.itemCount,
-      start_date: summary.startDate ?? null,
-      end_date: summary.endDate ?? null,
-      mean_cloud_cover: summary.meanCloudCover ?? null,
-      min_cloud_cover: summary.minCloudCover ?? null,
-      max_cloud_cover_observed: summary.maxCloudCover ?? null,
-    },
+    sentinel2: { request, ...result },
+    imagery: sentinel2Imagery(request, token, result.summary),
   });
 }
 
 /** What a request would show, for the legend's Edit popover. */
 export async function previewSentinel2(
   request: Sentinel2Request
-): Promise<ScenePreview> {
+): Promise<SceneSearchResult> {
   try {
-    const result = await findScenes(request, await loadAoiGeometry(request));
-    return {
-      status: result.status,
-      sceneCount: result.scenes.length,
-      found: result.found,
-    };
+    return await findScenes(request, await loadAoiGeometry(request));
   } catch {
-    return { status: "error", sceneCount: 0, found: 0 };
+    return failedSearch("error");
   }
 }

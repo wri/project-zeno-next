@@ -77,10 +77,10 @@ export interface ImageryLegendCapture {
   areaLabel: string;
   /** e.g. "15 Jun 2026" */
   dateLabel: string;
-  /** e.g. "cloud <50% · 9 scenes" — empty when the payload lacks the fields */
+  /** e.g. "±15 days · cloud <20% · 6 scenes", or "Planet"; empty when the
+   * payload lacks the fields */
   metaLabel: string;
-  visible: boolean;
-  /** The most recent capture — the one the agent updates in place. */
+  /** The capture on the map (one shows at a time). */
   live: boolean;
   thumbnailUrl?: string;
   /**
@@ -146,10 +146,6 @@ export type LayerActionArgs =
       payload: { id: string; opacity: number };
     }
   | {
-      action: "visibility";
-      payload: { id: string; visible: boolean };
-    }
-  | {
       action: "reorder";
       payload: { layers: LegendEntry[] };
     }
@@ -157,6 +153,16 @@ export type LayerActionArgs =
       /** Show a Sentinel-2 capture for this request (the Edit popover). */
       action: "imagery-request";
       payload: { request: Sentinel2Request };
+    }
+  | {
+      /** Put this capture on the map (the captures radio). */
+      action: "imagery-select";
+      payload: { id: string };
+    }
+  | {
+      /** Remove one capture from the captures list. */
+      action: "imagery-remove";
+      payload: { id: string };
     };
 
 export type LayerActionHandler = (args: LayerActionArgs) => void;

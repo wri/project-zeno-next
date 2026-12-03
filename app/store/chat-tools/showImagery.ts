@@ -10,15 +10,14 @@ import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   IMAGERY_LAYER_NAME,
+  clientImageryRequest,
   imageryAttribution,
-  imageryCardDescription,
   imageryLayerId,
   imageryLayerTitle,
   imageryThumbnailUrl,
-  toImageryMeta,
+  toLayerImagery,
   type ImageryCardData,
 } from "@/app/utils/imagery";
-import { decodeRecipe } from "@/src/features/imagery";
 import { showSentinel2Capture } from "../sentinel2Captures";
 import { promoteImageryLayer } from "./imageryLayers";
 
@@ -59,8 +58,8 @@ async function fetchTileJson(
  * from the `imagery` agent-state entry as a raster layer.
  *
  * Each run adds a capture to the imagery legend group. The newest capture is
- * shown and earlier ones are hidden (not removed) — the legend's per-capture
- * toggles bring them back for comparison. Re-running an identical request
+ * shown and earlier ones are hidden (not removed) — the legend's captures
+ * list picks one back for comparison. Re-running an identical request
  * yields the same mosaic_id and simply upserts the existing layer, which
  * also makes thread replay idempotent.
  *
@@ -89,26 +88,27 @@ export async function showImageryTool(
   // itself. This covers new payloads (no tile_url) and older ones that still
   // carry a tile URL to a server mosaic. Planet, and Sentinel-2 ids that are
   // not a recipe, keep the tiler path below.
-  if ((imagery.provider ?? "sentinel-2") === "sentinel-2") {
-    const request = decodeRecipe(imagery.mosaic_id, imagery.aoi_names);
-    if (request) {
-      // Added before the search: the card follows the capture's layer, so
-      // it shows "Searching scenes…" and then the result.
-      addCard(imagery);
-      await showSentinel2Capture(request, imagery.mosaic_id);
-      return;
-    }
-    if (!imagery.tile_url) {
-      console.warn("Sentinel-2 payload without a recipe or tiles; not shown");
-      return;
-    }
+  const request = clientImageryRequest(imagery);
+  if (request) {
+    // Added before the search: the card follows the capture's layer, so
+    // it shows "Searching scenes…" and then the result.
+    addCard(imagery);
+    await showSentinel2Capture(request, imagery.mosaic_id);
+    return;
+  }
+  if (
+    (imagery.provider ?? "sentinel-2") === "sentinel-2" &&
+    !imagery.tile_url
+  ) {
+    console.warn("Sentinel-2 payload without a recipe or tiles; not shown");
+    return;
   }
 
   const { addLayer } = useMapStore.getState();
 
   // Normalize once at the boundary (ImageryLegendMeta's raw nulls/legacy
   // field names never leak past this call) — see toImageryMeta.
-  const meta = toImageryMeta(imagery);
+  const layerImagery = toLayerImagery(imagery);
 
   // The backend serialises fields it has no value for as explicit JSON null
   // (see ImageryInfo); normalise to undefined so the checks below hold.
@@ -154,17 +154,17 @@ export async function showImageryTool(
 
   addLayer({
     id,
-    name: imageryLayerTitle(meta.targetDate),
+    name: imageryLayerTitle(layerImagery.targetDate),
     type: "raster",
     visible: true,
     tileUrl: imagery.tile_url ?? undefined,
     minzoom: tileMetadata.minzoom,
     maxzoom: tileMetadata.maxzoom,
     bounds: tileMetadata.bounds,
-    attribution: imageryAttribution(meta.provider),
-    startDate: meta.startDate,
-    endDate: meta.endDate,
-    imagery,
+    attribution: imageryAttribution(layerImagery.provider),
+    startDate: layerImagery.startDate,
+    endDate: layerImagery.endDate,
+    imagery: layerImagery,
   });
 
   // Newest capture wins: earlier captures are hidden (not removed) and the
@@ -194,7 +194,8 @@ function imageryCardWidget(card: ImageryCardData): InsightWidget {
   return {
     type: "imagery-card",
     title: IMAGERY_LAYER_NAME,
-    description: imageryCardDescription(toImageryMeta(card as ImageryInfo)),
+    // WidgetMessage renders ImageryCard before it reads the description.
+    description: "",
     data: card,
     xAxis: "",
     yAxis: "",

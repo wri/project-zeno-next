@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ImageryCard } from "../ImageryCard";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { ImageryCardData } from "@/app/utils/imagery";
+import { toLayerImagery, type ImageryCardData } from "@/app/utils/imagery";
 
 const card: ImageryCardData = {
   provider: "sentinel-2",
@@ -24,6 +24,7 @@ const request = {
   windowDays: 7,
   maxCloudCover: 50,
   maxItems: 50,
+  sort: "cloud" as const,
 };
 
 function captureLayer(patch: Partial<Layer>): Layer {
@@ -32,7 +33,7 @@ function captureLayer(patch: Partial<Layer>): Layer {
     name: "Satellite Imagery",
     type: "raster",
     visible: true,
-    imagery: card,
+    imagery: toLayerImagery(card),
     ...patch,
   };
 }
@@ -43,6 +44,18 @@ const renderCard = () =>
       <ImageryCard imagery={card} />
     </ChakraProvider>
   );
+
+const okSearch = {
+  status: "ok" as const,
+  summary: { itemCount: 1 },
+  found: 1,
+};
+const noScenes = {
+  status: "no_scenes" as const,
+  scenes: [],
+  summary: { itemCount: 0 },
+  found: 0,
+};
 
 describe("ImageryCard", () => {
   beforeEach(() => {
@@ -62,7 +75,7 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          sentinel2: { request, status: "searching", scenes: [] },
+          sentinel2: { request, status: "searching" },
         }),
       ],
     });
@@ -76,20 +89,21 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          imagery: {
+          imagery: toLayerImagery({
             ...card,
             start_date: "2026-06-12",
             end_date: "2026-06-16",
-          },
+          }),
           sentinel2: {
             request,
-            status: "ok",
+            ...okSearch,
             scenes: [
               {
                 id: "s",
                 bbox: [0, 0, 1, 1],
                 datetime: "2026-06-12T15:00:00Z",
                 cloudCover: 2,
+                nodata: 0,
                 gridCode: "MGRS-18LTM",
                 visualHref: "https://cogs/TCI.tif",
                 thumbnailHref: "https://cogs/preview.jpg",
@@ -115,22 +129,23 @@ describe("ImageryCard", () => {
         // Newer (on top): the user's quick fix, with imagery.
         captureLayer({
           id: "imagery-fixed",
-          imagery: {
+          imagery: toLayerImagery({
             ...card,
             mosaic_id: "fixed",
             start_date: "2026-06-01",
             end_date: "2026-06-03",
             max_cloud_cover: 80,
-          },
+          }),
           sentinel2: {
             request: { ...request, maxCloudCover: 80 },
-            status: "ok",
+            ...okSearch,
             scenes: [
               {
                 id: "s",
                 bbox: [0, 0, 1, 1],
                 datetime: "2026-06-01T15:00:00Z",
                 cloudCover: 60,
+                nodata: 0,
                 gridCode: "MGRS-18LTM",
                 visualHref: "https://cogs/TCI.tif",
                 thumbnailHref: "https://cogs/fixed.jpg",
@@ -141,7 +156,7 @@ describe("ImageryCard", () => {
         }),
         // The card's own capture: no scenes.
         captureLayer({
-          sentinel2: { request, status: "no_scenes", scenes: [] },
+          sentinel2: { request, ...noScenes },
         }),
       ],
     });
@@ -156,7 +171,7 @@ describe("ImageryCard", () => {
     useMapStore.setState({
       layers: [
         captureLayer({
-          sentinel2: { request, status: "no_scenes", scenes: [] },
+          sentinel2: { request, ...noScenes },
         }),
       ],
     });

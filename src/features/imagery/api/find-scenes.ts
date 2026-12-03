@@ -1,4 +1,5 @@
 import type { FeatureCollection } from "geojson";
+import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   SEARCH_ITEM_CAP,
   areaKm2,
@@ -12,7 +13,6 @@ import {
   summarizeScenes,
   type CaptureStatus,
   type Scene,
-  type SceneLimits,
   type SceneSummary,
 } from "../model/scenes";
 import { searchStac } from "./earth-search";
@@ -25,7 +25,17 @@ export interface SceneSearchResult {
   found: number;
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+/** A search that found nothing because it could not run. */
+export function failedSearch(status: "too_large" | "error"): SceneSearchResult {
+  return { status, scenes: [], summary: { itemCount: 0 }, found: 0 };
+}
+
+/** Whether the scene limits dropped some of the scenes the search found. */
+export function droppedByLimits(
+  result: Pick<SceneSearchResult, "scenes" | "found">
+): boolean {
+  return result.found > result.scenes.length;
+}
 
 // One search per recipe per session: thread replay, the legend preview and
 // re-applying the same filters all reuse it. Failed searches are dropped so
@@ -38,24 +48,18 @@ const cache = new Map<string, Promise<SceneSearchResult>>();
  */
 export function findScenes(
   request: Sentinel2Request,
-  aoi: FeatureCollection,
-  limits: SceneLimits = SCENE_LIMITS
+  aoi: FeatureCollection
 ): Promise<SceneSearchResult> {
   const key = encodeRecipe(request);
   const cached = cache.get(key);
   if (cached) return cached;
 
   const run = async (): Promise<SceneSearchResult> => {
-    const empty = {
-      scenes: [],
-      summary: { itemCount: 0 },
-      found: 0,
-    };
-    if (areaKm2(aoi) > limits.maxAreaKm2) {
-      return { status: "too_large", ...empty };
+    if (areaKm2(aoi) > SCENE_LIMITS.maxAreaKm2) {
+      return failedSearch("too_large");
     }
     const geometry = searchGeometry(aoi);
-    if (!geometry) return { status: "error", ...empty };
+    if (!geometry) return failedSearch("error");
     const items = await searchStac(
       buildSearchBody(request, geometry, todayIso()),
       // Every item of the window, not request.maxItems: coverage needs
@@ -65,7 +69,7 @@ export function findScenes(
     const scenes = selectScenes(
       items,
       request.targetDate,
-      limits,
+      SCENE_LIMITS,
       request.sort
     );
     return {
@@ -79,12 +83,7 @@ export function findScenes(
   const promise = run().catch((error: unknown) => {
     console.warn("Sentinel-2 scene search failed", error);
     cache.delete(key);
-    return {
-      status: "error" as const,
-      scenes: [],
-      summary: { itemCount: 0 },
-      found: 0,
-    };
+    return failedSearch("error");
   });
   cache.set(key, promise);
   return promise;

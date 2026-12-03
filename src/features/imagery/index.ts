@@ -14,41 +14,40 @@
 import { lazy } from "react";
 
 export {
-  CLOUD_OPTIONS,
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_MAX_ITEMS,
   DEFAULT_SORT,
   DEFAULT_WINDOW_DAYS,
   FIRST_SCENE_DATE,
   SORT_LABELS,
-  SORT_OPTIONS,
-  WINDOW_OPTIONS,
   decodeRecipe,
   encodeRecipe,
   normalizeRequest,
   searchRange,
   type AoiRef,
-  type SceneSort,
   type Sentinel2Request,
 } from "./model/request";
 export {
   SCENE_LIMITS,
   type CaptureStatus,
   type Scene,
-  type SceneLimits,
   type SceneSummary,
 } from "./model/scenes";
+export { CAPTURE_STATUS_COPY } from "./model/status-copy";
 export { toFeatureCollection } from "./lib/search";
-export { findScenes, type SceneSearchResult } from "./api/find-scenes";
+export {
+  droppedByLimits,
+  failedSearch,
+  findScenes,
+  type SceneSearchResult,
+} from "./api/find-scenes";
 export type {
   Sentinel2LayerCapture,
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
+export { ImageryAnchor } from "./ui/ImageryAnchor";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
-export {
-  ImageryFilterPopover,
-  type ScenePreview,
-} from "./ui/ImageryFilterPopover";
+export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,

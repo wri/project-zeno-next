@@ -174,8 +174,6 @@ describe("summarizeScenes", () => {
       startDate: "2026-06-10",
       endDate: "2026-06-18",
       meanCloudCover: 10,
-      minCloudCover: 0,
-      maxCloudCover: 20,
     });
   });
 

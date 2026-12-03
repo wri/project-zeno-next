@@ -9,9 +9,9 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   CLOUD_OPTIONS,
-  DEFAULT_SORT,
   FIRST_SCENE_DATE,
   SORT_LABELS,
   SORT_OPTIONS,
@@ -19,33 +19,25 @@ import {
   type SceneSort,
   type Sentinel2Request,
 } from "../model/request";
-import { SCENE_LIMITS, type CaptureStatus } from "../model/scenes";
-
-/** What a request would show, for the preview line. */
-export interface ScenePreview {
-  status: Exclude<CaptureStatus, "searching">;
-  /** Scenes the map would draw, after the scene limits. */
-  sceneCount: number;
-  /** Scenes the search found, before the limits. */
-  found: number;
-}
+import { SCENE_LIMITS } from "../model/scenes";
+import { CAPTURE_STATUS_COPY } from "../model/status-copy";
+import { droppedByLimits, type SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
-
-function previewText(preview: ScenePreview): string {
-  switch (preview.status) {
+function previewText(result: SceneSearchResult): string {
+  const sceneCount = result.scenes.length;
+  switch (result.status) {
     case "no_scenes":
-      return "No scenes. Try a wider window or a higher cloud limit.";
+      return CAPTURE_STATUS_COPY.no_scenes.panel;
     case "too_large":
-      return "This area is too large for satellite imagery.";
+      return CAPTURE_STATUS_COPY.too_large.panel;
     case "error":
-      return "Couldn't search for scenes.";
+      return CAPTURE_STATUS_COPY.error.panel;
     case "ok":
-      return preview.found > preview.sceneCount
-        ? `${preview.found} scenes found, the best ${preview.sceneCount} are shown`
-        : `${preview.sceneCount} scene${preview.sceneCount === 1 ? "" : "s"} in range`;
+      return droppedByLimits(result)
+        ? `${result.found} scenes found, the best ${sceneCount} are shown`
+        : `${sceneCount} scene${sceneCount === 1 ? "" : "s"} in range`;
   }
 }
 
@@ -61,7 +53,9 @@ function FieldLabel({ children }: { children: ReactNode }) {
 function Segmented<T extends string | number>(props: {
   label: string;
   options: readonly T[];
-  value: T;
+  // Any number: the agent can set values the menu does not list, and then
+  // no option shows as selected.
+  value: string | number;
   format: (value: T) => string;
   onChange: (value: T) => void;
 }) {
@@ -101,7 +95,7 @@ function Segmented<T extends string | number>(props: {
 export function ImageryFilterPopover(props: {
   request: Sentinel2Request;
   onApply: (request: Sentinel2Request) => void;
-  preview: (request: Sentinel2Request) => Promise<ScenePreview>;
+  preview: (request: Sentinel2Request) => Promise<SceneSearchResult>;
   children: ReactNode;
 }) {
   const { request, onApply, preview, children } = props;
@@ -111,7 +105,7 @@ export function ImageryFilterPopover(props: {
   // until a result for the current draft arrives.
   const [previewed, setPreviewed] = useState<{
     draft: Sentinel2Request;
-    result: ScenePreview;
+    result: SceneSearchResult;
   } | null>(null);
   const result = previewed?.draft === draft ? previewed.result : null;
 
@@ -193,7 +187,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="Window"
                 options={WINDOW_OPTIONS}
-                value={draft.windowDays as (typeof WINDOW_OPTIONS)[number]}
+                value={draft.windowDays}
                 format={(v) => `±${v} d`}
                 onChange={(windowDays) => set({ windowDays })}
               />
@@ -203,7 +197,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="Max cloud cover"
                 options={CLOUD_OPTIONS}
-                value={draft.maxCloudCover as (typeof CLOUD_OPTIONS)[number]}
+                value={draft.maxCloudCover}
                 format={(v) => `${v}%`}
                 onChange={(maxCloudCover) => set({ maxCloudCover })}
               />
@@ -213,7 +207,7 @@ export function ImageryFilterPopover(props: {
               <Segmented
                 label="On top"
                 options={SORT_OPTIONS}
-                value={draft.sort ?? DEFAULT_SORT}
+                value={draft.sort}
                 format={(v: SceneSort) => SORT_LABELS[v]}
                 onChange={(sort) => set({ sort })}
               />
@@ -229,7 +223,7 @@ export function ImageryFilterPopover(props: {
               {!result ? (
                 <>
                   <Spinner size="xs" />
-                  <Text>Searching scenes…</Text>
+                  <Text>{CAPTURE_STATUS_COPY.searching.card}</Text>
                 </>
               ) : (
                 <>
@@ -240,7 +234,7 @@ export function ImageryFilterPopover(props: {
             </Flex>
             <Text fontSize="10px" color="fg.muted" mt={-2}>
               Up to {SCENE_LIMITS.maxScenes} scenes,{" "}
-              {(draft.sort ?? DEFAULT_SORT) === "cloud"
+              {draft.sort === "cloud"
                 ? "the least cloudy of the window first."
                 : "the nearest to the date first."}
             </Text>
