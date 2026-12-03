@@ -177,7 +177,11 @@ function captureLayers(
       renderSource: (scene, { data, signal }) =>
         data
           ? new COGLayer({
-              id: `sentinel2-cog-${scene.id}`,
+              // deck.gl matches layers by id across the whole overlay, and
+              // renderSource layers get no parent prefix. Two captures can
+              // hold the same scene (an Edit that changes only the window),
+              // so the id carries the capture's mosaic id.
+              id: `${id}-cog-${scene.id}`,
               geotiff: data,
               epsgResolver,
               signal,
