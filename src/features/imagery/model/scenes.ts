@@ -215,8 +215,6 @@ export interface SceneSummary {
   startDate?: string;
   endDate?: string;
   meanCloudCover?: number;
-  minCloudCover?: number;
-  maxCloudCover?: number;
 }
 
 export function summarizeScenes(scenes: Scene[]): SceneSummary {
@@ -229,8 +227,6 @@ export function summarizeScenes(scenes: Scene[]): SceneSummary {
     startDate: dates[0],
     endDate: dates[dates.length - 1],
     meanCloudCover: Math.round(mean * 100) / 100,
-    minCloudCover: Math.min(...clouds),
-    maxCloudCover: Math.max(...clouds),
   };
 }
 

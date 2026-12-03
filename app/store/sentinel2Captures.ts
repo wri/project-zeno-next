@@ -110,7 +110,6 @@ export async function showSentinel2Capture(
   const { summary } = result;
   // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
-    bounds: [west, south, east, north],
     sentinel2: {
       request,
       status: result.status,
@@ -123,8 +122,6 @@ export async function showSentinel2Capture(
       start_date: summary.startDate ?? null,
       end_date: summary.endDate ?? null,
       mean_cloud_cover: summary.meanCloudCover ?? null,
-      min_cloud_cover: summary.minCloudCover ?? null,
-      max_cloud_cover_observed: summary.maxCloudCover ?? null,
     },
   });
 }

@@ -88,8 +88,6 @@ const okResult: SceneSearchResult = {
     startDate: "2026-06-14",
     endDate: "2026-06-14",
     meanCloudCover: 4,
-    minCloudCover: 4,
-    maxCloudCover: 4,
   },
   found: 1,
 };
