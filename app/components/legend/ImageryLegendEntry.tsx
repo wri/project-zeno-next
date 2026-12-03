@@ -350,81 +350,81 @@ function CaptureRow({
   onLayerAction: LayerActionHandler;
 }) {
   return (
-    <RadioGroup.Item
-      value={capture.layerId}
-      display="flex"
-      alignItems="center"
-      justifyContent="space-between"
-      w="100%"
-      pl={2}
-      gap={2}
-      cursor="pointer"
-    >
-      <RadioGroup.ItemHiddenInput />
-      <Flex gap={2} alignItems="center" minW={0}>
-        <ImageryThumbnail
-          src={capture.thumbnailUrl}
-          thumbnail={capture.thumbnail}
-          size={24}
-        />
-        <Flex flexDir="column" gap="2px" minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight={capture.live ? "semibold" : "normal"}
-            color={capture.live ? "#3A4048" : "#737C94"}
-            truncate
-          >
-            {capture.dateLabel}
-          </Text>
-          {capture.metaLabel && (
-            <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-              {capture.metaLabel}
-            </Text>
-          )}
-        </Flex>
-      </Flex>
-      <Flex gap={2} alignItems="center" flexShrink={0}>
-        {capture.live && (
-          <Flex
-            h="16px"
-            px="4px"
-            alignItems="center"
-            rounded="4px"
-            bg="#F0F4FF"
-          >
+    <Flex alignItems="center" gap={2} w="100%" pl={2}>
+      <RadioGroup.Item
+        value={capture.layerId}
+        display="flex"
+        alignItems="center"
+        justifyContent="space-between"
+        flex={1}
+        minW={0}
+        gap={2}
+        cursor="pointer"
+      >
+        <RadioGroup.ItemHiddenInput />
+        <Flex gap={2} alignItems="center" minW={0}>
+          <ImageryThumbnail
+            src={capture.thumbnailUrl}
+            thumbnail={capture.thumbnail}
+            size={24}
+          />
+          <Flex flexDir="column" gap="2px" minW={0}>
             <Text
-              fontFamily="mono"
-              fontSize="8px"
-              fontWeight="bold"
-              letterSpacing="0.08px"
-              color="#21509A"
+              fontSize="xs"
+              fontWeight={capture.live ? "semibold" : "normal"}
+              color={capture.live ? "#3A4048" : "#737C94"}
+              truncate
             >
-              LIVE
+              {capture.dateLabel}
             </Text>
+            {capture.metaLabel && (
+              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
+                {capture.metaLabel}
+              </Text>
+            )}
           </Flex>
-        )}
-        <RadioGroup.ItemIndicator />
-        <IconButton
-          variant="ghost"
-          size="2xs"
-          minW={5}
-          h={5}
-          color="#737C94"
-          aria-label={`Remove the ${capture.dateLabel} capture`}
-          onClick={(event) => {
-            // The row is the radio's label: a click must not also pick it.
-            event.preventDefault();
-            event.stopPropagation();
-            onLayerAction({
-              action: "imagery-remove",
-              payload: { id: capture.layerId },
-            });
-          }}
-        >
-          <XIcon size={12} />
-        </IconButton>
-      </Flex>
-    </RadioGroup.Item>
+        </Flex>
+        <Flex gap={2} alignItems="center" flexShrink={0}>
+          {capture.live && (
+            <Flex
+              h="16px"
+              px="4px"
+              alignItems="center"
+              rounded="4px"
+              bg="#F0F4FF"
+            >
+              <Text
+                fontFamily="mono"
+                fontSize="8px"
+                fontWeight="bold"
+                letterSpacing="0.08px"
+                color="#21509A"
+              >
+                LIVE
+              </Text>
+            </Flex>
+          )}
+          <RadioGroup.ItemIndicator />
+        </Flex>
+      </RadioGroup.Item>
+      <IconButton
+        variant="ghost"
+        size="2xs"
+        minW={5}
+        h={5}
+        flexShrink={0}
+        color="#737C94"
+        aria-label={`Remove the ${capture.dateLabel} capture`}
+        onClick={() =>
+          onLayerAction({
+            action: "imagery-remove",
+            payload: { id: capture.layerId },
+          })
+        }
+      >
+        <XIcon size={12} />
+      </IconButton>
+    </Flex>
   );
 }
 
