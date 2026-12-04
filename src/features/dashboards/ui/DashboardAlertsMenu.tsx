@@ -96,9 +96,12 @@ export default function DashboardAlertsMenu({
         variant="dark"
         contentProps={{ color: "white", px: "10px", py: "6px", rounded: "6px" }}
         // Only the invitation names the area. Hidden over the open menu,
-        // whose title names it.
+        // whose title names it. While held shut, the tooltip still reports a
+        // keyboard-focus open but never a close, so that request is not stored.
         open={tooltipOpen && !emailEnabled && !menuOpen}
-        onOpenChange={(e) => setTooltipOpen(e.open)}
+        onOpenChange={(e) =>
+          setTooltipOpen(e.open && !emailEnabled && !menuOpen)
+        }
       >
         <Popover.Trigger asChild>
           <Button

@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
@@ -173,6 +179,36 @@ describe("DashboardHeader alerts gate", () => {
 });
 
 describe("DashboardAlertsMenu", () => {
+  it("does not show the tooltip after Undo when focus left the button while email was on", async () => {
+    renderHeader();
+    const email = await openPopover();
+    fireEvent.click(email);
+    const toast = await alertsOnToast();
+    await waitFor(() => expect(alertsButton()?.textContent).toContain("Email"));
+
+    // Escape returns focus to the button with keyboard modality, which asks
+    // the tooltip to open while email is on and it is held shut.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("checkbox", { name: "Email alerts" })
+      ).toBeNull()
+    );
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    // The tooltip's focus handler opens on a microtask, so wait for it.
+    await act(async () => {
+      fireEvent.focus(alertsButton()!);
+    });
+    fireEvent.blur(alertsButton()!);
+
+    toast.action!.onClick();
+
+    await waitFor(() =>
+      expect(alertsButton()?.textContent).toContain("Get alerts")
+    );
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("carries the page's flags onto the subscriptions link", async () => {
     window.history.replaceState({}, "", "/?ff=email-subscriptions,other");
     renderHeader();
