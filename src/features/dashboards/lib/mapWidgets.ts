@@ -9,7 +9,7 @@ import {
   type ImageryLegendMeta,
   type LayerImagery,
 } from "@/app/utils/imagery";
-import type { Sentinel2Request } from "@/src/features/imagery";
+import { SCENE_LIMITS, type Sentinel2Request } from "@/src/features/imagery";
 import type { DashboardAoi } from "../api/schemas";
 
 /** The dashboard's area as a map body needs it: outline, label and viewport fit. */
@@ -29,6 +29,11 @@ export interface MapWidgetLayer {
   title: string;
   /** Raster tiles to draw. Empty for client-rendered imagery (`sentinel2`). */
   tileUrl: string;
+  /**
+   * Imagery kind: the lowest map zoom the imagery draws at. Below it the tile
+   * source requests nothing, so the widget warns.
+   */
+  minZoom?: number;
   /**
    * Set on Sentinel-2 imagery, which renders in the browser:
    * the request decoded from the recipe token in `mosaic_id`. The widget
@@ -53,6 +58,10 @@ export interface MapWidgetLayer {
 /** A non-blank string from an unchecked config value, else undefined. */
 export const str = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value : undefined;
+
+/** A finite number from an unchecked config value, else undefined. */
+const num = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
 // Config parameters are `[{ name, values }]` (per the handoff), unchecked.
 function configParameters(parameters: unknown): DatasetParameter[] {
@@ -141,13 +150,20 @@ export function mapWidgetLayer(
         kind: "imagery",
         title,
         tileUrl: "",
+        minZoom: SCENE_LIMITS.minZoom,
         sentinel2: request,
         imagery: toLayerImagery(info),
       };
     }
     const tileUrl = str(im.tile_url);
     if (!tileUrl) return null;
-    return { kind: "imagery", title, tileUrl, imagery: toLayerImagery(info) };
+    return {
+      kind: "imagery",
+      title,
+      tileUrl,
+      minZoom: num(im.min_zoom),
+      imagery: toLayerImagery(info),
+    };
   }
 
   return null;
@@ -157,8 +173,6 @@ export function mapWidgetLayer(
 function imageryInfo(
   im: Record<string, unknown>
 ): ImageryLegendMeta & Pick<ImageryInfo, "mosaic_id" | "aoi_names"> {
-  const num = (v: unknown) =>
-    typeof v === "number" && Number.isFinite(v) ? v : undefined;
   return {
     provider: str(im.provider) === "planet" ? "planet" : "sentinel-2",
     mosaic_id: str(im.mosaic_id) ?? "",
@@ -187,7 +201,7 @@ export function mapWidgetViewportBbox(
   if (
     Array.isArray(bbox) &&
     bbox.length === 4 &&
-    bbox.every((n) => typeof n === "number" && Number.isFinite(n))
+    bbox.every((n) => num(n) !== undefined)
   ) {
     return bbox as [number, number, number, number];
   }

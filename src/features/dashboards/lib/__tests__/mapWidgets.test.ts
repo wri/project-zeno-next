@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { SCENE_LIMITS } from "@/src/features/imagery";
+
 import {
   mapWidgetLayer,
   mapWidgetViewportBbox,
@@ -371,6 +373,26 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
     });
     expect(layer?.tileUrl).toBe("");
     expect(layer?.sentinel2?.windowDays).toBe(30);
+  });
+
+  it("carries the browser-rendered imagery's min zoom", () => {
+    const layer = mapWidgetLayer({
+      imagery: { provider: "sentinel-2", mosaic_id: TOKEN },
+    });
+    expect(layer?.minZoom).toBe(SCENE_LIMITS.minZoom);
+  });
+
+  it("carries a tile imagery's saved min zoom, ignoring a missing one", () => {
+    const config = (min_zoom: unknown) => ({
+      imagery: {
+        provider: "planet",
+        tile_url: "https://tiles.example.org/planet/{z}/{x}/{y}.png",
+        mosaic_id: "planet:2026-07",
+        min_zoom,
+      },
+    });
+    expect(mapWidgetLayer(config(10))?.minZoom).toBe(10);
+    expect(mapWidgetLayer(config(null))?.minZoom).toBeUndefined();
   });
 
   it("treats an unknown provider as Sentinel-2 on its tile URL", () => {

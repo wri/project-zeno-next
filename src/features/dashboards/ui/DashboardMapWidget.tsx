@@ -18,6 +18,7 @@ import MapGl, {
   Marker,
   NavigationControl,
   Source,
+  useMap,
   type MapRef,
 } from "react-map-gl/maplibre";
 
@@ -34,6 +35,7 @@ import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import {
   ImageryAnchor,
+  ImageryZoomPill,
   Sentinel2Layers,
   useSentinel2Scenes,
   type AoiGeometryLoader,
@@ -62,6 +64,41 @@ const loadAoiGeometry: AoiGeometryLoader = async ({ source, srcId }) =>
  * report page waits on it before opening the print dialog.
  */
 export const PRINT_READY_ATTR = "data-print-ready";
+
+/**
+ * Warns while the map is zoomed out past the imagery's min zoom: nothing draws
+ * there, so the imagery otherwise looks like it never loaded. No button: the
+ * map's own zoom buttons stay available. Not mounted in an export, which is a
+ * picture of the area. Reads the zoom itself, on `zoomend`, so only this pill
+ * re-renders, and only when the zoom crosses the minimum.
+ */
+function ImageryZoomWarning({ minZoom }: { minZoom: number }) {
+  const { current: mapRef } = useMap();
+  const [below, setBelow] = useState(false);
+
+  useEffect(() => {
+    const map = mapRef?.getMap();
+    if (!map) return;
+    const update = () => setBelow(map.getZoom() < minZoom);
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [mapRef, minZoom]);
+
+  if (!below) return null;
+  return (
+    <ImageryZoomPill
+      position="absolute"
+      top={2}
+      left="50%"
+      transform="translateX(-50%)"
+      maxW="calc(100% - 16px)"
+      pointerEvents="none"
+    />
+  );
+}
 
 /**
  * The map body of a `widget_type: "map"` dashboard card. Self-contained per
@@ -265,6 +302,9 @@ export default function DashboardMapWidget({
           print ? { preserveDrawingBuffer: true } : undefined
         }
       >
+        {!print && loaded && layer.minZoom !== undefined && (
+          <ImageryZoomWarning minZoom={layer.minZoom} />
+        )}
         {/* The attribution stacks beneath the zoom buttons. */}
         {!print && (
           <NavigationControl position="bottom-left" showCompass={false} />
@@ -320,6 +360,7 @@ export default function DashboardMapWidget({
             type="raster"
             tiles={[layer.tileUrl]}
             tileSize={256}
+            minzoom={layer.minZoom}
           >
             <Layer
               id="widget-tiles"

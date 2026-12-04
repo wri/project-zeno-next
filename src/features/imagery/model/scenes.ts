@@ -70,7 +70,7 @@ export interface SceneLimits {
   maxScenes: number;
   /** Areas larger than this are not searched. */
   maxAreaKm2: number;
-  /** Below this map zoom no imagery is drawn (ImageryZoomHint explains it). */
+  /** Below this map zoom no imagery is drawn (ImageryZoomPill explains it). */
   minZoom: number;
 }
 

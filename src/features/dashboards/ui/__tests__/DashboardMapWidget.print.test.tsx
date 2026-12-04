@@ -11,14 +11,22 @@ const maplibre = vi.hoisted(() => {
   const idle: (() => void)[] = [];
   return {
     idle,
+    // What the map reports as its zoom.
+    zoom: 1,
+    // Listeners the widget put on the map's `zoomend`.
+    zoomend: [] as (() => void)[],
     // The props the last rendered map was created with.
     props: {} as { interactive?: boolean },
     map: {
       once: vi.fn((event: string, cb: () => void) => {
         if (event === "idle") idle.push(cb);
       }),
+      on: vi.fn((event: string, cb: () => void) => {
+        if (event === "zoomend") maplibre.zoomend.push(cb);
+      }),
       off: vi.fn(),
       triggerRepaint: vi.fn(),
+      getZoom: () => maplibre.zoom,
     },
   };
 });
@@ -56,6 +64,7 @@ vi.mock("react-map-gl/maplibre", () => {
     Marker: Passthrough,
     NavigationControl: Passthrough,
     Source: Passthrough,
+    useMap: () => ({ current: { getMap: () => maplibre.map } }),
   };
 });
 
@@ -96,12 +105,14 @@ const readiness = (container: HTMLElement) =>
     .querySelector(`[${PRINT_READY_ATTR}]`)
     ?.getAttribute(PRINT_READY_ATTR);
 
-describe("DashboardMapWidget print readiness", () => {
-  beforeEach(() => {
-    maplibre.idle.length = 0;
-    vi.clearAllMocks();
-  });
+beforeEach(() => {
+  maplibre.idle.length = 0;
+  maplibre.zoom = 1;
+  maplibre.zoomend.length = 0;
+  vi.clearAllMocks();
+});
 
+describe("DashboardMapWidget print readiness", () => {
   it("is drawn once the loaded map goes idle", () => {
     const { container } = renderMap({ print: true });
 
@@ -196,5 +207,42 @@ describe("DashboardMapWidget legend", () => {
 
     expect(screen.getByText("within")).toBeTruthy();
     expect(screen.getByText("Primary Forests (2001)")).toBeTruthy();
+  });
+});
+
+describe("DashboardMapWidget zoom warning", () => {
+  const imageryLayer: MapWidgetLayer = {
+    kind: "imagery",
+    title: "Imagery",
+    tileUrl: "https://example.test/mosaic/{z}/{x}/{y}.png",
+    minZoom: 8,
+  };
+  const warning = () => screen.queryByText(/Zoom in to see the satellite/);
+
+  const zoomTo = (zoom: number) =>
+    act(() => {
+      maplibre.zoom = zoom;
+      maplibre.zoomend.forEach((cb) => cb());
+    });
+
+  it("warns below the imagery's min zoom, until the map zooms in", () => {
+    renderMap({ layer: imageryLayer });
+    expect(warning()).toBeTruthy();
+
+    zoomTo(8);
+    expect(warning()).toBeNull();
+
+    zoomTo(5);
+    expect(warning()).toBeTruthy();
+  });
+
+  it("stays away for a layer with no min zoom", () => {
+    renderMap({ layer: { ...imageryLayer, minZoom: undefined } });
+    expect(warning()).toBeNull();
+  });
+
+  it("stays out of the export", () => {
+    renderMap({ layer: imageryLayer, print: true });
+    expect(warning()).toBeNull();
   });
 });
