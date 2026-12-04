@@ -19,7 +19,7 @@ vi.mock("../WidgetMessage", () => ({
 
 import InsightWorkspace from "../InsightWorkspace";
 import useInsightStore from "@/app/store/insightStore";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const chart = (insightId: string, position: number): InsightWidget => ({
   id: `${insightId}-chart-${position}`,

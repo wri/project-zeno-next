@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { MeasureInfo } from "@/src/shared/ui/MeasureInfo";
 import { Pill } from "@/src/shared/ui/Pill";
 

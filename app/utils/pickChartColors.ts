@@ -1,7 +1,4 @@
-import type {
-  ChartColorFields,
-  DivergentColors,
-} from "@/app/types/chartColors";
+import type { ChartColorFields, DivergentColors } from "@/src/entities/insight";
 
 /** Transport shape of the color fields: the backend sends `null`, not absent. */
 interface RawChartColors {

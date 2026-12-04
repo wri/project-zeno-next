@@ -14,7 +14,7 @@ import {
   CONCESSION_STYLES,
   LayerId,
   selectLayerOptions,
-} from "@/app/types/map";
+} from "@/src/entities/map";
 import { API_CONFIG } from "@/src/shared/config/api";
 
 import useMapStore from "@/app/store/mapStore";

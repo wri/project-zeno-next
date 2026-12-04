@@ -1,4 +1,4 @@
-import type { LayerId } from "@/app/types/map";
+import type { LayerId } from "@/src/entities/map";
 
 /**
  * The feature tour in the What's new panel. Its own module so the menu side

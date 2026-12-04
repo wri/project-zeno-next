@@ -14,7 +14,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import system from "@/src/shared/ui/theme";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 
 import MessageBubble from "../MessageBubble";
 import PinnedPrompt from "../PinnedPrompt";

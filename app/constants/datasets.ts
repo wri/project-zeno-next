@@ -1,4 +1,4 @@
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 import {
   LGMS_AGRICULTURE_METADATA,

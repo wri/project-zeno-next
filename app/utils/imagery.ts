@@ -4,7 +4,7 @@ import {
   formatDateRange,
 } from "@/src/shared/lib/format-year-range/format-year-range";
 
-import type { ImageryInfo, ImageryProvider } from "@/app/types/chat";
+import type { ImageryInfo, ImageryProvider } from "@/src/entities/map";
 import type {
   ImageryLegendGroup,
   LegendParam,

@@ -8,7 +8,7 @@ import type {
 import type { AnalysisSelection } from "../model/analysis-selection";
 import type { AnalysisResult } from "../model/analysis-result";
 import { chartId, toAnalysisInputs, type Chart } from "@/src/entities/insight";
-import type { DivergentColors } from "@/app/types/chartColors";
+import type { DivergentColors } from "@/src/entities/insight";
 import { AnalysisError } from "../model/analysis-error";
 
 // ── Raw API shapes (anti-corruption layer — never leave this file) ─────────────

@@ -254,3 +254,11 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
 
 /** Opacity of a concession fill, as on the GNW concessions map. */
 export const CONCESSION_FILL_OPACITY = 0.7;
+
+// Boundary layer written to agent state by the show_boundary_layer tool.
+// `source` is the backend source key (e.g. "oil_palm"); boundaryLayerId in
+// app/utils/areaHelpers.ts resolves it to the map's boundary layer id.
+export interface BoundaryLayerInfo {
+  source: string;
+  name: string;
+}
