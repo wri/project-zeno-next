@@ -131,11 +131,11 @@ const expectPut = (channels: string[]) =>
     )
   );
 
+const toasts = () =>
+  vi.mocked(toaster.create).mock.calls.map(([toast]) => toast);
+
 const successToasts = () =>
-  vi
-    .mocked(toaster.create)
-    .mock.calls.map(([toast]) => toast)
-    .filter((toast) => toast.type === "success");
+  toasts().filter((toast) => toast.type === "success");
 
 const alertsOnToast = async () => {
   await waitFor(() => expect(successToasts()).toHaveLength(1));
@@ -143,9 +143,7 @@ const alertsOnToast = async () => {
 };
 
 const emailOffNotice = () =>
-  vi
-    .mocked(toaster.create)
-    .mock.calls.some(([toast]) => toast.title === "Email alerts turned off");
+  toasts().some((toast) => toast.title === "Email alerts turned off");
 
 beforeEach(() => {
   vi.mocked(toaster.create).mockClear();
