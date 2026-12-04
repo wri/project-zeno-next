@@ -209,17 +209,6 @@ describe("DashboardAlertsMenu", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("carries the page's flags onto the subscriptions link", async () => {
-    window.history.replaceState({}, "", "/?ff=email-subscriptions,other");
-    renderHeader();
-    await openPopover();
-
-    expect(
-      screen.getByRole("link", { name: "Manage all subscriptions" })
-    ).toHaveProperty("search", "?ff=email-subscriptions%2Cother");
-    window.history.replaceState({}, "", "/");
-  });
-
   it("updates the list the subscriptions page reads", async () => {
     renderHeader();
     queryClient.setQueryData(dashboardKeys.all, [

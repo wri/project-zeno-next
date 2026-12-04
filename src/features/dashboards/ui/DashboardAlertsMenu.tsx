@@ -12,7 +12,6 @@ import { useId, useState, type ReactNode } from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { useWithFlags } from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
@@ -39,7 +38,6 @@ export default function DashboardAlertsMenu({
   emailEnabled: boolean;
 }) {
   const { t } = useTranslation();
-  const withFlags = useWithFlags();
   // One trigger for the popover and the tooltip.
   const triggerId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,7 +68,7 @@ export default function DashboardAlertsMenu({
       title: t("dashboards.alertsMenu.on.title", { area: areaName }),
       description: (
         <ChakraLink asChild color="primary.600" textDecoration="underline">
-          <Link href={withFlags("/subscriptions")}>
+          <Link href="/subscriptions">
             {t("dashboards.alertsMenu.on.manage")}
           </Link>
         </ChakraLink>
@@ -178,7 +176,7 @@ export default function DashboardAlertsMenu({
                 textDecoration="underline"
                 color="primary.600"
               >
-                <Link href={withFlags("/subscriptions")}>
+                <Link href="/subscriptions">
                   {t("dashboards.alertsMenu.manage")}
                 </Link>
               </ChakraLink>
