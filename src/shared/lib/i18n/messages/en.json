@@ -307,6 +307,8 @@
   "dashboards.map.contextOpacity": "{layer} opacity",
   "dashboards.map.legend.less": "Show less",
   "dashboards.map.legend.more": "Show full legend",
+  "imagery.zoomHint.message": "Zoom in to see the satellite imagery",
+  "imagery.zoomHint.zoomIn": "Zoom in",
   "dashboards.alertsWidget.title": "Integrated alerts",
   "dashboards.alertsWidget.printPlaceholder": "Live integrated alerts: open the dashboard to see the list and map.",
   "dashboards.alertsWidget.placeholder": "This alerts widget can''t be displayed.",

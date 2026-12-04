@@ -307,6 +307,8 @@
   "dashboards.map.contextOpacity": "{layer}不透明度",
   "dashboards.map.legend.less": "收起",
   "dashboards.map.legend.more": "显示完整图例",
+  "imagery.zoomHint.message": "放大地图以查看卫星影像",
+  "imagery.zoomHint.zoomIn": "放大",
   "dashboards.alertsWidget.title": "综合预警",
   "dashboards.alertsWidget.printPlaceholder": "实时综合预警：打开仪表板查看列表和地图。",
   "dashboards.alertsWidget.placeholder": "无法显示此预警小部件。",

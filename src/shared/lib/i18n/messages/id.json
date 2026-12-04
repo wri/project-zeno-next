@@ -307,6 +307,8 @@
   "dashboards.map.contextOpacity": "Opasitas {layer}",
   "dashboards.map.legend.less": "Tampilkan lebih sedikit",
   "dashboards.map.legend.more": "Tampilkan legenda lengkap",
+  "imagery.zoomHint.message": "Perbesar peta untuk melihat citra satelit",
+  "imagery.zoomHint.zoomIn": "Perbesar",
   "dashboards.alertsWidget.title": "Peringatan terintegrasi",
   "dashboards.alertsWidget.printPlaceholder": "Peringatan terintegrasi langsung: buka dasbor untuk melihat daftar dan peta.",
   "dashboards.alertsWidget.placeholder": "Widget peringatan ini tidak dapat ditampilkan.",

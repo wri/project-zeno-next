@@ -8,8 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Box, Flex, Tag, Text } from "@chakra-ui/react";
-import { MagnifyingGlassPlusIcon, PolygonIcon } from "@phosphor-icons/react";
+import { Box, Flex, Tag } from "@chakra-ui/react";
+import { PolygonIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import turfBbox from "@turf/bbox";
 import MapGl, {
@@ -18,6 +18,7 @@ import MapGl, {
   Marker,
   NavigationControl,
   Source,
+  useMap,
   type MapRef,
 } from "react-map-gl/maplibre";
 
@@ -34,6 +35,7 @@ import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import {
   ImageryAnchor,
+  ImageryZoomPill,
   Sentinel2Layers,
   useSentinel2Scenes,
   type AoiGeometryLoader,
@@ -62,6 +64,41 @@ const loadAoiGeometry: AoiGeometryLoader = async ({ source, srcId }) =>
  * report page waits on it before opening the print dialog.
  */
 export const PRINT_READY_ATTR = "data-print-ready";
+
+/**
+ * Warns while the map is zoomed out past the imagery's min zoom: nothing draws
+ * there, so the imagery otherwise looks like it never loaded. No button: the
+ * map's own zoom buttons stay available. Not mounted in an export, which is a
+ * picture of the area. Reads the zoom itself, on `zoomend`, so only this pill
+ * re-renders, and only when the zoom crosses the minimum.
+ */
+function ImageryZoomWarning({ minZoom }: { minZoom: number }) {
+  const { current: mapRef } = useMap();
+  const [below, setBelow] = useState(false);
+
+  useEffect(() => {
+    const map = mapRef?.getMap();
+    if (!map) return;
+    const update = () => setBelow(map.getZoom() < minZoom);
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [mapRef, minZoom]);
+
+  if (!below) return null;
+  return (
+    <ImageryZoomPill
+      position="absolute"
+      top={2}
+      left="50%"
+      transform="translateX(-50%)"
+      maxW="calc(100% - 16px)"
+      pointerEvents="none"
+    />
+  );
+}
 
 /**
  * The map body of a `widget_type: "map"` dashboard card. Self-contained per
@@ -101,12 +138,6 @@ export default function DashboardMapWidget({
   print?: boolean;
 }) {
   const mapRef = useRef<MapRef>(null);
-
-  // The map's zoom, to warn while imagery is below the zoom it draws from.
-  // Updated on `zoomend` so it re-renders once per gesture.
-  const [zoom, setZoom] = useState<number>();
-  const tooZoomedOut =
-    layer.minZoom !== undefined && zoom !== undefined && zoom < layer.minZoom;
 
   // Legend-controlled raster opacity (0–100). 80 matches the explorer's
   // default dataset opacity and the legend's default display value.
@@ -255,9 +286,7 @@ export default function DashboardMapWidget({
         onLoad={() => {
           setLoaded(true);
           fitToBounds();
-          setZoom(mapRef.current?.getMap().getZoom());
         }}
-        onZoomEnd={(e) => setZoom(e.target.getZoom())}
         // No scroll-zoom in the page: the widget must not trap the wheel.
         // Pan/double-click zoom remain available; full screen allows it.
         scrollZoom={!!fill}
@@ -273,29 +302,8 @@ export default function DashboardMapWidget({
           print ? { preserveDrawingBuffer: true } : undefined
         }
       >
-        {/* Nothing draws below the imagery's min zoom, so the imagery
-            otherwise looks like it never loaded. The map's own zoom buttons
-            stay available. Not in an export: it is a picture of the area. */}
-        {!print && tooZoomedOut && (
-          <Flex
-            role="status"
-            position="absolute"
-            top={2}
-            left="50%"
-            transform="translateX(-50%)"
-            maxW="calc(100% - 16px)"
-            alignItems="center"
-            gap={2}
-            px={3}
-            py={1}
-            bg="bg"
-            rounded="full"
-            boxShadow="md"
-            pointerEvents="none"
-          >
-            <MagnifyingGlassPlusIcon size={16} />
-            <Text fontSize="sm">Zoom in to see the satellite imagery</Text>
-          </Flex>
+        {!print && loaded && layer.minZoom !== undefined && (
+          <ImageryZoomWarning minZoom={layer.minZoom} />
         )}
         {/* The attribution stacks beneath the zoom buttons. */}
         {!print && (
@@ -352,6 +360,7 @@ export default function DashboardMapWidget({
             type="raster"
             tiles={[layer.tileUrl]}
             tileSize={256}
+            minzoom={layer.minZoom}
           >
             <Layer
               id="widget-tiles"

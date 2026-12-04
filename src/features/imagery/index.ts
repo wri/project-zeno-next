@@ -6,7 +6,7 @@
  *   selection and limits.
  * - api: the earth-search scene search.
  * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
- *   no-imagery placeholder and the legend's Edit popover.
+ *   no-imagery placeholder, the zoom-in pill and the legend's Edit popover.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -46,6 +46,7 @@ export type {
   Sentinel2LayersProps,
 } from "./ui/Sentinel2Layers";
 export { ImageryAnchor } from "./ui/ImageryAnchor";
+export { ImageryZoomPill } from "./ui/ImageryZoomPill";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
 export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
