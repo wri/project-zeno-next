@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react";
 
 import PageHeader from "@/app/components/PageHeader";
-import { CATALOG_COLUMN_Z_INDEX } from "@/app/explorationLayout";
+import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
 import { useParams } from "@/src/shared/lib/router";
 import { DashboardDetailPage } from "@/src/features/dashboards";

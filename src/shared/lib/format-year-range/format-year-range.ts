@@ -5,8 +5,7 @@
  * this keeps their parsing, labelling and chip shape identical.
  */
 import { format, isValid, parseISO } from "date-fns";
-
-import type { LegendParam } from "@/app/components/legend/types";
+import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
 
 const EN_DASH = "–";
 
@@ -56,7 +55,7 @@ export function buildYearParam(
 }
 
 /** The DATES chip around an already-formatted date range. */
-export function buildDatesParam(value: string): LegendParam {
+export function buildDatesParam(value: string): ParamChipValue {
   return {
     label: "DATES",
     value,

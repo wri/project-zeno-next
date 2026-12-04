@@ -13,7 +13,10 @@ import {
 } from "@/app/store/layerManagerSlice";
 import { BasemapTheme } from "../BasemapSelector";
 import bbox from "@turf/bbox";
-import { createBboxPolygon, unionAoiBboxes } from "@/app/utils/bboxUtils";
+import {
+  createBboxPolygon,
+  unionAoiBboxes,
+} from "@/src/shared/lib/bbox/bbox-utils";
 import { boundaryLayerId } from "@/app/utils/areaHelpers";
 import {
   aoiBboxLinePaint,

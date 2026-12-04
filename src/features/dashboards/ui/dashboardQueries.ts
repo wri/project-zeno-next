@@ -22,11 +22,9 @@ import type { AoiSearchResult } from "@/src/entities/aoi";
 import type { Dashboard } from "../api/schemas";
 import type { SectionMovePatch } from "../model/dashboard-sections";
 import type { WidgetMovePatch } from "../model/widget-move";
-import { dashboardKeys } from "../hooks/dashboardKeys";
-import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
+import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
 
-export { dashboardKeys } from "../hooks/dashboardKeys";
-export { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
+export { dashboardKeys } from "../api/query-keys";
 export { useDashboards } from "../hooks/useDashboards";
 
 export function useDashboard(id: string) {

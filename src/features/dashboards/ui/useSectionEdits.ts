@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toaster } from "@/src/shared/ui/toaster";
 import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
 import { deleteSection, updateSection } from "../api/dashboards";
-import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
+import { invalidateAlertsSummaries } from "../api/query-keys";
 import { withSectionRemoved } from "../model/dashboard-sections";
 import { useOptimisticDashboardMutation } from "./dashboardQueries";
 

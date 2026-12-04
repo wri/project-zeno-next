@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import {
   CATALOG_CARD_HEIGHT_PX,
   CATALOG_CARD_WIDTH_PX,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 import { toggleAriaLabel as mapToggleAriaLabel } from "@/src/shared/ui/entity-card";
 

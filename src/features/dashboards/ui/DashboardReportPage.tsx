@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import { ArrowLeftIcon, PrinterIcon } from "@phosphor-icons/react";
 
-import { useDocumentTitle } from "@/app/hooks/useDocumentTitle";
+import { useDocumentTitle } from "@/src/shared/lib/hooks/use-document-title";
 import {
   useLocale,
   useMessageText,

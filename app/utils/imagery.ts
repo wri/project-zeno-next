@@ -1,5 +1,8 @@
 import { format, parseISO } from "date-fns";
-import { buildDatesParam, formatDateRange } from "@/app/utils/formatYearRange";
+import {
+  buildDatesParam,
+  formatDateRange,
+} from "@/src/shared/lib/format-year-range/format-year-range";
 
 import type { ImageryInfo, ImageryProvider } from "@/app/types/chat";
 import type {

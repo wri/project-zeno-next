@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCanopyThreshold } from "../formatCanopyThreshold";
+import { formatCanopyThreshold } from "../format-canopy-threshold";
 
 describe("formatCanopyThreshold", () => {
   it("formats a numeric threshold as a > percentage", () => {

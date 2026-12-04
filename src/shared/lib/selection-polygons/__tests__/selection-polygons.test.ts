@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Feature, FeatureCollection } from "geojson";
 
-import { toPolygons } from "../selectionPolygons";
+import { toPolygons } from "../selection-polygons";
 
 const square = [
   [

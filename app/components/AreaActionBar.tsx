@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { DrawAreaSlice } from "@/app/store/drawAreaSlice";
 import useMapStore from "@/app/store/mapStore";
 import { addCustomAreaToMap } from "@/app/utils/addCustomAreaToMap";
-import { formatAreaWithUnits } from "@/app/utils/formatArea";
+import { formatAreaWithUnits } from "@/src/shared/lib/format-area/format-area";
 import { MAX_AREA_KM2 } from "@/src/entities/custom-area";
 
 /**

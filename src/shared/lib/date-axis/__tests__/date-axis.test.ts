@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import { fillMissingDays, isDailyAxis, pickDailyTicks } from "../dateAxis";
+import { fillMissingDays, isDailyAxis, pickDailyTicks } from "../date-axis";
 
 describe("isDailyAxis", () => {
   it("accepts YYYY-MM-DD days only", () => {

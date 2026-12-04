@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import "@/app/utils/maplibreWorker";
+import "@/src/shared/lib/maplibre/maplibre-worker";
 import {
   Suspense,
   useCallback,
@@ -27,10 +27,10 @@ import {
   aoiCasingPaint,
   aoiLinePaint,
 } from "@/app/components/map/layers/aoiStyle";
-import { buildBasemapTileUrl } from "@/app/utils/basemapTileUrl";
-import { createBboxPolygon } from "@/app/utils/bboxUtils";
+import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { fetchGeometry } from "@/app/utils/geometryClient";
-import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
+import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import {
   ImageryAnchor,

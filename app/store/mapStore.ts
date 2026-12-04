@@ -17,7 +17,7 @@ import {
   MAP_LEGEND_ATTR,
   getMapCoveredLeftPx,
   getMapFitPadding,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import {
   LayerManagerSlice,
   createLayerManagerSlice,

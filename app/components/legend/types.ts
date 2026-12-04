@@ -6,17 +6,13 @@ import type {
   Sentinel2Request,
 } from "@/src/features/imagery";
 import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
+import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
 
 /**
  * A single read-only parameter chip shown beneath a layer title.
  * e.g. { label: "YEAR", value: "2025" } or { label: "CANOPY", value: "> 30%" }
  */
-export interface LegendParam {
-  label: string;
-  value: string;
-  /** ParamChip passthrough for values wider than the 15ch default (dates). */
-  maxValueWidth?: string;
-}
+export type LegendParam = ParamChipValue;
 
 /**
  * What a legend row's info button opens: the full metadata of the dataset

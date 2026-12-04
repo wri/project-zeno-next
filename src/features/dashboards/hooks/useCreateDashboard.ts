@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createDashboard } from "../api/dashboards";
 import type { DashboardCreateRequest } from "../api/schemas";
-import { dashboardKeys } from "./dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 
 export function useCreateDashboard() {
   const queryClient = useQueryClient();

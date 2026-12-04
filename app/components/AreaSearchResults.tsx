@@ -26,7 +26,12 @@ import { EntityCard } from "@/src/shared/ui/entity-card";
 
 import { MonitoredAreaCard } from "./AreaLists";
 import { AreaThumbnail } from "./AreaThumbnail";
-import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
+import {
+  PanelEmpty,
+  PanelList,
+  PanelPills,
+  PanelSection,
+} from "@/src/shared/ui/panel-list/PanelList";
 import { UserAoisBoundary } from "./UserAoisBoundary";
 
 /** What a search covers: every boundary set, one of them, or your own areas. */
