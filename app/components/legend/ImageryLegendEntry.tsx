@@ -32,6 +32,7 @@ import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
+  PlanetMonthPopover,
   SceneThumbnail,
   type Sentinel2Request,
 } from "@/src/features/imagery";
@@ -66,6 +67,7 @@ export function ImageryLegendEntry(
     updating,
     thumbnailUrl,
     sentinel2,
+    planet,
     onLayerAction,
     expanded = false,
     onToggleExpand,
@@ -207,7 +209,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {(params.length > 0 || sentinel2) && (
+              {(params.length > 0 || sentinel2 || planet) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -238,6 +240,30 @@ export function ImageryLegendEntry(
                         Edit
                       </Button>
                     </ImageryFilterPopover>
+                  )}
+                  {planet && (
+                    <PlanetMonthPopover
+                      month={planet.month}
+                      onApply={(month) =>
+                        onLayerAction({
+                          action: "imagery-planet-month",
+                          payload: { id: planet.layerId, month },
+                        })
+                      }
+                    >
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        h="20px"
+                        px={1}
+                        fontSize="xs"
+                        color="primary.500"
+                        textDecoration="underline"
+                        aria-label="Edit imagery month"
+                      >
+                        Edit
+                      </Button>
+                    </PlanetMonthPopover>
                   )}
                 </Flex>
               )}

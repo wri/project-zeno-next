@@ -559,6 +559,10 @@ export function buildImageryGroup(
     sentinel2: liveSentinel2
       ? { request: liveSentinel2.request, status: liveSentinel2.status }
       : undefined,
+    planet:
+      liveMeta?.provider === "planet" && liveMeta.startDate
+        ? { layerId: live.id, month: liveMeta.startDate.slice(0, 7) }
+        : undefined,
     thumbnailUrl: liveCapture?.thumbnailUrl,
     thumbnail: liveCapture?.thumbnail,
   };
