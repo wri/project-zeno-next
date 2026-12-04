@@ -2,7 +2,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 
 import { AnalysisParamsChips } from "@/app/components/widgets/AnalysisParameters";
 import { buildChips } from "@/app/components/widgets/analysis-params-utils";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import type { NoteSource } from "../lib/widgets";
 import DashboardTextWidget from "./DashboardTextWidget";

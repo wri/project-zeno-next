@@ -6,7 +6,7 @@ import { useLegendHook } from "../useLegendHook";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { pickDatasetTool } from "@/app/store/chat-tools/pickDataset";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 // The catalog hook fetches the backend palette registry; the legend falls back
 // to the static config when it is absent, which is what these cases exercise.

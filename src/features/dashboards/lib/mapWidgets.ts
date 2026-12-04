@@ -1,5 +1,6 @@
 import { DATASET_CARDS } from "@/app/constants/datasets";
-import type { DatasetParameter, ImageryInfo } from "@/app/types/chat";
+import type { DatasetParameter } from "@/src/entities/dataset";
+import type { ImageryInfo } from "@/src/entities/map";
 import { legendParameters } from "@/app/utils/datasetLayerContext";
 import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import type { DateRange } from "@/src/shared/lib/iso-date";

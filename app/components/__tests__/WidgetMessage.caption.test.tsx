@@ -22,7 +22,7 @@ vi.mock("@/app/components/widgets/ChartWidget", async (importOriginal) => ({
 
 import WidgetMessage from "../WidgetMessage";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { AnalysisInputs } from "@/src/entities/insight";
 
 const inputs: AnalysisInputs = {

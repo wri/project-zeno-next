@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { niceTicks } from "@/src/shared/lib/chart-ticks";
 import { lgmsClassLabel } from "@/src/shared/lib/lgms-labels";
 import { mgToMt, FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";

@@ -1,4 +1,4 @@
-import { DatasetInfo } from "@/app/types/chat";
+import { DatasetInfo } from "@/src/entities/dataset";
 import { DatasetRow } from "@/app/components/DatasetRow";
 import { DATASET_CARDS } from "@/app/constants/datasets";
 import { withCardFacts } from "@/app/utils/datasetCardInfo";

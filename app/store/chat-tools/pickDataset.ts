@@ -1,9 +1,6 @@
-import {
-  ChatMessage,
-  StreamMessage,
-  DatasetInfo,
-  InsightWidget,
-} from "@/app/types/chat";
+import { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import { DatasetInfo } from "@/src/entities/dataset";
+import { InsightWidget } from "@/src/entities/insight";
 import useMapStore from "../mapStore";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 

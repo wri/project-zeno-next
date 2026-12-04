@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderInsightsForPager } from "../order-insights";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const w = (id: string): InsightWidget => ({
   id,

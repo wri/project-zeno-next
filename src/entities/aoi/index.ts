@@ -24,3 +24,4 @@ export {
   placeToAoi,
   subtypeLabel,
 } from "./lib/place";
+export type { AOI, AOISelection } from "./model/aoi";

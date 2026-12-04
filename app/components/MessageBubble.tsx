@@ -10,7 +10,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
 import { AreaCard } from "./AreaCard";

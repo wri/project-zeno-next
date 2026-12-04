@@ -20,7 +20,8 @@ import {
   ChartBarIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react";
-import { InsightWidget, DatasetInfo } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
+import { DatasetInfo } from "@/src/entities/dataset";
 import InsightCaption from "./InsightCaption";
 import InsightChartPills from "./InsightChartPills";
 import {

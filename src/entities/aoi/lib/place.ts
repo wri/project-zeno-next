@@ -1,4 +1,4 @@
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 import { areaSourceLabel } from "@/app/utils/areaSourceLabel";
 import { englishT, type MessageKey } from "@/src/shared/lib/i18n";
 

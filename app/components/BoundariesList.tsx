@@ -17,7 +17,7 @@ import {
   CONCESSION_STYLES,
   type LayerId,
   selectLayerOptions,
-} from "@/app/types/map";
+} from "@/src/entities/map";
 import { ENTITY_KINDS, EntityCard } from "@/src/shared/ui/entity-card";
 
 import { PanelList } from "@/src/shared/ui/panel-list/PanelList";

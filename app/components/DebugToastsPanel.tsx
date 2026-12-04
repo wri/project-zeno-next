@@ -17,7 +17,7 @@ import {
 import { toaster } from "@/src/shared/ui/toaster";
 import { pickAoiTool } from "@/app/store/chat-tools/pickAoi";
 import { pickDatasetTool } from "@/app/store/chat-tools/pickDataset";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import useChatStore from "@/app/store/chatStore";
 import { getToolErrorMessage } from "@/app/lib/tool-display";
