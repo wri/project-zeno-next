@@ -352,7 +352,7 @@
   "dashboards.alertsList.download.csv": "Total harian (CSV)",
   "dashboards.alertsList.download.csv.about": "{days} yang ditampilkan.",
   "dashboards.alertsList.download.estimate": "Sekitar {points} dalam periode ini.",
-  "dashboards.alertsList.download.unavailable": "Hanya tersedia untuk negara, provinsi, dan distrik.",
+  "dashboards.alertsList.download.unavailable": "Tidak tersedia untuk area ini.",
   "dashboards.alertsList.locations.csv": "Lokasi peringatan (CSV)",
   "dashboards.alertsList.locations.csv.about": "Lintang dan bujur setiap piksel peringatan.",
   "dashboards.alertsList.locations.csv.file": "file CSV",

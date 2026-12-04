@@ -352,7 +352,7 @@
   "dashboards.alertsList.download.csv": "Totales diarios (CSV)",
   "dashboards.alertsList.download.csv.about": "Los {days} que se muestran.",
   "dashboards.alertsList.download.estimate": "Aproximadamente {points} en este periodo.",
-  "dashboards.alertsList.download.unavailable": "Disponible solo para países, estados y distritos.",
+  "dashboards.alertsList.download.unavailable": "No disponible para esta área.",
   "dashboards.alertsList.locations.csv": "Ubicaciones de alertas (CSV)",
   "dashboards.alertsList.locations.csv.about": "Latitud y longitud de cada píxel de alerta.",
   "dashboards.alertsList.locations.csv.file": "archivo CSV",
