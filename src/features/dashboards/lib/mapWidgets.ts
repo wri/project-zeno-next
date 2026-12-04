@@ -30,8 +30,8 @@ export interface MapWidgetLayer {
   /** Raster tiles to draw. Empty for client-rendered imagery (`sentinel2`). */
   tileUrl: string;
   /**
-   * Imagery kind: the lowest map zoom the imagery draws at. Below it the map
-   * shows nothing, so the widget warns.
+   * Imagery kind: the lowest map zoom the imagery draws at. Below it the tile
+   * source requests nothing, so the widget warns.
    */
   minZoom?: number;
   /**
@@ -58,6 +58,10 @@ export interface MapWidgetLayer {
 /** A non-blank string from an unchecked config value, else undefined. */
 export const str = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value : undefined;
+
+/** A finite number from an unchecked config value, else undefined. */
+const num = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
 // Config parameters are `[{ name, values }]` (per the handoff), unchecked.
 function configParameters(parameters: unknown): DatasetParameter[] {
@@ -153,15 +157,11 @@ export function mapWidgetLayer(
     }
     const tileUrl = str(im.tile_url);
     if (!tileUrl) return null;
-    const minZoom =
-      typeof im.min_zoom === "number" && Number.isFinite(im.min_zoom)
-        ? im.min_zoom
-        : undefined;
     return {
       kind: "imagery",
       title,
       tileUrl,
-      ...(minZoom !== undefined ? { minZoom } : {}),
+      minZoom: num(im.min_zoom),
       imagery: toLayerImagery(info),
     };
   }
@@ -173,8 +173,6 @@ export function mapWidgetLayer(
 function imageryInfo(
   im: Record<string, unknown>
 ): ImageryLegendMeta & Pick<ImageryInfo, "mosaic_id" | "aoi_names"> {
-  const num = (v: unknown) =>
-    typeof v === "number" && Number.isFinite(v) ? v : undefined;
   return {
     provider: str(im.provider) === "planet" ? "planet" : "sentinel-2",
     mosaic_id: str(im.mosaic_id) ?? "",
@@ -203,7 +201,7 @@ export function mapWidgetViewportBbox(
   if (
     Array.isArray(bbox) &&
     bbox.length === 4 &&
-    bbox.every((n) => typeof n === "number" && Number.isFinite(n))
+    bbox.every((n) => num(n) !== undefined)
   ) {
     return bbox as [number, number, number, number];
   }

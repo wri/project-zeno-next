@@ -392,7 +392,7 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
       },
     });
     expect(mapWidgetLayer(config(10))?.minZoom).toBe(10);
-    expect(mapWidgetLayer(config(null))).not.toHaveProperty("minZoom");
+    expect(mapWidgetLayer(config(null))?.minZoom).toBeUndefined();
   });
 
   it("treats an unknown provider as Sentinel-2 on its tile URL", () => {
