@@ -9,7 +9,7 @@ import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import type { FeatureCollection } from "geojson";
 import useImageryFocusStore from "@/app/store/imageryFocusStore";
 import { searchSentinel2 } from "@/app/store/sentinel2Captures";
-import { createBboxPolygon } from "@/app/utils/bboxUtils";
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   FocusFilters,
   SCENE_LIMITS,
