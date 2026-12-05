@@ -58,6 +58,8 @@ export function Legend(props: LegendProps) {
 
   // Controls whether the whole legend body is collapsed to just the header.
   const [isCollapsed, setIsCollapsed] = useState(false);
+  // Where focus goes when an entry removes itself: the panel's first control.
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
 
   // Track which layers are expanded (multiple can be open).
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -156,6 +158,7 @@ export function Legend(props: LegendProps) {
         <Flex alignItems="center" gap="8px">
           {headerAction}
           <IconButton
+            ref={collapseButtonRef}
             variant="ghost"
             size="2xs"
             p={0}
@@ -210,6 +213,7 @@ export function Legend(props: LegendProps) {
                     })
                   }
                   onLayerAction={(details) => onLayerAction?.(details)}
+                  focusOutside={() => collapseButtonRef.current?.focus()}
                 />
               ))}
             </ChReorderGroup>
@@ -268,8 +272,9 @@ function Item(props: {
   expanded: boolean;
   onToggleExpand: () => void;
   onLayerAction: LayerActionHandler;
+  focusOutside: () => void;
 }) {
-  const { item, expanded, onToggleExpand, onLayerAction } = props;
+  const { item, expanded, onToggleExpand, onLayerAction, focusOutside } = props;
   const dragControls = useDragControls();
 
   return (
@@ -305,6 +310,7 @@ function Item(props: {
           expanded={expanded}
           onToggleExpand={onToggleExpand}
           onLayerAction={onLayerAction}
+          focusOutside={focusOutside}
         />
       ) : (
         <LayerEntry
