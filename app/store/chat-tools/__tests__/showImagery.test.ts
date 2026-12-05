@@ -12,11 +12,6 @@ const mapState = {
       { ...layer, opacity: layer.opacity ?? 1 },
     ];
   }),
-  setLayerVisibility: vi.fn((id: string, visible: boolean) => {
-    mapState.layers = mapState.layers.map((l) =>
-      l.id === id ? { ...l, visible } : l
-    );
-  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -25,7 +20,12 @@ const mapState = {
 };
 
 vi.mock("@/app/store/mapStore", () => ({
-  default: { getState: () => mapState },
+  default: {
+    getState: () => mapState,
+    setState: (update: (s: typeof mapState) => Partial<typeof mapState>) => {
+      Object.assign(mapState, update(mapState));
+    },
+  },
 }));
 
 const showApiError = vi.fn();
@@ -116,8 +116,61 @@ describe("showImageryTool", () => {
       minzoom: 8,
       maxzoom: 14,
       bounds: tileJson.bounds,
-      imagery,
     });
+    // The legacy date_start/date_end names are read once, at the boundary.
+    expect(layer.imagery).toEqual({
+      provider: "sentinel-2",
+      mosaicId: "abc123",
+      itemCount: 9,
+      startDate: "2026-06-12",
+      endDate: "2026-06-16",
+      meanCloudCover: undefined,
+      targetDate: "2026-06-15",
+      windowDays: 30,
+      maxCloudCover: 50,
+      aoiNames: ["Paracas National Reserve"],
+    });
+  });
+
+  it("keeps a Planet payload's explicit nulls out of the layer", async () => {
+    mockFetch({});
+
+    await showImageryTool(
+      baseMsg({
+        imagery: {
+          provider: "planet",
+          tile_url: "https://planet.example.com/{z}/{x}/{y}.png",
+          tilejson_url: "https://planet.example.com/tilejson.json",
+          mosaic_id: "planet:2026-07",
+          item_count: null,
+          start_date: "2026-07-01",
+          end_date: "2026-07-31",
+          mean_cloud_cover: null,
+          min_cloud_cover: null,
+          max_cloud_cover_observed: null,
+          target_date: "2026-07-01",
+          window_days: null,
+          max_cloud_cover: null,
+          aoi_names: ["Tabatinga"],
+        },
+      })
+    );
+
+    const layer = mapState.addLayer.mock.calls[0][0] as Layer;
+    expect(layer.imagery).toEqual({
+      provider: "planet",
+      mosaicId: "planet:2026-07",
+      itemCount: undefined,
+      startDate: "2026-07-01",
+      endDate: "2026-07-31",
+      meanCloudCover: undefined,
+      targetDate: "2026-07-01",
+      windowDays: undefined,
+      maxCloudCover: undefined,
+      aoiNames: ["Tabatinga"],
+    });
+    expect(Object.values(layer.imagery!)).not.toContain(null);
+    expect(layer.startDate).toBe("2026-07-01");
   });
 
   it("requests the TileJSON without auth headers for non-API hosts", async () => {
@@ -207,7 +260,7 @@ describe("showImageryTool", () => {
         name: "Satellite Imagery",
         type: "raster",
         visible: true,
-        imagery: { ...imagery, mosaic_id: "old" },
+        imagery: { provider: "sentinel-2", mosaicId: "old", aoiNames: [] },
       },
     ] as Layer[];
 
@@ -285,11 +338,12 @@ describe("showImageryTool", () => {
       windowDays: 30,
       maxCloudCover: 50,
       maxItems: 50,
+      sort: "cloud" as const,
     };
     const decoded = {
       ...recipe,
       aoiNames: ["Paracas National Reserve"],
-      sort: "cloud",
+      sort: "cloud" as const,
     };
 
     beforeEach(() => {
@@ -377,6 +431,7 @@ describe("showImageryTool", () => {
         windowDays: 7,
         maxCloudCover: 50,
         maxItems: 50,
+        sort: "cloud" as const,
       };
       const addMessage = vi.fn();
       const order: string[] = [];

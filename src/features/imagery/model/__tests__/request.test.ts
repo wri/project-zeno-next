@@ -5,7 +5,6 @@ import {
   encodeRecipe,
   normalizeRequest,
   searchRange,
-  shiftIsoDate,
   type Sentinel2Request,
 } from "../request";
 
@@ -30,6 +29,7 @@ const twoAreas: Sentinel2Request = {
   windowDays: 30,
   maxCloudCover: 50,
   maxItems: 50,
+  sort: "cloud",
 };
 
 describe("encodeRecipe", () => {
@@ -46,6 +46,7 @@ describe("encodeRecipe", () => {
         windowDays: 7,
         maxCloudCover: 50,
         maxItems: 50,
+        sort: "cloud",
       })
     ).toBe(BACKEND_TOKEN_CUSTOM);
   });
@@ -109,6 +110,7 @@ describe("normalizeRequest", () => {
       windowDays: 400,
       maxCloudCover: 0,
       maxItems: 500,
+      sort: "cloud",
     });
     expect([r.windowDays, r.maxCloudCover, r.maxItems]).toEqual([183, 1, 100]);
   });
@@ -131,8 +133,14 @@ describe("searchRange", () => {
     ).toEqual({ start: "2026-11-13", end: "2026-11-25" });
   });
 
-  it("crosses month and year ends", () => {
-    expect(shiftIsoDate("2026-12-28", 7)).toBe("2027-01-04");
+  it("never starts after it ends when the whole window is in the future", () => {
+    // The agent can send any target date; the filter popover stops at today.
+    expect(
+      searchRange(
+        { ...twoAreas, targetDate: "2027-01-10", windowDays: 7 },
+        "2026-11-25"
+      )
+    ).toEqual({ start: "2026-11-25", end: "2026-11-25" });
   });
 });
 

@@ -13,11 +13,10 @@ type Bounds = [number, number, number, number];
 /** proj4 definition of a WGS 84 / UTM zone EPSG code (326xx north, 327xx south). */
 function utmDefinition(epsg: number): string | null {
   const zone = epsg % 100;
-  if (Math.floor(epsg / 100) === 326 && zone >= 1 && zone <= 60) {
-    return `+proj=utm +zone=${zone} +datum=WGS84 +units=m +no_defs`;
-  }
-  if (Math.floor(epsg / 100) === 327 && zone >= 1 && zone <= 60) {
-    return `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`;
+  const series = Math.floor(epsg / 100);
+  if ((series === 326 || series === 327) && zone >= 1 && zone <= 60) {
+    const south = series === 327 ? " +south" : "";
+    return `+proj=utm +zone=${zone}${south} +datum=WGS84 +units=m +no_defs`;
   }
   return null;
 }
@@ -36,25 +35,27 @@ async function resolveThumb(
   scenes: Scene[],
   bounds: Bounds
 ): Promise<Thumb | null> {
-  const candidates = scenes.filter(
-    (s) => s.rank === 0 && s.thumbnailHref && s.epsg && s.extent
+  const candidates = scenes.flatMap((s) =>
+    s.rank === 0 && s.thumbnailHref && s.epsg && s.extent
+      ? [{ href: s.thumbnailHref, epsg: s.epsg, extent: s.extent }]
+      : []
   );
   if (candidates.length === 0) return null;
   const { default: proj4 } = await import("proj4");
   const [west, south, east, north] = bounds;
   let overlapping: Thumb | null = null;
   for (const scene of candidates) {
-    const definition = utmDefinition(scene.epsg!);
+    const definition = utmDefinition(scene.epsg);
     if (!definition) continue;
     const toUtm = proj4("WGS84", definition);
     const area = boundingBox(
       boxCorners(bounds).map((p) => toUtm.forward(p) as [number, number])
     );
-    const crop = previewCrop(scene.extent!, area);
+    const crop = previewCrop(scene.extent, area);
     if (!crop) continue;
     const [cx, cy] = toUtm.forward([(west + east) / 2, (south + north) / 2]);
-    const [minX, minY, maxX, maxY] = scene.extent!;
-    const thumb = { href: scene.thumbnailHref!, crop };
+    const [minX, minY, maxX, maxY] = scene.extent;
+    const thumb = { href: scene.href, crop };
     if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY) return thumb;
     overlapping ??= thumb;
   }
@@ -64,18 +65,21 @@ async function resolveThumb(
 /**
  * A satellite-imagery thumbnail: the best scene's preview cropped to the
  * area (`bounds`, lon/lat), or the uncropped preview when the area or the
- * scene's projection is unknown, or `fallback` (the imagery placeholder)
- * when there is no preview or it fails to load.
+ * scene's projection is unknown, or `src` (one tile of a tiler mosaic) when
+ * there is no scene preview, or `fallback` (the imagery placeholder) when
+ * there is no image or it fails to load.
  */
 export function SceneThumbnail({
   scenes,
   bounds,
   size,
+  src,
   fallback,
 }: {
   scenes: Scene[];
   bounds?: Bounds;
   size: number;
+  src?: string;
   fallback?: ReactNode;
 }) {
   const [thumb, setThumb] = useState<Thumb | null>(null);
@@ -97,7 +101,7 @@ export function SceneThumbnail({
     };
   }, [scenes, bounds]);
 
-  const href = thumb?.href ?? firstHref;
+  const href = thumb?.href ?? firstHref ?? src;
   if (!href || href === failedHref) {
     return <>{fallback ?? <ImageryPlaceholder size={size} />}</>;
   }

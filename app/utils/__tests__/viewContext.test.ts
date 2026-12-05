@@ -7,6 +7,7 @@ import {
   type InsightWorkspaceState,
 } from "../viewContext";
 import type { Layer } from "@/app/store/layerManagerSlice";
+import { toLayerImagery } from "@/app/utils/imagery";
 import type { InsightWidget } from "@/app/types/chat";
 
 function fakeMapRef(bounds: {
@@ -225,14 +226,14 @@ describe("buildVisibleImagery", () => {
     visible: true,
     imagery: {
       provider: "sentinel-2",
-      mosaic_id: "x",
-      target_date: "2026-06-15",
-      window_days: 7,
-      max_cloud_cover: 20,
-      aoi_names: ["Paracas"],
-      item_count: 9,
-      start_date: "2026-06-10",
-      end_date: "2026-06-18",
+      mosaicId: "x",
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
+      itemCount: 9,
+      startDate: "2026-06-10",
+      endDate: "2026-06-18",
     },
     ...overrides,
   });
@@ -245,16 +246,25 @@ describe("buildVisibleImagery", () => {
       windowDays: 7,
       maxCloudCover: 20,
       maxItems: 50,
+      sort: "cloud" as const,
     };
     expect(
       buildVisibleImagery([
-        layer({ sentinel2: { request, status: "no_scenes", scenes: [] } }),
+        layer({
+          sentinel2: {
+            request,
+            status: "no_scenes",
+            scenes: [],
+            summary: { itemCount: 0 },
+            found: 0,
+            candidates: [],
+          },
+        }),
       ])
     ).toEqual([
       {
         imagery_id: "x",
         provider: "sentinel-2",
-        render: "client",
         status: "no_scenes",
         aoi_names: ["Paracas"],
         target_date: "2026-06-15",
@@ -274,7 +284,38 @@ describe("buildVisibleImagery", () => {
       { id: "d", name: "Tree cover loss", type: "raster", visible: true },
     ]);
     expect(result).toHaveLength(1);
-    expect(result?.[0].render).toBe("tiler");
+    expect(result?.[0].imagery_id).toBe("x");
+  });
+
+  it("reads explicit nulls and legacy date fields like the legend does", () => {
+    const [entry] = buildVisibleImagery([
+      layer({
+        imagery: toLayerImagery({
+          mosaic_id: "x",
+          aoi_names: ["Paracas"],
+          provider: null,
+          target_date: null,
+          window_days: null,
+          max_cloud_cover: null,
+          item_count: null,
+          start_date: null,
+          end_date: null,
+          date_start: "2026-05-01",
+          date_end: "2026-05-31",
+        }),
+      }),
+    ])!;
+    expect(entry).toEqual({
+      imagery_id: "x",
+      provider: "sentinel-2",
+      aoi_names: ["Paracas"],
+      target_date: undefined,
+      window_days: undefined,
+      max_cloud_cover: undefined,
+      item_count: undefined,
+      start_date: "2026-05-01",
+      end_date: "2026-05-31",
+    });
   });
 
   it("is sent with the map view context", () => {

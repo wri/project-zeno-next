@@ -13,6 +13,10 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
+import {
+  removeImageryCapture,
+  selectImageryCapture,
+} from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
   CONTEXT_LAYER_METADATA,
@@ -145,7 +149,6 @@ export function useLegendHook() {
   const {
     layers: managedLayers,
     setLayerOpacity,
-    setLayerVisibility,
     removeLayer,
     reorderLayers,
     selectAreaLayer,
@@ -318,6 +321,16 @@ export function useLegendHook() {
         return;
       }
 
+      if (action === "imagery-select") {
+        selectImageryCapture(payload.id);
+        return;
+      }
+
+      if (action === "imagery-remove") {
+        removeImageryCapture(payload.id);
+        return;
+      }
+
       // The boundary entry's controls act on the boundary layer: removing
       // it turns the layer off (and its Boundaries card).
       if (payload.id === BOUNDARY_LEGEND_ID) {
@@ -354,16 +367,12 @@ export function useLegendHook() {
           }
           setLayerOpacity(payload.id, payload.opacity / 100);
           break;
-        case "visibility":
-          setLayerVisibility(payload.id, payload.visible);
-          break;
       }
     },
     [
       managedLayers,
       removeLayer,
       setLayerOpacity,
-      setLayerVisibility,
       reorderLayers,
       setSelectAreaLayer,
       setBoundaryOpacity,

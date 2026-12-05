@@ -30,8 +30,9 @@ import DynamicTileLayers, {
 } from "./map/layers/DynamicTileLayers";
 import VectorDataLayers from "./map/layers/VectorDataLayers";
 import ClientImageryLayers, {
-  ImageryAnchorLayer,
+  IMAGERY_SENTINEL_ID,
 } from "./map/layers/ClientImageryLayers";
+import { ImageryAnchor } from "@/src/features/imagery";
 import AoiVectorTileLayers from "./map/layers/AoiVectorTileLayers";
 import SelectAreaLayer from "./map/layers/select-area-layer";
 import { useLegendHook } from "@/app/components/legend/useLegendHook";
@@ -289,7 +290,7 @@ function Map({
         </Flex>
         {/* Anchor for client-rendered imagery (deck.gl): mounted before the
             raster-top sentinel, so every raster layer sits above it. */}
-        <ImageryAnchorLayer />
+        <ImageryAnchor id={IMAGERY_SENTINEL_ID} />
         {/* Sentinel layer: caps raster layers below AOI/GeoJSON outlines.
             Must be added before DynamicTileLayers so the sentinel exists
             when the topmost raster layer references it as beforeId. */}

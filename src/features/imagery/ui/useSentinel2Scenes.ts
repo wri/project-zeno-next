@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { findScenes, type SceneSearchResult } from "../api/find-scenes";
 import { toFeatureCollection } from "../lib/search";
@@ -24,11 +24,12 @@ export function useSentinel2Scenes(
 ): SceneSearchResult | undefined {
   const { data } = useQuery({
     queryKey: ["sentinel2-scenes", request ? encodeRecipe(request) : null],
-    queryFn: async () => {
-      const shapes = await Promise.all(request!.aois.map(loadGeometry));
-      return findScenes(request!, toFeatureCollection(shapes));
-    },
-    enabled: !!request,
+    queryFn: request
+      ? async () => {
+          const shapes = await Promise.all(request.aois.map(loadGeometry));
+          return findScenes(request, toFeatureCollection(shapes));
+        }
+      : skipToken,
     staleTime: Infinity,
   });
   return data;

@@ -18,11 +18,6 @@ const mapState = {
       l.id === id ? { ...l, ...patch } : l
     );
   }),
-  setLayerVisibility: vi.fn((id: string, visible: boolean) => {
-    mapState.layers = mapState.layers.map((l) =>
-      l.id === id ? { ...l, visible } : l
-    );
-  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -30,7 +25,12 @@ const mapState = {
   }),
 };
 vi.mock("@/app/store/mapStore", () => ({
-  default: { getState: () => mapState },
+  default: {
+    getState: () => mapState,
+    setState: (update: (s: typeof mapState) => Partial<typeof mapState>) => {
+      Object.assign(mapState, update(mapState));
+    },
+  },
 }));
 
 const fetchGeometry = vi.fn();
@@ -71,6 +71,7 @@ const request: Sentinel2Request = {
   windowDays: 7,
   maxCloudCover: 20,
   maxItems: 50,
+  sort: "cloud",
 };
 
 const scene: Scene = {
@@ -78,6 +79,7 @@ const scene: Scene = {
   bbox: [-77, -14, -76, -13],
   datetime: "2026-06-14T15:20:00Z",
   cloudCover: 4,
+  nodata: 0,
   gridCode: "MGRS-18LTM",
   visualHref: "https://sentinel-cogs/TCI.tif",
   thumbnailHref: "https://sentinel-cogs/preview.jpg",
@@ -92,8 +94,6 @@ const okResult: SceneSearchResult = {
     startDate: "2026-06-14",
     endDate: "2026-06-14",
     meanCloudCover: 4,
-    minCloudCover: 4,
-    maxCloudCover: 4,
   },
   found: 1,
   candidates: [scene],
@@ -125,20 +125,18 @@ describe("showSentinel2Capture", () => {
     expect(added.sentinel2?.status).toBe("searching");
 
     const layer = mapState.layers[0];
-    expect(layer.sentinel2).toEqual({
-      request,
-      status: "ok",
-      scenes: [scene],
-      found: 1,
-    });
-    expect(layer.imagery).toMatchObject({
+    expect(layer.sentinel2).toEqual({ request, ...okResult });
+    expect(layer.imagery).toEqual({
       provider: "sentinel-2",
-      mosaic_id: encodeRecipe(request),
-      item_count: 1,
-      start_date: "2026-06-14",
-      window_days: 7,
-      max_cloud_cover: 20,
-      aoi_names: ["Paracas"],
+      mosaicId: encodeRecipe(request),
+      itemCount: 1,
+      startDate: "2026-06-14",
+      endDate: "2026-06-14",
+      meanCloudCover: 4,
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
     });
     expect(layer.bounds).toEqual([-77, -14, -76, -13]);
     expect(layer.minzoom).toBe(8);
@@ -178,6 +176,20 @@ describe("showSentinel2Capture", () => {
     expect(mapState.layers).toHaveLength(1);
   });
 
+  it("keeps the scenes on screen while a repeat search runs", async () => {
+    fetchGeometry.mockResolvedValue({ geometry: square });
+    await showSentinel2Capture(request);
+    let finish!: (result: SceneSearchResult) => void;
+    findScenes.mockReturnValueOnce(
+      new Promise<SceneSearchResult>((resolve) => (finish = resolve))
+    );
+    const repeat = showSentinel2Capture(request);
+    await vi.waitFor(() => expect(findScenes).toHaveBeenCalledTimes(2));
+    expect(mapState.layers[0].sentinel2).toEqual({ request, ...okResult });
+    finish(okResult);
+    await repeat;
+  });
+
   it("searches again after a failed search", async () => {
     fetchGeometry.mockResolvedValue({ geometry: square });
     findScenes.mockResolvedValueOnce({
@@ -203,8 +215,7 @@ describe("previewSentinel2", () => {
     fetchGeometry.mockResolvedValue({ geometry: square });
     findScenes.mockResolvedValue({ ...okResult, found: 30 });
     expect(await previewSentinel2(request)).toEqual({
-      status: "ok",
-      sceneCount: 1,
+      ...okResult,
       found: 30,
     });
     expect(mapState.layers).toHaveLength(0);

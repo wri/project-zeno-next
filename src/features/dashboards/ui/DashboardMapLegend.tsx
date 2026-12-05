@@ -31,9 +31,12 @@ import {
 import type { MapWidgetLayer } from "../lib/mapWidgets";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
-import type { SceneSearchResult } from "@/src/features/imagery";
+import {
+  CAPTURE_STATUS_COPY,
+  type SceneSearchResult,
+} from "@/src/features/imagery";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import { buildImageryGroup } from "@/app/utils/imagery";
+import { buildImageryGroup, withSceneSummary } from "@/app/utils/imagery";
 
 /** Per-sub-layer legend opacity, 0–100 (main dataset · context sub-layer). */
 export interface MapWidgetOpacity {
@@ -144,7 +147,7 @@ function ImageryWidgetLegend({
         )}
       </Flex>
       {group.updating ? (
-        <Text color="fg.muted">Searching scenes…</Text>
+        <Text color="fg.muted">{CAPTURE_STATUS_COPY.searching.card}</Text>
       ) : (
         <Flex gap={1} flexWrap="wrap" align="center">
           {group.params.map((p) => (
@@ -181,25 +184,14 @@ export function imageryLegendLayer(
     type: "raster",
     visible: true,
     opacity: opacity / 100,
-    imagery: {
-      ...layer.imagery!,
-      ...(summary
-        ? {
-            item_count: summary.itemCount,
-            start_date: summary.startDate ?? null,
-            end_date: summary.endDate ?? null,
-            mean_cloud_cover: summary.meanCloudCover ?? null,
-          }
-        : {}),
-    },
+    imagery: summary
+      ? withSceneSummary(layer.imagery!, summary)
+      : layer.imagery!,
     ...(layer.sentinel2
       ? {
-          sentinel2: {
-            request: layer.sentinel2,
-            status: scenes?.status ?? "searching",
-            scenes: scenes?.scenes ?? [],
-            found: scenes?.found,
-          },
+          sentinel2: scenes
+            ? { request: layer.sentinel2, ...scenes }
+            : { request: layer.sentinel2, status: "searching" as const },
         }
       : {}),
   };

@@ -12,10 +12,10 @@ import {
   FIRST_SCENE_DATE,
   WINDOW_OPTIONS,
   searchRange,
-  shiftIsoDate,
   type SceneSort,
   type Sentinel2Request,
 } from "../../model/request";
+import { shiftIsoDate } from "@/src/shared/lib/iso-date";
 import { cloudWeather, formatSceneDate } from "./cloudCover";
 import { DateTimeline, type TimelineScene } from "./DateTimeline";
 

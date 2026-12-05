@@ -33,6 +33,7 @@ import { fetchGeometry } from "@/app/utils/geometryClient";
 import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import {
+  ImageryAnchor,
   Sentinel2Layers,
   useSentinel2Scenes,
   type AoiGeometryLoader,
@@ -284,13 +285,7 @@ export default function DashboardMapWidget({
         </Source>
         {/* Anchor for client-rendered imagery: above the basemap, below
             the context/main rasters and the outline. */}
-        <Source
-          id={IMAGERY_ANCHOR_ID}
-          type="geojson"
-          data={{ type: "FeatureCollection", features: [] }}
-        >
-          <Layer id={IMAGERY_ANCHOR_ID} type="line" paint={{}} />
-        </Source>
+        <ImageryAnchor id={IMAGERY_ANCHOR_ID} />
         {imageryCaptures.length > 0 && (
           <Suspense fallback={null}>
             <Sentinel2Layers
