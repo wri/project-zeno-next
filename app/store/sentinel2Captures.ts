@@ -17,7 +17,11 @@ import {
   sentinel2Imagery,
 } from "@/app/utils/imagery";
 import useMapStore from "./mapStore";
-import { promoteImageryLayer } from "./chat-tools/imageryLayers";
+import {
+  promoteImageryLayer,
+  restoreImagery,
+  type RemovedImagery,
+} from "./chat-tools/imageryLayers";
 
 /**
  * Client-rendered Sentinel-2 captures: the browser searches earth-search and
@@ -62,7 +66,7 @@ export async function showSentinel2Capture(
   token: string = encodeRecipe(request)
 ): Promise<void> {
   const id = imageryLayerId(token);
-  const { addLayer, updateLayer } = useMapStore.getState();
+  const { addLayer } = useMapStore.getState();
   const existing = useMapStore.getState().layers.find((l) => l.id === id);
 
   addLayer({
@@ -82,7 +86,20 @@ export async function showSentinel2Capture(
         : { request, status: "searching" },
   });
   promoteImageryLayer(id);
+  await searchCapture(id, request, token);
+}
 
+/**
+ * Search a capture's scenes and fill them in, with its area's bounds and the
+ * dates and counts of what it found. updateLayer is a no-op if the user
+ * removed the capture meanwhile.
+ */
+async function searchCapture(
+  id: string,
+  request: Sentinel2Request,
+  token: string
+): Promise<void> {
+  const { updateLayer } = useMapStore.getState();
   let aoi: FeatureCollection;
   try {
     aoi = await loadAoiGeometry(request);
@@ -96,11 +113,29 @@ export async function showSentinel2Capture(
   // Bounds before the search, so the map can mark the area while it runs.
   updateLayer(id, { bounds: [west, south, east, north] });
   const result = await findScenes(request, aoi);
-  // updateLayer is a no-op if the user removed the capture meanwhile.
   updateLayer(id, {
     sentinel2: { request, ...result },
     imagery: sentinel2Imagery(request, token, result.summary),
   });
+}
+
+/**
+ * Undo "Remove all imagery" (restoreImagery), and search again for each
+ * capture that was still searching: if its search ended while the capture
+ * was off the map, the result was dropped, and it would search forever. A
+ * second search for the same request is harmless.
+ */
+export function restoreImageryCaptures(removed: RemovedImagery): void {
+  restoreImagery(removed);
+  for (const layer of removed.layers) {
+    if (layer.sentinel2?.status === "searching" && layer.imagery) {
+      void searchCapture(
+        layer.id,
+        layer.sentinel2.request,
+        layer.imagery.mosaicId
+      );
+    }
+  }
 }
 
 /** What a request would show, for the legend's Edit popover. */

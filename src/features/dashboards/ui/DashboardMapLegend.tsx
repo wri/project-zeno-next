@@ -96,8 +96,8 @@ export default function DashboardMapLegend({
 
 /**
  * An imagery map's legend: the explorer legend's parameter chips (dates,
- * window, cloud limit, area, ranking, scene count), read-only, and the note
- * when no scene matched. One block, the same on screen and on paper.
+ * cloud limit, area, ranking), read-only, and the note when no scene
+ * matched. One block, the same on screen and on paper.
  */
 function ImageryWidgetLegend({
   layer,

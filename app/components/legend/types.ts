@@ -71,10 +71,9 @@ export interface ImageryLegendCapture {
   layerId: string;
   /** Mosaic AOI names joined — the group header the capture sorts under. */
   areaLabel: string;
-  /** e.g. "15 Jun 2026" */
+  /** e.g. "Nov 19 – 29, 2026" (the image dates), or "Mar 2026" (Planet) */
   dateLabel: string;
-  /** e.g. "±15 days · cloud <20% · 6 scenes", or "Planet"; empty when the
-   * payload lacks the fields */
+  /** e.g. "Sentinel-2 · cloud <20% · 6 scenes", or "Planet" */
   metaLabel: string;
   /** The capture on the map (one shows at a time). */
   live: boolean;

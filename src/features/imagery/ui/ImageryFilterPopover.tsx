@@ -20,7 +20,10 @@ import {
   type Sentinel2Request,
 } from "../model/request";
 import { SCENE_LIMITS } from "../model/scenes";
-import { CAPTURE_STATUS_COPY } from "../model/status-copy";
+import {
+  CAPTURE_STATUS_COPY,
+  EDIT_ADDS_CAPTURE_NOTE,
+} from "../model/status-copy";
 import { droppedByLimits, type SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -237,6 +240,9 @@ export function ImageryFilterPopover(props: {
               {draft.sort === "cloud"
                 ? "the least cloudy of the window first."
                 : "the nearest to the date first."}
+            </Text>
+            <Text fontSize="xs" color="fg.muted">
+              {EDIT_ADDS_CAPTURE_NOTE}
             </Text>
             <Flex justifyContent="flex-end" gap={2}>
               <Button

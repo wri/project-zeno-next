@@ -369,51 +369,35 @@ function CaptureRow({
             size={24}
           />
           <Flex flexDir="column" gap="2px" minW={0}>
+            {/* Only the weight marks the capture on the map: the others are
+                choices, not disabled, so they keep a 4.5:1 contrast. */}
             <Text
               fontSize="xs"
               fontWeight={capture.live ? "semibold" : "normal"}
-              color={capture.live ? "#3A4048" : "#737C94"}
+              color="neutral.600"
               truncate
             >
               {capture.dateLabel}
             </Text>
-            {capture.metaLabel && (
-              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-                {capture.metaLabel}
-              </Text>
-            )}
+            <Text
+              fontFamily="mono"
+              fontSize="10px"
+              color="neutral.500"
+              truncate
+            >
+              {capture.metaLabel}
+            </Text>
           </Flex>
         </Flex>
-        <Flex gap={2} alignItems="center" flexShrink={0}>
-          {capture.live && (
-            <Flex
-              h="16px"
-              px="4px"
-              alignItems="center"
-              rounded="4px"
-              bg="#F0F4FF"
-            >
-              <Text
-                fontFamily="mono"
-                fontSize="8px"
-                fontWeight="bold"
-                letterSpacing="0.08px"
-                color="#21509A"
-              >
-                LIVE
-              </Text>
-            </Flex>
-          )}
-          <RadioGroup.ItemIndicator />
-        </Flex>
+        <RadioGroup.ItemIndicator flexShrink={0} />
       </RadioGroup.Item>
       <IconButton
         variant="ghost"
         size="2xs"
-        minW={5}
-        h={5}
+        minW={6}
+        h={6}
         flexShrink={0}
-        color="#737C94"
+        color="neutral.500"
         aria-label={`Remove the ${capture.dateLabel} capture`}
         onClick={() =>
           onLayerAction({
@@ -422,7 +406,7 @@ function CaptureRow({
           })
         }
       >
-        <XIcon size={12} />
+        <XIcon size={14} />
       </IconButton>
     </Flex>
   );
