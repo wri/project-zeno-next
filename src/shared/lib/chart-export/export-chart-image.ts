@@ -69,21 +69,23 @@ function drawTitle(
   );
 }
 
-/** Shared sanitizer for export filenames: strips anything but letters/digits. */
-export function sanitizeFilenameBase(
+/** Download filename: sanitized title (letters/digits only) + YYYYMMDD stamp. */
+function exportFilename(
   title: string | undefined,
-  fallback: string
+  fallback: string,
+  ext: string
 ): string {
-  return (title || fallback).replace(/[^a-z0-9]/gi, "_");
-}
-
-/** YYYYMMDD for today, shared by every dated export filename. */
-export function todayStamp(): string {
-  return new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const base = (title || fallback).replace(/[^a-z0-9]/gi, "_");
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  return `${base}_${stamp}.${ext}`;
 }
 
 export function chartImageFilename(title: string | undefined): string {
-  return `${sanitizeFilenameBase(title, "chart")}_${todayStamp()}.png`;
+  return exportFilename(title, "chart", "png");
+}
+
+export function csvFilename(title: string | undefined): string {
+  return exportFilename(title, "data", "csv");
 }
 
 export async function exportChartImage(

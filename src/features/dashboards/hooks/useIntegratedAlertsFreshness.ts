@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchIntegratedAlertsFreshness } from "../api/analytics";
-import { dashboardKeys } from "./dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 
 // A new release lands at most daily, and the analytics API holds its version
 // marker for an hour, so re-checking more often would only repeat the answer.

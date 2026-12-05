@@ -7,8 +7,8 @@ import ChatHistoryView from "./ChatHistoryView";
 import AvailablePromptsCard from "./components/AvailablePromptsCard";
 import ChatPanelDisclaimer from "./ChatPanelDisclaimer";
 import PromptQuotaNotice from "./PromptQuotaNotice";
-import { chatPanelCardStyle } from "./chatPanelShared";
-import { FULLSIZE_CHAT_PANEL_WIDTH_PX } from "./explorationLayout";
+import { chatPanelCardStyle } from "@/src/shared/ui/exploration-panel/chat-panel-shared";
+import { FULLSIZE_CHAT_PANEL_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { usePromptQuota } from "./hooks/usePromptQuota";
 import useSidebarStore from "./store/sidebarStore";
 

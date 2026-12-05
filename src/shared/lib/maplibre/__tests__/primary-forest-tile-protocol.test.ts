@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("maplibre-gl", () => ({ default: { addProtocol: vi.fn() } }));
 
-import { patchPrimaryForestTileUrl } from "../primaryForestTileProtocol";
+import { patchPrimaryForestTileUrl } from "../primary-forest-tile-protocol";
 
 describe("patchPrimaryForestTileUrl", () => {
   const url =

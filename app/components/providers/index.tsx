@@ -9,7 +9,7 @@ import useAuthStore from "@/app/store/authStore";
 import { getToken, clearToken, apiFetch } from "@/src/shared/api/api-client";
 import { parseAuthMe } from "@/app/lib/auth-me";
 import { queryClient } from "@/src/shared/api/query-client";
-import { uiLocale } from "@/app/utils/uiLocale";
+import { uiLocale } from "@/src/shared/lib/i18n/ui-locale";
 import { applyLocale, i18n, I18nextProvider } from "@/src/shared/lib/i18n";
 import { usePathname } from "@/src/shared/lib/router";
 

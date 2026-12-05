@@ -1,6 +1,6 @@
 import { Source, Layer as MapLayer } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
-import { createBboxPolygon } from "@/app/utils/bboxUtils";
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { BasemapTheme } from "../BasemapSelector";
 
 interface PendingDrawAreaProps {

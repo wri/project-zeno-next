@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
 
-import { CHAT_DISCLAIMER_TEXT } from "./chatPanelShared";
+import { CHAT_DISCLAIMER_TEXT } from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 
 interface ChatPanelDisclaimerProps {
   /**

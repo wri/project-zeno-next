@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import "@/app/utils/maplibreWorker";
+import "@/src/shared/lib/maplibre/maplibre-worker";
 import MapGl, {
   AttributionControl,
   Layer,
@@ -7,7 +7,7 @@ import MapGl, {
   MapRef,
 } from "react-map-gl/maplibre";
 import { useState, useRef, useEffect, type ReactNode } from "react";
-import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
+import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import {
   AbsoluteCenter,
   Code,
@@ -43,9 +43,9 @@ import InsightWorkspace from "./InsightWorkspace";
 import DisclaimerPanel from "./DisclaimerPanel";
 import useInsightStore from "@/app/store/insightStore";
 import useChatStore from "@/app/store/chatStore";
-import { buildBasemapTileUrl } from "@/app/utils/basemapTileUrl";
+import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
 import DebugToastsPanel from "@/app/components/DebugToastsPanel";
-import { MAP_LEGEND_ATTR } from "@/app/explorationLayout";
+import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { ImageryZoomHint } from "./map/ImageryZoomHint";
 import ImageryFocusMode from "./map/ImageryFocusMode";
 import { useImageryFocusActive } from "@/app/store/imageryFocusStore";

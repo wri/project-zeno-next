@@ -15,8 +15,8 @@ import {
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
-} from "@/app/chatPanelShared";
-import { getCatalogLeftPx } from "@/app/explorationLayout";
+} from "@/src/shared/ui/exploration-panel/chat-panel-shared";
+import { getCatalogLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -34,7 +34,12 @@ import { searchDatasets } from "@/app/utils/searchDatasets";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 
 import { DatasetRow } from "./DatasetRow";
-import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
+import {
+  PanelEmpty,
+  PanelList,
+  PanelPills,
+  PanelSection,
+} from "@/src/shared/ui/panel-list/PanelList";
 import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 
 /** Matches ChatPanel compact/full-size enter & exit (slide from the left). */

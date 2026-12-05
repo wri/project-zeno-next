@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Polygon } from "geojson";
 
 import { useCustomAreasCreate } from "@/app/hooks/useCustomAreasCreate";
-import { generateRandomName } from "@/app/utils/generateRandomName";
+import { generateRandomName } from "@/src/shared/lib/generate-random-name/generate-random-name";
 import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 import {
   AreaUploadError,

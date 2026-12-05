@@ -7,7 +7,7 @@ import {
 } from "@/app/types/chat";
 import useMapStore from "../mapStore";
 import { fetchGeometry } from "@/app/utils/geometryClient";
-import { aoiFlyBounds } from "@/app/utils/bboxUtils";
+import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 import { aoiFeatureRef, GeoJsonEntry } from "../layerManagerSlice";
 import { selectLayerOptions } from "@/app/types/map";
 
