@@ -13,7 +13,6 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
-import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
 import {
   removeImageryCapture,
   selectImageryCapture,
@@ -31,6 +30,7 @@ import {
 } from "@/app/types/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
+import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
 import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
@@ -314,8 +314,8 @@ export function useLegendHook() {
         return;
       }
 
-      // The Edit popover asks for a new Sentinel-2 capture; it becomes the
-      // live capture.
+      // The Edit popover and the quick fixes ask for a new Sentinel-2
+      // capture; it becomes the live capture.
       if (action === "imagery-request") {
         void showSentinel2Capture(payload.request);
         return;

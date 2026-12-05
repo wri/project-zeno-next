@@ -31,11 +31,16 @@ import type {
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
+  IMAGERY_FOCUS_FLAG,
   ImageryFilterPopover,
   SceneThumbnail,
+  type CaptureStatus,
   type Sentinel2Request,
 } from "@/src/features/imagery";
+import useImageryFocusStore from "@/app/store/imageryFocusStore";
+import useMapStore from "@/app/store/mapStore";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -71,6 +76,9 @@ export function ImageryLegendEntry(
     onToggleExpand,
   } = props;
 
+  // With the imagery-focus flag, Edit opens the focus editor and the quick
+  // fixes show. Without it, Edit opens the simple filter popover.
+  const focusMode = useFeatureFlag(IMAGERY_FOCUS_FLAG);
   const requestImagery = (request: Sentinel2Request) =>
     onLayerAction({ action: "imagery-request", payload: { request } });
 
@@ -219,7 +227,32 @@ export function ImageryLegendEntry(
                       maxValueWidth={p.maxValueWidth}
                     />
                   ))}
-                  {sentinel2 && (
+                  {sentinel2 && focusMode && (
+                    <Button
+                      variant="plain"
+                      size="xs"
+                      h="20px"
+                      px={1}
+                      fontSize="xs"
+                      color="primary.500"
+                      textDecoration="underline"
+                      aria-label="Edit imagery date, window and cloud cover"
+                      onClick={() => {
+                        // The live capture's area, so the editor can frame
+                        // it before its first search returns.
+                        const liveId = captures.find((c) => c.live)?.layerId;
+                        const bounds = useMapStore
+                          .getState()
+                          .layers.find((l) => l.id === liveId)?.bounds;
+                        useImageryFocusStore
+                          .getState()
+                          .open(sentinel2.request, bounds);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  )}
+                  {sentinel2 && !focusMode && (
                     <ImageryFilterPopover
                       request={sentinel2.request}
                       onApply={requestImagery}
@@ -242,6 +275,13 @@ export function ImageryLegendEntry(
                 </Flex>
               )}
               {note && <Text fontSize="xs">{note}</Text>}
+              {sentinel2 && focusMode && (
+                <QuickFixes
+                  request={sentinel2.request}
+                  status={sentinel2.status}
+                  onRequest={requestImagery}
+                />
+              )}
               {captures.length > 0 && (
                 <>
                   <Box h="1px" bg="border" mx={-4} />
@@ -480,6 +520,52 @@ function ImageryThumbnail(props: {
         </Flex>
       )}
     </Box>
+  );
+}
+
+/**
+ * One-click fixes under a capture that showed nothing: widen the window or
+ * loosen the cloud limit when no scene matched, retry when the search
+ * failed. A too-large area has no fix here (the area comes from the AOI).
+ */
+function QuickFixes(props: {
+  request: Sentinel2Request;
+  status: CaptureStatus;
+  onRequest: (request: Sentinel2Request) => void;
+}) {
+  const { request, status, onRequest } = props;
+  const fixes: { label: string; request: Sentinel2Request }[] = [];
+  if (status === "no_scenes") {
+    if (request.windowDays < 30) {
+      fixes.push({
+        label: "Widen to ±30 days",
+        request: { ...request, windowDays: 30 },
+      });
+    }
+    if (request.maxCloudCover < 80) {
+      fixes.push({
+        label: "Allow 80% cloud",
+        request: { ...request, maxCloudCover: 80 },
+      });
+    }
+  }
+  if (status === "error") fixes.push({ label: "Try again", request });
+  if (fixes.length === 0) return null;
+  return (
+    <Flex gap={1} flexWrap="wrap">
+      {fixes.map((fix) => (
+        <Button
+          key={fix.label}
+          size="xs"
+          variant="outline"
+          h="22px"
+          fontSize="xs"
+          onClick={() => onRequest(fix.request)}
+        >
+          {fix.label}
+        </Button>
+      ))}
+    </Flex>
   );
 }
 

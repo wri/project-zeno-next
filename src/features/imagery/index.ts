@@ -6,7 +6,8 @@
  *   selection and limits.
  * - api: the earth-search scene search.
  * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
- *   no-imagery placeholder and the legend's Edit popover.
+ *   no-imagery placeholder, the legend's Edit popover, and the focus
+ *   editor's filters and scene strip.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -21,6 +22,7 @@ export {
   FIRST_SCENE_DATE,
   SORT_LABELS,
   decodeRecipe,
+  defaultRequest,
   encodeRecipe,
   normalizeRequest,
   searchRange,
@@ -47,6 +49,9 @@ export type {
 } from "./ui/Sentinel2Layers";
 export { ImageryAnchor } from "./ui/ImageryAnchor";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
+export { FocusFilters } from "./ui/focus/FocusFilters";
+export { SceneStrip, type SceneStripResult } from "./ui/focus/SceneStrip";
+export { cloudWeather, formatSceneDate } from "./ui/focus/cloudCover";
 export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
@@ -56,3 +61,10 @@ export {
 
 /** The deck.gl imagery layers; must render inside react-map-gl's `<Map>`. */
 export const Sentinel2Layers = lazy(() => import("./ui/Sentinel2Layers"));
+
+/**
+ * The URL feature flag (`?ff=imagery-focus`) for user edits of the imagery:
+ * the focus editor, the legend's quick fixes and "Show satellite imagery" in
+ * the area menu. Without it, the map shows the agent's imagery as it is.
+ */
+export const IMAGERY_FOCUS_FLAG = "imagery-focus";

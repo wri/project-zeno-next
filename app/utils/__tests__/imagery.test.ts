@@ -516,6 +516,7 @@ describe("buildImageryGroup with a client-rendered capture", () => {
             scenes,
             summary: { itemCount: scenes.length },
             found: scenes.length,
+            candidates: [],
           },
   });
 
@@ -754,6 +755,7 @@ describe("sceneCountParam", () => {
         status: "ok",
         scenes: [scene, scene],
         summary,
+        candidates: [],
         found: 2,
       })
     ).toEqual([{ label: "SCENES", value: "2" }]);
@@ -765,6 +767,7 @@ describe("sceneCountParam", () => {
         status: "ok",
         scenes: [scene, scene],
         summary,
+        candidates: [],
         found: 130,
       })
     ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
@@ -772,7 +775,13 @@ describe("sceneCountParam", () => {
 
   it("shows zero when no scenes matched", () => {
     expect(
-      sceneCountParam({ status: "no_scenes", scenes: [], summary, found: 0 })
+      sceneCountParam({
+        status: "no_scenes",
+        scenes: [],
+        summary,
+        candidates: [],
+        found: 0,
+      })
     ).toEqual([{ label: "SCENES", value: "0" }]);
   });
 
@@ -780,7 +789,13 @@ describe("sceneCountParam", () => {
     expect(sceneCountParam({ status: "searching" })).toEqual([]);
     for (const status of ["too_large", "error"] as const) {
       expect(
-        sceneCountParam({ status, scenes: [], summary, found: 0 })
+        sceneCountParam({
+          status,
+          scenes: [],
+          summary,
+          candidates: [],
+          found: 0,
+        })
       ).toEqual([]);
     }
   });

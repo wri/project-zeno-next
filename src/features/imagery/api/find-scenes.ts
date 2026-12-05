@@ -9,6 +9,7 @@ import {
 import { encodeRecipe, type Sentinel2Request } from "../model/request";
 import {
   SCENE_LIMITS,
+  itemsToScenes,
   selectScenes,
   summarizeScenes,
   type CaptureStatus,
@@ -23,11 +24,22 @@ export interface SceneSearchResult {
   summary: SceneSummary;
   /** Items the STAC search returned, before the scene limits. */
   found: number;
+  /**
+   * Every scene the search returned, in search order, before the scene
+   * limits. The focus editor shows them all and marks the ones in `scenes`.
+   */
+  candidates: Scene[];
 }
 
 /** A search that found nothing because it could not run. */
 export function failedSearch(status: "too_large" | "error"): SceneSearchResult {
-  return { status, scenes: [], summary: { itemCount: 0 }, found: 0 };
+  return {
+    status,
+    scenes: [],
+    summary: { itemCount: 0 },
+    found: 0,
+    candidates: [],
+  };
 }
 
 /** Whether the scene limits dropped some of the scenes the search found. */
@@ -77,6 +89,7 @@ export function findScenes(
       scenes,
       summary: summarizeScenes(scenes),
       found: items.length,
+      candidates: itemsToScenes(items),
     };
   };
 

@@ -257,6 +257,7 @@ describe("buildVisibleImagery", () => {
             scenes: [],
             summary: { itemCount: 0 },
             found: 0,
+            candidates: [],
           },
         }),
       ])
