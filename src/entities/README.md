@@ -1,3 +1,14 @@
 # src/entities
 
-FSD **entities** layer (placeholder). No slices yet — created so the FSD structure is in place. Populate as features migrate.
+FSD **entities** layer: the business nouns the app shares across features.
+Each slice exposes a public API through its `index.ts`; import only from there.
+
+| Slice         | Owns                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `aoi`         | Area of interest types (`AOI`, `AOISelection`) and reference-area search               |
+| `chat`        | Stream, message, `ui_context` and nudge types (types only for now)                     |
+| `custom-area` | User-saved areas                                                                       |
+| `dataset`     | Dataset, layer and parameter types (types only for now)                                |
+| `insight`     | `InsightWidget`, chart colour fields, analysis inputs and insight helpers              |
+| `map`         | Boundary layers (`selectLayerOptions`, concession styles) and the imagery payload type |
+| `user-aoi`    | Areas a user has picked or saved                                                       |

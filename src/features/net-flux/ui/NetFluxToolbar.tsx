@@ -1,7 +1,7 @@
 import { Box, Flex } from "@chakra-ui/react";
 
 import useInsightStore from "@/app/store/insightStore";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { InfoDefinition, InfoTitle } from "@/src/shared/ui/InfoTooltip";
 import { MeasureInfo } from "@/src/shared/ui/MeasureInfo";
 import { Pill } from "@/src/shared/ui/Pill";

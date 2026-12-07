@@ -1,9 +1,8 @@
-import { FeatureCollection } from "geojson";
 import type { BlogArticle } from "@/app/schemas/api/blogs/get";
-import type { ChartColorFields } from "@/app/types/chartColors";
-import type { AnalysisInputs } from "@/src/entities/insight";
-
-export type { BlogArticle };
+import type { AOISelection } from "@/src/entities/aoi";
+import type { DatasetInfo, SuggestedDataset } from "@/src/entities/dataset";
+import type { CodeActPart, InsightWidget } from "@/src/entities/insight";
+import type { BoundaryLayerInfo, ImageryInfo } from "@/src/entities/map";
 
 // A read-only snapshot of the context at the moment a user message was sent:
 // the area(s), dataset(s) and date range that were active. Rendered as static
@@ -69,89 +68,6 @@ export interface ChatMessage {
   toolSteps?: ToolStepData[]; // For user messages - reasoning steps taken to respond
   reasoningDuration?: number; // Duration in seconds for reasoning to complete
   suppressFooter?: boolean; // Non-terminal segment of a [Chart uuid] split — no footer, tight spacing
-}
-
-// Widget types for insights. Extends ChartColorFields with the backend color
-// registry's resolution for this chart (absent for pre-migration insights).
-export interface InsightWidget extends ChartColorFields {
-  /**
-   * Stable widget identity: React keys, view-store keys (net-flux/tree),
-   * sibling grouping (net-flux/order-insights), dashboard widget CRUD. NOT
-   * used to resolve `[Chart <id>]` chat markers — those are matched
-   * positionally by array index (see `insight-chat-messages.ts`); the
-   * marker's own id text is discarded.
-   */
-  id?: string;
-  /**
-   * The chart's own title as the backend sent it, preserved when `title` is
-   * overwritten with a "{dataset} in {location}" display title. Charts of one
-   * analysis all share that display title, so anything naming an individual
-   * chart (the net-flux DETAIL pill, its header subtitle) reads this instead.
-   */
-  backendTitle?: string;
-  type:
-    | "line"
-    | "bar"
-    | "table"
-    | "dataset-card"
-    | "imagery-card"
-    | "pie"
-    | "stacked-bar"
-    | "grouped-bar"
-    | "area"
-    | "scatter"
-    | "stacked-bar-with-line"
-    | "hierarchical-bar";
-  title: string;
-  description: string;
-  data: unknown;
-  xAxis: string;
-  yAxis: string;
-  seriesFields?: string[];
-  // Column rendered as a Line overlay on top of the stacked bars — only
-  // meaningful for type "stacked-bar-with-line" (e.g. a net-flux line over
-  // emissions/removals stacks). Excluded from the stack itself.
-  lineField?: string;
-  datasetName?: string;
-  generation?: InsightGeneration; // Optional provenance for how the widget was generated
-  // Whether this insight is curated/verified rather than AI-generated. Read it
-  // through `isCuratedWidget` / `widgetVerification`, which apply the fallback
-  // when it is undefined.
-  curated?: boolean;
-  // What the analysis was computed from, as the backend recorded it. Set on
-  // every analysis widget (the "What was analyzed" toggle); undefined on
-  // widgets that are not analyses, such as dataset cards.
-  analysisInputs?: AnalysisInputs;
-  // Persisted insight UUID. All charts of one analysis share it; it is the
-  // handle for REST widget adds (POST /api/dashboards/:id/widgets) and the id
-  // the agent loads the insight by (view_context). generate_insights streams
-  // it; `chartsToWidgets` stamps it for direct analyses and stored insights.
-  insightId?: string;
-  // This chart's 0-based position among its insight's charts (backend
-  // `position`), so the agent can tell which chart of an analysis is on
-  // screen.
-  chartPosition?: number;
-}
-
-// Raw insight data from API (before conversion to InsightWidget)
-export interface RawInsightData {
-  type: string;
-  title: string;
-  description: string;
-  data: unknown;
-}
-
-export type CodeActPartType = "text_output" | "code_block" | "execution_output";
-
-export interface CodeActPart {
-  type: CodeActPartType;
-  content: string; // base64 encoded
-}
-
-// Step-wise provenance attached to an insight/tool result
-export interface InsightGeneration {
-  codeact_parts?: CodeActPart[];
-  source_urls?: string[]; // optional sources used
 }
 
 export interface ChatPrompt {
@@ -233,105 +149,6 @@ export interface StreamMessage {
   dashboard_name?: string;
 }
 
-// Boundary layer written to agent state by the show_boundary_layer tool.
-// `source` is the backend source key (e.g. "oil_palm"); boundaryLayerId in
-// app/utils/areaHelpers.ts resolves it to the map's boundary layer id.
-export interface BoundaryLayerInfo {
-  source: string;
-  name: string;
-}
-
-export type ImageryProvider = "sentinel-2" | "planet";
-
-// Imagery payload written to agent state by the show_imagery /
-// show_planet_imagery tools. tile_url / tilejson_url are absolute URLs to the
-// tiler the backend is configured to use. When TileJSON is unavailable,
-// bounds and zoom limits may be supplied directly. mosaic_id is an opaque
-// recipe token, stable across reruns of the same request.
-//
-// Since wri/project-zeno#800 the backend serialises every optional field it
-// has no value for as an explicit JSON null (e.g. Planet's monthly basemap
-// has no scene count or cloud stats), so consumers must treat null and
-// undefined alike (`== null`, never `=== undefined`).
-//
-// This is the raw wire shape. Legend/display code should use `ImageryMeta`
-// via `toImageryMeta` (app/utils/imagery.ts) instead of reading these fields
-// directly.
-export interface ImageryInfo {
-  // Absent on payloads written before wri/project-zeno#800, which were all
-  // Sentinel-2.
-  provider?: ImageryProvider | null;
-  // Absent on Sentinel-2, which the browser searches and draws from the
-  // recipe token in mosaic_id. Older Sentinel-2 payloads still carry one.
-  tile_url?: string | null;
-  tilejson_url?: string | null;
-  bounds?: [number, number, number, number] | null;
-  min_zoom?: number | null;
-  max_zoom?: number | null;
-  mosaic_id: string;
-  // Scene count; null/absent when the provider has no per-scene data
-  // (Planet) or on pre-#758 mosaic cache hits.
-  item_count?: number | null;
-  // Acquired date range. Renamed from date_start/date_end by
-  // wri/project-zeno#800; the old names survive on replayed old threads.
-  start_date?: string | null;
-  end_date?: string | null;
-  date_start?: string | null;
-  date_end?: string | null;
-  // Observed cloud-cover stats across the mosaic's scenes (%), added by
-  // wri/project-zeno#758 — absent on older payloads, null for Planet.
-  mean_cloud_cover?: number | null;
-  min_cloud_cover?: number | null;
-  max_cloud_cover_observed?: number | null;
-  target_date?: string | null;
-  aoi_names: string[];
-  // Search constraints used to build the mosaic. Absent on payloads created
-  // before these fields existed (replayed old threads), null for Planet
-  // where they don't apply.
-  window_days?: number | null;
-  max_cloud_cover?: number | null;
-}
-
-export interface AOI {
-  name: string;
-  // The label a concession was picked by on the map, when the backend stores
-  // it under its cleaned name. Absent for every other area.
-  display_name?: string;
-  src_id: string;
-  source: string;
-  subtype: string;
-  geometry?: FeatureCollection; // Optional since it may not be included in the initial response
-  bbox?: [number, number, number, number]; // [west, south, east, north] — may cross dateline (west > east)
-}
-
-export interface AOISelection {
-  name: string;
-  aois: AOI[];
-}
-
-export interface DatasetContextLayer {
-  name: string;
-  tile_url: string | null;
-  source_layer?: string | null; // present => render as MVT vector
-  type?: "raster" | "vector"; // optional explicit override from backend
-}
-
-// One of a dataset's primary data layers (e.g. LGMS's "agriculture" and
-// "lulucf" layers). Siblings are mutually exclusive — only one is on the map
-// at a time (see buildDatasetLayers). Distinct from DatasetContextLayer, a
-// masking/reference overlay rendered beneath the primary layer.
-export interface DatasetLayer {
-  name: string;
-  tile_url: string;
-  start_date?: string;
-  end_date?: string;
-}
-
-export interface DatasetParameter {
-  name: string;
-  values: unknown[];
-}
-
 // Payload of an analyse-nudge message: a snapshot of the area + dataset the
 // CTA was created for, taken at injection time so the card stays stable even
 // if the live context changes afterwards.
@@ -409,72 +226,6 @@ export interface Nudge {
   // AOI entries). Never assume alignment with options — validate per entry.
   data?: Array<Record<string, unknown>>;
 }
-
-// Shape of a dataset_choice nudge `data` entry. Options arrive ranked;
-// treat index 0 as recommended.
-export interface SuggestedDataset {
-  dataset_id: number;
-  dataset_name: string;
-  context_layer?: string | null;
-  parameters?: DatasetParameter[] | null;
-  start_date?: string;
-  end_date?: string;
-  reason?: string;
-}
-
-export interface DatasetInfo {
-  dataset_id: number;
-  dataset_name: string;
-  source?: string;
-  reason?: string;
-  data_layer?: string;
-  // Deprecated: mirrors layers[0].tile_url. Kept for callers that haven't
-  // migrated to `layers` yet — new code should read `layers` instead.
-  tile_url: string;
-  // The dataset's primary data layer(s). Always at least one entry. Most
-  // datasets have exactly one; LGMS has several, of which one is shown at a
-  // time.
-  layers?: DatasetLayer[];
-  // Name of the one layer (from `layers`) on the map when a dataset has more
-  // than one; the rest aren't added to the map at all. Set by pick_dataset,
-  // and by deriveContext from the live map when sent back as ui_context.
-  selected_layer?: string;
-  context_layer?: string | null;
-  context_layers?: DatasetContextLayer[];
-  parameters?: DatasetParameter[] | null;
-  start_date?: string;
-  end_date?: string;
-  threshold?: number | null;
-  summary?: string;
-  description?: string;
-  methodology?: string;
-  cautions?: string;
-  citation?: string;
-  cadence?: string;
-  resolution?: string;
-  geographic_coverage?: string;
-  provider?: string;
-  [key: string]: unknown; // Allow other properties
-}
-
-/**
- * What a dataset row and its info modal display. Both an agent-picked
- * DatasetInfo and a static DatasetCardConfig satisfy it, so neither needs a
- * cast.
- */
-export type DatasetDetails = Pick<
-  DatasetInfo,
-  | "dataset_name"
-  | "summary"
-  | "description"
-  | "methodology"
-  | "cautions"
-  | "citation"
-  | "cadence"
-  | "resolution"
-  | "geographic_coverage"
-  | "provider"
->;
 
 // LangChain content structure (for internal API use)
 export interface LangChainContent {

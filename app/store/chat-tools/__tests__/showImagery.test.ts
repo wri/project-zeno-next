@@ -48,7 +48,8 @@ vi.mock("@/app/store/sentinel2Captures", () => ({
 import { showImageryTool } from "../showImagery";
 import { encodeRecipe } from "@/src/features/imagery";
 import { API_CONFIG } from "@/src/shared/config/api";
-import type { ImageryInfo, StreamMessage } from "@/app/types/chat";
+import type { ImageryInfo } from "@/src/entities/map";
+import type { StreamMessage } from "@/src/entities/chat";
 
 const timestamp = new Date().toISOString();
 

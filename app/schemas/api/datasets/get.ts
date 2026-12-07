@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DivergentColors } from "@/app/types/chartColors";
+import type { DivergentColors } from "@/src/entities/insight";
 
 export const DatasetPaletteCategorySchema = z.object({
   slug: z.string(),

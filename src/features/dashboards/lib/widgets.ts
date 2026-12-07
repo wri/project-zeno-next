@@ -8,7 +8,7 @@ import {
   type AnalysisInputs,
   type AnalyzedDataset,
 } from "@/src/entities/insight";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { pickChartColors } from "@/app/utils/pickChartColors";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import { widgetContainers } from "../model/dashboard-sections";

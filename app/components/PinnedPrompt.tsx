@@ -1,5 +1,5 @@
 import { Box, Text, chakra } from "@chakra-ui/react";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 import { PIN_TOP_OFFSET_PX } from "@/app/utils/pinnedPrompt";
 import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import { Tooltip } from "@/src/shared/ui/tooltip";

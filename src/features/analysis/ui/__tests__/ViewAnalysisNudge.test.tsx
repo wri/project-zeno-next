@@ -33,7 +33,7 @@ vi.mock("../use-analysis", () => ({
 
 import ViewAnalysisNudge from "../ViewAnalysisNudge";
 import useChatStore from "@/app/store/chatStore";
-import type { ViewAnalysisSuggestion } from "@/app/types/chat";
+import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
 
 const suggestion: ViewAnalysisSuggestion = {
   area: {
