@@ -1,5 +1,6 @@
 import { parseISO } from "date-fns";
 
+import type { ReferenceAoiSource } from "@/src/entities/aoi";
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import { englishT, type Locale, type MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
@@ -34,10 +35,25 @@ export interface AlertsAoi {
   name: string;
 }
 
+/**
+ * The analytics API's AOI type for each source, for the sources its points
+ * endpoints take.
+ */
+const ANALYTICS_AOI_TYPES = {
+  gadm: "admin",
+  custom: "custom_aoi",
+  wdpa: "protected_area",
+  kba: "key_biodiversity_area",
+  landmark: "indigenous_land",
+} as const satisfies Record<ReferenceAoiSource | "custom", string>;
+
+type AnalyticsAoiSource = keyof typeof ANALYTICS_AOI_TYPES;
+
 /** The area as the analytics API's points endpoints name it. */
-export type PointsArea =
-  | { kind: "gadm"; gadmId: string }
-  | { kind: "custom"; customAreaId: string };
+export interface PointsArea {
+  type: (typeof ANALYTICS_AOI_TYPES)[AnalyticsAoiSource];
+  id: string;
+}
 
 /** A `widget_type: "alerts"` config, parsed and settled. */
 export interface AlertsWidgetSpec {
@@ -54,9 +70,8 @@ export interface AlertsWidgetSpec {
    */
   overlays: Partial<Record<AlertsLandFilter, MapWidgetLayer>>;
   /**
-   * The area for the alert locations download. Absent for any other area:
-   * the download serves GADM countries, states and districts, and saved
-   * custom areas.
+   * The area for the alert locations download. Absent for an area the
+   * points endpoints don't take, such as a concession.
    */
   pointsArea?: PointsArea;
 }
@@ -199,18 +214,21 @@ export const LAND_FILTER_KEYS: Record<AlertsLandFilter, MessageKey> = {
 const SINCE_DAYS = 30;
 
 /**
- * Select the area the analytics API's points endpoints know: a GADM area by
- * its id without the version suffix, or a custom area by the id it was saved
- * under, which is its GNW id. Undefined for any other area.
+ * Select an area's AOI type in the analytics API, and its id there: a GADM
+ * id without the version suffix, any other source's id as saved. Undefined
+ * for an area the points endpoints don't take.
  */
-function selectPointsArea(
+function selectAnalyticsAoiType(
   source: string,
   srcId: string
 ): PointsArea | undefined {
-  if (source === "custom") return { kind: "custom", customAreaId: srcId };
-  if (source === "gadm")
-    return { kind: "gadm", gadmId: normalizeGadmId(srcId) };
-  return undefined;
+  if (!isAnalyticsAoiSource(source)) return undefined;
+  const id = source === "gadm" ? normalizeGadmId(srcId) : srcId;
+  return { type: ANALYTICS_AOI_TYPES[source], id };
+}
+
+function isAnalyticsAoiSource(source: string): source is AnalyticsAoiSource {
+  return Object.hasOwn(ANALYTICS_AOI_TYPES, source);
 }
 
 /**
@@ -257,7 +275,7 @@ export function alertsWidgetSpec(
     aoi: { source, srcId, subtype, name },
     layer,
     overlays,
-    pointsArea: selectPointsArea(source, srcId),
+    pointsArea: selectAnalyticsAoiType(source, srcId),
   };
 }
 

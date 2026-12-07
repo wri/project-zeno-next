@@ -413,7 +413,7 @@ describe("DashboardAlertsWidget", () => {
       // The area's analytics id and the view on show: the new week, High.
       expect(mockedPrepare).toHaveBeenCalledTimes(1);
       expect(mockedPrepare.mock.calls[0][0]).toEqual({
-        area: { kind: "gadm", gadmId: "BRA.16.137" },
+        area: { type: "admin", id: "BRA.16.137" },
         range: { start: "2026-10-10", end: "2026-10-16" },
         confidence: "high",
         landFilter: "any",
@@ -502,20 +502,20 @@ describe("DashboardAlertsWidget", () => {
     }
   );
 
-  it("offers no alert locations for an area that is not a GADM country, state or district", async () => {
+  it("offers no alert locations for an area the points endpoints don't take", async () => {
     mockedFetch.mockResolvedValue(toAlertsList(ALERTS_LIST_WIRE));
-    const kbaConfig = {
+    const concessionConfig = {
       ...ALERTS_WIDGET_CONFIG,
       alerts: {
         aoi: {
-          source: "kba",
-          src_id: "12345",
-          subtype: "key-biodiversity-area",
-          name: "Serra do Mar",
+          source: "logging",
+          src_id: "77",
+          subtype: "logging-concession",
+          name: "Concession 77",
         },
       },
     };
-    renderWidget({ widget: { ...widget, config: kbaConfig } });
+    renderWidget({ widget: { ...widget, config: concessionConfig } });
     await screen.findByText(NEW_WEEK_FOOTER);
 
     fireEvent.click(screen.getByRole("button", { name: "Download" }));

@@ -352,7 +352,7 @@
   "dashboards.alertsList.download.csv": "每日合计（CSV）",
   "dashboards.alertsList.download.csv.about": "当前显示的 {days}。",
   "dashboards.alertsList.download.estimate": "此时间段内约 {points} 个。",
-  "dashboards.alertsList.download.unavailable": "仅适用于国家、州和区。",
+  "dashboards.alertsList.download.unavailable": "此区域不可用。",
   "dashboards.alertsList.locations.csv": "预警位置（CSV）",
   "dashboards.alertsList.locations.csv.about": "每个预警像素的经纬度。",
   "dashboards.alertsList.locations.csv.file": "CSV 文件",
