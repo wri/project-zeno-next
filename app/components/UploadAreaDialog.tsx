@@ -3,7 +3,7 @@ import {
   AreaUploadDialog,
   type UploadedAreas,
 } from "@/src/features/area-upload";
-import { addCustomAreaToMap } from "../utils/addCustomAreaToMap";
+import { addUploadedAreasToMap } from "../utils/addUploadedAreasToMap";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { toaster } from "@/src/shared/ui/toaster";
 
@@ -13,19 +13,15 @@ function UploadAreaDialog() {
   const dialogVisible = useMapStore((s) => s.dialogVisible);
   const toggleUploadAreaDialog = useMapStore((s) => s.toggleUploadAreaDialog);
 
-  const handleUploaded = (result: UploadedAreas) => {
-    // Batch-created areas are listed in the Areas panel, not drawn.
-    if (result.kind === "batch") {
-      toaster.create({
-        title: t("areaUpload.uploaded.title", { count: result.areas.length }),
-        description: t("areaUpload.uploaded.mapDescription"),
-        type: "success",
-        duration: 5000,
-      });
-      return;
-    }
-
-    addCustomAreaToMap(result.area);
+  const handleUploaded = async (areas: UploadedAreas) => {
+    if (await addUploadedAreasToMap(areas)) return;
+    // Areas that weren't drawn are listed in the Areas panel.
+    toaster.create({
+      title: t("areaUpload.uploaded.title", { count: areas.length }),
+      description: t("areaUpload.uploaded.mapDescription"),
+      type: "success",
+      duration: 5000,
+    });
   };
 
   return (
@@ -34,7 +30,7 @@ function UploadAreaDialog() {
       onOpenChange={(open) => {
         if (open !== dialogVisible) toggleUploadAreaDialog();
       }}
-      onUploaded={handleUploaded}
+      onUploaded={(areas) => void handleUploaded(areas)}
     />
   );
 }

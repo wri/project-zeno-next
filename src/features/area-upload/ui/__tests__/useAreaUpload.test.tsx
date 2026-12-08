@@ -33,81 +33,70 @@ describe("useAreaUpload", () => {
     mockedFetch.mockReset();
   });
 
-  it("selects a valid GeoJSON file", async () => {
+  it("selects a valid GeoJSON file", () => {
     const { result } = setup();
-    await act(() => result.current.selectFile(geoJsonFile()));
+    act(() => result.current.selectFile(geoJsonFile()));
     expect(result.current.file?.name).toBe("area.geojson");
     expect(result.current.error).toBeNull();
   });
 
-  it("rejects an invalid file with the shared validator's message", async () => {
+  it("rejects an invalid file with the shared validator's message", () => {
     const { result } = setup();
-    await act(() => result.current.selectFile(fileOfSize("areas.kml", 10)));
+    act(() => result.current.selectFile(fileOfSize("areas.kml", 10)));
     expect(result.current.file).toBeNull();
     expect(result.current.error).toEqual({
       message: {
         key: "areaUpload.error.unsupportedType",
-        values: { types: ".geojson, .csv, .zip" },
+        values: { types: ".geojson, .json, .csv, .zip" },
       },
       details: [],
     });
   });
 
-  it("creates one area from GeoJSON", async () => {
-    const area = {
-      id: "a1",
-      name: "Hidden Valley",
-      geometries: [],
-      created_at: "",
-      updated_at: "",
-    };
-    mockedFetch.mockResolvedValue(jsonResponse(200, area));
-    const { result } = setup();
-    await act(() => result.current.selectFile(geoJsonFile()));
+  it.each(["area.geojson", "area.json", "areas.csv", "areas.zip"])(
+    "sends %s as multipart to the upload endpoint",
+    async (name) => {
+      mockedFetch.mockResolvedValue(
+        jsonResponse(200, { upload_batch_id: "b1", areas: [] })
+      );
+      const { result } = setup();
+      act(() => result.current.selectFile(fileOfSize(name, 10)));
+      await act(async () => {
+        await result.current.upload();
+      });
 
-    let uploaded;
-    await act(async () => {
-      uploaded = await result.current.upload();
-    });
+      expect(mockedFetch).toHaveBeenCalledTimes(1);
+      const [path, init] = mockedFetch.mock.calls[0];
+      expect(path).toBe("/api/custom_areas/upload");
+      expect(init?.method).toBe("POST");
+      expect(((init?.body as FormData).get("file") as File).name).toBe(name);
+    }
+  );
 
-    expect(mockedFetch).toHaveBeenCalledWith(
-      "/api/custom_areas",
-      expect.objectContaining({ method: "POST" })
-    );
-    expect(uploaded).toEqual({ kind: "geojson", area });
-    expect(result.current.file).toBeNull();
-  });
-
-  it("uploads CSV to the batch endpoint and refreshes the areas list", async () => {
-    mockedFetch.mockResolvedValue(
-      jsonResponse(200, {
-        upload_batch_id: "b1",
-        areas: [
-          { id: "a1", name: "North" },
-          { id: "a2", name: "South" },
-        ],
-      })
-    );
-    const { result, invalidate } = setup();
-    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
-
-    let uploaded;
-    await act(async () => {
-      uploaded = await result.current.upload();
-    });
-
-    expect(mockedFetch).toHaveBeenCalledWith(
-      "/api/custom_areas/upload",
-      expect.objectContaining({ method: "POST" })
-    );
-    expect(uploaded).toEqual({
-      kind: "batch",
-      areas: [
+  it.each([
+    ["one area", [{ id: "a1", name: "Hidden Valley" }]],
+    [
+      "several areas",
+      [
         { id: "a1", name: "North" },
         { id: "a2", name: "South" },
       ],
+    ],
+  ])("returns %s and refreshes the areas list", async (_, areas) => {
+    mockedFetch.mockResolvedValue(
+      jsonResponse(200, { upload_batch_id: "b1", areas })
+    );
+    const { result, invalidate } = setup();
+    act(() => result.current.selectFile(geoJsonFile()));
+
+    let uploaded;
+    await act(async () => {
+      uploaded = await result.current.upload();
     });
+
+    expect(uploaded).toEqual(areas);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["userAois"] });
+    expect(result.current.file).toBeNull();
   });
 
   it("shows every backend row error and returns to the drop zone", async () => {
@@ -115,7 +104,7 @@ describe("useAreaUpload", () => {
       jsonResponse(422, { detail: { errors: ["row 2: geom is empty"] } })
     );
     const { result } = setup();
-    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
+    act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
 
     let uploaded;
     await act(async () => {
@@ -141,7 +130,7 @@ describe("useAreaUpload", () => {
   ])("words a %# failed upload", async (response, message) => {
     mockedFetch.mockResolvedValue(response);
     const { result } = setup();
-    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
+    act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
     await act(async () => {
       await result.current.upload();
     });
@@ -156,7 +145,7 @@ describe("useAreaUpload", () => {
       })
     );
     const { result } = setup();
-    await act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
+    act(() => result.current.selectFile(fileOfSize("areas.csv", 10)));
 
     let first!: Promise<unknown>;
     act(() => {

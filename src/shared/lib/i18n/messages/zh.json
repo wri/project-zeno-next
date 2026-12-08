@@ -428,8 +428,8 @@
   "areaUpload.title": "上传区域",
   "areaUpload.title.uploading": "正在上传区域…",
   "areaUpload.drop": "将<strong>多边形数据文件</strong>拖放到此处，或点击上传。",
-  "areaUpload.limits": ".geojson 文件最大 {geojsonMb} MB，或 .csv / 压缩的 shapefile（.zip）最大 {batchMb} MB，每行一个区域",
-  "areaUpload.formatHelp": "CSV 需要一个 <code>name</code> 列和一个 <code>geom</code> 列（经纬度 WKT 多边形）。Shapefile 需要一个 <code>.prj</code> 文件和一个 <code>name</code> 属性。",
+  "areaUpload.limits": ".geojson / .json、.csv 或压缩的 shapefile（.zip）文件最大 {mb} MB，每个要素或每行一个区域",
+  "areaUpload.formatHelp": "每个区域以其 <code>name</code> 列或属性命名，若没有则以文件名命名。CSV 需要一个 <code>geom</code> 列（经纬度 WKT 多边形）。Shapefile 需要一个 <code>.prj</code> 文件。",
   "areaUpload.selectFile": "选择文件",
   "areaUpload.fileInput": "区域文件",
   "areaUpload.clear": "清除",
@@ -442,12 +442,6 @@
   "areaUpload.error.unsupportedType": "仅支持 {types} 文件",
   "areaUpload.error.tooBig": "文件大小超过 {mb} MB 上限",
   "areaUpload.error.empty": "文件为空",
-  "areaUpload.error.invalidJson": "JSON 格式无效",
-  "areaUpload.error.invalidGeojson": "GeoJSON 格式无效",
-  "areaUpload.error.noPolygonFeatures": "未找到有效的 Polygon 或 MultiPolygon 要素",
-  "areaUpload.error.noPolygons": "未找到有效的 Polygon 要素",
-  "areaUpload.error.areaTooLarge": "区域过大（{area}）。最大面积为 {max}。",
-  "areaUpload.error.processFailed": "无法处理文件，请重试。",
   "areaUpload.error.uploadFailed": "无法上传文件，请重试。",
   "areaUpload.error.fixRows": "无法上传文件。请修正以下问题后重试："
 }

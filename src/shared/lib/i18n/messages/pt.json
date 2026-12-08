@@ -428,8 +428,8 @@
   "areaUpload.title": "Enviar área",
   "areaUpload.title.uploading": "Enviando área…",
   "areaUpload.drop": "Arraste e solte aqui um <strong>arquivo de polígonos</strong> ou clique para enviar.",
-  "areaUpload.limits": ".geojson de até {geojsonMb} MB, ou .csv / shapefile compactado (.zip) de até {batchMb} MB com uma área por linha",
-  "areaUpload.formatHelp": "O CSV precisa de uma coluna <code>name</code> e de uma coluna <code>geom</code> com polígonos WKT em lon/lat. Shapefiles precisam de um arquivo <code>.prj</code> e de um atributo <code>name</code>.",
+  "areaUpload.limits": ".geojson / .json, .csv ou shapefile compactado (.zip) de até {mb} MB, com uma área por feição ou linha",
+  "areaUpload.formatHelp": "Cada área recebe o nome da sua coluna ou propriedade <code>name</code>, ou o do arquivo se não houver. O CSV precisa de uma coluna <code>geom</code> com polígonos WKT em lon/lat. Shapefiles precisam de um arquivo <code>.prj</code>.",
   "areaUpload.selectFile": "Selecionar arquivo",
   "areaUpload.fileInput": "Arquivo da área",
   "areaUpload.clear": "Remover",
@@ -442,12 +442,6 @@
   "areaUpload.error.unsupportedType": "Somente arquivos {types} são aceitos",
   "areaUpload.error.tooBig": "O arquivo excede o limite de {mb} MB",
   "areaUpload.error.empty": "O arquivo está vazio",
-  "areaUpload.error.invalidJson": "Formato JSON inválido",
-  "areaUpload.error.invalidGeojson": "Formato GeoJSON inválido",
-  "areaUpload.error.noPolygonFeatures": "Nenhuma feição Polygon ou MultiPolygon válida encontrada",
-  "areaUpload.error.noPolygons": "Nenhuma feição Polygon válida encontrada",
-  "areaUpload.error.areaTooLarge": "A área é grande demais ({area}). A área máxima é de {max}.",
-  "areaUpload.error.processFailed": "Não foi possível processar o arquivo. Tente novamente.",
   "areaUpload.error.uploadFailed": "Não foi possível enviar o arquivo. Tente novamente.",
   "areaUpload.error.fixRows": "Não foi possível enviar o arquivo. Corrija estes problemas e tente novamente:"
 }

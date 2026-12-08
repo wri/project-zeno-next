@@ -428,8 +428,8 @@
   "areaUpload.title": "Unggah area",
   "areaUpload.title.uploading": "Mengunggah area…",
   "areaUpload.drop": "Seret dan lepas <strong>file data poligon</strong> di sini atau klik untuk mengunggah.",
-  "areaUpload.limits": ".geojson hingga {geojsonMb} MB, atau .csv / shapefile terkompresi (.zip) hingga {batchMb} MB dengan satu area per baris",
-  "areaUpload.formatHelp": "CSV memerlukan kolom <code>name</code> dan kolom <code>geom</code> berisi poligon WKT dalam lon/lat. Shapefile memerlukan file <code>.prj</code> dan atribut <code>name</code>.",
+  "areaUpload.limits": ".geojson / .json, .csv, atau shapefile terkompresi (.zip) hingga {mb} MB, dengan satu area per fitur atau baris",
+  "areaUpload.formatHelp": "Setiap area diberi nama dari kolom atau properti <code>name</code>, atau dari nama file jika tidak ada. CSV memerlukan kolom <code>geom</code> berisi poligon WKT dalam lon/lat. Shapefile memerlukan file <code>.prj</code>.",
   "areaUpload.selectFile": "Pilih file",
   "areaUpload.fileInput": "File area",
   "areaUpload.clear": "Hapus",
@@ -442,12 +442,6 @@
   "areaUpload.error.unsupportedType": "Hanya file {types} yang didukung",
   "areaUpload.error.tooBig": "Ukuran file melebihi batas {mb} MB",
   "areaUpload.error.empty": "File kosong",
-  "areaUpload.error.invalidJson": "Format JSON tidak valid",
-  "areaUpload.error.invalidGeojson": "Format GeoJSON tidak valid",
-  "areaUpload.error.noPolygonFeatures": "Tidak ada fitur Polygon atau MultiPolygon yang valid",
-  "areaUpload.error.noPolygons": "Tidak ada fitur Polygon yang valid",
-  "areaUpload.error.areaTooLarge": "Area terlalu luas ({area}). Luas maksimum adalah {max}.",
-  "areaUpload.error.processFailed": "Gagal memproses file. Silakan coba lagi.",
   "areaUpload.error.uploadFailed": "Gagal mengunggah file. Silakan coba lagi.",
   "areaUpload.error.fixRows": "File tidak dapat diunggah. Perbaiki masalah berikut lalu coba lagi:"
 }
