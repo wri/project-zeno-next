@@ -1,4 +1,3 @@
-import area from "@turf/area";
 import convex from "@turf/convex";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { searchRange, type Sentinel2Request } from "../model/request";
@@ -29,9 +28,95 @@ export function toFeatureCollection(
   return { type: "FeatureCollection", features };
 }
 
-/** Geodesic area in km² (the backend's limit uses the same measure). */
-export function areaKm2(aoi: FeatureCollection): number {
-  return area(aoi) / 1e6;
+/** Authalic radius of WGS84 in km: a sphere of the ellipsoid's area. */
+const AUTHALIC_RADIUS_KM = 6371.0072;
+
+/** A longitude range on the circle: its west edge and its width in degrees. */
+type LonSpan = [west: number, width: number];
+
+/**
+ * The longitude span of each part of a geometry, and the lowest and
+ * highest latitude. Stored parts do not cross the antimeridian: a shape
+ * that crosses it is split into parts at ±180°.
+ */
+function collectSpans(
+  geometry: Geometry,
+  spans: LonSpan[],
+  lats: [number, number]
+): void {
+  const addPart = (positions: number[][]) => {
+    if (positions.length === 0) return;
+    let west = Infinity;
+    let east = -Infinity;
+    for (const [lon, lat] of positions) {
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+      lats[0] = Math.min(lats[0], lat);
+      lats[1] = Math.max(lats[1], lat);
+    }
+    spans.push([west, east - west]);
+  };
+  switch (geometry.type) {
+    case "Point":
+      addPart([geometry.coordinates]);
+      break;
+    case "MultiPoint":
+    case "LineString":
+      addPart(geometry.coordinates);
+      break;
+    case "MultiLineString":
+    case "Polygon":
+      addPart(geometry.coordinates.flat());
+      break;
+    case "MultiPolygon":
+      geometry.coordinates.forEach((polygon) => addPart(polygon.flat()));
+      break;
+    case "GeometryCollection":
+      geometry.geometries.forEach((g) => collectSpans(g, spans, lats));
+      break;
+  }
+}
+
+/**
+ * Degrees of longitude of the smallest arc that holds every span: 360 less
+ * the largest gap between them, so parts on both sides of the antimeridian
+ * make a narrow arc.
+ */
+function combinedWidth(spans: LonSpan[]): number {
+  if (spans.some(([, width]) => width >= 360)) return 360;
+  const merged: [number, number][] = [];
+  for (const [west, width] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const last = merged[merged.length - 1];
+    if (last && west <= last[1]) last[1] = Math.max(last[1], west + width);
+    else merged.push([west, west + width]);
+  }
+  const gaps = merged
+    .slice(1)
+    .map(([west], i) => west - merged[i][1])
+    .concat(merged[0][0] + 360 - merged[merged.length - 1][1]);
+  return 360 - Math.max(0, ...gaps);
+}
+
+/**
+ * The area in km² that the AOI spreads over: the area of the bbox that holds
+ * all its parts. This is the area the imagery covers, not the area of the
+ * shapes: a river or a group of islands spreads over far more than its own
+ * area. Same as `aoi_spread_km2` in the backend.
+ */
+export function spreadKm2(aoi: FeatureCollection): number {
+  const spans: LonSpan[] = [];
+  const lats: [number, number] = [Infinity, -Infinity];
+  for (const feature of aoi.features) {
+    if (feature.geometry) collectSpans(feature.geometry, spans, lats);
+  }
+  if (spans.length === 0) return 0;
+  const rad = Math.PI / 180;
+  return (
+    AUTHALIC_RADIUS_KM ** 2 *
+    combinedWidth(spans) *
+    rad *
+    (Math.sin(lats[1] * rad) - Math.sin(lats[0] * rad))
+  );
 }
 
 /**

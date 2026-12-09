@@ -2,9 +2,9 @@ import type { FeatureCollection } from "geojson";
 import { todayIso } from "@/src/shared/lib/iso-date";
 import {
   SEARCH_ITEM_CAP,
-  areaKm2,
   buildSearchBody,
   searchGeometry,
+  spreadKm2,
 } from "../lib/search";
 import { encodeRecipe, type Sentinel2Request } from "../model/request";
 import {
@@ -55,7 +55,7 @@ export function findScenes(
   if (cached) return cached;
 
   const run = async (): Promise<SceneSearchResult> => {
-    if (areaKm2(aoi) > SCENE_LIMITS.maxAreaKm2) {
+    if (spreadKm2(aoi) > SCENE_LIMITS.maxAreaKm2) {
       return failedSearch("too_large");
     }
     const geometry = searchGeometry(aoi);

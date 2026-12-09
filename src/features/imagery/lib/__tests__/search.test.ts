@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Polygon } from "geojson";
+import type { Geometry, MultiPolygon, Polygon } from "geojson";
 import {
-  areaKm2,
   buildSearchBody,
   searchGeometry,
+  spreadKm2,
   toFeatureCollection,
 } from "../search";
 
@@ -20,11 +20,78 @@ const square = (size: number): Polygon => ({
   ],
 });
 
-describe("areaKm2", () => {
+const box = (west: number, south: number, east: number, north: number) =>
+  ({
+    type: "Polygon",
+    coordinates: [
+      [
+        [west, south],
+        [east, south],
+        [east, north],
+        [west, north],
+        [west, south],
+      ],
+    ],
+  }) as Polygon;
+
+const spread = (...shapes: Geometry[]) =>
+  spreadKm2(toFeatureCollection(shapes));
+
+describe("spreadKm2", () => {
   it("measures a 1° square at the equator as ~12,300 km²", () => {
-    const km2 = areaKm2(toFeatureCollection([square(1)]));
-    expect(km2).toBeGreaterThan(12_000);
-    expect(km2).toBeLessThan(12_500);
+    // On the authalic sphere: 12,364 km² (the WGS84 ellipsoid: 12,309).
+    expect(spread(square(1))).toBeCloseTo(12_364, -1);
+  });
+
+  it("is about half as much for the same square at 60°", () => {
+    expect(spread(box(0, 60, 1, 61)) / spread(square(1))).toBeCloseTo(0.5, 1);
+  });
+
+  it("measures the bbox of a thin diagonal shape, not its own area", () => {
+    // A river-like strip from (0, 0) to (3, 3): little area, a 3° × 3° box.
+    const strip: Polygon = {
+      type: "Polygon",
+      coordinates: [
+        [
+          [0, 0],
+          [3, 3],
+          [3, 3.01],
+          [0, 0.01],
+          [0, 0],
+        ],
+      ],
+    };
+    expect(spread(strip)).toBeCloseTo(spread(box(0, 0, 3, 3.01)), 0);
+    expect(spread(strip)).toBeGreaterThan(100_000);
+  });
+
+  it("holds all the parts in one bbox", () => {
+    // Two 1° squares 9° apart spread over a 10° × 1° box.
+    expect(spread(square(1), box(9, 0, 10, 1))).toBeCloseTo(
+      spread(box(0, 0, 10, 1)),
+      0
+    );
+  });
+
+  it("is narrow for parts on both sides of the antimeridian", () => {
+    // A shape split at ±180°, as stored: 2° wide, not 360°.
+    const parts: MultiPolygon = {
+      type: "MultiPolygon",
+      coordinates: [
+        box(179, 0, 180, 1).coordinates,
+        box(-180, 0, -179, 1).coordinates,
+      ],
+    };
+    expect(spread(parts)).toBeCloseTo(spread(box(0, 0, 2, 1)), 0);
+  });
+
+  it("is 360° wide for a shape around a pole", () => {
+    // Antarctica's parts span every longitude.
+    expect(spread(box(-180, -90, 180, -60))).toBeGreaterThan(10_000_000);
+  });
+
+  it("is 0 for no geometry", () => {
+    expect(spreadKm2({ type: "FeatureCollection", features: [] })).toBe(0);
   });
 });
 
