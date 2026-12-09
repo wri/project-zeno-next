@@ -7,13 +7,13 @@ import {
 } from "@phosphor-icons/react";
 import { format } from "date-fns";
 
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import InsightCaption from "@/app/components/InsightCaption";
 import InsightChartPills from "@/app/components/InsightChartPills";
 import WidgetMessage from "@/app/components/WidgetMessage";
 import { INPUTS_NOT_RECORDED } from "@/app/components/widgets/AnalysisParameters";
-import { describeCanopyThreshold } from "@/app/utils/formatCanopyThreshold";
-import { yearParam } from "@/app/utils/formatYearRange";
+import { describeCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
+import { yearParam } from "@/src/shared/lib/format-year-range/format-year-range";
 import {
   collapseNetFluxRollups,
   netFluxRollups,

@@ -5,7 +5,7 @@ import type { FeatureCollection } from "geojson";
 import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
 import { sentinel2Scenes } from "@/app/utils/imagery";
-import { createBboxPolygon } from "@/app/utils/bboxUtils";
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   CAPTURE_STATUS_COPY,
   Sentinel2Layers,

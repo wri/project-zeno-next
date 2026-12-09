@@ -8,11 +8,11 @@ import ChatHistoryView from "./ChatHistoryView";
 import AvailablePromptsCard from "./components/AvailablePromptsCard";
 import ChatPanelDisclaimer from "./ChatPanelDisclaimer";
 import PromptQuotaNotice from "./PromptQuotaNotice";
-import { chatPanelCardStyle } from "./chatPanelShared";
+import { chatPanelCardStyle } from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 import {
   COMPACT_CHAT_PANEL_WIDTH_PX,
   getCompactChatLeftPx,
-} from "./explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { usePromptQuota } from "./hooks/usePromptQuota";
 import useSidebarStore from "./store/sidebarStore";
 import { isAppRoute, isDashboardDetailRoute } from "./utils/threadNavigation";

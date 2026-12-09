@@ -1,6 +1,6 @@
 import { Badge, NativeSelect } from "@chakra-ui/react";
 import type { AssignableUserType } from "@/app/schemas/api/admin/users/patch";
-import { toSentenceCase } from "@/app/utils/formatText";
+import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import type { ManagedUser } from "../lib/managed-user";
 import { ASSIGNABLE_USER_TYPES } from "../lib/user-types";
 

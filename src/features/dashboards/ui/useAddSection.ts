@@ -4,7 +4,7 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { addSection } from "../api/dashboards";
 import type { Dashboard } from "../api/schemas";
-import { dashboardKeys } from "../hooks/dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 import { scrollToSectionWhenRendered } from "./scrollToSection";
 
 /**

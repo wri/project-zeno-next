@@ -1,5 +1,5 @@
 import type { UserType } from "@/app/schemas/api/admin/users/get";
-import { toSentenceCase } from "@/app/utils/formatText";
+import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import {
   SIGNUP_SOURCE_COPY,
   type Audience,

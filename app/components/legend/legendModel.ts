@@ -4,12 +4,12 @@ import {
   DATASET_CARD_BY_ID,
 } from "@/app/constants/datasets";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
-import { formatCanopyThreshold } from "@/app/utils/formatCanopyThreshold";
+import { formatCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
 import {
   buildDatesParam,
   buildYearParam,
   formatDateRange,
-} from "@/app/utils/formatYearRange";
+} from "@/src/shared/lib/format-year-range/format-year-range";
 import type {
   DatasetCardConfig,
   DatasetLegendConfig,

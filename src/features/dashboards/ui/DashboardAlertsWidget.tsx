@@ -17,7 +17,7 @@ import { downloadCsv } from "@/src/shared/lib/csv";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { fetchAlertsList, type AlertsListError } from "../api/alerts";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
-import { dashboardKeys } from "../hooks/dashboardKeys";
+import { dashboardKeys } from "../api/query-keys";
 import { useIntegratedAlertsFreshness } from "../hooks/useIntegratedAlertsFreshness";
 import { formatFreshness } from "../lib/alerts-summary";
 import {

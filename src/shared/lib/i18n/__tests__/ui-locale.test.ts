@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { uiLocale } from "../uiLocale";
+import { uiLocale } from "../ui-locale";
 
 describe("uiLocale", () => {
   const spanish = { profile: "es", cookie: null };

@@ -14,7 +14,7 @@ import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import ThreadActionsMenu from "./ThreadActionsMenu";
 import { useThreadsInfinite } from "@/app/hooks/useThreadsInfinite";
-import { useIntersectionObserver } from "@/app/hooks/useIntersectionObserver";
+import { useIntersectionObserver } from "@/src/shared/lib/hooks/use-intersection-observer";
 import { threadClickTarget } from "@/app/utils/threadNavigation";
 
 /**

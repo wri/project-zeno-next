@@ -7,8 +7,7 @@ import {
 import { toaster } from "@/src/shared/ui/toaster";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { applyAnalysisTemplate } from "../api/dashboards";
-import { dashboardKeys } from "../hooks/dashboardKeys";
-import { invalidateAlertsSummaries } from "../hooks/useDashboardAlertsSummary";
+import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
 import { templateErrorMessage } from "../lib/analysis-templates";
 import { scrollToSectionWhenRendered } from "./scrollToSection";
 
