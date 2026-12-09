@@ -43,6 +43,7 @@ import {
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import { useLocale } from "@/src/shared/lib/i18n";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -144,6 +145,7 @@ export interface LegendBoundary {
 
 export function useLegendHook() {
   const [layers, setLayers] = useState<LegendEntry[]>([]);
+  const locale = useLocale();
   const { palettesByDatasetId } = useDatasetsCatalog();
 
   const {
@@ -261,6 +263,7 @@ export function useLegendHook() {
     palettesByDatasetId,
     concessionStyle,
     boundaryOpacity,
+    locale,
   ]);
 
   // One chip per visible area layer, using the selection name as the label.

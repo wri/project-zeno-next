@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLegendHook } from "../useLegendHook";
@@ -7,6 +7,7 @@ import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { pickDatasetTool } from "@/app/store/chat-tools/pickDataset";
 import type { DatasetInfo } from "@/src/entities/dataset";
+import { i18n } from "@/src/shared/lib/i18n";
 
 // The catalog hook fetches the backend palette registry; the legend falls back
 // to the static config when it is absent, which is what these cases exercise.
@@ -67,6 +68,26 @@ describe("useLegendHook context sub-layers", () => {
 
     expect(contextLayer?.title).toBe("Intact Forest Landscapes (2000-2025)");
     expect(contextLayer?.symbology).toBeTruthy();
+  });
+
+  // The labels themselves are legendSymbology's (legendModel.test.ts); the
+  // hook only has to rebuild its entries when the language changes.
+  it("rebuilds the legend when the locale changes and leaves the map alone", async () => {
+    useMapStore.setState({ layers: [integratedAlerts] });
+    const mapLayers = useMapStore.getState().layers;
+    const { result } = renderHook(() => useLegendHook());
+    const entry = () =>
+      result.current.layers.find((layer) => layer.id === integratedAlerts.id);
+    const english = entry();
+
+    await act(() => i18n.changeLanguage("es"));
+    try {
+      expect(entry()).not.toBe(english);
+      expect(entry()).toMatchObject({ title: "Integrated Disturbance Alerts" });
+      expect(useMapStore.getState().layers).toBe(mapLayers);
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("leaves a single-class context layer to its title swatch", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET_BY_ID } from "@/app/constants/datasets";
+import { DATASET_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
+import { i18n } from "@/src/shared/lib/i18n";
 import type { GeoJsonEntry, Layer } from "@/app/store/layerManagerSlice";
 import {
   aoiContextKey,
@@ -198,6 +199,48 @@ describe("deriveContext", () => {
       start_date: "2020-01-01",
       end_date: "2023-12-31",
     });
+  });
+
+  it("sends the same dataset identity and names in another locale", async () => {
+    const treeCoverLoss: Layer = {
+      id: "ds-tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: DATASET_IDS.treeCoverLoss,
+    };
+    const agriculture: Layer = {
+      id: "dataset-12",
+      name: "agriculture",
+      type: "raster",
+      visible: true,
+      datasetId: 12,
+    };
+    const englishLoss = deriveContext([treeCoverLoss], [], null);
+    const englishAgriculture = deriveContext([agriculture], [], null);
+
+    await i18n.changeLanguage("es");
+    try {
+      const spanishLoss = deriveContext([treeCoverLoss], [], null);
+      expect(spanishLoss.uiContext).toEqual(englishLoss.uiContext);
+      expect(spanishLoss.uiContext.dataset_selected?.dataset.dataset_name).toBe(
+        "Tree cover loss"
+      );
+      expect(spanishLoss.snapshot.datasets).toEqual(["Tree cover loss"]);
+
+      const spanishAgriculture = deriveContext([agriculture], [], null);
+      expect(spanishAgriculture.uiContext).toEqual(
+        englishAgriculture.uiContext
+      );
+      expect(
+        spanishAgriculture.uiContext.dataset_selected?.dataset.dataset_name
+      ).toBe("Land GHG Monitoring System (LGMS)");
+      expect(
+        spanishAgriculture.uiContext.dataset_selected?.dataset.selected_layer
+      ).toBe("agriculture");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("names the one layer on the map and re-keys when it's switched", () => {

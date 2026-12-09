@@ -72,7 +72,7 @@ describe("Intact Forest Landscapes catalogue card", () => {
     expect(ifl!.tile_url).toContain("ifl_intact_forest_landscapes");
     expect(ifl!.legend?.type).toBe("symbol");
     expect(ifl!.legend?.items?.[0]).toEqual({
-      label: "Intact Forest Landscapes",
+      label: "datasets.intactForest.legend.extent",
       color: "#5C8C50",
     });
   });

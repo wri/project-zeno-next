@@ -4,16 +4,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
-import {
-  DATASET_CARD_BY_ID,
-  TREE_COVER_LOSS_DATASET_ID,
-} from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 
 import { LayerEntry } from "../LayerEntry";
 import { LegendInfoButton } from "../LegendInfoButton";
 
-const card = DATASET_CARD_BY_ID[TREE_COVER_LOSS_DATASET_ID];
+const card = DATASET_CARD_BY_ID[DATASET_IDS.treeCoverLoss];
 
 const renderInChakra = (ui: ReactNode) =>
   render(<ChakraProvider value={defaultSystem}>{ui}</ChakraProvider>);
