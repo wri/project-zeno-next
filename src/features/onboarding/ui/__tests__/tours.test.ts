@@ -16,7 +16,8 @@ import useInsightStore from "@/app/store/insightStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
-import type { ChatMessage, InsightWidget } from "@/app/types/chat";
+import type { ChatMessage } from "@/src/entities/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { LGMS_NET_FLUX_DATASET_ID } from "@/app/utils/defaultMapLayers";
 
 import { EMPTY_PROGRESS } from "../../model/onboarding-progress";

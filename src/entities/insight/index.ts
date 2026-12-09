@@ -31,3 +31,11 @@ export {
   firstChartTitle,
   resolveInsightTitle,
 } from "./lib/resolve-insight-title";
+export type {
+  CodeActPart,
+  CodeActPartType,
+  InsightGeneration,
+  InsightWidget,
+  RawInsightData,
+} from "./model/insight-widget";
+export type { ChartColorFields, DivergentColors } from "./model/chart-colors";

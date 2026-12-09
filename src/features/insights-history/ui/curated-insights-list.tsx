@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { Box, Button, Stack, Text } from "@chakra-ui/react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 
-import { CatalogCard } from "@/app/components/CatalogCard";
-import { CATALOG_CARD_WIDTH_PX } from "@/app/explorationLayout";
+import { CatalogCard } from "@/src/shared/ui/catalog-card/CatalogCard";
+import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import {
   curatedCatalogue,
@@ -14,9 +14,11 @@ import {
 } from "@/src/features/analysis";
 // Deep imports into dashboards/ui, matching insights-panel.tsx (see the note
 // there): the pane reaches the dashboards feature only through its ui hooks.
-import RemoveAnalysisDialog from "@/src/features/dashboards/ui/RemoveAnalysisDialog";
-import { useAddCuratedAnalysisToDashboard } from "@/src/features/dashboards/ui/useAddCuratedAnalysisToDashboard";
-import type { CurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import {
+  RemoveAnalysisDialog,
+  useAddCuratedAnalysisToDashboard,
+  type CurrentDashboardArea,
+} from "@/src/features/dashboards";
 
 import { analysisResultToGroup } from "../lib/insight-groups";
 import {

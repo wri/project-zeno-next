@@ -1,8 +1,13 @@
 import { StateCreator } from "zustand";
 import { FeatureCollection, Feature } from "geojson";
-import type { AOISelection, ImageryInfo } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
+import type { LayerImagery } from "@/app/utils/imagery";
 import type { VectorStyleSpec } from "@/app/constants/datasets";
 import type { MapState } from "./mapStore";
+import type {
+  SceneSearchResult,
+  Sentinel2Request,
+} from "@/src/features/imagery";
 
 export interface FeatureRef {
   name: string;
@@ -83,8 +88,18 @@ export interface Layer {
   bounds?: [number, number, number, number];
   attribution?: string;
   // Set when added from show_imagery (Sentinel-2 mosaic legend metadata)
-  imagery?: ImageryInfo;
+  imagery?: LayerImagery;
+  // Set on a client-rendered Sentinel-2 capture (no tileUrl): the request it
+  // shows, its scene search state and the scenes deck.gl draws.
+  sentinel2?: Sentinel2LayerState;
 }
+
+/** A scene search that is still running, or its finished result. */
+export type Sentinel2Search = { status: "searching" } | SceneSearchResult;
+
+export type Sentinel2LayerState = {
+  request: Sentinel2Request;
+} & Sentinel2Search;
 
 // The two MVT renderers partition vector layers by whether they carry a
 // data-driven `vectorStyle`. Mutually exclusive by construction:

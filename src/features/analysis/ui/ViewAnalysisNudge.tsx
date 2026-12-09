@@ -3,7 +3,7 @@ import { CheckIcon, ChartLineIcon } from "@phosphor-icons/react";
 
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
-import type { ViewAnalysisSuggestion } from "@/app/types/chat";
+import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
 
 import { useAnalysis } from "./use-analysis";
 

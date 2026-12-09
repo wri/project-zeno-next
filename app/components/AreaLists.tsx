@@ -11,9 +11,9 @@ import {
   type GeoJsonEntry,
 } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import { areaSourceLabel } from "@/app/utils/areaSourceLabel";
-import { aoiFlyBounds } from "@/app/utils/bboxUtils";
+import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   addUserAoiToMap,
   findUserAoiLayer,
@@ -32,7 +32,7 @@ import { AreaThumbnail } from "./AreaThumbnail";
 import ConversationAreaActionsMenu from "./ConversationAreaActionsMenu";
 import UserAoiActionsMenu from "./UserAoiActionsMenu";
 import { UserAoiThumbnail } from "./UserAoiThumbnail";
-import { PanelEmpty, PanelList } from "./PanelList";
+import { PanelEmpty, PanelList } from "@/src/shared/ui/panel-list/PanelList";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 
 /**

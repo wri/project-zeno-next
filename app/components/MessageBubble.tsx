@@ -10,7 +10,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
 import { AreaCard } from "./AreaCard";
@@ -212,7 +212,9 @@ function MessageBubble({
     [citedArticlesBySlug]
   );
   const analysisWidgets = isAssistant
-    ? (message.widgets ?? []).filter((w) => w.type !== "dataset-card")
+    ? (message.widgets ?? []).filter(
+        (w) => w.type !== "dataset-card" && w.type !== "imagery-card"
+      )
     : [];
   const context = isUser ? message.context : undefined;
   const hasContext =

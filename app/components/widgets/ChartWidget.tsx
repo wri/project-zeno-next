@@ -38,14 +38,14 @@ import formatChartData, {
   formatTooltipValue,
   toAxisLabel,
 } from "@/app/utils/formatCharts";
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 import { STROKE_DASH_PATTERNS } from "@/app/utils/ChartColors";
-import usePrefersReducedMotion from "@/app/hooks/usePrefersReducedMotion";
+import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import {
   fillMissingDays,
   isDailyAxis,
   pickDailyTicks,
-} from "@/app/utils/dateAxis";
+} from "@/src/shared/lib/date-axis/date-axis";
 
 type ChartType =
   | "bar"

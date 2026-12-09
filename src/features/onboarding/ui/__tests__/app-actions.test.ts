@@ -18,7 +18,8 @@ import useInsightStore from "@/app/store/insightStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
-import type { ChatMessage, InsightWidget } from "@/app/types/chat";
+import type { ChatMessage } from "@/src/entities/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { useSelectionStore } from "@/src/features/analysis";
 
 import {

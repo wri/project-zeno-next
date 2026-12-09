@@ -7,7 +7,7 @@ import {
   netFluxWidgetDetailLabel,
 } from "@/src/features/net-flux";
 import { isFluxTreeWidget } from "@/src/features/ghg-flux-tree";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /**
  * The four charts `LGMSChartGenerator` returns for one analysis, taken from a

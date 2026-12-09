@@ -12,11 +12,6 @@ const mapState = {
       { ...layer, opacity: layer.opacity ?? 1 },
     ];
   }),
-  setLayerVisibility: vi.fn((id: string, visible: boolean) => {
-    mapState.layers = mapState.layers.map((l) =>
-      l.id === id ? { ...l, visible } : l
-    );
-  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -25,7 +20,12 @@ const mapState = {
 };
 
 vi.mock("@/app/store/mapStore", () => ({
-  default: { getState: () => mapState },
+  default: {
+    getState: () => mapState,
+    setState: (update: (s: typeof mapState) => Partial<typeof mapState>) => {
+      Object.assign(mapState, update(mapState));
+    },
+  },
 }));
 
 const showApiError = vi.fn();
@@ -39,9 +39,17 @@ vi.mock("@/src/shared/api/api-client", () => ({
   getAuthHeaders: () => ({ Authorization: "Bearer test-token" }),
 }));
 
+// The capture flow has its own tests (sentinel2Captures.test.ts).
+const showSentinel2Capture = vi.fn();
+vi.mock("@/app/store/sentinel2Captures", () => ({
+  showSentinel2Capture: (...args: unknown[]) => showSentinel2Capture(...args),
+}));
+
 import { showImageryTool } from "../showImagery";
+import { encodeRecipe } from "@/src/features/imagery";
 import { API_CONFIG } from "@/src/shared/config/api";
-import type { ImageryInfo, StreamMessage } from "@/app/types/chat";
+import type { ImageryInfo } from "@/src/entities/map";
+import type { StreamMessage } from "@/src/entities/chat";
 
 const timestamp = new Date().toISOString();
 
@@ -109,8 +117,61 @@ describe("showImageryTool", () => {
       minzoom: 8,
       maxzoom: 14,
       bounds: tileJson.bounds,
-      imagery,
     });
+    // The legacy date_start/date_end names are read once, at the boundary.
+    expect(layer.imagery).toEqual({
+      provider: "sentinel-2",
+      mosaicId: "abc123",
+      itemCount: 9,
+      startDate: "2026-06-12",
+      endDate: "2026-06-16",
+      meanCloudCover: undefined,
+      targetDate: "2026-06-15",
+      windowDays: 30,
+      maxCloudCover: 50,
+      aoiNames: ["Paracas National Reserve"],
+    });
+  });
+
+  it("keeps a Planet payload's explicit nulls out of the layer", async () => {
+    mockFetch({});
+
+    await showImageryTool(
+      baseMsg({
+        imagery: {
+          provider: "planet",
+          tile_url: "https://planet.example.com/{z}/{x}/{y}.png",
+          tilejson_url: "https://planet.example.com/tilejson.json",
+          mosaic_id: "planet:2026-07",
+          item_count: null,
+          start_date: "2026-07-01",
+          end_date: "2026-07-31",
+          mean_cloud_cover: null,
+          min_cloud_cover: null,
+          max_cloud_cover_observed: null,
+          target_date: "2026-07-01",
+          window_days: null,
+          max_cloud_cover: null,
+          aoi_names: ["Tabatinga"],
+        },
+      })
+    );
+
+    const layer = mapState.addLayer.mock.calls[0][0] as Layer;
+    expect(layer.imagery).toEqual({
+      provider: "planet",
+      mosaicId: "planet:2026-07",
+      itemCount: undefined,
+      startDate: "2026-07-01",
+      endDate: "2026-07-31",
+      meanCloudCover: undefined,
+      targetDate: "2026-07-01",
+      windowDays: undefined,
+      maxCloudCover: undefined,
+      aoiNames: ["Tabatinga"],
+    });
+    expect(Object.values(layer.imagery!)).not.toContain(null);
+    expect(layer.startDate).toBe("2026-07-01");
   });
 
   it("requests the TileJSON without auth headers for non-API hosts", async () => {
@@ -200,7 +261,7 @@ describe("showImageryTool", () => {
         name: "Satellite Imagery",
         type: "raster",
         visible: true,
-        imagery: { ...imagery, mosaic_id: "old" },
+        imagery: { provider: "sentinel-2", mosaicId: "old", aoiNames: [] },
       },
     ] as Layer[];
 
@@ -268,5 +329,151 @@ describe("showImageryTool", () => {
 
     await expect(showImageryTool(baseMsg())).resolves.toBeUndefined();
     expect(mapState.addLayer).not.toHaveBeenCalled();
+  });
+
+  describe("Sentinel-2 in the browser", () => {
+    const recipe = {
+      aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
+      aoiNames: [],
+      targetDate: "2026-06-15",
+      windowDays: 30,
+      maxCloudCover: 50,
+      maxItems: 50,
+      sort: "cloud" as const,
+    };
+    const decoded = {
+      ...recipe,
+      aoiNames: ["Paracas National Reserve"],
+      sort: "cloud" as const,
+    };
+
+    beforeEach(() => {
+      showSentinel2Capture.mockClear();
+    });
+
+    it("decodes the recipe from mosaic_id, with no tile URL", async () => {
+      const fetchMock = mockFetch({ json: async () => tileJson });
+      await showImageryTool(
+        baseMsg({
+          imagery: {
+            provider: "sentinel-2",
+            mosaic_id: encodeRecipe(recipe),
+            target_date: "2026-06-15",
+            aoi_names: ["Paracas National Reserve"],
+          },
+        })
+      );
+      expect(showSentinel2Capture).toHaveBeenCalledWith(
+        decoded,
+        encodeRecipe(recipe)
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mapState.addLayer).not.toHaveBeenCalled();
+    });
+
+    it("renders an older payload with a server mosaic in the browser", async () => {
+      const fetchMock = mockFetch({ json: async () => tileJson });
+      await showImageryTool(
+        baseMsg({ imagery: { ...imagery, mosaic_id: encodeRecipe(recipe) } })
+      );
+      expect(showSentinel2Capture).toHaveBeenCalledWith(
+        decoded,
+        encodeRecipe(recipe)
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mapState.addLayer).not.toHaveBeenCalled();
+    });
+
+    it("keeps the tiler path for Planet", async () => {
+      mockFetch({ json: async () => tileJson });
+      await showImageryTool(
+        baseMsg({
+          imagery: {
+            ...imagery,
+            provider: "planet",
+            mosaic_id: encodeRecipe(recipe),
+          },
+        })
+      );
+      expect(showSentinel2Capture).not.toHaveBeenCalled();
+      expect(mapState.addLayer).toHaveBeenCalled();
+    });
+
+    it("keeps the tiler path when mosaic_id is not a recipe", async () => {
+      mockFetch({ json: async () => tileJson });
+      await showImageryTool(baseMsg());
+      expect(showSentinel2Capture).not.toHaveBeenCalled();
+      expect(mapState.addLayer).toHaveBeenCalled();
+    });
+
+    it("shows nothing without a recipe or tiles", async () => {
+      const fetchMock = mockFetch({ json: async () => tileJson });
+      await showImageryTool(
+        baseMsg({
+          imagery: { provider: "sentinel-2", mosaic_id: "abc", aoi_names: [] },
+        })
+      );
+      expect(showSentinel2Capture).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mapState.addLayer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("chat card", () => {
+    beforeEach(() => {
+      showSentinel2Capture.mockClear();
+    });
+
+    it("adds an imagery card for a client capture, before the search", async () => {
+      const recipe = {
+        aois: [{ source: "gadm", srcId: "X" }],
+        aoiNames: [],
+        targetDate: "2026-06-15",
+        windowDays: 7,
+        maxCloudCover: 50,
+        maxItems: 50,
+        sort: "cloud" as const,
+      };
+      const addMessage = vi.fn();
+      const order: string[] = [];
+      addMessage.mockImplementation(() => order.push("card"));
+      showSentinel2Capture.mockImplementation(async () => {
+        order.push("capture");
+      });
+      await showImageryTool(
+        baseMsg({
+          imagery: {
+            provider: "sentinel-2",
+            mosaic_id: encodeRecipe(recipe),
+            target_date: "2026-06-15",
+            max_cloud_cover: 50,
+            aoi_names: ["Paracas"],
+          },
+        }),
+        addMessage
+      );
+      expect(order).toEqual(["card", "capture"]);
+      const [{ type, widgets }] = addMessage.mock.calls[0];
+      expect(type).toBe("widget");
+      expect(widgets[0].type).toBe("imagery-card");
+      expect(widgets[0].data.mosaic_id).toBe(encodeRecipe(recipe));
+      showSentinel2Capture.mockReset();
+    });
+
+    it("adds a card with a tile thumbnail once a tiler layer is shown", async () => {
+      mockFetch({ json: async () => tileJson });
+      const addMessage = vi.fn();
+      await showImageryTool(baseMsg(), addMessage);
+      const [{ widgets }] = addMessage.mock.calls[0];
+      expect(widgets[0].type).toBe("imagery-card");
+      expect(widgets[0].data.thumbnail_url).toMatch(/^https:\/\/tiles/);
+    });
+
+    it("adds no card when the tiler layer is not shown", async () => {
+      mockFetch({ ok: false, status: 404 });
+      const addMessage = vi.fn();
+      await showImageryTool(baseMsg(), addMessage);
+      expect(addMessage).not.toHaveBeenCalled();
+    });
   });
 });

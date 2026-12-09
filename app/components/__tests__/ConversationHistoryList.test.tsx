@@ -68,7 +68,7 @@ vi.mock("@/app/hooks/useThreadsInfinite", () => ({
   }),
 }));
 
-vi.mock("@/app/hooks/useIntersectionObserver", () => ({
+vi.mock("@/src/shared/lib/hooks/use-intersection-observer", () => ({
   useIntersectionObserver: () => {},
 }));
 

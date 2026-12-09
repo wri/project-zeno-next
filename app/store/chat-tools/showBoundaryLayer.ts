@@ -1,4 +1,4 @@
-import { StreamMessage } from "@/app/types/chat";
+import { StreamMessage } from "@/src/entities/chat";
 import { boundaryLayerId } from "@/app/utils/areaHelpers";
 import useMapStore from "../mapStore";
 

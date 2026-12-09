@@ -28,14 +28,14 @@ import { findRegistryEntry } from "../layerManagerSlice";
 import useInsightStore from "../insightStore";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { queryClient } from "@/src/shared/api/query-client";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { dashboardKeys } from "@/src/features/dashboards/api/query-keys";
 import { agentTextLine, humanLine, ndjsonResponse } from "./stream-fixtures";
 import { deriveContext } from "@/app/utils/messageContext";
 import type {
   AnalyseSuggestion,
   Nudge,
   ViewAnalysisSuggestion,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
 
 // Error that mimics a fetch/stream abort: `name === "AbortError"` is what
 // chatStore.sendMessage keys off of to take its abort branch.

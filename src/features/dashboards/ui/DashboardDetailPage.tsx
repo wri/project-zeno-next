@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { Box, Container, Flex, Spinner, Text } from "@chakra-ui/react";
 
 import ChatPanel from "@/app/ChatPanel";
-import { getDashboardContentLeftPx } from "@/app/explorationLayout";
+import { getDashboardContentLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useAgentProfileStore from "@/app/store/agentProfileStore";
 import useAuthStore from "@/app/store/authStore";
 import useSidebarStore from "@/app/store/sidebarStore";

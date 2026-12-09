@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { MapRef } from "react-map-gl/maplibre";
 import bbox from "@turf/bbox";
 import center from "@turf/center";
-import { LayerId } from "../types/map";
+import type { LayerId } from "@/src/entities/map";
 import { DrawAreaSlice, createDrawAreaSlice } from "./drawAreaSlice";
 import { UploadAreaSlice, createUploadAreaSlice } from "./uploadAreaSlice";
 import {
@@ -17,7 +17,7 @@ import {
   MAP_LEGEND_ATTR,
   getMapCoveredLeftPx,
   getMapFitPadding,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import {
   LayerManagerSlice,
   createLayerManagerSlice,

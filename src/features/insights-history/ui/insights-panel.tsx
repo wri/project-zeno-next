@@ -16,11 +16,11 @@ import { useShallow } from "zustand/react/shallow";
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
-} from "@/app/chatPanelShared";
+} from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 import {
   CATALOG_CARD_WIDTH_PX,
   getCatalogLeftPx,
-} from "@/app/explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import {
   chartsToWidgets,
   resolveInsightTitle,
@@ -31,10 +31,12 @@ import {
 // the dashboards pages into its bundle, and so mounting the pane on a dashboard
 // can't create a feature import cycle — matching how the app already reaches
 // dashboards/ui (e.g. WidgetMessage → AddToDashboardToggle).
-import CurrentDashboardAnalysisTemplates from "@/src/features/dashboards/ui/CurrentDashboardAnalysisTemplates";
-import RemoveAnalysisDialog from "@/src/features/dashboards/ui/RemoveAnalysisDialog";
-import { useAddInsightToDashboard } from "@/src/features/dashboards/ui/useAddInsightToDashboard";
-import { useCurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import {
+  CurrentDashboardAnalysisTemplates,
+  RemoveAnalysisDialog,
+  useAddInsightToDashboard,
+  useCurrentDashboardArea,
+} from "@/src/features/dashboards";
 import { useUserInsights } from "./use-user-insights";
 import { CuratedInsightsList } from "./curated-insights-list";
 import {
@@ -57,9 +59,9 @@ import useChatStore from "@/app/store/chatStore";
 import useInsightStore from "@/app/store/insightStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import useViewContextStore from "@/app/store/viewContextStore";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
-import { CatalogCard } from "@/app/components/CatalogCard";
+import { CatalogCard } from "@/src/shared/ui/catalog-card/CatalogCard";
 
 /** Matches the other exploration panels' enter & exit (slide from the left). */
 const insightsPanelSlideTransition = {

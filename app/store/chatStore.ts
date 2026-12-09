@@ -11,11 +11,11 @@ import {
   QueryType,
   ToolStepData,
   Nudge,
-  BlogArticle,
   AnalyseSuggestion,
   ViewAnalysisSuggestion,
   CreateDashboardSuggestion,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
+import { BlogArticle } from "@/app/schemas/api/blogs/get";
 import useMapStore from "./mapStore";
 import {
   aoiContextKey,
@@ -44,7 +44,7 @@ import { queryClient } from "@/src/shared/api/query-client";
 import {
   dashboardKeys,
   invalidateAlertsSummaries,
-} from "@/src/features/dashboards/ui/dashboardQueries";
+} from "@/src/features/dashboards/api/query-keys";
 import {
   showApiError,
   showError,
@@ -573,7 +573,7 @@ async function processStreamMessage(
       // legend swaps "Updating mosaic…" → capture in a single render.
       void Promise.resolve().then(async () => {
         // Non-blocking: TileJSON fetch shouldn't stall the stream
-        await showImageryTool(streamMessage);
+        await showImageryTool(streamMessage, addMessage);
         useChatStore.getState().setImageryUpdating(false);
       });
       return;
@@ -869,7 +869,8 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     const viewContext = enrichMapViewContext(
       useViewContextStore.getState().viewContext,
       useMapStore.getState().mapRef,
-      useInsightStore.getState()
+      useInsightStore.getState(),
+      useMapStore.getState().layers
     );
     const ff = chatFeatureFlag(
       useAgentProfileStore.getState().agentProfile,

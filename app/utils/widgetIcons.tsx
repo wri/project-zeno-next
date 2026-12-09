@@ -9,7 +9,7 @@ import {
   StackIcon,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /**
  * Maps an InsightWidget type to the Phosphor icon *component* (not an
@@ -25,6 +25,7 @@ export const WidgetIconComponent: Record<InsightWidget["type"], Icon> = {
   scatter: ChartScatterIcon,
   table: ListNumbersIcon,
   "dataset-card": StackIcon,
+  "imagery-card": StackIcon,
   "stacked-bar-with-line": ChartBarIcon,
   "hierarchical-bar": ChartBarIcon,
 };
@@ -39,6 +40,7 @@ export const WidgetIcons = {
   pie: <ChartPieSliceIcon />,
   insight: <PresentationChartIcon />,
   "dataset-card": <StackIcon />,
+  "imagery-card": <StackIcon />,
   scatter: <ChartScatterIcon />,
   area: <ChartPolarIcon />,
   "stacked-bar-with-line": <ChartBarIcon />,

@@ -27,7 +27,6 @@ import {
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import AvailablePromptsCard from "./AvailablePromptsCard";
 import { WHATS_NEW_FEATURES } from "./whatsNewFeatures";
-import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link, usePathname, useRouter } from "@/src/shared/lib/router";
 import { PREVIEW_HELP_CENTER_URL } from "@/src/shared/config/preview-content";
 import { useLogout } from "@/app/hooks/useLogout";
@@ -37,6 +36,7 @@ import useChatStore from "@/app/store/chatStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { useTranslation } from "@/src/shared/lib/i18n";
+import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import {
   ONBOARDING_FEATURE_FLAG,
   TAKE_THE_TOUR_LABEL,
@@ -161,8 +161,6 @@ export default function MenuSideBar() {
   const { logout, isLoggingOut } = useLogout();
   const whatsNewUnread = useWhatsNewUnread();
   const router = useRouter();
-  const emailBeta = useFeatureFlag("email-subscriptions");
-  const withFlags = useWithFlags();
   const pathname = usePathname() ?? "";
   const onboardingEnabled = useFeatureFlag(ONBOARDING_FEATURE_FLAG);
 
@@ -280,14 +278,12 @@ export default function MenuSideBar() {
                     }
                   />
                 )}
-                {emailBeta && (
-                  <MenuItem
-                    label={t("nav.subscriptions")}
-                    icon={BellIcon}
-                    href={withFlags("/subscriptions")}
-                    active={pathname.startsWith("/subscriptions")}
-                  />
-                )}
+                <MenuItem
+                  label={t("nav.subscriptions")}
+                  icon={BellIcon}
+                  href="/subscriptions"
+                  active={pathname.startsWith("/subscriptions")}
+                />
                 <MenuItem
                   label={t("nav.settings")}
                   icon={GearSixIcon}

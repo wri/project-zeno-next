@@ -1,13 +1,13 @@
-import type { DatasetInfo, DatasetParameter } from "@/app/types/chat";
+import type { DatasetInfo, DatasetParameter } from "@/src/entities/dataset";
 import {
   DATASET_CARDS,
   CONTEXT_LAYER_METADATA,
 } from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import { patchPrimaryForestTileUrl } from "./primaryForestTileProtocol";
+import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 
 // One of a dataset's primary, mutually exclusive data layers (see
-// DatasetLayer in app/types/chat.ts).
+// DatasetLayer in src/entities/dataset/model/dataset.ts).
 export interface DatasetLayerEntry {
   name: string;
   tileUrl: string;

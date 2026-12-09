@@ -25,7 +25,7 @@ import useSidebarStore from "@/app/store/sidebarStore";
 import useAgentProfileStore from "@/app/store/agentProfileStore";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { AnalysisCtaTrigger } from "@/app/lib/analysis/AnalysisCtaTrigger";
-import { CATALOG_COLUMN_Z_INDEX } from "@/app/explorationLayout";
+import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { ViewAnalysisTrigger } from "@/src/features/analysis";
 import { CreateDashboardTrigger } from "@/src/features/dashboards";
 import { ProfileAskTrigger } from "@/src/features/front-door";

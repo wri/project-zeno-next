@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import useNetFluxViewStore, {
   DEFAULT_NET_FLUX_VIEW,
 } from "../model/net-flux-view-store";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { defaultNetFluxSibling } from "../model/net-flux-siblings";
 import type { NetFluxMeasure } from "../model/net-flux-variants";
 

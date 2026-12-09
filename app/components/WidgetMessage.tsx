@@ -20,7 +20,8 @@ import {
   ChartBarIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react";
-import { InsightWidget, DatasetInfo } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
+import { DatasetInfo } from "@/src/entities/dataset";
 import InsightCaption from "./InsightCaption";
 import InsightChartPills from "./InsightChartPills";
 import {
@@ -33,6 +34,8 @@ import { AI_PROVIDER_ICONS } from "@/src/shared/ui/AIProviderIcons";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import TableWidget from "./widgets/TableWidget";
 import DatasetCardWidget from "./widgets/DatasetCardWidget";
+import { ImageryCard } from "./ImageryCard";
+import type { ImageryCardData } from "@/app/utils/imagery";
 import ChartWidget, { AXIS_FIT_TYPES } from "./widgets/ChartWidget";
 import {
   fluxTreeTableProps,
@@ -41,7 +44,7 @@ import {
   isFluxTreeWidget,
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
-import AddToDashboardToggle from "@/src/features/dashboards/ui/AddToDashboardToggle";
+import { AddToDashboardToggle } from "@/src/features/dashboards";
 import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
@@ -49,8 +52,10 @@ import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
 import ScrollableTableWrapper from "@/src/shared/ui/ScrollableTableWrapper";
 import { AnalysisInputsChips } from "./widgets/AnalysisParameters";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
-import { exportChartImage } from "@/app/utils/exportChartImage";
-import { csvFilename } from "@/app/utils/csvExport";
+import {
+  csvFilename,
+  exportChartImage,
+} from "@/src/shared/lib/chart-export/export-chart-image";
 import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";
 import { FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
 import {
@@ -189,6 +194,10 @@ export default function WidgetMessage({
 
   if (widget.type === "dataset-card") {
     return <DatasetCardWidget dataset={widget.data as DatasetInfo} />;
+  }
+
+  if (widget.type === "imagery-card") {
+    return <ImageryCard imagery={widget.data as ImageryCardData} />;
   }
 
   const handleOpen = () => {

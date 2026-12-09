@@ -2,10 +2,13 @@ import { describe, it, expect } from "vitest";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import {
+  buildVisibleImagery,
   enrichMapViewContext,
   type InsightWorkspaceState,
 } from "../viewContext";
-import type { InsightWidget } from "@/app/types/chat";
+import type { Layer } from "@/app/store/layerManagerSlice";
+import { toLayerImagery } from "@/app/utils/imagery";
+import type { InsightWidget } from "@/src/entities/insight";
 
 function fakeMapRef(bounds: {
   west: number;
@@ -212,5 +215,115 @@ describe("enrichMapViewContext", () => {
     expect(
       enrichMapViewContext({ page: "map" }, null, state)
     ).not.toHaveProperty("focused_insight");
+  });
+});
+
+describe("buildVisibleImagery", () => {
+  const layer = (overrides: Partial<Layer>): Layer => ({
+    id: "imagery-x",
+    name: "Satellite Imagery",
+    type: "raster",
+    visible: true,
+    imagery: {
+      provider: "sentinel-2",
+      mosaicId: "x",
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      aoiNames: ["Paracas"],
+      itemCount: 9,
+      startDate: "2026-06-10",
+      endDate: "2026-06-18",
+    },
+    ...overrides,
+  });
+
+  it("reports a client capture with its search status", () => {
+    const request = {
+      aois: [{ source: "gadm", srcId: "X" }],
+      aoiNames: ["Paracas"],
+      targetDate: "2026-06-15",
+      windowDays: 7,
+      maxCloudCover: 20,
+      maxItems: 50,
+      sort: "cloud" as const,
+    };
+    expect(
+      buildVisibleImagery([
+        layer({
+          sentinel2: {
+            request,
+            status: "no_scenes",
+            scenes: [],
+            summary: { itemCount: 0 },
+            found: 0,
+          },
+        }),
+      ])
+    ).toEqual([
+      {
+        imagery_id: "x",
+        provider: "sentinel-2",
+        status: "no_scenes",
+        aoi_names: ["Paracas"],
+        target_date: "2026-06-15",
+        window_days: 7,
+        max_cloud_cover: 20,
+        item_count: 9,
+        start_date: "2026-06-10",
+        end_date: "2026-06-18",
+      },
+    ]);
+  });
+
+  it("reports tiler captures and skips hidden ones and non-imagery layers", () => {
+    const result = buildVisibleImagery([
+      layer({ tileUrl: "https://tiles/{z}/{x}/{y}.png" }),
+      layer({ id: "hidden", visible: false }),
+      { id: "d", name: "Tree cover loss", type: "raster", visible: true },
+    ]);
+    expect(result).toHaveLength(1);
+    expect(result?.[0].imagery_id).toBe("x");
+  });
+
+  it("reads explicit nulls and legacy date fields like the legend does", () => {
+    const [entry] = buildVisibleImagery([
+      layer({
+        imagery: toLayerImagery({
+          mosaic_id: "x",
+          aoi_names: ["Paracas"],
+          provider: null,
+          target_date: null,
+          window_days: null,
+          max_cloud_cover: null,
+          item_count: null,
+          start_date: null,
+          end_date: null,
+          date_start: "2026-05-01",
+          date_end: "2026-05-31",
+        }),
+      }),
+    ])!;
+    expect(entry).toEqual({
+      imagery_id: "x",
+      provider: "sentinel-2",
+      aoi_names: ["Paracas"],
+      target_date: undefined,
+      window_days: undefined,
+      max_cloud_cover: undefined,
+      item_count: undefined,
+      start_date: "2026-05-01",
+      end_date: "2026-05-31",
+    });
+  });
+
+  it("is sent with the map view context", () => {
+    const result = enrichMapViewContext(
+      { page: "map" },
+      null,
+      { insights: [], focusedWidgetId: null, isWorkspaceCollapsed: false },
+      [layer({})]
+    );
+    expect(result).toMatchObject({ visible_imagery: [{ imagery_id: "x" }] });
   });
 });

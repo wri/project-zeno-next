@@ -18,7 +18,7 @@ import {
   veilClipPath,
   type PopoverPlacement,
 } from "../lib/geometry";
-import usePrefersReducedMotion from "@/app/hooks/usePrefersReducedMotion";
+import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 
 import useOnboardingStore, { selectReviewing } from "../model/onboarding-store";
 import {

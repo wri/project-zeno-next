@@ -3,7 +3,7 @@ import CHART_COLOR_MAPPING, {
   DATASET_SERIES_COLORS,
   DATASET_DIVERGENT_COLORS,
 } from "@/app/config/chartColorMappings";
-import type { ChartColorFields } from "@/app/types/chartColors";
+import type { ChartColorFields } from "@/src/entities/insight";
 
 interface InputData {
   [key: string]: unknown | unknown;
@@ -173,6 +173,7 @@ export default function formatChartData(
     | "bar"
     | "table"
     | "dataset-card"
+    | "imagery-card"
     | "pie"
     | "stacked-bar"
     | "grouped-bar"

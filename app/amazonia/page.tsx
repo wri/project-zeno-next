@@ -1,5 +1,5 @@
 import FooterSection from "@/app/(home)/sections/footer/Footer";
-import { useDocumentTitle } from "@/app/hooks/useDocumentTitle";
+import { useDocumentTitle } from "@/src/shared/lib/hooks/use-document-title";
 import Hero from "./sections/Hero";
 import Lead from "./sections/Lead";
 import Article from "./sections/Article";

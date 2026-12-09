@@ -38,12 +38,12 @@ import {
   getDashboard,
 } from "@/src/features/dashboards/api/dashboards";
 import { toaster } from "@/src/shared/ui/toaster";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { dashboardKeys } from "@/src/features/dashboards";
 import type {
   Dashboard,
   DashboardWidget,
 } from "@/src/features/dashboards/api/schemas";
-import type { CurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import type { CurrentDashboardArea } from "@/src/features/dashboards";
 import {
   AnalysisJobFailedError,
   type AnalysisResult,

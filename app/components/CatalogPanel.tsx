@@ -15,8 +15,8 @@ import {
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
-} from "@/app/chatPanelShared";
-import { getCatalogLeftPx } from "@/app/explorationLayout";
+} from "@/src/shared/ui/exploration-panel/chat-panel-shared";
+import { getCatalogLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -35,7 +35,12 @@ import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import { catalogCardAnchor } from "@/src/shared/lib/tour-anchors";
 
 import { DatasetRow } from "./DatasetRow";
-import { PanelEmpty, PanelList, PanelPills, PanelSection } from "./PanelList";
+import {
+  PanelEmpty,
+  PanelList,
+  PanelPills,
+  PanelSection,
+} from "@/src/shared/ui/panel-list/PanelList";
 import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
 
 /** The panel's title. The onboarding tour's copy imports it, so a rename reaches both. */
