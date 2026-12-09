@@ -10,7 +10,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 
 import InsightCaption from "../InsightCaption";
 
@@ -28,7 +28,7 @@ const openTooltip = async (learnMoreLabel: string) => {
   return screen.findByRole("tooltip");
 };
 
-const tcl = { id: TREE_COVER_LOSS_DATASET_ID, name: "Tree cover loss" };
+const tcl = { id: DATASET_IDS.treeCoverLoss, name: "Tree cover loss" };
 
 describe("InsightCaption", () => {
   it("names the dataset of a curated output as a button, full name on hover", () => {
@@ -96,7 +96,7 @@ describe("InsightCaption", () => {
   it("treats an empty dataset name as unknown, in the label and the note", async () => {
     const { container } = renderCaption({
       curated: true,
-      dataset: { id: TREE_COVER_LOSS_DATASET_ID, name: "" },
+      dataset: { id: DATASET_IDS.treeCoverLoss, name: "" },
     });
 
     expect(container.textContent).toBe("SOURCE DATA · Learn more");

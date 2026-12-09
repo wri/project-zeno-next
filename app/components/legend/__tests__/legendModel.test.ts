@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   buildParams,
@@ -7,9 +7,23 @@ import {
 } from "@/app/components/legend/legendModel";
 import {
   CONTEXT_LAYER_METADATA,
+  DATASET_CARDS,
   DATASET_CARD_BY_ID,
+  DATASET_IDS,
+  PALETTE_CATEGORY_LABELS,
   type DatasetLegendConfig,
 } from "@/app/constants/datasets";
+import { catalogs, i18n } from "@/src/shared/lib/i18n";
+
+/** Every legend the catalogue ships: cards, their sub-layers, context layers. */
+const catalogueLegends = (): DatasetLegendConfig[] =>
+  [
+    ...DATASET_CARDS.flatMap((card) => [
+      card.legend,
+      ...(card.layers ?? []).map((l) => l.legend),
+    ]),
+    ...Object.values(CONTEXT_LAYER_METADATA).map((meta) => meta.legend),
+  ].filter((l): l is DatasetLegendConfig => l != null);
 
 const legend = (
   overrides: Partial<DatasetLegendConfig>
@@ -20,11 +34,62 @@ const legend = (
   info: "",
   note: "",
   items: [
-    { color: "#111111", label: "Low" },
-    { color: "#222222", label: "Mid" },
-    { color: "#333333", label: "High" },
+    { color: "#111111", label: { text: "Low" } },
+    { color: "#222222", label: { text: "Mid" } },
+    { color: "#333333", label: { text: "High" } },
   ],
   ...overrides,
+});
+
+/** The legend of a catalogue card that must have one. */
+const cardLegend = (datasetId: number): DatasetLegendConfig => {
+  const legend = DATASET_CARD_BY_ID[datasetId]?.legend;
+  if (!legend) throw new Error(`no legend for dataset ${datasetId}`);
+  return legend;
+};
+
+describe("legend class labels", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  // A word written as `{ text }` would ship untranslated: only symbols and
+  // numbers may skip the catalog.
+  it("keys every class with words in the English catalog", () => {
+    const labels = catalogueLegends().flatMap((l) =>
+      (l.items ?? []).flatMap((i) => (i.label ? [i.label] : []))
+    );
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      if (typeof label === "string") expect(catalogs.en).toHaveProperty(label);
+      else expect(label.text, label.text).not.toMatch(/\p{L}{2}/u);
+    }
+    for (const keys of Object.values(PALETTE_CATEGORY_LABELS)) {
+      for (const key of Object.values(keys)) {
+        expect(catalogs.en).toHaveProperty(key);
+      }
+    }
+  });
+
+  it("shows the classes in the language on show and leaves symbols as they are", async () => {
+    await i18n.changeLanguage("es");
+
+    expect(legendSymbology(cardLegend(DATASET_IDS.landCover))).toMatchObject({
+      classes: expect.arrayContaining([
+        expect.objectContaining({ label: "Cobertura arbórea" }),
+      ]),
+    });
+    expect(
+      legendSymbology(cardLegend(DATASET_IDS.forestGhgNetFlux))
+    ).toMatchObject({
+      minLabel: "<-1500 (sumidero)",
+      maxLabel: ">1500 (fuente)",
+      unit: "tCO2e/ha",
+    });
+    expect(legendSymbology(cardLegend(DATASET_IDS.lgms))).toMatchObject({
+      minLabel: "<−30",
+      maxLabel: ">90",
+      unit: "Mg CO2e/yr",
+    });
+  });
 });
 
 describe("legendSymbology", () => {

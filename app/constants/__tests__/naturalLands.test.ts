@@ -41,7 +41,7 @@ describe("SBTN natural sub-layers", () => {
     // Integrated alerts count all natural classes (2-11), which the backend's
     // tiles paint in this one colour rather than the card's breakdown.
     expect(naturalLands.legend.items).toEqual([
-      { label: "Natural lands", color: "#A8DDB5" },
+      { label: "datasets.naturalLands.legend.naturalLands", color: "#A8DDB5" },
     ]);
   });
 
@@ -50,7 +50,7 @@ describe("SBTN natural sub-layers", () => {
     // forests (8) and natural peat forests (9), which the backend's tiles
     // paint in the card's natural-forests colour.
     expect(naturalForest.legend.items).toEqual([
-      { label: "Natural forest", color: "#246E24" },
+      { label: "datasets.naturalLands.legend.naturalForest", color: "#246E24" },
     ]);
   });
 
