@@ -21,6 +21,7 @@ import {
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { i18n } from "@/src/shared/lib/i18n";
 import system from "@/src/shared/ui/theme";
 import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
 import {
@@ -128,6 +129,17 @@ const opacityOf = (id: string) =>
 describe("WhatsNewModal opening by itself", () => {
   beforeEach(() => {
     localStorage.clear();
+    // The tour was done before, so it does not hold What's new back here.
+    writeProgress(localStorage, {
+      ...EMPTY_PROGRESS,
+      tourOutcome: "completed",
+    });
+    useOnboardingStore.setState({
+      tour: null,
+      progress: EMPTY_PROGRESS,
+      hydrated: false,
+      tourAbandoned: false,
+    });
     window.history.replaceState({}, "", "/app");
   });
 
@@ -200,7 +212,7 @@ describe("WhatsNewModal opening by itself", () => {
 
 describe("WhatsNewModal on a visit that runs the first-run tour", () => {
   // The tour and What's new share one rule (`firstRunTourStarts`): the
-  // onboarding flag, a new conversation, the desktop layout, no outcome yet.
+  // English UI, a new conversation, the desktop layout, no outcome yet.
   const onDesktop = (matches: boolean) =>
     vi
       .spyOn(window, "matchMedia")
@@ -222,11 +234,12 @@ describe("WhatsNewModal on a visit that runs the first-run tour", () => {
     localStorage.clear();
     useChatStore.setState({ currentThreadId: null });
     onDesktop(true);
-    newPage("/app?ff=onboarding");
+    newPage("/app");
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
     window.history.replaceState({}, "", "/");
   });
 
@@ -245,35 +258,23 @@ describe("WhatsNewModal on a visit that runs the first-run tour", () => {
     expect(isWhatsNewUnread()).toBe(true);
 
     cleanup();
-    newPage("/app?ff=onboarding");
+    newPage("/app");
     renderPanel();
     expect(panelOpen()).toBe(true);
   });
 
   it("waits on a visit from the Take the tour link", () => {
     storeOutcome("skipped");
-    newPage("/app?ff=onboarding&tour=1");
+    newPage("/app?tour=1");
     renderPanel();
     expect(panelOpen()).toBe(false);
   });
 
   it.each([
-    ["the flag is off", "/app", () => {}],
-    [
-      "on the mobile layout, which has no tour",
-      "/app?ff=onboarding",
-      () => onDesktop(false),
-    ],
-    [
-      "the tour was finished before",
-      "/app?ff=onboarding",
-      () => storeOutcome("completed"),
-    ],
-    [
-      "the tour was skipped before",
-      "/app?ff=onboarding",
-      () => storeOutcome("skipped"),
-    ],
+    ["the UI is not English", "/app", () => void i18n.changeLanguage("es")],
+    ["on the mobile layout, which has no tour", "/app", () => onDesktop(false)],
+    ["the tour was finished before", "/app", () => storeOutcome("completed")],
+    ["the tour was skipped before", "/app", () => storeOutcome("skipped")],
   ])("opens as before when %s", (_, url, arrange) => {
     arrange();
     newPage(url);

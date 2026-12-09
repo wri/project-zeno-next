@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 import useChatStore from "@/app/store/chatStore";
+import { i18n } from "@/src/shared/lib/i18n";
 
 import { writeProgress } from "../../lib/progress-storage";
 import { EMPTY_PROGRESS } from "../../model/onboarding-progress";
@@ -46,23 +47,26 @@ beforeEach(() => {
   useChatStore.setState({ currentThreadId: null });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await i18n.changeLanguage("en");
+});
 
 describe("firstRunTourStarts", () => {
-  it("is true on a first visit to a new conversation, with the flag on", () => {
-    visit("/app?ff=onboarding");
+  it("is true on a first visit to a new conversation, in the English UI", () => {
+    visit("/app");
     expect(firstRunTourStarts()).toBe(true);
   });
 
   it("reads stored progress before the tour has loaded it", () => {
     // What's new asks as it mounts, before OnboardingTour hydrates the store.
     stored("completed");
-    visit("/app?ff=onboarding");
+    visit("/app");
     expect(firstRunTourStarts()).toBe(false);
   });
 
   it("follows the loaded progress once there is some", () => {
-    visit("/app?ff=onboarding");
+    visit("/app");
     useOnboardingStore.getState().hydrate(EMPTY_PROGRESS);
     expect(firstRunTourStarts()).toBe(true);
     // The tour ends in this visit: it does not start again.
@@ -71,27 +75,19 @@ describe("firstRunTourStarts", () => {
   });
 
   it.each([
-    ["with the flag off", "/app", () => {}],
+    ["in a non-English UI", "/app", () => void i18n.changeLanguage("es")],
     [
       "on the mobile layout, which has no tour",
-      "/app?ff=onboarding",
+      "/app",
       () => (desktop = false),
     ],
-    ["on a ?prompt= visit", "/app?ff=onboarding&prompt=Peru", () => {}],
-    [
-      "once the tour was finished",
-      "/app?ff=onboarding",
-      () => stored("completed"),
-    ],
-    [
-      "once the tour was skipped",
-      "/app?ff=onboarding",
-      () => stored("skipped"),
-    ],
-    ["on a thread page", "/app/threads/t1?ff=onboarding", () => {}],
+    ["on a ?prompt= visit", "/app?prompt=Peru", () => {}],
+    ["once the tour was finished", "/app", () => stored("completed")],
+    ["once the tour was skipped", "/app", () => stored("skipped")],
+    ["on a thread page", "/app/threads/t1", () => {}],
     [
       "once a question was sent",
-      "/app?ff=onboarding",
+      "/app",
       () => useChatStore.setState({ currentThreadId: "t1" }),
     ],
   ])("is false %s", (_, url, arrange) => {
@@ -102,7 +98,7 @@ describe("firstRunTourStarts", () => {
 
   it("is true from the Take the tour link, after the tour was done", () => {
     stored("completed");
-    visit("/app?ff=onboarding&tour=1");
+    visit("/app?tour=1");
     expect(firstRunTourStarts()).toBe(true);
   });
 
@@ -111,7 +107,8 @@ describe("firstRunTourStarts", () => {
     expect(
       firstRunTourStarts({
         pathname: "/app",
-        params: new URLSearchParams("ff=onboarding"),
+        params: new URLSearchParams(""),
+        locale: "en",
       })
     ).toBe(true);
   });

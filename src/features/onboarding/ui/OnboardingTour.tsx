@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
+import { useLocale } from "@/src/shared/lib/i18n";
 import {
   usePathname,
   useRouter,
@@ -17,8 +17,8 @@ import useOnboardingStore, {
 } from "../model/onboarding-store";
 import { closeExplorationPanels } from "./app-actions";
 import {
-  ONBOARDING_FEATURE_FLAG,
   START_TOUR_PARAM,
+  isTourLocale,
   routeChangeEndsTour,
 } from "../model/tour-entry";
 import { firstRunTourStarts } from "./first-run-start";
@@ -36,7 +36,8 @@ const START_DELAY_MS = 800;
  * What's new also asks. Mount once, desktop only.
  */
 export function OnboardingTour() {
-  const enabled = useFeatureFlag(ONBOARDING_FEATURE_FLAG);
+  const locale = useLocale();
+  const enabled = isTourLocale(locale);
   useTourTelemetry(enabled);
   const pathname = usePathname();
   const router = useRouter();
@@ -64,7 +65,7 @@ export function OnboardingTour() {
 
   useEffect(() => {
     if (!enabled || !hydrated || !mapReady || tourRunning) return;
-    if (!firstRunTourStarts({ pathname, params: searchParams })) return;
+    if (!firstRunTourStarts({ pathname, params: searchParams, locale })) return;
 
     const timer = window.setTimeout(() => {
       useOnboardingStore.getState().startTour(createFirstRunTour());
@@ -88,6 +89,7 @@ export function OnboardingTour() {
     conversationStarted,
     tourAbandoned,
     searchParams,
+    locale,
     router,
   ]);
 

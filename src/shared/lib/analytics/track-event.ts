@@ -38,7 +38,7 @@ type FrontDoorEvent =
   | { event: "profile_card_dismissed"; surface: "card" | "banner" };
 
 /**
- * The onboarding tour (behind ?ff=onboarding). Every value is a fixed id from
+ * The onboarding tour. Every value is a fixed id from
  * the tour definition ("first-run", step and anchor ids), never user text.
  * `step_number` counts from 1, as the popover does.
  */

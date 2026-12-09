@@ -35,11 +35,10 @@ import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
-import { useTranslation } from "@/src/shared/lib/i18n";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
+import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import {
-  ONBOARDING_FEATURE_FLAG,
   TAKE_THE_TOUR_LABEL,
+  isTourLocale,
   startTourHref,
 } from "@/src/features/onboarding";
 
@@ -162,7 +161,7 @@ export default function MenuSideBar() {
   const whatsNewUnread = useWhatsNewUnread();
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const onboardingEnabled = useFeatureFlag(ONBOARDING_FEATURE_FLAG);
+  const tourAvailable = isTourLocale(useLocale());
 
   const onMap = isAppRoute(pathname);
   const myAreasActive = onMap && areasPanelOpen && areasPanelFilter === "mine";
@@ -269,7 +268,7 @@ export default function MenuSideBar() {
                       : undefined
                   }
                 />
-                {onboardingEnabled && (
+                {tourAvailable && (
                   <MenuItem
                     label={TAKE_THE_TOUR_LABEL}
                     icon={CompassIcon}

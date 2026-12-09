@@ -1,14 +1,20 @@
 /**
- * How users get into the tour (the review flag and the start link), and
- * which route changes take them out of it.
+ * How users get into the tour (the UI language it runs in and the start
+ * link), and which route changes take them out of it.
  */
 
 import { threadHref } from "@/app/utils/threadNavigation";
+import type { Locale } from "@/src/shared/lib/i18n";
 
-/** Hidden-feature flag gating the tour while it's in review: `?ff=onboarding`. */
-export const ONBOARDING_FEATURE_FLAG = "onboarding";
+/**
+ * The tour runs in the English UI only: its copy is not translated yet.
+ * Translating it is a follow-up; widen this rule then.
+ */
+export function isTourLocale(locale: Locale): boolean {
+  return locale === "en";
+}
 
-/** Query param that starts the first-run tour, e.g. `/app?ff=onboarding&tour`. */
+/** Query param that starts the first-run tour, e.g. `/app?tour`. */
 export const START_TOUR_PARAM = "tour";
 
 /** The first-run tour's id, sent with its telemetry. */

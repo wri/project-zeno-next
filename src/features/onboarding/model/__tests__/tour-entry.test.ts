@@ -1,21 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isTourLocale,
   routeChangeEndsTour,
   shouldStartTour,
   startTourHref,
 } from "../tour-entry";
 
+describe("isTourLocale", () => {
+  it("is true for English only", () => {
+    expect(isTourLocale("en")).toBe(true);
+    expect(isTourLocale("es")).toBe(false);
+  });
+});
+
 describe("startTourHref", () => {
   it("keeps the feature flags and adds the start param", () => {
-    expect(startTourHref("?ff=onboarding,dashboard")).toBe(
-      "/app?ff=onboarding%2Cdashboard&tour=1"
+    expect(startTourHref("?ff=dashboard,net-flux")).toBe(
+      "/app?ff=dashboard%2Cnet-flux&tour=1"
     );
   });
 
   it("drops everything else, so a landing prompt isn't re-sent", () => {
-    expect(startTourHref("?ff=onboarding&prompt=hello&x=1")).toBe(
-      "/app?ff=onboarding&tour=1"
+    expect(startTourHref("?ff=dashboard&prompt=hello&x=1")).toBe(
+      "/app?ff=dashboard&tour=1"
     );
   });
 
@@ -39,11 +47,11 @@ describe("shouldStartTour", () => {
     });
 
   it("starts by itself on a first visit to a fresh conversation", () => {
-    expect(at("?ff=onboarding")).toBe(true);
+    expect(at("")).toBe(true);
   });
 
   it("doesn't start by itself while a landing prompt is being answered", () => {
-    expect(at("?ff=onboarding&prompt=Forest%20loss%20in%20Kenya")).toBe(false);
+    expect(at("?prompt=Forest%20loss%20in%20Kenya")).toBe(false);
   });
 
   it("starts by itself on the next plain visit, as no outcome was recorded", () => {
