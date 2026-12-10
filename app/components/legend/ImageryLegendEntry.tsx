@@ -38,6 +38,25 @@ import {
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
 
+// The chip row's Edit link, the trigger of both imagery Edit popovers. A plain
+// element, not a component: Popover.Trigger asChild clones it and merges its ref.
+function editButton(ariaLabel: string) {
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      h="20px"
+      px={1}
+      fontSize="xs"
+      color="primary.500"
+      textDecoration="underline"
+      aria-label={ariaLabel}
+    >
+      Edit
+    </Button>
+  );
+}
+
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
  * capture on the map (Figma node 1473:8288). Header controls act on the whole
@@ -227,18 +246,7 @@ export function ImageryLegendEntry(
                       onApply={requestImagery}
                       preview={previewSentinel2}
                     >
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        h="20px"
-                        px={1}
-                        fontSize="xs"
-                        color="primary.500"
-                        textDecoration="underline"
-                        aria-label="Edit imagery date, window and cloud cover"
-                      >
-                        Edit
-                      </Button>
+                      {editButton("Edit imagery date, window and cloud cover")}
                     </ImageryFilterPopover>
                   )}
                   {planet && (
@@ -251,18 +259,7 @@ export function ImageryLegendEntry(
                         })
                       }
                     >
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        h="20px"
-                        px={1}
-                        fontSize="xs"
-                        color="primary.500"
-                        textDecoration="underline"
-                        aria-label="Edit imagery month"
-                      >
-                        Edit
-                      </Button>
+                      {editButton("Edit imagery month")}
                     </PlanetMonthPopover>
                   )}
                 </Flex>
