@@ -1,5 +1,5 @@
 import z from "zod";
-import type { Polygon } from "geojson";
+import type { MultiPolygon, Polygon } from "geojson";
 
 export const CreateCustomAreaRequestSchema = z.object({
   name: z.string(),
@@ -9,7 +9,9 @@ export const CreateCustomAreaRequestSchema = z.object({
 export const CreateCustomAreaResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
-  geometries: z.array(z.custom<Polygon>()),
+  // The backend returns the stored parts unchanged; an area can hold
+  // MultiPolygons (an uploaded multi-part feature is stored whole).
+  geometries: z.array(z.custom<Polygon | MultiPolygon>()),
   created_at: z.string(),
   updated_at: z.string(),
 });

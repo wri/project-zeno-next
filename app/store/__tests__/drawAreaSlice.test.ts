@@ -38,6 +38,44 @@ describe("drawAreaSlice — confirmDrawing", () => {
     });
   });
 
+  it("saves every shape of a drawing as one area", async () => {
+    const square = (x: number): GeoJSON.Polygon => ({
+      type: "Polygon",
+      coordinates: [
+        [
+          [x, 0],
+          [x, 1],
+          [x + 1, 1],
+          [x + 1, 0],
+          [x, 0],
+        ],
+      ],
+    });
+    const createAreaFn = vi.fn().mockResolvedValue({});
+    useMapStore.setState({
+      createAreaFn,
+      pendingDrawnArea: {
+        geometry: {
+          type: "FeatureCollection",
+          features: [square(0), square(5)].map((geometry) => ({
+            type: "Feature",
+            geometry,
+            properties: {},
+          })),
+        },
+        bbox: [0, 0, 6, 1],
+        name: "Two fields",
+      },
+    });
+
+    await useMapStore.getState().confirmDrawing();
+
+    expect(createAreaFn).toHaveBeenCalledWith({
+      name: "Two fields",
+      geometries: [square(0), square(5)],
+    });
+  });
+
   it("ends the drawing once the save settles", async () => {
     const created = { id: "a1", name: "First", geometries: [] };
     useMapStore.setState({ createAreaFn: vi.fn().mockResolvedValue(created) });
