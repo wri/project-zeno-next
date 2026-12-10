@@ -402,3 +402,91 @@ describe("parseStreamMessage — agent tool_calls", () => {
     expect(msg?.tool_calls).toEqual(["pick_dataset", "generate_insights"]);
   });
 });
+
+/** A tool-result update whose message carries `artifact`, with `state` as
+ * the state keys of the same update. */
+function toolUpdateWithArtifact(
+  name: string,
+  artifact: unknown,
+  state: Record<string, unknown> = {}
+): LangChainUpdate {
+  const update = toolUpdate(name) as unknown as {
+    messages: Array<{ kwargs: Record<string, unknown> }>;
+  };
+  update.messages[0].kwargs.artifact = artifact;
+  return { ...update, ...state } as unknown as LangChainUpdate;
+}
+
+describe("parseStreamMessage — tool artifacts", () => {
+  const brazil = {
+    name: "Brazil",
+    aois: [
+      { name: "Brazil", source: "gadm", src_id: "BRA", subtype: "country" },
+    ],
+  };
+
+  it("reads the display keys from the artifact", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact("pick_aoi", { aoi_selection: brazil }),
+      "tools",
+      TS
+    );
+    expect(msg?.aoi_selection).toEqual(brazil);
+  });
+
+  it("prefers the artifact over the state key of the same update", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact(
+        "generate_insights",
+        { insight_id: "from-artifact", charts_data: [{ id: "a" }] },
+        { insight_id: "from-state", charts_data: [{ id: "s" }] }
+      ),
+      "tools",
+      TS
+    );
+    expect(msg?.insight_id).toBe("from-artifact");
+    expect(msg?.charts_data).toEqual([{ id: "a" }]);
+  });
+
+  it("falls back to the state keys for a thread with no artifacts", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact("pick_aoi", undefined, { aoi_selection: brazil }),
+      "tools",
+      TS
+    );
+    expect(msg?.aoi_selection).toEqual(brazil);
+  });
+
+  it("unwraps the structured content of an MCP tool result", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact("pick_dataset", {
+        structured_content: { dataset: { dataset_id: 4 } },
+      }),
+      "tools",
+      TS
+    );
+    expect(msg?.dataset).toEqual({ dataset_id: 4 });
+  });
+
+  it("keeps an explicit null analysis_inputs from the artifact", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact(
+        "generate_insights",
+        { insight_id: "i1", analysis_inputs: null },
+        { analysis_inputs: [{ stale: true }] }
+      ),
+      "tools",
+      TS
+    );
+    expect(msg?.analysis_inputs).toBeNull();
+  });
+
+  it("ignores an artifact that is not an object", () => {
+    const msg = parseStreamMessage(
+      toolUpdateWithArtifact("pick_aoi", "text", { aoi_selection: brazil }),
+      "tools",
+      TS
+    );
+    expect(msg?.aoi_selection).toEqual(brazil);
+  });
+});

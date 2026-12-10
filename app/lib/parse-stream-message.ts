@@ -1,6 +1,27 @@
 import { LangChainUpdate, StreamMessage } from "@/app/types/chat";
 
 /**
+ * The display payload a tool put on the artifact of its message: the same
+ * keys, in the same shape, as the state keys the tool writes (aoi_selection,
+ * dataset, charts_data, insight_id, ...). The model never reads an artifact.
+ * A result of an MCP tool arrives wrapped as `{ structured_content: {...} }`.
+ * Anything that is not an object gives an empty payload.
+ */
+export function toolArtifact(artifact: unknown): Partial<LangChainUpdate> {
+  if (!artifact || typeof artifact !== "object" || Array.isArray(artifact)) {
+    return {};
+  }
+  const wrapped = (artifact as { structured_content?: unknown })
+    .structured_content;
+  if (wrapped !== undefined) {
+    return wrapped && typeof wrapped === "object" && !Array.isArray(wrapped)
+      ? (wrapped as Partial<LangChainUpdate>)
+      : {};
+  }
+  return artifact as Partial<LangChainUpdate>;
+}
+
+/**
  * Parses a LangChain message into a simplified format for the frontend
  * @param langChainMessage - The raw LangChain message structure
  * @param messageType - The type of message: "agent", "tools", or "human"
@@ -79,12 +100,18 @@ export function parseStreamMessage(
       };
     }
 
-    // For tool messages, extract state updates
+    // For tool messages, read what the tool shows from the artifact of its
+    // message first, and from the state keys of the update second. Threads
+    // from before the backend set artifacts have only the state keys.
+    const display: LangChainUpdate = {
+      ...langChainMessage,
+      ...toolArtifact(kwargs.artifact),
+    };
     return {
       type: "tool",
       name: kwargs.name,
       content: typeof content === "string" ? content : String(content),
-      dataset: langChainMessage.dataset || undefined,
+      dataset: display.dataset || undefined,
       // Legacy fallback: `suggested_datasets` was replaced by the generic
       // `nudge` state (wri/project-zeno#770). This is NOT just a
       // deploy-transition shim — threads created before the backend
@@ -96,32 +123,29 @@ export function parseStreamMessage(
       // mirroring the old pickDatasetTool gate — otherwise replaying such a
       // thread would render both the dataset card and a clickable nudge.
       nudge:
-        langChainMessage.nudge ??
-        (langChainMessage.suggested_datasets?.length &&
-        !langChainMessage.dataset
+        display.nudge ??
+        (display.suggested_datasets?.length && !display.dataset
           ? {
               type: "dataset_choice",
-              options: langChainMessage.suggested_datasets.map(
-                (d) => d.dataset_name
-              ),
+              options: display.suggested_datasets.map((d) => d.dataset_name),
               // Spread into plain records to satisfy Nudge["data"] (interfaces
               // carry no implicit index signature).
-              data: langChainMessage.suggested_datasets.map((d) => ({ ...d })),
+              data: display.suggested_datasets.map((d) => ({ ...d })),
             }
           : undefined),
-      insights: langChainMessage.insights || [],
-      charts_data: langChainMessage.charts_data || [],
-      insight_id: langChainMessage.insight_id || undefined,
+      insights: display.insights || [],
+      charts_data: display.charts_data || [],
+      insight_id: display.insight_id || undefined,
       // Passed through as sent (null included): the tool handler parses it.
-      analysis_inputs: langChainMessage.analysis_inputs,
-      codeact_parts: langChainMessage.codeact_parts || [],
-      source_urls: langChainMessage.source_urls || [],
-      cited_articles: langChainMessage.cited_articles || undefined,
-      insight_count: langChainMessage.insight_count || 0,
-      aoi: langChainMessage.aoi || undefined,
-      aoi_selection: langChainMessage.aoi_selection || undefined,
-      imagery: langChainMessage.imagery || undefined,
-      boundary_layer: langChainMessage.boundary_layer || undefined,
+      analysis_inputs: display.analysis_inputs,
+      codeact_parts: display.codeact_parts || [],
+      source_urls: display.source_urls || [],
+      cited_articles: display.cited_articles || undefined,
+      insight_count: display.insight_count || 0,
+      aoi: display.aoi || undefined,
+      aoi_selection: display.aoi_selection || undefined,
+      imagery: display.imagery || undefined,
+      boundary_layer: display.boundary_layer || undefined,
       timestamp: timestamp.toISOString(),
       trace_id: traceId,
       // Write signals (e.g. dashboard_updated) ride along so the client can

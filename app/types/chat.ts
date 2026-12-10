@@ -529,6 +529,9 @@ export interface LangChainUpdate {
         invalid_tool_calls: unknown[];
         name?: string;
         status?: string; // For tool error detection
+        // A tool's display payload: the keys of this interface that the tool
+        // shows, read before the state keys (see toolArtifact).
+        artifact?: unknown;
       };
     },
   ];
