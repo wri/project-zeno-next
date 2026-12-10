@@ -7,32 +7,25 @@ import {
   toFeatureCollection,
 } from "../search";
 
-const square = (size: number): Polygon => ({
+const box = (
+  west: number,
+  south: number,
+  east: number,
+  north: number
+): Polygon => ({
   type: "Polygon",
   coordinates: [
     [
-      [0, 0],
-      [size, 0],
-      [size, size],
-      [0, size],
-      [0, 0],
+      [west, south],
+      [east, south],
+      [east, north],
+      [west, north],
+      [west, south],
     ],
   ],
 });
 
-const box = (west: number, south: number, east: number, north: number) =>
-  ({
-    type: "Polygon",
-    coordinates: [
-      [
-        [west, south],
-        [east, south],
-        [east, north],
-        [west, north],
-        [west, south],
-      ],
-    ],
-  }) as Polygon;
+const square = (size: number) => box(0, 0, size, size);
 
 const spread = (...shapes: Geometry[]) =>
   spreadKm2(toFeatureCollection(shapes));
@@ -71,6 +64,15 @@ describe("spreadKm2", () => {
       spread(box(0, 0, 10, 1)),
       0
     );
+  });
+
+  it("merges a part that lies inside the longitudes of another", () => {
+    // An islet within the main island's longitudes adds no width.
+    const parts: MultiPolygon = {
+      type: "MultiPolygon",
+      coordinates: [box(0, 0, 10, 1).coordinates, box(2, 0, 3, 1).coordinates],
+    };
+    expect(spread(parts)).toBeCloseTo(spread(box(0, 0, 10, 1)), 0);
   });
 
   it("is narrow for parts on both sides of the antimeridian", () => {

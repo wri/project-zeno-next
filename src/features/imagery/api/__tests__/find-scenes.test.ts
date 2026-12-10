@@ -8,17 +8,16 @@ describe("findScenes", () => {
   it("does not search an AOI that spreads over more than the limit", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    // A thin strip from (0, 0) to (3, 3): a few km² of its own, but it
-    // spreads over a 3° × 3° box of about 110,000 km².
-    const strip = toFeatureCollection([
+    // A 3° × 3° square: about 110,000 km² at the equator.
+    const square = toFeatureCollection([
       {
         type: "Polygon",
         coordinates: [
           [
             [0, 0],
+            [3, 0],
             [3, 3],
-            [3, 3.01],
-            [0, 0.01],
+            [0, 3],
             [0, 0],
           ],
         ],
@@ -26,15 +25,15 @@ describe("findScenes", () => {
     ]);
     const result = await findScenes(
       {
-        aois: [{ source: "custom", srcId: "strip" }],
-        aoiNames: ["Strip"],
+        aois: [{ source: "custom", srcId: "square" }],
+        aoiNames: ["Square"],
         targetDate: "2026-06-15",
         windowDays: 7,
         maxCloudCover: 50,
         maxItems: 50,
         sort: "cloud",
       },
-      strip
+      square
     );
     expect(result.status).toBe("too_large");
     expect(fetch).not.toHaveBeenCalled();
