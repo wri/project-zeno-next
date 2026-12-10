@@ -23,10 +23,7 @@ vi.mock("@/app/store/chatStore", () => ({
 afterEach(() => vi.dynamicImportSettled());
 
 import DataCatalogPanel from "../CatalogPanel";
-import {
-  DATASET_CARDS,
-  TREE_COVER_LOSS_DATASET_ID,
-} from "@/app/constants/datasets";
+import { DATASET_CARDS, DATASET_IDS } from "@/app/constants/datasets";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { catalogCardAnchor } from "@/src/shared/lib/tour-anchors";
@@ -188,7 +185,7 @@ describe("Data Catalog panel — compact rows", () => {
     const datasetAnchor = (title: string) =>
       screen.getByText(title).closest('[data-tour^="catalog-card-"]');
     expect(datasetAnchor("Tree cover loss")?.getAttribute("data-tour")).toBe(
-      catalogCardAnchor(TREE_COVER_LOSS_DATASET_ID)
+      catalogCardAnchor(DATASET_IDS.treeCoverLoss)
     );
     expect(
       datasetAnchor("Land GHG Monitoring System (LGMS)")?.getAttribute(

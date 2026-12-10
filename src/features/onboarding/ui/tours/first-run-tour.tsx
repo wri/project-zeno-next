@@ -35,10 +35,7 @@ import {
   DOWNLOAD_ITEM_LABELS,
   DOWNLOAD_LABEL,
 } from "@/src/shared/ui/DownloadMenu";
-import {
-  DATASET_CARD_BY_ID,
-  TREE_COVER_LOSS_DATASET_ID,
-} from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
@@ -90,7 +87,7 @@ import type { UiTour } from "../types";
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
 const DATASETS_LABEL = ChatContextOptions.layer.label;
 const AREAS_LABEL = ChatContextOptions.area.label;
-const TCL_CARD = DATASET_CARD_BY_ID[TREE_COVER_LOSS_DATASET_ID];
+const TCL_CARD = DATASET_CARD_BY_ID[DATASET_IDS.treeCoverLoss];
 const TCL_NAME = TCL_CARD.dataset_name;
 const VIEW_NUDGE = viewAnalysisNudgeLabel(TCL_NAME, "…");
 const GENERATE_NUDGE = analyseNudgeLabel(TCL_NAME, "…");
@@ -389,7 +386,7 @@ export function createFirstRunTour(): UiTour {
       },
       {
         id: "turn-on-tcl",
-        target: anchorTarget(catalogCardAnchor(TREE_COVER_LOSS_DATASET_ID)),
+        target: anchorTarget(catalogCardAnchor(DATASET_IDS.treeCoverLoss)),
         placement: "right",
         eyebrow: "Your dataset",
         title: `Turn on ${TCL_NAME}`,
@@ -409,12 +406,12 @@ export function createFirstRunTour(): UiTour {
             </Tip>
           </>
         ),
-        waitFor: isDatasetOnMap(TREE_COVER_LOSS_DATASET_ID),
+        waitFor: isDatasetOnMap(DATASET_IDS.treeCoverLoss),
         // The user sees the layer on the map, then moves on with Next.
         autoAdvance: false,
         hint: `Turn on ${TCL_NAME}`,
         readyHint: `${TCL_NAME} is on the map. Click ${NEXT_LABEL}.`,
-        onSkip: () => showDatasetOnMap(TREE_COVER_LOSS_DATASET_ID),
+        onSkip: () => showDatasetOnMap(DATASET_IDS.treeCoverLoss),
       },
       {
         id: "find-area",

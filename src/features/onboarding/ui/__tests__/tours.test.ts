@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useInsightStore from "@/app/store/insightStore";
@@ -259,7 +259,7 @@ describe("first-run tour steps", () => {
       name: "Tree cover loss",
       type: "raster",
       visible: true,
-      datasetId: TREE_COVER_LOSS_DATASET_ID,
+      datasetId: DATASET_IDS.treeCoverLoss,
     });
     expect(waitTick(current()!)).toBe("unlock");
     state().advance(false, state().stepIndex);
@@ -389,11 +389,11 @@ describe("first-run tour flow", () => {
       name: "Tree cover loss",
       type: "raster",
       visible: true,
-      datasetId: TREE_COVER_LOSS_DATASET_ID,
+      datasetId: DATASET_IDS.treeCoverLoss,
     });
     state().startTour(createFirstRunTour());
     expect(currentStepId()).toBe("welcome");
-    expect(isDatasetOnMap(TREE_COVER_LOSS_DATASET_ID)()).toBe(true);
+    expect(isDatasetOnMap(DATASET_IDS.treeCoverLoss)()).toBe(true);
 
     state().advance(false, 0);
     expect(currentStepId()).toBe("open-catalog");
@@ -408,7 +408,7 @@ describe("first-run tour flow", () => {
     expect(currentStepId()).toBe("turn-on-tcl");
 
     state().skipStep(state().stepIndex);
-    expect(isDatasetOnMap(TREE_COVER_LOSS_DATASET_ID)()).toBe(true);
+    expect(isDatasetOnMap(DATASET_IDS.treeCoverLoss)()).toBe(true);
     expect(currentStepId()).toBe("find-area");
     // The tour opens the Areas panel itself; the search is the user's.
     expect(useSidebarStore.getState().areasPanelOpen).toBe(true);
@@ -433,7 +433,7 @@ describe("first-run tour flow", () => {
         msg("view-analysis-nudge", {
           viewAnalysisSuggestion: {
             area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-            datasetId: TREE_COVER_LOSS_DATASET_ID,
+            datasetId: DATASET_IDS.treeCoverLoss,
             datasetName: "Tree cover loss",
             startDate: "2001-01-01",
             endDate: "2025-12-31",
@@ -460,7 +460,7 @@ describe("first-run tour flow", () => {
       msg("view-analysis-nudge", {
         viewAnalysisSuggestion: {
           area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
           datasetName: "Tree cover loss",
           startDate: "2001-01-01",
           endDate: "2025-12-31",
@@ -511,7 +511,7 @@ describe("first-run tour flow", () => {
       msg("view-analysis-nudge", {
         viewAnalysisSuggestion: {
           area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
           datasetName: "Tree cover loss",
           startDate: "2001-01-01",
           endDate: "2025-12-31",
@@ -620,7 +620,7 @@ describe("first-run tour flow", () => {
         msg("view-analysis-nudge", {
           viewAnalysisSuggestion: {
             area: { name: "Kenya", source: "gadm" },
-            datasetId: TREE_COVER_LOSS_DATASET_ID,
+            datasetId: DATASET_IDS.treeCoverLoss,
             datasetName: "Tree cover loss",
             startDate: "2001-01-01",
             endDate: "2025-12-31",
@@ -641,7 +641,7 @@ describe("first-run tour flow", () => {
       name: "Tree cover loss",
       type: "raster",
       visible: true,
-      datasetId: TREE_COVER_LOSS_DATASET_ID,
+      datasetId: DATASET_IDS.treeCoverLoss,
     });
     pickKenya();
     useInsightStore.setState({ insights: [CURATED_CHART] });
@@ -906,7 +906,7 @@ describe("first-run tour flow", () => {
           msg("view-analysis-nudge", {
             viewAnalysisSuggestion: {
               area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-              datasetId: TREE_COVER_LOSS_DATASET_ID,
+              datasetId: DATASET_IDS.treeCoverLoss,
               datasetName: "Tree cover loss",
               startDate: "2001-01-01",
               endDate: "2025-12-31",
@@ -987,7 +987,7 @@ describe("first-run tour flow", () => {
       name: "Tree cover loss",
       type: "raster",
       visible: true,
-      datasetId: TREE_COVER_LOSS_DATASET_ID,
+      datasetId: DATASET_IDS.treeCoverLoss,
     };
     const datasetIds = () =>
       useMapStore
@@ -1015,7 +1015,7 @@ describe("first-run tour flow", () => {
       expect(useMapStore.getState().selectAreaLayer).toBe(
         useMapStore.getInitialState().selectAreaLayer
       );
-      expect(datasetIds()).toEqual([TREE_COVER_LOSS_DATASET_ID]);
+      expect(datasetIds()).toEqual([DATASET_IDS.treeCoverLoss]);
     });
 
     it("leaves the map alone when skipped at the welcome", () => {

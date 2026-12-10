@@ -403,6 +403,13 @@ function catalogIdValue(
 ): unknown {
   if (!arg) return undefined;
   if (ts.isNumericLiteral(arg)) return Number(arg.text);
+  // `DATASET_IDS.treeCoverLoss`: a key of an id map imported from datasets.
+  if (ts.isPropertyAccessExpression(arg)) {
+    const ids = catalogIdValue(sf, arg.expression);
+    return ids !== null && typeof ids === "object"
+      ? (ids as Record<string, unknown>)[arg.name.text]
+      : undefined;
+  }
   if (!ts.isIdentifier(arg)) return undefined;
   for (const st of sf.statements) {
     if (

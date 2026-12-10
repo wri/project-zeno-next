@@ -1,4 +1,5 @@
 import type { DatasetInfo } from "@/src/entities/dataset";
+import type { MessageKey } from "@/src/shared/lib/i18n";
 
 import {
   LGMS_AGRICULTURE_METADATA,
@@ -12,13 +13,20 @@ const EOAPI_HOST =
   import.meta.env.NEXT_PUBLIC_EOAPI_HOST ||
   "https://eoapi-cache.globalnaturewatch.org/";
 
+/**
+ * A legend class label: a catalog key for words, so every locale has it, or
+ * literal text for a symbol or number (`<−30`, `>90`) that reads the same in
+ * every language, or for a backend category with no key yet.
+ */
+export type LegendLabel = MessageKey | { text: string };
+
 // UI card config that may omit some DatasetInfo fields; we'll fill defaults
 export type DatasetLegendConfig = {
   title: string;
   color: string;
   items?: {
     color: string;
-    label?: string | "";
+    label?: LegendLabel;
   }[];
   type: "symbol" | "categorical" | "sequential" | "divergent";
   info: string;
@@ -170,6 +178,16 @@ const IFL_REDUCTION_COLORS = {
   "2020-2025": "#2D2D2D",
 } as const;
 
+const IFL_REDUCTION_LABELS: Record<
+  keyof typeof IFL_REDUCTION_COLORS,
+  MessageKey
+> = {
+  "2000-2013": "datasets.intactForest.legend.reduction2000",
+  "2013-2016": "datasets.intactForest.legend.reduction2013",
+  "2016-2020": "datasets.intactForest.legend.reduction2016",
+  "2020-2025": "datasets.intactForest.legend.reduction2020",
+};
+
 const IFL_DESCRIPTION =
   "The Intact Forest Landscapes (IFL) data set identifies unbroken expanses of natural ecosystems within the zone of forest extent that show no signs of significant human activity and are large enough that all native biodiversity, including viable populations of wide-ranging species, could be maintained.";
 
@@ -182,11 +200,11 @@ const IFL_LEGEND: DatasetLegendConfig = {
   title: "Intact Forest Landscapes (2000-2025)",
   color: IFL_EXTENT_COLOR,
   items: [
-    { label: "Intact Forest Landscapes", color: IFL_EXTENT_COLOR },
+    { label: "datasets.intactForest.legend.extent", color: IFL_EXTENT_COLOR },
     ...(
       Object.keys(IFL_REDUCTION_COLORS) as (keyof typeof IFL_REDUCTION_COLORS)[]
     ).map((epoch) => ({
-      label: `Reduction in extent ${epoch}`,
+      label: IFL_REDUCTION_LABELS[epoch],
       color: IFL_REDUCTION_COLORS[epoch],
     })),
   ],
@@ -204,18 +222,92 @@ const SBTN_NATURAL_LANDS_DESCRIPTION =
  * The natural classes (raster values 2-11) of the SBTN Natural Lands Map, as
  * the standalone card's legend lists them (it adds a non-natural row).
  */
-const SBTN_NATURAL_CLASSES = [
-  { label: "natural forests", color: "#246E24" },
-  { label: "natural peat forests", color: "#093D09" },
-  { label: "mangroves", color: "#06A285" },
-  { label: "wet natural forests", color: "#589558" },
-  { label: "natural peat short vegetation", color: "#99991A" },
-  { label: "natural short vegetation", color: "#B9B91E" },
-  { label: "wet natural short vegetation", color: "#DBDB7B" },
-  { label: "natural water", color: "#6BAED6" },
-  { label: "snow", color: "#ACD1E8" },
-  { label: "bare", color: "#FEFECC" },
+const SBTN_NATURAL_CLASSES: { label: MessageKey; color: string }[] = [
+  { label: "datasets.naturalLands.legend.naturalForests", color: "#246E24" },
+  {
+    label: "datasets.naturalLands.legend.naturalPeatForests",
+    color: "#093D09",
+  },
+  { label: "datasets.naturalLands.legend.mangroves", color: "#06A285" },
+  { label: "datasets.naturalLands.legend.wetNaturalForests", color: "#589558" },
+  {
+    label: "datasets.naturalLands.legend.naturalPeatShortVegetation",
+    color: "#99991A",
+  },
+  {
+    label: "datasets.naturalLands.legend.naturalShortVegetation",
+    color: "#B9B91E",
+  },
+  {
+    label: "datasets.naturalLands.legend.wetNaturalShortVegetation",
+    color: "#DBDB7B",
+  },
+  { label: "datasets.naturalLands.legend.naturalWater", color: "#6BAED6" },
+  { label: "datasets.naturalLands.legend.snow", color: "#ACD1E8" },
+  { label: "datasets.naturalLands.legend.bare", color: "#FEFECC" },
 ];
+
+/**
+ * Catalogue dataset ids. The names match the `datasets.<name>.*` catalog keys,
+ * so a translation is keyed by a stable id, not by its English label.
+ */
+export const DATASET_IDS = {
+  landCover: 1,
+  grasslands: 2,
+  naturalLands: 3,
+  treeCoverLoss: 4, // the map's default dataset
+  treeCoverGain: 5,
+  forestGhgNetFlux: 6,
+  treeCover: 7,
+  treeCoverLossDrivers: 8,
+  treeCoverLossFires: 10,
+  integratedAlerts: 11,
+  lgms: 12,
+  primaryForest: 100,
+  intactForest: 101,
+} as const;
+
+/**
+ * Legend class keys by the backend palette's category slug (project-zeno
+ * `src/agent/datasets/catalog/*.yml`). Once the palette loads,
+ * applyPaletteOverride swaps the static rows for the backend's categories, so
+ * both must name a class by the same key or the legend changes words mid-view.
+ */
+const LAND_COVER_LABELS = {
+  tree_cover: "datasets.landCover.legend.treeCover",
+  short_vegetation: "datasets.landCover.legend.shortVegetation",
+  wetland_short_vegetation: "datasets.landCover.legend.wetlandShortVegetation",
+  bare_and_sparse_vegetation:
+    "datasets.landCover.legend.bareAndSparseVegetation",
+  water: "datasets.landCover.legend.water",
+  snow_ice: "datasets.landCover.legend.snowIce",
+  cropland: "datasets.landCover.legend.cropland",
+  cultivated_grasslands: "datasets.landCover.legend.cultivatedGrasslands",
+  built_up: "datasets.landCover.legend.builtUp",
+} as const satisfies Record<string, MessageKey>;
+
+const DRIVER_LABELS = {
+  logging: "datasets.treeCoverLossDrivers.legend.logging",
+  shifting_cultivation:
+    "datasets.treeCoverLossDrivers.legend.shiftingCultivation",
+  wildfire: "datasets.treeCoverLossDrivers.legend.wildfire",
+  other_natural_disturbances:
+    "datasets.treeCoverLossDrivers.legend.otherNaturalDisturbances",
+  settlements_infrastructure:
+    "datasets.treeCoverLossDrivers.legend.settlementsInfrastructure",
+  hard_commodities: "datasets.treeCoverLossDrivers.legend.hardCommodities",
+  permanent_agriculture:
+    "datasets.treeCoverLossDrivers.legend.permanentAgriculture",
+  unknown: "datasets.treeCoverLossDrivers.legend.unknown",
+} as const satisfies Record<string, MessageKey>;
+
+/** Palette category slug → legend class key, per dataset that has categories. */
+export const PALETTE_CATEGORY_LABELS: Readonly<
+  Record<number, Readonly<Record<string, MessageKey>>>
+> = {
+  [DATASET_IDS.landCover]: LAND_COVER_LABELS,
+  [DATASET_IDS.treeCoverLossDrivers]: DRIVER_LABELS,
+};
 
 /**
  * A one-swatch legend for an SBTN context sub-layer. The backend's tile URL
@@ -229,12 +321,12 @@ function sbtnSingleClassLayer({
   info,
 }: {
   title: string;
-  label: string;
+  label: MessageKey;
   color: string;
   info: string;
 }): ContextLayerMetadata {
   return {
-    dataset_id: 3,
+    dataset_id: DATASET_IDS.naturalLands,
     dataset_name: "SBTN Natural Lands Map",
     context_layer: null,
     description: SBTN_NATURAL_LANDS_DESCRIPTION,
@@ -258,7 +350,7 @@ function naturalForestLayer({
   label,
   info,
 }: {
-  label: string;
+  label: MessageKey;
   info: string;
 }): ContextLayerMetadata {
   return sbtnSingleClassLayer({
@@ -275,7 +367,7 @@ const PRIMARY_FOREST_COLOR = "#668636";
 
 export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
   primary_forest: {
-    dataset_id: 100,
+    dataset_id: DATASET_IDS.primaryForest,
     dataset_name: "Primary Forests",
     context_layer: null as string | null,
     description:
@@ -283,7 +375,12 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
     legend: {
       title: "Primary Forests (2001)",
       color: PRIMARY_FOREST_COLOR,
-      items: [{ label: "Primary forest", color: PRIMARY_FOREST_COLOR }],
+      items: [
+        {
+          label: "datasets.primaryForest.legend.extent",
+          color: PRIMARY_FOREST_COLOR,
+        },
+      ],
       type: "symbol",
       info: "Primary forests are defined as mature natural humid tropical forest cover that has not been completely cleared and regrown in recent history. This layer maps their pan-tropical extent in 2001 and is useful as a baseline for assessing forest integrity and biodiversity value.",
       note: "Extent of primary humid tropical forests in 2001. Pan-tropical coverage at 30m resolution (UMD/GLAD).",
@@ -292,7 +389,7 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
   // Sub-layer rendered beneath Tree Cover Loss. The backend hands this back as
   // the same v2025 raster the standalone card uses, so both share one legend.
   intact_forest: {
-    dataset_id: 101,
+    dataset_id: DATASET_IDS.intactForest,
     dataset_name: "Intact Forest Landscapes",
     context_layer: null as string | null,
     description: IFL_DESCRIPTION,
@@ -331,7 +428,7 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
   // values 2-11) as one swatch, since the analysis doesn't break them down.
   natural_lands: sbtnSingleClassLayer({
     title: SBTN_NATURAL_LANDS_TITLE,
-    label: "Natural lands",
+    label: "datasets.naturalLands.legend.naturalLands",
     color: "#A8DDB5",
     info: 'Alerts are restricted to natural lands in the SBTN Natural Lands Map (2020 baseline). "Natural" means an ecosystem that substantially resembles what would be found without major human impact, including regenerated and secondary ones; plantations, cropland and built areas are excluded.',
   }),
@@ -340,14 +437,14 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
   // counts (natural forests 2, mangroves 5, wet natural forests 8, natural peat
   // forests 9), as one swatch in the card's natural-forests colour.
   natural_forest: naturalForestLayer({
-    label: "Natural forest",
+    label: "datasets.naturalLands.legend.naturalForest",
     info: "Tree cover loss is restricted to natural forest in the SBTN Natural Lands Map (2020 baseline): natural forests, natural peat forests, mangroves and wet natural forests. Covers loss from 2021 onward; no canopy cover threshold applies.",
   }),
   // The same four classes under the analytics API's own name for its
   // `land_filter`, which the alerts widget's Intersects dropdown sends and
   // the alerts layer snapshot carries as a context layer (PZB-1468).
   natural_forests: naturalForestLayer({
-    label: "Natural forests",
+    label: "datasets.naturalLands.legend.naturalForestsFilter",
     info: "Alerts are restricted to natural forest in the SBTN Natural Lands Map (2020 baseline): natural forests, natural peat forests, mangroves and wet natural forests.",
   }),
 };
@@ -357,9 +454,6 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
  * reviewed (PZB-1247/1248). Opt in with `?ff=net-flux`.
  */
 export const NET_FLUX_FEATURE_FLAG = "net-flux";
-
-/** The Tree cover loss card, the map's default dataset. */
-export const TREE_COVER_LOSS_DATASET_ID = 4;
 
 /** Same URL the backend hands back as the `primary_forest` context layer. */
 const PRIMARY_FOREST_TILE_URL =
@@ -436,10 +530,11 @@ const LGMS_UNIT = "Mg CO2e/yr";
 // Only the two end stops carry a label: the divergent/sequential legends read
 // `items[0]` and `items[at(-1)]` and render the rest as a continuous bar.
 const lgmsRampItems = (ramp: string[], minLabel: string, maxLabel: string) =>
-  ramp.map((color, i) => ({
-    color,
-    label: i === 0 ? minLabel : i === ramp.length - 1 ? maxLabel : "",
-  }));
+  ramp.map((color, i) => {
+    const text =
+      i === 0 ? minLabel : i === ramp.length - 1 ? maxLabel : undefined;
+    return text === undefined ? { color } : { color, label: { text } };
+  });
 
 const lgmsNetFluxLegend = (
   title: string,
@@ -472,7 +567,7 @@ const lgmsEmissionsLegend = (
 
 export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
-    dataset_id: 11,
+    dataset_id: DATASET_IDS.integratedAlerts,
     dataset_name: "Integrated alerts",
     shortName: "Integrated alerts",
     data_layer: "Integrated alerts",
@@ -495,9 +590,9 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
       title: "Integrated Disturbance Alerts",
       color: "#C92A6D",
       items: [
-        { label: "Low confidence", color: "#EDA4C2" },
-        { label: "High confidence", color: "#DC6699" },
-        { label: "Highest confidence", color: "#C92A6D" },
+        { label: "datasets.integratedAlerts.legend.low", color: "#EDA4C2" },
+        { label: "datasets.integratedAlerts.legend.high", color: "#DC6699" },
+        { label: "datasets.integratedAlerts.legend.highest", color: "#C92A6D" },
       ],
       type: "symbol",
       info: "Integrated alerts show potential near-real-time vegetation and forest disturbance from four alert systems: DIST-ALERT, GLAD-L, GLAD-S2, and RADD. Highest confidence alerts were detected by multiple systems.",
@@ -505,7 +600,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 1,
+    dataset_id: DATASET_IDS.landCover,
     dataset_name: "Global land cover",
     shortName: "Land cover",
     context_layer: null as string | null,
@@ -522,15 +617,18 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
       title: "Global land cover (2024)",
       color: "#8E3037",
       items: [
-        { label: "forest", color: "#246E24" },
-        { label: "wet vegetation", color: "#74D6B4" },
-        { label: "short vegetation", color: "#B9B91E" },
-        { label: "bare", color: "#FEFECC" },
-        { label: "water", color: "#6BAED6" },
-        { label: "ice", color: "#ACD1E8" },
-        { label: "cropland", color: "#fff183" },
-        { label: "cultivated grasslands", color: "#FFCD73" },
-        { label: "built-up", color: "#e8765d" },
+        { label: LAND_COVER_LABELS.tree_cover, color: "#246E24" },
+        { label: LAND_COVER_LABELS.wetland_short_vegetation, color: "#74D6B4" },
+        { label: LAND_COVER_LABELS.short_vegetation, color: "#B9B91E" },
+        {
+          label: LAND_COVER_LABELS.bare_and_sparse_vegetation,
+          color: "#FEFECC",
+        },
+        { label: LAND_COVER_LABELS.water, color: "#6BAED6" },
+        { label: LAND_COVER_LABELS.snow_ice, color: "#ACD1E8" },
+        { label: LAND_COVER_LABELS.cropland, color: "#fff183" },
+        { label: LAND_COVER_LABELS.cultivated_grasslands, color: "#FFCD73" },
+        { label: LAND_COVER_LABELS.built_up, color: "#e8765d" },
       ],
       type: "categorical",
       info: "This dataset includes built-up land as one of its land cover classes, which directly corresponds to urban areas. It provides global coverage with annual data from 2015-2024, making it the most appropriate dataset to answer questions about urban area extent worldwide.",
@@ -538,7 +636,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 2,
+    dataset_id: DATASET_IDS.grasslands,
     dataset_name: "Global natural/semi-natural grassland extent",
     shortName: "Grasslands",
     context_layer: null as string | null,
@@ -554,7 +652,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: {
       title: "Global Grasslands (2000-2022)",
       color: "#ff9916",
-      items: [{ label: "Natural/semi-natural grassland", color: "#ff9916" }],
+      items: [{ label: "datasets.grasslands.legend.extent", color: "#ff9916" }],
       type: "symbol",
       info: "This dataset provides global coverage with annual data from 2000-2024, making it the most appropriate dataset to answer questions about grassland area extent worldwide.",
       note: "Annual maps of natural and semi-natural grasslands including savannas and shrublands.",
@@ -562,7 +660,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 3,
+    dataset_id: DATASET_IDS.naturalLands,
     dataset_name: "SBTN Natural Lands Map",
     shortName: "Natural lands",
     context_layer: null as string | null,
@@ -579,7 +677,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
       color: "#A8DCB5",
       items: [
         ...SBTN_NATURAL_CLASSES,
-        { label: "non-natural", color: "#D3D3D3" },
+        { label: "datasets.naturalLands.legend.nonNatural", color: "#D3D3D3" },
       ],
       type: "symbol",
       info: 'The Natural lands dataset is the best match because it provides a 2020 baseline map of natural vs non-natural land covers at 30m resolution, which can be used to identify intact/natural landscapes. This dataset specifically defines "natural" ecosystems as those that substantially resemble what would be found without major human impacts, making it ideal for assessing landscape intactness across Canadian provinces.',
@@ -624,7 +722,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: CONTEXT_LAYER_METADATA.primary_forest.legend,
   },
   {
-    dataset_id: TREE_COVER_LOSS_DATASET_ID,
+    dataset_id: DATASET_IDS.treeCoverLoss,
     dataset_name: "Tree cover loss",
     data_layer: "Tree cover loss",
     context_layer: null,
@@ -644,7 +742,9 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: {
       title: "Tree cover loss (2001-2025)",
       color: "#DC6C9A",
-      items: [{ label: "Tree cover loss", color: "#DC6C9A" }],
+      items: [
+        { label: "datasets.treeCoverLoss.legend.loss", color: "#DC6C9A" },
+      ],
       type: "symbol",
       info: "Tree cover loss dataset can detect stand-replacement disturbances including plantations and supports monitoring forestry practices. The driver context layer would help distinguish harvesting from other causes of tree loss, making it ideal for tracking plantation harvesting cycles.",
       note: "Annual locations of tree cover removal across both natural forests and plantations at the selected canopy density threshold.",
@@ -652,7 +752,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 8,
+    dataset_id: DATASET_IDS.treeCoverLossDrivers,
     dataset_name: "Tree cover loss by dominant driver",
     shortName: "TCL by driver",
     data_layer: "Tree cover loss by dominant driver",
@@ -672,13 +772,13 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
       title: "Tree cover loss by dominant driver (2001-2025)",
       color: "#DC6C9A",
       items: [
-        { label: "logging", color: "#52A44E" },
-        { label: "shifting cultivation", color: "#E9D700" },
-        { label: "wildfire", color: "#885128" },
-        { label: "other natural disturbances", color: "#3B209A" },
-        { label: "settlements & infrastructure", color: "#A354A0" },
-        { label: "hard commodities", color: "#E58074" },
-        { label: "permanent agriculture", color: "#E39D29" },
+        { label: DRIVER_LABELS.logging, color: "#52A44E" },
+        { label: DRIVER_LABELS.shifting_cultivation, color: "#E9D700" },
+        { label: DRIVER_LABELS.wildfire, color: "#885128" },
+        { label: DRIVER_LABELS.other_natural_disturbances, color: "#3B209A" },
+        { label: DRIVER_LABELS.settlements_infrastructure, color: "#A354A0" },
+        { label: DRIVER_LABELS.hard_commodities, color: "#E58074" },
+        { label: DRIVER_LABELS.permanent_agriculture, color: "#E39D29" },
       ],
       type: "symbol",
       info: "This dataset shows the dominant driver of tree cover loss over the time period 2001-2025. The dominant driver is defined as the direct driver that caused the majority of tree cover loss within each 1 km cell over the time period.",
@@ -686,7 +786,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 5,
+    dataset_id: DATASET_IDS.treeCoverGain,
     dataset_name: "Tree cover gain",
     data_layer: "Tree cover gain",
     context_layer: null,
@@ -704,7 +804,9 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: {
       title: "Tree cover gain (2000-2020)",
       color: "#3F08F5",
-      items: [{ label: "Tree cover gain", color: "#3F08F5" }],
+      items: [
+        { label: "datasets.treeCoverGain.legend.gain", color: "#3F08F5" },
+      ],
       type: "symbol",
       info: "Tree cover gain dataset can detect natural forest regrowth and tree plantation cycles. It is useful for tracking large-scale forest recovery trends.",
       note: "Cumulative areas where tree cover has newly established. Indicates broad patterns of regrowth and plantation expansion.",
@@ -712,7 +814,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 7,
+    dataset_id: DATASET_IDS.treeCover,
     dataset_name: "Tree cover",
     data_layer: "Tree cover",
     context_layer: null,
@@ -730,7 +832,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: {
       title: "Tree cover (2000)",
       color: "#97BD3D",
-      items: [{ label: "Tree cover", color: "#97BD3D" }],
+      items: [{ label: "datasets.treeCover.legend.cover", color: "#97BD3D" }],
       type: "symbol",
       info: "Tree cover gain dataset can detect natural forest regrowth and tree plantation cycles. It is useful for tracking large-scale forest recovery trends.",
       note: "Baseline percent tree canopy cover showing density of woody vegetation at the selected canopy density.",
@@ -738,7 +840,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 10,
+    dataset_id: DATASET_IDS.treeCoverLossFires,
     dataset_name: "Tree cover loss due to fires",
     shortName: "TCL from fires",
     data_layer: "Tree cover loss due to fires",
@@ -763,7 +865,12 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     legend: {
       title: "Tree cover loss due to fires (2001-2025)",
       color: "#9A5B50 ",
-      items: [{ label: "Tree cover loss due to fire", color: "#9A5B50" }],
+      items: [
+        {
+          label: "datasets.treeCoverLossFires.legend.fire",
+          color: "#9A5B50",
+        },
+      ],
       type: "symbol",
       info: "This dataset isolates fire as a cause of tree cover loss, showing annual locations where fire-driven stand-replacement disturbances have occurred in forests. Useful for understanding the spatial extent and temporal trends of fire impact on forests.",
       note: "Annual locations of fire-driven tree cover removal at the selected canopy density threshold.",
@@ -771,7 +878,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
-    dataset_id: 6,
+    dataset_id: DATASET_IDS.forestGhgNetFlux,
     dataset_name: "Forest greenhouse gas net flux (2001-2025)",
     shortName: "GHG net flux",
     data_layer: "Forest greenhouse gas net flux",
@@ -792,7 +899,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
       type: "divergent",
       color: "#39082a",
       items: [
-        { label: "<-1500 (sink)", color: "#151d44" },
+        { label: "datasets.forestGhgNetFlux.legend.sink", color: "#151d44" },
         { color: "#172447" },
         { color: "#182c4c" },
         { color: "#1a3350" },
@@ -852,7 +959,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
         { color: "#63275a" },
         { color: "#5c2352" },
         { color: "#551e48" },
-        { label: `>1500 (source)`, color: "#39082a" },
+        { label: "datasets.forestGhgNetFlux.legend.source", color: "#39082a" },
       ],
       info: "This dataset maps the balance between emissions from forest disturbances and carbon removals from forest growth, making it ideal for identifying where forests are contributing to or helping mitigate climate change.",
       note: "Balance between forest emissions and removals at the selected canopy density.",
@@ -866,7 +973,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   // catalog design (PZB-1346) mocks only the first two as "supporting
   // layers", but all five sector layers exist and are surfaced here.
   {
-    dataset_id: 12,
+    dataset_id: DATASET_IDS.lgms,
     dataset_name: "Land GHG Monitoring System (LGMS)",
     shortName: "LGMS net flux",
     featureFlag: NET_FLUX_FEATURE_FLAG,

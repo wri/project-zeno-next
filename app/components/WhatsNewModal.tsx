@@ -30,7 +30,7 @@ import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import { pendingPrompt } from "@/src/features/front-door";
 import { firstRunTourStarts } from "@/src/features/onboarding";
 import {
@@ -68,7 +68,7 @@ function applyBoundary(action: BoundaryAction) {
   // The dataset's own layer, as its legend opacity slider sets it.
   map.layers
     .filter(
-      (l) => l.datasetId === TREE_COVER_LOSS_DATASET_ID && !l.parentLayerId
+      (l) => l.datasetId === DATASET_IDS.treeCoverLoss && !l.parentLayerId
     )
     .forEach((l) => map.setLayerOpacity(l.id, TREE_COVER_LOSS_OPACITY));
   map.flyToBounds(action.bounds);

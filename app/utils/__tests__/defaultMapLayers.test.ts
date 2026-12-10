@@ -6,7 +6,7 @@ vi.mock("@/app/store/chatStore", () => ({
   default: { getState: () => ({ includeLayerInContext: () => {} }) },
 }));
 
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import useMapStore from "@/app/store/mapStore";
 import {
   getDefaultDatasetId,
@@ -25,13 +25,13 @@ describe("default map layers", () => {
   });
 
   it("opens on tree cover loss, or LGMS net flux under ff=net-flux", () => {
-    expect(getDefaultDatasetId(false)).toBe(TREE_COVER_LOSS_DATASET_ID);
+    expect(getDefaultDatasetId(false)).toBe(DATASET_IDS.treeCoverLoss);
     expect(getDefaultDatasetId(true)).toBe(12);
   });
 
   it("seeds the default dataset on an empty map", () => {
-    seedDefaultDatasetLayer(TREE_COVER_LOSS_DATASET_ID);
-    expect(datasetIds()).toContain(TREE_COVER_LOSS_DATASET_ID);
+    seedDefaultDatasetLayer(DATASET_IDS.treeCoverLoss);
+    expect(datasetIds()).toContain(DATASET_IDS.treeCoverLoss);
   });
 
   it("leaves a map that already shows a dataset alone", () => {
@@ -46,7 +46,7 @@ describe("default map layers", () => {
         },
       ],
     });
-    seedDefaultDatasetLayer(TREE_COVER_LOSS_DATASET_ID);
+    seedDefaultDatasetLayer(DATASET_IDS.treeCoverLoss);
     expect(datasetIds()).toEqual([99]);
   });
 });

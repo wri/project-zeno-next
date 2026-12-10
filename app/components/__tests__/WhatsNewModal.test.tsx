@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { i18n } from "@/src/shared/lib/i18n";
 import system from "@/src/shared/ui/theme";
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import {
   WHATS_NEW_STORAGE_KEY,
   isWhatsNewUnread,
@@ -302,7 +302,7 @@ describe("WhatsNewModal actions", () => {
           type: "raster",
           visible: true,
           opacity: 1,
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
         },
         {
           id: "tcl-context",
@@ -310,7 +310,7 @@ describe("WhatsNewModal actions", () => {
           type: "raster",
           visible: true,
           opacity: 1,
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
           parentLayerId: "tcl",
         },
       ],

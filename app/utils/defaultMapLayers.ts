@@ -1,7 +1,4 @@
-import {
-  DATASET_CARDS,
-  TREE_COVER_LOSS_DATASET_ID,
-} from "@/app/constants/datasets";
+import { DATASET_CARDS, DATASET_IDS } from "@/app/constants/datasets";
 import useMapStore from "@/app/store/mapStore";
 
 import { getLayerContextFromDatasetCard } from "./datasetCardLayerContext";
@@ -14,7 +11,7 @@ export const LGMS_NET_FLUX_DATASET_ID = 12;
  * NOTE: the net-flux branch is super custom code for ff=net-flux. Remove asap.
  */
 export function getDefaultDatasetId(isNetFlux: boolean): number {
-  return isNetFlux ? LGMS_NET_FLUX_DATASET_ID : TREE_COVER_LOSS_DATASET_ID;
+  return isNetFlux ? LGMS_NET_FLUX_DATASET_ID : DATASET_IDS.treeCoverLoss;
 }
 
 /** Add the default dataset's layers unless the map already shows a dataset. */
