@@ -45,11 +45,11 @@ export function planetMonthState(
 /** The tiler's answer to the status check (PlanetImageryProvider.service_status). */
 export type PlanetServiceStatus = "available" | "unavailable" | "error";
 
+/** A status answer that stops the month Edit. */
+export type PlanetStatusFailure = Exclude<PlanetServiceStatus, "available">;
+
 /** What the month Edit says when the status check stops it. */
-export const PLANET_STATUS_COPY: Record<
-  Exclude<PlanetServiceStatus, "available">,
-  string
-> = {
+export const PLANET_STATUS_COPY: Record<PlanetStatusFailure, string> = {
   unavailable:
     "Planet imagery is unavailable until next month. Try Sentinel-2 imagery instead.",
   error: "Couldn't reach Planet imagery. Try again soon.",
