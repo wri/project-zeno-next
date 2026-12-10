@@ -49,12 +49,14 @@ const okSearch = {
   status: "ok" as const,
   summary: { itemCount: 1 },
   found: 1,
+  candidates: [],
 };
 const noScenes = {
   status: "no_scenes" as const,
   scenes: [],
   summary: { itemCount: 0 },
   found: 0,
+  candidates: [],
 };
 
 describe("ImageryCard", () => {

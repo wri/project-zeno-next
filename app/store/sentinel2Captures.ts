@@ -1,6 +1,7 @@
 import turfBbox from "@turf/bbox";
 import type { FeatureCollection } from "geojson";
 import {
+  IMAGERY_FOCUS_FLAG,
   SCENE_LIMITS,
   encodeRecipe,
   failedSearch,
@@ -9,6 +10,7 @@ import {
   type SceneSearchResult,
   type Sentinel2Request,
 } from "@/src/features/imagery";
+import { isFeatureEnabled } from "@/src/shared/lib/feature-flags";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
   imageryAttribution,
@@ -24,6 +26,17 @@ import { promoteImageryLayer } from "./chat-tools/imageryLayers";
  * deck.gl draws the scenes' COGs (Sentinel2Layers in Map.tsx). Replaces the
  * backend's S3 mosaic + GFW tiler path.
  */
+
+/** True when the user may edit imagery (`?ff=imagery-focus`). */
+export function isImageryFocusEnabled(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    isFeatureEnabled(
+      new URLSearchParams(window.location.search),
+      IMAGERY_FOCUS_FLAG
+    )
+  );
+}
 
 /**
  * The request's AOIs as one FeatureCollection: from the map's geometry
@@ -112,4 +125,17 @@ export async function previewSentinel2(
   } catch {
     return failedSearch("error");
   }
+}
+
+/** A request's full search result and its area's bounds, for the focus editor. */
+export async function searchSentinel2(request: Sentinel2Request): Promise<{
+  result: SceneSearchResult;
+  bounds: [number, number, number, number];
+}> {
+  const aoi = await loadAoiGeometry(request);
+  const [west, south, east, north] = turfBbox(aoi);
+  return {
+    result: await findScenes(request, aoi),
+    bounds: [west, south, east, north],
+  };
 }

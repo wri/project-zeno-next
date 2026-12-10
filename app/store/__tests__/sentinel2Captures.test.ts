@@ -44,7 +44,11 @@ vi.mock("@/src/features/imagery", async (importOriginal) => ({
   findScenes: (...args: unknown[]) => findScenes(...args),
 }));
 
-import { previewSentinel2, showSentinel2Capture } from "../sentinel2Captures";
+import {
+  previewSentinel2,
+  searchSentinel2,
+  showSentinel2Capture,
+} from "../sentinel2Captures";
 import { encodeRecipe, type Sentinel2Request } from "@/src/features/imagery";
 
 const square = {
@@ -92,6 +96,7 @@ const okResult: SceneSearchResult = {
     meanCloudCover: 4,
   },
   found: 1,
+  candidates: [scene],
 };
 
 const layerId = `imagery-${encodeRecipe(request)}`;
@@ -219,5 +224,27 @@ describe("previewSentinel2", () => {
   it("reports an error when the geometry cannot be loaded", async () => {
     fetchGeometry.mockRejectedValue(new Error("404"));
     expect((await previewSentinel2(request)).status).toBe("error");
+  });
+});
+
+describe("searchSentinel2", () => {
+  beforeEach(() => {
+    mapState.layers = [];
+    mapState.geoJsonRegistry = [];
+    vi.clearAllMocks();
+  });
+
+  it("returns the search result and the area bounds without adding a layer", async () => {
+    fetchGeometry.mockResolvedValue({ geometry: square });
+    findScenes.mockResolvedValue({ ...okResult, found: 30 });
+    const { result, bounds } = await searchSentinel2(request);
+    expect(result.found).toBe(30);
+    expect(bounds).toHaveLength(4);
+    expect(mapState.layers).toHaveLength(0);
+  });
+
+  it("rejects when the geometry cannot be loaded", async () => {
+    fetchGeometry.mockRejectedValue(new Error("404"));
+    await expect(searchSentinel2(request)).rejects.toThrow("404");
   });
 });

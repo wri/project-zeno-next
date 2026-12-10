@@ -47,6 +47,7 @@ const found = (scenes: Scene[], count = scenes.length): SceneSearchResult => ({
   status: scenes.length ? "ok" : "no_scenes",
   scenes,
   found: count,
+  candidates: scenes,
   summary: scenes.length
     ? {
         itemCount: scenes.length,
