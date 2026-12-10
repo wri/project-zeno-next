@@ -8,7 +8,7 @@ import {
   concessionLegendEntry,
   useLegendHook,
 } from "../useLegendHook";
-import { CONCESSION_STYLES } from "@/app/types/map";
+import { CONCESSION_STYLES } from "@/src/entities/map";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 

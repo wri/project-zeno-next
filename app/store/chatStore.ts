@@ -11,11 +11,11 @@ import {
   QueryType,
   ToolStepData,
   Nudge,
-  BlogArticle,
   AnalyseSuggestion,
   ViewAnalysisSuggestion,
   CreateDashboardSuggestion,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
+import { BlogArticle } from "@/app/schemas/api/blogs/get";
 import useMapStore from "./mapStore";
 import {
   aoiContextKey,

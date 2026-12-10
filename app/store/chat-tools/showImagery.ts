@@ -1,9 +1,6 @@
-import type {
-  ChatMessage,
-  ImageryInfo,
-  InsightWidget,
-  StreamMessage,
-} from "@/app/types/chat";
+import type { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import type { ImageryInfo } from "@/src/entities/map";
+import type { InsightWidget } from "@/src/entities/insight";
 import useMapStore from "../mapStore";
 import { API_CONFIG } from "@/src/shared/config/api";
 import { getAuthHeaders } from "@/src/shared/api/api-client";

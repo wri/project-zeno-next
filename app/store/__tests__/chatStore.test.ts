@@ -35,7 +35,7 @@ import type {
   AnalyseSuggestion,
   Nudge,
   ViewAnalysisSuggestion,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
 
 // Error that mimics a fetch/stream abort: `name === "AbortError"` is what
 // chatStore.sendMessage keys off of to take its abort branch.

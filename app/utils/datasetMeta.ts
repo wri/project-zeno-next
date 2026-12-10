@@ -1,4 +1,4 @@
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 /** A dataset's facts, in the order the info modal's facts row reads them. */
 export const DATASET_FACTS = [

@@ -8,7 +8,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { AnalysisCard } from "../AnalysisCard";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const widget = (over: Partial<InsightWidget> = {}): InsightWidget => ({
   id: "w-1",

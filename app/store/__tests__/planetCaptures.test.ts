@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ImageryInfo } from "@/app/types/chat";
+import type { ImageryInfo } from "@/src/entities/map";
 import { PLANET_METADATA } from "@/app/constants/planet-metadata";
 import { buildImageryGroup, imageryZoomTarget } from "@/app/utils/imagery";
 import { buildVisibleImagery } from "@/app/utils/viewContext";

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 
 import useMapStore from "@/app/store/mapStore";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import { buildStaticMapUrl } from "@/app/utils/areaStaticMapUrl";
 import {
   ENTITY_CARD_THUMBNAIL_PX,

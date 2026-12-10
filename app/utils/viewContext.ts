@@ -1,6 +1,7 @@
 import type { MapRef } from "react-map-gl/maplibre";
 
-import type { ImageryProvider, InsightWidget } from "@/app/types/chat";
+import type { ImageryProvider } from "@/src/entities/map";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { CaptureStatus } from "@/src/features/imagery";
 import type { InsightState } from "@/app/store/insightStore";
 import type { ViewContext } from "@/app/store/viewContextStore";

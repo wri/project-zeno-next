@@ -430,9 +430,7 @@ describe("DashboardAlertsList", () => {
     });
     for (const item of within(group).getAllByRole("menuitem")) {
       expect(item.getAttribute("aria-disabled")).toBe("true");
-      expect(descriptionOf(item)).toBe(
-        "Available for countries, states and districts only."
-      );
+      expect(descriptionOf(item)).toBe("Not available for this area.");
     }
     expect(
       screen
