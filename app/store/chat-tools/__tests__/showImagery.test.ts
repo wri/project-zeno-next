@@ -12,6 +12,11 @@ const mapState = {
       { ...layer, opacity: layer.opacity ?? 1 },
     ];
   }),
+  setLayerOpacity: vi.fn((id: string, opacity: number) => {
+    mapState.layers = mapState.layers.map((l) =>
+      l.id === id ? { ...l, opacity } : l
+    );
+  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -172,6 +177,27 @@ describe("showImageryTool", () => {
     });
     expect(Object.values(layer.imagery!)).not.toContain(null);
     expect(layer.startDate).toBe("2026-07-01");
+  });
+
+  it("keeps the opacity the user set when the same tiler capture is shown again", async () => {
+    mockFetch({});
+    const planetMsg = baseMsg({
+      imagery: {
+        ...imagery,
+        provider: "planet",
+        tile_url: "https://planet.example.com/{z}/{x}/{y}.png",
+        tilejson_url: "https://planet.example.com/tilejson.json",
+        mosaic_id: "planet:2026-07",
+      },
+    });
+
+    await showImageryTool(planetMsg);
+    mapState.setLayerOpacity("imagery-planet:2026-07", 0.4);
+    await showImageryTool(planetMsg);
+
+    expect(
+      mapState.layers.find((l) => l.id === "imagery-planet:2026-07")
+    ).toMatchObject({ opacity: 0.4 });
   });
 
   it("requests the TileJSON without auth headers for non-API hosts", async () => {

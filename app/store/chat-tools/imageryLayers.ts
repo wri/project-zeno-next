@@ -1,5 +1,12 @@
 import useMapStore from "../mapStore";
-import { isImageryLayerId } from "@/app/utils/imagery";
+import type { Layer } from "../layerManagerSlice";
+import {
+  imageryAttribution,
+  imageryLayerId,
+  imageryLayerTitle,
+  isImageryLayerId,
+  type LayerImagery,
+} from "@/app/utils/imagery";
 
 /**
  * Make an imagery capture the live one, the capture on the map: show it and
@@ -43,6 +50,41 @@ export function promoteImageryLayer(id: string): void {
     .filter((l) => isImageryLayerId(l.id) && l.id !== id)
     .map((l) => l.id);
   reorderLayers([...nonImageryIds, id, ...olderImageryIds]);
+}
+
+/**
+ * Add or re-show a tiler capture (the agent's show_imagery /
+ * show_planet_imagery, and the legend's Planet month Edit) as the live
+ * capture. A re-show keeps the user's opacity, as showSentinel2Capture does.
+ */
+export function showTilerCapture(
+  capture: Pick<Layer, "tileUrl" | "minzoom" | "maxzoom" | "bounds"> & {
+    imagery: LayerImagery;
+  }
+): void {
+  const { imagery } = capture;
+  const id = imageryLayerId(imagery.mosaicId);
+  const { layers, addLayer } = useMapStore.getState();
+
+  addLayer({
+    id,
+    name: imageryLayerTitle(imagery.targetDate),
+    type: "raster",
+    visible: true,
+    opacity: layers.find((l) => l.id === id)?.opacity,
+    tileUrl: capture.tileUrl,
+    minzoom: capture.minzoom,
+    maxzoom: capture.maxzoom,
+    bounds: capture.bounds,
+    attribution: imageryAttribution(imagery.provider),
+    startDate: imagery.startDate,
+    endDate: imagery.endDate,
+    imagery,
+  });
+
+  // Newest capture wins: earlier captures are hidden (not removed) and the
+  // new one moves to the top of the imagery group.
+  promoteImageryLayer(id);
 }
 
 /**
