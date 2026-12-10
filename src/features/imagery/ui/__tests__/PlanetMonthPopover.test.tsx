@@ -34,7 +34,7 @@ const isOpen = () =>
   screen.queryByRole("dialog", { name: "Edit imagery month" }) !== null;
 
 async function renderPopover(month = "2026-03") {
-  render(
+  const view = render(
     <ChakraProvider value={defaultSystem}>
       <PlanetMonthPopover
         month={month}
@@ -46,6 +46,7 @@ async function renderPopover(month = "2026-03") {
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   await waitFor(() => button("Show imagery"));
+  return view;
 }
 
 describe("PlanetMonthPopover", () => {
@@ -166,6 +167,22 @@ describe("PlanetMonthPopover", () => {
 
     fireEvent.click(button("Show imagery"));
     fireEvent.click(button("Cancel"));
+    await act(async () => answer("available"));
+
+    expect(applied).toEqual([]);
+  });
+
+  it("drops the check's answer when the popover unmounts first", async () => {
+    let answer!: (value: PlanetServiceStatus) => void;
+    status.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const { unmount } = await renderPopover();
+
+    fireEvent.click(button("Show imagery"));
+    unmount();
     await act(async () => answer("available"));
 
     expect(applied).toEqual([]);
