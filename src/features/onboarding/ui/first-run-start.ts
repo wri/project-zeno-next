@@ -1,6 +1,6 @@
-import useChatStore from "@/app/store/chatStore";
 import { i18n, localeOf, type Locale } from "@/src/shared/lib/i18n";
 
+import { isConversationStarted } from "../api/app-adapter";
 import { readProgress } from "../lib/progress-storage";
 import useOnboardingStore from "../model/onboarding-store";
 import { isTourLocale, shouldStartTour } from "../model/tour-entry";
@@ -45,7 +45,7 @@ export function firstRunTourStarts(page = currentPage()): boolean {
     pathname: page.pathname,
     params: page.params,
     firstVisit: progress.tourOutcome === null,
-    conversationStarted: useChatStore.getState().currentThreadId !== null,
+    conversationStarted: isConversationStarted(),
     tourAbandoned: onboarding.tourAbandoned,
   });
 }

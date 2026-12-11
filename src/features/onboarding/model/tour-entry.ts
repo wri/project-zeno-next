@@ -3,7 +3,6 @@
  * link), and which route changes take them out of it.
  */
 
-import { threadHref } from "@/app/utils/threadNavigation";
 import type { Locale } from "@/src/shared/lib/i18n";
 
 /**
@@ -62,17 +61,16 @@ export function shouldStartTour(context: TourStartContext): boolean {
  * Whether moving from pathname `from` to `to` ends a running tour (with no
  * outcome): the page under it changed. All moves do except the one the
  * tour's own question makes, when a new conversation's URL becomes its
- * thread's once the answer has arrived.
+ * thread's (`currentThreadHref`, null before it has one) once the answer
+ * has arrived.
  */
 export function routeChangeEndsTour(
   from: string,
   to: string,
-  currentThreadId: string | null
+  currentThreadHref: string | null
 ): boolean {
   if (from === to) return false;
-  const toOwnThread =
-    currentThreadId !== null && to === threadHref(currentThreadId);
-  return !(from === NEW_CONVERSATION_PATH && toOwnThread);
+  return !(from === NEW_CONVERSATION_PATH && to === currentThreadHref);
 }
 
 /**

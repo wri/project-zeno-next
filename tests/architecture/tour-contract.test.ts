@@ -396,7 +396,11 @@ function scanStepTargets() {
   return { used, unreadable, bypasses, catalogIds };
 }
 
-/** The dataset id passed to `catalogCardAnchor`: a number, or a constant from datasets.ts. */
+/**
+ * The dataset id passed to `catalogCardAnchor`: a number, or a constant from
+ * datasets.ts, imported from there or through a constant set from one (the
+ * onboarding app adapter's `TREE_COVER_LOSS_ID`).
+ */
 function catalogIdValue(
   sf: ts.SourceFile,
   arg: ts.Expression | undefined
@@ -412,21 +416,24 @@ function catalogIdValue(
   }
   if (!ts.isIdentifier(arg)) return undefined;
   for (const st of sf.statements) {
-    if (
-      !ts.isImportDeclaration(st) ||
-      !ts.isStringLiteral(st.moduleSpecifier) ||
-      st.moduleSpecifier.text !== "@/app/constants/datasets"
-    )
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier))
       continue;
     const bindings = st.importClause?.namedBindings;
     const el =
       bindings && ts.isNamedImports(bindings)
         ? bindings.elements.find((e) => e.name.text === arg.text)
         : undefined;
-    if (el)
-      return (datasets as Record<string, unknown>)[
-        (el.propertyName ?? el.name).text
-      ];
+    if (!el) continue;
+    const imported = (el.propertyName ?? el.name).text;
+    if (st.moduleSpecifier.text === "@/app/constants/datasets")
+      return (datasets as Record<string, unknown>)[imported];
+    const moduleFile = resolveModule(sf.fileName, st.moduleSpecifier.text);
+    const decl = moduleFile ? resolveExport(moduleFile, imported) : null;
+    if (!decl) return undefined;
+    return catalogIdValue(
+      parse(decl.file),
+      constInitializer(decl) ?? undefined
+    );
   }
   return undefined;
 }

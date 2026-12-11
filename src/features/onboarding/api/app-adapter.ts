@@ -1,14 +1,21 @@
 /**
- * The tour's hands on the app: side effects that set the stage for a step,
- * and predicates that tell an action step the user has done the thing. It
- * holds nearly all of the tour's
- * coupling to app stores, so that is easy to find when those stores change.
- * One component also reads app stores directly: `OnboardingTour` (chat and
- * map stores).
+ * The onboarding slice's one way into the app: every import from `@/app/*`
+ * and from another feature is in this file, so a change to an app store can
+ * break the tour here only (`tests/architecture/onboarding-seam.test.ts`
+ * enforces it). It holds the side effects that set the stage for a step,
+ * the predicates that tell an action step the user has done the thing, the
+ * getters the tour's components read (through `useAppValue`), and the
+ * dataset the tour turns on.
+ *
+ * Plain code, no React. It sits in `api`, the segment for adapters to what
+ * lies outside the slice: `lib` must not import app stores (`lib-is-pure`),
+ * and `api` must not import the slice's `ui`.
  */
-import { useCallback, useSyncExternalStore } from "react";
-
-import { NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
+import {
+  DATASET_CARD_BY_ID,
+  DATASET_IDS,
+  NET_FLUX_FEATURE_FLAG,
+} from "@/app/constants/datasets";
 import { isQuotaExhausted } from "@/app/hooks/usePromptQuota";
 import useAuthStore from "@/app/store/authStore";
 import useChatStore, { isClarifyingTurn } from "@/app/store/chatStore";
@@ -21,11 +28,18 @@ import {
   getDefaultDatasetId,
   seedDefaultDatasetLayer,
 } from "@/app/utils/defaultMapLayers";
+import { threadHref } from "@/app/utils/threadNavigation";
 import {
   cancelRunningAnalyses,
   useSelectionStore,
 } from "@/src/features/analysis";
 import { isFeatureEnabled } from "@/src/shared/lib/feature-flags";
+
+/** Tree cover loss, the map's default dataset: the one the tour turns on. */
+export const TREE_COVER_LOSS_ID = DATASET_IDS.treeCoverLoss;
+
+/** Its catalogue card, whose name and first year the tour's copy states. */
+export const TREE_COVER_LOSS_CARD = DATASET_CARD_BY_ID[TREE_COVER_LOSS_ID];
 
 /* ------------------------------------------------------------------ */
 /* Side effects                                                        */
@@ -253,21 +267,45 @@ export const leadChartShowsWorking = () => {
   return !!lead && showsWorking(lead);
 };
 
+/* ------------------------------------------------------------------ */
+/* Getters (read by the tour's components)                             */
+/* ------------------------------------------------------------------ */
+
+/** The map has mounted (its MapLibre instance is set). */
+export const isMapReady = () => useMapStore.getState().mapRef !== null;
+
 /**
- * Reads app state in a step body and re-renders it when the chat, the
- * charts or the prompt allowance change. `read` must return a primitive
- * (compared by value).
+ * The URL of this conversation's thread, null before its first question:
+ * where the chat moves a new conversation once its question has a thread.
  */
-export function useAppValue<T extends boolean | number | string>(
-  read: () => T
-): T {
-  const subscribe = useCallback((onChange: () => void) => {
-    const stops = [
-      useChatStore.subscribe(onChange),
-      useInsightStore.subscribe(onChange),
-      useAuthStore.subscribe(onChange),
-    ];
-    return () => stops.forEach((stop) => stop());
-  }, []);
-  return useSyncExternalStore(subscribe, read, read);
+export const currentThreadHref = (): string | null => {
+  const id = useChatStore.getState().currentThreadId;
+  return id === null ? null : threadHref(id);
+};
+
+/** A question was already sent in this conversation (it has a thread). */
+export const isConversationStarted = () => currentThreadHref() !== null;
+
+/** The daily prompt allowance the auth store holds. */
+export const dailyPromptQuota = () => useAuthStore.getState().totalPrompts;
+
+// Whether an allowance is a real limit (not unset, not effectively
+// unlimited): the header meter's rule.
+export { hasLimitedQuota } from "@/app/hooks/usePromptQuota";
+
+/**
+ * Calls `onChange` on every change to the stores the getters and the
+ * steps' live predicates read (chat, charts, prompt allowance, map), and
+ * returns the unsubscribe. The sidebar is left out: action steps poll the
+ * panel predicates. The reads it drives run on every change, so keep them
+ * cheap.
+ */
+export function subscribeToApp(onChange: () => void): () => void {
+  const stops = [
+    useChatStore.subscribe(onChange),
+    useInsightStore.subscribe(onChange),
+    useAuthStore.subscribe(onChange),
+    useMapStore.subscribe(onChange),
+  ];
+  return () => stops.forEach((stop) => stop());
 }

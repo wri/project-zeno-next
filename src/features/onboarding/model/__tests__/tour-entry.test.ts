@@ -86,19 +86,29 @@ describe("shouldStartTour", () => {
 
 describe("routeChangeEndsTour", () => {
   it("keeps the tour on its own question's move to the new thread", () => {
-    expect(routeChangeEndsTour("/app", "/app/threads/t-1", "t-1")).toBe(false);
+    expect(
+      routeChangeEndsTour("/app", "/app/threads/t-1", "/app/threads/t-1")
+    ).toBe(false);
   });
 
   it("ends the tour on a move to any other thread", () => {
-    expect(routeChangeEndsTour("/app", "/app/threads/t-2", "t-1")).toBe(true);
+    expect(
+      routeChangeEndsTour("/app", "/app/threads/t-2", "/app/threads/t-1")
+    ).toBe(true);
     expect(routeChangeEndsTour("/app", "/app/threads/t-1", null)).toBe(true);
     expect(
-      routeChangeEndsTour("/app/threads/t-1", "/app/threads/t-2", "t-2")
+      routeChangeEndsTour(
+        "/app/threads/t-1",
+        "/app/threads/t-2",
+        "/app/threads/t-2"
+      )
     ).toBe(true);
   });
 
   it("ends the tour when leaving a thread or the map", () => {
-    expect(routeChangeEndsTour("/app/threads/t-1", "/app", "t-1")).toBe(true);
+    expect(
+      routeChangeEndsTour("/app/threads/t-1", "/app", "/app/threads/t-1")
+    ).toBe(true);
     expect(routeChangeEndsTour("/app", "/dashboards", null)).toBe(true);
   });
 

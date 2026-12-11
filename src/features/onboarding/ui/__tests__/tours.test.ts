@@ -32,7 +32,7 @@ import {
   type StepStatusFacts,
 } from "../../model/step-policy";
 import type { TourStep } from "../../model/tour";
-import { isDatasetOnMap } from "../app-actions";
+import { isDatasetOnMap } from "../../api/app-adapter";
 import { skippedNotice, stepStatus } from "../status-copy";
 import { NO_PROMPTS_TODAY, dailyPromptsNote } from "../tour-content";
 import {

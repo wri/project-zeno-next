@@ -49,9 +49,9 @@ import {
   nextAnnouncement,
   type AnnouncementInput,
 } from "../lib/tour-announcement";
-import { useAppValue } from "./app-actions";
 import { skippedNotice, stepStatus } from "./status-copy";
 import { useAppModalOpen } from "./use-app-modal-open";
+import { useAppValue } from "./use-app-value";
 import { useKeyboardReach } from "./use-keyboard-reach";
 import { useTargetRect } from "./use-target-rect";
 

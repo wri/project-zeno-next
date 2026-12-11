@@ -11,9 +11,13 @@ import {
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-import { hasLimitedQuota, usePromptQuota } from "@/app/hooks/usePromptQuota";
-
+import {
+  dailyPromptQuota,
+  hasLimitedQuota,
+  promptsExhausted,
+} from "../api/app-adapter";
 import { SKIP_STEP_LABEL } from "./TourPopover";
+import { useAppValue } from "./use-app-value";
 
 /**
  * Small bordered chip that shows a UI icon inline in running text. `weight`
@@ -189,7 +193,8 @@ export function dailyPromptsNote(
 
 /** `dailyPromptsNote` as a tip, live from the server's last count. */
 export function DailyPromptsNote({ whenNoneLeft }: { whenNoneLeft: string }) {
-  const { totalPrompts, promptsExhausted } = usePromptQuota();
-  const note = dailyPromptsNote(totalPrompts, promptsExhausted, whenNoneLeft);
+  const total = useAppValue(dailyPromptQuota);
+  const exhausted = useAppValue(promptsExhausted);
+  const note = dailyPromptsNote(total, exhausted, whenNoneLeft);
   return note ? <Tip>{note}</Tip> : null;
 }

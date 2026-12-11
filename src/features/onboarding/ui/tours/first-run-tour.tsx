@@ -36,7 +36,6 @@ import {
   WHAT_WAS_ANALYZED_LABEL,
   WIDGET_CONTROL_LABELS,
 } from "@/src/shared/config/ui-labels";
-import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import {
@@ -63,8 +62,9 @@ import {
   restoreMapDefaults,
   sentMessageSince,
   showDatasetOnMap,
-  useAppValue,
-} from "../app-actions";
+  TREE_COVER_LOSS_CARD,
+  TREE_COVER_LOSS_ID,
+} from "../../api/app-adapter";
 import { TOUR_ANCHORS, catalogCardAnchor } from "@/src/shared/lib/tour-anchors";
 import {
   BLOCKED_NOTE_SKIPPABLE,
@@ -81,6 +81,7 @@ import { FIRST_RUN_TOUR_ID } from "../../model/tour-entry";
 import { TAKE_THE_TOUR_LABEL } from "../tour-entry";
 import { NEXT_LABEL } from "../TourPopover";
 import { UiLabel, uiLabelText } from "../ui-label";
+import { useAppValue } from "../use-app-value";
 import { anchorTarget } from "../../model/tour";
 import type { UiTour } from "../types";
 
@@ -88,8 +89,7 @@ import type { UiTour } from "../types";
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
 const DATASETS_LABEL = ChatContextOptions.layer.label;
 const AREAS_LABEL = ChatContextOptions.area.label;
-const TCL_CARD = DATASET_CARD_BY_ID[DATASET_IDS.treeCoverLoss];
-const TCL_NAME = TCL_CARD.dataset_name;
+const TCL_NAME = TREE_COVER_LOSS_CARD.dataset_name;
 const VIEW_NUDGE = viewAnalysisNudgeLabel(TCL_NAME, "…");
 const GENERATE_NUDGE = analyseNudgeLabel(TCL_NAME, "…");
 
@@ -391,7 +391,7 @@ export function createFirstRunTour(): UiTour {
       },
       {
         id: "turn-on-tcl",
-        target: anchorTarget(catalogCardAnchor(DATASET_IDS.treeCoverLoss)),
+        target: anchorTarget(catalogCardAnchor(TREE_COVER_LOSS_ID)),
         placement: "right",
         eyebrow: "Your dataset",
         title: `Turn on ${TCL_NAME}`,
@@ -411,12 +411,12 @@ export function createFirstRunTour(): UiTour {
             </Tip>
           </>
         ),
-        waitFor: isDatasetOnMap(DATASET_IDS.treeCoverLoss),
+        waitFor: isDatasetOnMap(TREE_COVER_LOSS_ID),
         // The user sees the layer on the map, then moves on with Next.
         autoAdvance: false,
         hint: `Turn on ${TCL_NAME}`,
         readyHint: `${TCL_NAME} is on the map. Click ${NEXT_LABEL}.`,
-        onSkip: () => showDatasetOnMap(DATASET_IDS.treeCoverLoss),
+        onSkip: () => showDatasetOnMap(TREE_COVER_LOSS_ID),
       },
       {
         id: "find-area",
@@ -468,8 +468,8 @@ export function createFirstRunTour(): UiTour {
             <p>
               Your dataset and area now show as tags at the top of the chat box.
               The pink color on the map shows where tree cover was lost each
-              year since {TCL_CARD.defaultStartYear}. In the chat, click{" "}
-              <InlineIcon icon={ChartLineIcon} /> <b>{VIEW_NUDGE}</b>
+              year since {TREE_COVER_LOSS_CARD.defaultStartYear}. In the chat,
+              click <InlineIcon icon={ChartLineIcon} /> <b>{VIEW_NUDGE}</b>
             </p>
             <p>
               This button does not use any of your daily prompts: the questions

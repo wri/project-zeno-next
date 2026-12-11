@@ -39,7 +39,10 @@ import {
   prefillChatInput,
   promptsExhausted,
   sentMessageSince,
-} from "../app-actions";
+  currentThreadHref,
+  isConversationStarted,
+  subscribeToApp,
+} from "../app-adapter";
 
 const msg = (type: ChatMessage["type"], extra: Partial<ChatMessage> = {}) =>
   ({
@@ -403,4 +406,42 @@ describe("prefillChatInput", () => {
     );
     useChatStore.setState({ draftPrompt: null });
   });
+});
+
+describe("the conversation's thread", () => {
+  it("has no href, and no conversation, before the first question", () => {
+    useChatStore.setState({ currentThreadId: null });
+    expect(currentThreadHref()).toBeNull();
+    expect(isConversationStarted()).toBe(false);
+  });
+
+  it("is the thread's map URL once the conversation has one", () => {
+    useChatStore.setState({ currentThreadId: "t-1" });
+    expect(currentThreadHref()).toBe("/app/threads/t-1");
+    expect(isConversationStarted()).toBe(true);
+    useChatStore.setState({ currentThreadId: null });
+  });
+});
+
+describe("subscribeToApp", () => {
+  const changes = {
+    chat: () => useChatStore.setState({ isLoading: false }),
+    charts: () => useInsightStore.setState({ insights: [] }),
+    "prompt allowance": () => useAuthStore.setState({ totalPrompts: 25 }),
+    map: () => useMapStore.setState({ layers: [] }),
+  };
+
+  it.each(Object.entries(changes))(
+    "calls back on a change to the %s, until stopped",
+    (_, change) => {
+      const onChange = vi.fn();
+      const stop = subscribeToApp(onChange);
+      change();
+      expect(onChange).toHaveBeenCalled();
+      stop();
+      onChange.mockClear();
+      change();
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
 });
