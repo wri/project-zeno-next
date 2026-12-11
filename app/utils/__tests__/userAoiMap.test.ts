@@ -10,6 +10,8 @@ vi.mock("@/app/store/chatStore", () => ({
 import { apiFetch } from "@/src/shared/api/api-client";
 import useMapStore from "@/app/store/mapStore";
 import type { UserAoi } from "@/src/entities/user-aoi";
+import bbox from "@turf/bbox";
+import { addCustomAreaToMap } from "../addCustomAreaToMap";
 import {
   addUserAoiToMap,
   findUserAoiLayer,
@@ -42,17 +44,50 @@ const saved: UserAoi = {
 
 const geometry = { type: "FeatureCollection", features: [] };
 
+const ring = (x: number) => [
+  [
+    [x, 0],
+    [x, 1],
+    [x + 1, 1],
+    [x + 1, 0],
+    [x, 0],
+  ],
+];
+
+// The owned area as GET /api/custom_areas/:id returns it: an uploaded
+// two-part feature, stored whole as one MultiPolygon.
+const ownedArea = {
+  id: "ca-1",
+  user_id: "u1",
+  name: "Farm plot",
+  geometries: [
+    {
+      type: "MultiPolygon",
+      coordinates: [ring(0), ring(5)],
+    } satisfies GeoJSON.MultiPolygon,
+  ],
+  created_at: "2026-11-24T00:00:00",
+  updated_at: "2026-11-24T00:00:00",
+};
+
 describe("user AOIs on the map", () => {
   beforeEach(() => {
     mockedFetch.mockReset();
-    mockedFetch.mockResolvedValue(
-      new Response(JSON.stringify({ geometry }), { status: 200 })
+    mockedFetch.mockImplementation(
+      async (path) =>
+        new Response(
+          JSON.stringify(
+            path === "/api/custom_areas/ca-1" ? ownedArea : { geometry }
+          ),
+          { status: 200 }
+        )
     );
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
       analysisSelection: null,
       flyToGeoJsonWithRetry: vi.fn(),
+      flyToGeoJson: vi.fn(),
       flyToBounds: vi.fn(),
     });
   });
@@ -70,9 +105,31 @@ describe("user AOIs on the map", () => {
 
     const { layers, analysisSelection } = useMapStore.getState();
     expect(layers.map((l) => l.id)).toEqual(["Pará", "ca-1"]);
-    expect(mockedFetch.mock.calls[0][0]).toContain("/api/geometry/custom/ca-1");
+    expect(mockedFetch.mock.calls[0][0]).toBe("/api/custom_areas/ca-1");
     expect(analysisSelection).toBeNull();
     expect(findUserAoiLayer(layers, owned)?.id).toBe("ca-1");
+  });
+
+  // Toggling an area off and on from My areas must look the same as straight
+  // after saving: the same merged feature, so the outline, the selection box
+  // and the bounds cover every part.
+  it("draws an owned multi-part area exactly as a fresh save does", async () => {
+    addCustomAreaToMap(ownedArea);
+    const afterSave = useMapStore.getState().geoJsonRegistry;
+    useMapStore.setState({ layers: [], geoJsonRegistry: [] });
+
+    await addUserAoiToMap(owned);
+
+    const afterToggle = useMapStore.getState().geoJsonRegistry;
+    expect(afterToggle).toEqual(afterSave);
+    const feature = afterToggle[0]
+      .data as GeoJSON.Feature<GeoJSON.MultiPolygon>;
+    expect(feature.geometry.coordinates).toEqual([ring(0), ring(5)]);
+    expect(
+      bbox(
+        vi.mocked(useMapStore.getState().flyToGeoJsonWithRetry).mock.calls[0][0]
+      )
+    ).toEqual([0, 0, 6, 1]);
   });
 
   it("adds a saved area as the one reference area, like a searched place", async () => {

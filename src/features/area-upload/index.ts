@@ -13,4 +13,4 @@ export {
   type AreaUpload,
   type AreaUploadErrorState,
 } from "./ui/useAreaUpload";
-export { uploadedAreaRefs, type UploadedAreas } from "./model/uploaded-areas";
+export type { UploadedAreas } from "./model/uploaded-areas";

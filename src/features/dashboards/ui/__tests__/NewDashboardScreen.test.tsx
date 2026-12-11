@@ -74,11 +74,6 @@ vi.mock("../../hooks/useCreateDashboard", () => ({
   }),
 }));
 
-const createAreaAsync = vi.hoisted(() => vi.fn());
-vi.mock("@/app/hooks/useCustomAreasCreate", () => ({
-  useCustomAreasCreate: () => ({ createAreaAsync, isCreating: false }),
-}));
-
 const renameAreaAsync = vi.fn();
 const deleteAreaAsync = vi.fn();
 vi.mock("@/app/hooks/useCustomAreasMutations", () => ({
@@ -202,23 +197,6 @@ describe("NewDashboardScreen", () => {
   });
 
   describe("area upload", () => {
-    const SQUARE = {
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [30, 10],
-            [30, 10.5],
-            [30.5, 10.5],
-            [30.5, 10],
-            [30, 10],
-          ],
-        ],
-      },
-    };
-
     async function uploadFile(file: File) {
       fireEvent.click(screen.getByRole("button", { name: "Upload area" }));
       fireEvent.change(await screen.findByLabelText("Area file"), {
@@ -231,73 +209,57 @@ describe("NewDashboardScreen", () => {
     beforeEach(() => {
       vi.mocked(toaster.create).mockClear();
       vi.mocked(apiFetch).mockReset();
-      createAreaAsync.mockReset();
     });
 
-    it("opens the shared upload dialog, which accepts CSV and zip", async () => {
+    it("opens the shared upload dialog, which accepts every format", async () => {
       renderScreen();
       fireEvent.click(screen.getByRole("button", { name: "Upload area" }));
       const input = (await screen.findByLabelText(
         "Area file"
       )) as HTMLInputElement;
-      expect(input.accept).toBe(".geojson,.csv,.zip");
+      expect(input.accept).toBe(".geojson,.json,.csv,.zip");
       expect(
-        screen.getByText(/\.geojson up to 1 MB, or \.csv \/ zipped shapefile/)
+        screen.getByText(/zipped shapefile \(\.zip\) up to 10 MB/)
       ).toBeTruthy();
     });
 
-    it("creates a dashboard for a single uploaded area and routes in", async () => {
-      createAreaAsync.mockResolvedValue({
-        id: "a1",
-        name: "Hidden Valley",
-        geometries: [],
-        created_at: "",
-        updated_at: "",
-      });
-      createDashboardAsync.mockResolvedValue({
-        id: "dash-9",
-        name: "Hidden Valley",
-      });
-      renderScreen();
+    it.each(["area.geojson", "areas.csv"])(
+      "creates a dashboard for a %s upload that made one area and routes in",
+      async (name) => {
+        vi.mocked(apiFetch).mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              upload_batch_id: "b1",
+              areas: [{ id: "a1", name: "Hidden Valley" }],
+            }),
+            { status: 200 }
+          )
+        );
+        createDashboardAsync.mockResolvedValue({
+          id: "dash-9",
+          name: "Hidden Valley",
+        });
+        renderScreen();
 
-      await uploadFile(new File([JSON.stringify(SQUARE)], "area.geojson"));
+        await uploadFile(new File(["{}"], name));
 
-      await waitFor(() =>
-        expect(createDashboardAsync).toHaveBeenCalledWith({
-          aois: [
-            {
-              source: "custom",
-              src_id: "a1",
-              subtype: "custom-area",
-              name: "Hidden Valley",
-            },
-          ],
-        })
-      );
-      await waitFor(() =>
-        expect(pushSpy).toHaveBeenCalledWith("/dashboards/dash-9")
-      );
-    });
-
-    it("also picks a CSV upload that created exactly one area", async () => {
-      vi.mocked(apiFetch).mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            upload_batch_id: "b1",
-            areas: [{ id: "a7", name: "North" }],
-          }),
-          { status: 200 }
-        )
-      );
-      createDashboardAsync.mockResolvedValue({ id: "dash-7", name: "North" });
-      renderScreen();
-
-      await uploadFile(new File(["name,geom\n"], "areas.csv"));
-
-      await waitFor(() =>
-        expect(pushSpy).toHaveBeenCalledWith("/dashboards/dash-7")
-      );
-    });
+        await waitFor(() =>
+          expect(createDashboardAsync).toHaveBeenCalledWith({
+            aois: [
+              {
+                source: "custom",
+                src_id: "a1",
+                subtype: "custom-area",
+                name: "Hidden Valley",
+              },
+            ],
+          })
+        );
+        await waitFor(() =>
+          expect(pushSpy).toHaveBeenCalledWith("/dashboards/dash-9")
+        );
+      }
+    );
 
     it("toasts a batch count and leaves the pick to the user", async () => {
       vi.mocked(apiFetch).mockResolvedValue(

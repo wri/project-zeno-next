@@ -52,12 +52,13 @@ describe("AreaUploadDialog", () => {
     mockedFetch.mockReset();
   });
 
-  it("shows the accepted types and their size limits", () => {
+  it("shows the accepted types and the size limit", () => {
     renderDialog();
     expect(
-      screen.getByText(/\.geojson up to 1 MB, or \.csv \/ zipped shapefile/)
+      screen.getByText(
+        ".geojson / .json, .csv or zipped shapefile (.zip) up to 10 MB, with one area per feature or row"
+      )
     ).toBeTruthy();
-    expect(screen.getByText(/up to 10 MB with one area per row/)).toBeTruthy();
   });
 
   it("stays open while an upload is in flight, then closes normally", async () => {
@@ -102,10 +103,7 @@ describe("AreaUploadDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /upload$/i }));
 
     await waitFor(() =>
-      expect(onUploaded).toHaveBeenCalledWith({
-        kind: "batch",
-        areas: [{ id: "a1", name: "North" }],
-      })
+      expect(onUploaded).toHaveBeenCalledWith([{ id: "a1", name: "North" }])
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -121,7 +119,11 @@ describe("AreaUploadDialog", () => {
     it("words the dialog, the limits and the terms in the chosen language", () => {
       renderDialog();
       expect(screen.getByText("Subir área")).toBeTruthy();
-      expect(screen.getByText(/\.geojson de hasta 1 MB, o \.csv/)).toBeTruthy();
+      expect(
+        screen.getByText(
+          /\.csv o shapefile comprimido \(\.zip\) de hasta 10 MB/
+        )
+      ).toBeTruthy();
       expect(
         screen.getByRole("link", { name: "términos de uso" })
       ).toBeTruthy();
@@ -148,7 +150,9 @@ describe("AreaUploadDialog", () => {
       fireEvent.change(screen.getByLabelText("Archivo del área"), {
         target: { files: [fileOfSize("area.kml", 10)] },
       });
-      await screen.findByText("Solo se admiten archivos .geojson, .csv, .zip");
+      await screen.findByText(
+        "Solo se admiten archivos .geojson, .json, .csv, .zip"
+      );
     });
   });
 });
