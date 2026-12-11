@@ -443,13 +443,12 @@ function catalogIdValue(
 /* ------------------------------------------------------------------ */
 
 /**
- * Imports into tour copy from the shared labels module (`ui-labels`), a
- * component (`@/app/components/...`, or a chat panel file such as
- * `@/app/ChatPanelHeader`), another feature or a shared UI module (the card
- * kinds' labels) are UI labels. Covering a new label is one import.
+ * Imports into tour copy from the shared labels module (`ui-labels`) or a
+ * shared UI module (the card kinds' labels) are UI labels. Covering a new
+ * label is one import. App and feature imports cannot appear in the copy:
+ * `onboarding-seam.test.ts` allows them only in `api/app-adapter.ts`.
  */
-const LABEL_SOURCE =
-  /^@\/(app\/(components\/|ChatPanel)|src\/(features\/(?!onboarding(\/|$))|shared\/(ui\/|config\/ui-labels$)))/;
+const LABEL_SOURCE = /^@\/src\/shared\/(ui\/|config\/ui-labels$)/;
 
 interface Label {
   readonly local: string;
@@ -846,7 +845,7 @@ describe("tour contract: imports", () => {
       parsedOut.summary.violations;
     expect(
       violations.map((v) => `${v.from} → ${v.to}`),
-      "Import cycle through the onboarding feature (import labels through the feature's barrel or the component's own module)"
+      "Import cycle through the onboarding feature (import labels from the shared labels module or a shared UI module)"
     ).toEqual([]);
   }, 30_000);
 });
