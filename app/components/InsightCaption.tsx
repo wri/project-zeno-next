@@ -8,20 +8,10 @@ import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { DatasetInfoModal } from "./DatasetInfoModal";
+import { INSIGHT_CAPTION_LABELS } from "@/src/shared/config/ui-labels";
 
 const AI_DISCLAIMER =
   "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";
-
-/**
- * The caption's labels: `source` starts a curated caption that names its
- * dataset ("SOURCE: Tree cover loss"). The onboarding tour's copy imports
- * them, so a rename reaches both.
- */
-export const INSIGHT_CAPTION_LABELS = {
-  source: "SOURCE",
-  sourceData: "SOURCE DATA",
-  aiAssisted: "AI-ASSISTED",
-} as const;
 
 // A curated chart can sit beside text the model wrote, so the note
 // vouches for the charts and figures only, never the whole answer.

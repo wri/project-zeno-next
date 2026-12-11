@@ -436,13 +436,13 @@ function catalogIdValue(
 /* ------------------------------------------------------------------ */
 
 /**
- * Imports into tour copy from a component (`@/app/components/...`, or a chat
- * panel file such as `@/app/ChatPanelHeader`), another feature or a shared
- * UI module (the card kinds' labels) are UI labels. Covering a new label is
- * one import.
+ * Imports into tour copy from the shared labels module (`ui-labels`), a
+ * component (`@/app/components/...`, or a chat panel file such as
+ * `@/app/ChatPanelHeader`), another feature or a shared UI module (the card
+ * kinds' labels) are UI labels. Covering a new label is one import.
  */
 const LABEL_SOURCE =
-  /^@\/(app\/(components\/|ChatPanel)|src\/(features\/(?!onboarding(\/|$))|shared\/ui\/))/;
+  /^@\/(app\/(components\/|ChatPanel)|src\/(features\/(?!onboarding(\/|$))|shared\/(ui\/|config\/ui-labels$)))/;
 
 interface Label {
   readonly local: string;

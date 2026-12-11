@@ -22,6 +22,7 @@ import { AreaSearchResults } from "./AreaSearchResults";
 import { BoundariesList } from "./BoundariesList";
 import { PanelEmpty, PanelPills } from "@/src/shared/ui/panel-list/PanelList";
 import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
+import { BOUNDARIES_TAB_LABEL } from "@/src/shared/config/ui-labels";
 import { UserAoisBoundary } from "./UserAoisBoundary";
 
 /** Matches CatalogPanel compact/full-size enter & exit (slide from the left). */
@@ -37,9 +38,6 @@ const areasListScrollStyle = {
   scrollbarWidth: "none",
   "&::-webkit-scrollbar": { display: "none" },
 } as const;
-
-/** The boundary layers' tab. The onboarding tour's copy names it. */
-export const BOUNDARIES_TAB_LABEL = "Boundaries";
 
 const AREA_FILTERS: { id: AreasPanelFilter; label: string }[] = [
   { id: "boundaries", label: BOUNDARIES_TAB_LABEL },

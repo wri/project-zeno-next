@@ -23,21 +23,21 @@ import {
   type TourOutcome,
 } from "../../model/onboarding-progress";
 import useOnboardingStore from "../../model/onboarding-store";
-import { analyseNudgeLabel } from "@/app/components/AnalyseNudge";
-import { BOUNDARIES_TAB_LABEL } from "@/app/components/AreasPanel";
-import { DATA_CATALOG_LABEL } from "@/app/components/CatalogPanel";
 import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
-import { INSIGHT_CAPTION_LABELS } from "@/app/components/InsightCaption";
-import { ANALYSIS_CARD_LABEL } from "@/app/components/InsightWorkspace";
-import { WIDGET_CONTROL_LABELS } from "@/app/components/WidgetMessage";
-import { WHAT_WAS_ANALYZED_LABEL } from "@/app/components/widgets/AnalysisParameters";
 import {
+  analyseNudgeLabel,
+  ANALYSIS_CARD_LABEL,
+  BOUNDARIES_TAB_LABEL,
+  DATA_CATALOG_LABEL,
   DOWNLOAD_ITEM_LABELS,
   DOWNLOAD_LABEL,
-} from "@/src/shared/ui/DownloadMenu";
+  INSIGHT_CAPTION_LABELS,
+  viewAnalysisNudgeLabel,
+  WHAT_WAS_ANALYZED_LABEL,
+  WIDGET_CONTROL_LABELS,
+} from "@/src/shared/config/ui-labels";
 import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
-import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import {
   latestAnswerFailedSince,

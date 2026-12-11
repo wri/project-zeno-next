@@ -7,15 +7,10 @@ import {
   FileCsvIcon,
   ImageIcon,
 } from "@phosphor-icons/react";
-
-/** The menu button's text. The onboarding tour's copy imports it, so a rename reaches both. */
-export const DOWNLOAD_LABEL = "Download";
-
-/** The instant items' default names. The onboarding tour's copy imports them too. */
-export const DOWNLOAD_ITEM_LABELS = {
-  csv: "Data (CSV)",
-  image: "Chart image (PNG)",
-} as const;
+import {
+  DOWNLOAD_ITEM_LABELS,
+  DOWNLOAD_LABEL,
+} from "@/src/shared/config/ui-labels";
 
 /**
  * The widget action bar's "Download ▾" menu: the data as CSV and, for a

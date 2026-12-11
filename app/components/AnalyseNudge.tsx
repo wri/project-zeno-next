@@ -4,13 +4,7 @@ import { AnalyseSuggestion } from "@/src/entities/chat";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
-
-/**
- * The nudge's button text. The onboarding tour's copy builds its label with
- * this, so a rename reaches both.
- */
-export const analyseNudgeLabel = (datasetName: string, areaName: string) =>
-  `Generate ${datasetName} Insight for ${areaName}`;
+import { analyseNudgeLabel } from "@/src/shared/config/ui-labels";
 
 export default function AnalyseNudge({
   messageId,

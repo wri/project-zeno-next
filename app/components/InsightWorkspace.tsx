@@ -42,9 +42,7 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import InsightChartPills, { hasChartPills } from "./InsightChartPills";
 import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
-
-/** The card's header label. The onboarding tour's copy names it. */
-export const ANALYSIS_CARD_LABEL = "ANALYSIS";
+import { ANALYSIS_CARD_LABEL } from "@/src/shared/config/ui-labels";
 
 /**
  * Placeholder shown while the very first analysis is generating (no chart in

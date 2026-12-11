@@ -16,7 +16,7 @@ import useInsightStore from "@/app/store/insightStore";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
-import { showsWorking } from "@/app/components/WidgetMessage";
+import { showsWorking } from "@/src/entities/insight";
 import {
   getDefaultDatasetId,
   seedDefaultDatasetLayer,

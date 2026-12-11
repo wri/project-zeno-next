@@ -4,15 +4,9 @@ import { CheckIcon, ChartLineIcon } from "@phosphor-icons/react";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
+import { viewAnalysisNudgeLabel } from "@/src/shared/config/ui-labels";
 
 import { useAnalysis } from "./use-analysis";
-
-/**
- * The nudge's button text. The onboarding tour's copy builds its label with
- * this, so a rename reaches both.
- */
-export const viewAnalysisNudgeLabel = (datasetName: string, areaName: string) =>
-  `View ${datasetName} Analysis for ${areaName}`;
 
 /**
  * Direct-analysis "View Analysis" nudge — the in-chat replacement for the old

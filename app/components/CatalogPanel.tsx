@@ -42,9 +42,7 @@ import {
   PanelSection,
 } from "@/src/shared/ui/panel-list/PanelList";
 import { PanelSearchInput } from "@/src/shared/ui/PanelSearchInput";
-
-/** The panel's title. The onboarding tour's copy imports it, so a rename reaches both. */
-export const DATA_CATALOG_LABEL = "Data catalog";
+import { DATA_CATALOG_LABEL } from "@/src/shared/config/ui-labels";
 
 /** Matches ChatPanel compact/full-size enter & exit (slide from the left). */
 const catalogPanelSlideTransition = {

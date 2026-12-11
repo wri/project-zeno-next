@@ -2,13 +2,11 @@ import { chakra, Flex, Text } from "@chakra-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import type { AnalysisInputs } from "@/src/entities/insight";
+import { WHAT_WAS_ANALYZED_LABEL } from "@/src/shared/config/ui-labels";
 import { buildChips, ParamChipData } from "./analysis-params-utils";
 
 /** What an analysis whose inputs the backend did not record shows instead. */
 export const INPUTS_NOT_RECORDED = "Inputs were not recorded for this analysis";
-
-/** The toggle's text. The onboarding tour's copy imports it, so a rename reaches both. */
-export const WHAT_WAS_ANALYZED_LABEL = "What was analyzed";
 
 interface AnalysisParametersToggleProps {
   expanded: boolean;

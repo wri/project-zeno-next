@@ -45,7 +45,12 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
 import { AddToDashboardToggle } from "@/src/features/dashboards";
-import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
+import {
+  isCuratedWidget,
+  showsWorking,
+  soleDataset,
+} from "@/src/entities/insight";
+import { WIDGET_CONTROL_LABELS } from "@/src/shared/config/ui-labels";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
 import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
@@ -70,21 +75,6 @@ import {
   useNetFluxView,
   type NetFluxVariant,
 } from "@/src/features/net-flux";
-
-/**
- * Card controls the onboarding tour's copy names. It imports these, so a
- * rename reaches both.
- */
-export const WIDGET_CONTROL_LABELS = {
-  chart: "Chart",
-  table: "Table",
-  fullScreen: "Full-screen",
-  showWorking: "Show working",
-} as const;
-
-/** Whether the card offers Show working: only a chart made with AI-written code has it. */
-export const showsWorking = (widget: Pick<InsightWidget, "generation">) =>
-  !!widget.generation;
 
 interface WidgetMessageProps {
   widget: InsightWidget;
