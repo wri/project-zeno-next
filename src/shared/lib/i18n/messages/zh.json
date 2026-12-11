@@ -175,6 +175,8 @@
   "dashboards.alertsMenu.undo": "撤销",
   "dashboards.alertsMenu.title": "{area}的预警",
   "dashboards.alertsMenu.email.description": "每次数据更新后每周发送一封电子邮件，仅在有新预警时发送。",
+  "dashboards.alertsMenu.email.ineligible": "需要综合预警图表或地图",
+  "dashboards.alertsMenu.email.added": "已添加监测部分",
   "dashboards.alertsMenu.myGfw": "也在 myGFW 上关注此区域？你可能会收到两封关于相同预警的电子邮件。",
   "dashboards.alertsMenu.manage": "管理所有订阅",
   "dashboards.empty.title": "你的仪表板已就绪",

@@ -120,28 +120,40 @@ export const BulkSubscriptionsResponseSchema = z.object({
   skipped: z.array(z.string()).default([]),
 });
 
-export const DashboardResponseSchema = z.object({
-  id: z.string(),
-  user_id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  is_public: z.boolean(),
-  created_at: z.string(),
-  updated_at: z.string(),
-  aois: z.array(DashboardAoiResponseSchema).default([]),
-  // Defaults to [] so a pre-sections backend parses as "no sections".
-  sections: z.array(DashboardSectionResponseSchema).default([]),
-  // Flat across every container, so `position` alone does NOT give render
-  // order — group with `widgetContainers` (model/dashboard-sections).
-  widgets: z.array(DashboardWidgetResponseSchema).default([]),
-  // Absent for other viewers and from a pre-subscriptions backend. A
-  // malformed value hides the email control rather than failing the page.
-  subscriptions: DashboardSubscriptionsSchema.optional().catch(undefined),
-  // Whether the owner can subscribe to notification emails: the dashboard
-  // has an integrated alerts widget. The backend keeps it current as
-  // widgets change.
-  eligible_for_subscription: z.boolean().catch(false),
-});
+export const DashboardResponseSchema = z
+  .object({
+    id: z.string(),
+    user_id: z.string(),
+    name: z.string(),
+    description: z.string().nullable().optional(),
+    is_public: z.boolean(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    aois: z.array(DashboardAoiResponseSchema).default([]),
+    // Defaults to [] so a pre-sections backend parses as "no sections".
+    sections: z.array(DashboardSectionResponseSchema).default([]),
+    // Flat across every container, so `position` alone does NOT give render
+    // order — group with `widgetContainers` (model/dashboard-sections).
+    widgets: z.array(DashboardWidgetResponseSchema).default([]),
+    // Absent for other viewers and from a pre-subscriptions backend. A
+    // malformed value hides the email control rather than failing the page.
+    subscriptions: DashboardSubscriptionsSchema.optional().catch(undefined),
+    // Whether the owner can subscribe to notification emails: the dashboard
+    // has an integrated alerts widget. The backend keeps it current as
+    // widgets change.
+    eligible_for_subscription: z.boolean().catch(false),
+  })
+  // Email on a dashboard that is not eligible is never shown as on: a widget
+  // removed in between can leave it on in the backend. Settled here so no
+  // surface re-checks eligibility.
+  .transform((dashboard) =>
+    dashboard.subscriptions && !dashboard.eligible_for_subscription
+      ? {
+          ...dashboard,
+          subscriptions: { ...dashboard.subscriptions, emailEnabled: false },
+        }
+      : dashboard
+  );
 
 export const DashboardListResponseSchema = z.array(DashboardResponseSchema);
 

@@ -2,8 +2,8 @@ import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /**
  * The Near real-time monitoring template's registry name: its alerts chart
- * carries the pills (the Analyses pane's does not), and the alerts banner
- * applies it to add an alerts list.
+ * carries the pills (the Analyses pane's does not). The alerts banner applies
+ * it to add an alerts list, and the alerts menu to unlock alert emails.
  */
 export const NRT_MONITORING = "nrt-monitoring";
 
@@ -67,6 +67,33 @@ export function templateStatus(
 ): TemplateStatus {
   if (pending.includes(name)) return "building";
   return pending.length > 0 ? "disabled" : "idle";
+}
+
+/** What decides whether a template's add button is offered. */
+export interface TemplateOfferInputs {
+  /** The viewer owns the dashboard, and it has an area for a template to use. */
+  canAdd: boolean;
+  /**
+   * The backend's template registry; undefined while it loads or when it
+   * failed, and then nothing is offered: a button that fails is worse than
+   * none.
+   */
+  templateNames: readonly string[] | undefined;
+  /** The templates being applied to this dashboard right now. */
+  pendingTemplates: readonly string[];
+}
+
+/**
+ * Whether a single add button outside the template cards (the alerts banner,
+ * the alerts menu) offers template `name`, and in which state; undefined when
+ * it offers nothing.
+ */
+export function templateOffer(
+  name: string,
+  { canAdd, templateNames, pendingTemplates }: TemplateOfferInputs
+): TemplateStatus | undefined {
+  if (!canAdd || !templateNames?.includes(name)) return undefined;
+  return templateStatus(name, pendingTemplates);
 }
 
 /**

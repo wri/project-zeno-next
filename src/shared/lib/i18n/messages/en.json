@@ -175,6 +175,8 @@
   "dashboards.alertsMenu.undo": "Undo",
   "dashboards.alertsMenu.title": "Alerts for {area}",
   "dashboards.alertsMenu.email.description": "One weekly email after each data update, only when there are new alerts.",
+  "dashboards.alertsMenu.email.ineligible": "Needs an integrated alerts chart or map",
+  "dashboards.alertsMenu.email.added": "Monitoring section added",
   "dashboards.alertsMenu.myGfw": "Also following this area on myGFW? You may get two emails about the same alerts.",
   "dashboards.alertsMenu.manage": "Manage all subscriptions",
   "dashboards.empty.title": "Your dashboard is ready",

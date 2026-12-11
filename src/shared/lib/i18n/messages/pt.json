@@ -175,6 +175,8 @@
   "dashboards.alertsMenu.undo": "Desfazer",
   "dashboards.alertsMenu.title": "Alertas para {area}",
   "dashboards.alertsMenu.email.description": "Um e-mail semanal após cada atualização de dados, somente quando houver novos alertas.",
+  "dashboards.alertsMenu.email.ineligible": "Requer um gráfico ou mapa de alertas integrados",
+  "dashboards.alertsMenu.email.added": "Seção de monitoramento adicionada",
   "dashboards.alertsMenu.myGfw": "Também segue esta área no myGFW? Você pode receber dois e-mails sobre os mesmos alertas.",
   "dashboards.alertsMenu.manage": "Gerenciar todas as inscrições",
   "dashboards.empty.title": "Seu painel está pronto",
