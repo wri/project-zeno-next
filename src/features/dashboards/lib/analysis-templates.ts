@@ -2,8 +2,8 @@ import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /**
  * The Near real-time monitoring template's registry name: its alerts chart
- * carries the pills (the Analyses pane's does not), and the alerts banner
- * applies it to add an alerts list.
+ * carries the pills (the Analyses pane's does not). The alerts banner applies
+ * it to add an alerts list, and the alerts menu to unlock alert emails.
  */
 export const NRT_MONITORING = "nrt-monitoring";
 

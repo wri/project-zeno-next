@@ -35,9 +35,13 @@ export const dashboardKeys = {
   // dashboard write invalidates them.
   alertsFreshness: ["integrated-alerts-freshness"] as const,
   // A mutation key, not a query key: lets any mounted card see a template
-  // request that is still in flight for this dashboard.
-  applyTemplate: (dashboardId: string) =>
-    ["apply-analysis-template", dashboardId] as const,
+  // request that is still in flight for this dashboard. `source` marks one
+  // surface's requests; a filter without it matches every surface's, since
+  // filters match key prefixes.
+  applyTemplate: (dashboardId: string, source?: string) =>
+    source === undefined
+      ? (["apply-analysis-template", dashboardId] as const)
+      : (["apply-analysis-template", dashboardId, source] as const),
 };
 
 /**

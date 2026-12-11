@@ -175,6 +175,8 @@
   "dashboards.alertsMenu.undo": "Annuler",
   "dashboards.alertsMenu.title": "Alertes pour {area}",
   "dashboards.alertsMenu.email.description": "Un e-mail hebdomadaire après chaque mise à jour des données, uniquement en cas de nouvelles alertes.",
+  "dashboards.alertsMenu.email.ineligible": "Nécessite un graphique ou une carte d’alertes intégrées",
+  "dashboards.alertsMenu.email.added": "Section de suivi ajoutée",
   "dashboards.alertsMenu.myGfw": "Vous suivez aussi cette zone sur myGFW ? Vous pourriez recevoir deux e-mails pour les mêmes alertes.",
   "dashboards.alertsMenu.manage": "Gérer tous les abonnements",
   "dashboards.empty.title": "Votre tableau de bord est prêt",

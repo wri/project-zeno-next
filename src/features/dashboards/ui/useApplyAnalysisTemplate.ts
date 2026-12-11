@@ -21,13 +21,24 @@ import { scrollToSectionWhenRendered } from "./scrollToSection";
  * scroll to the new section, or the failure toast — lives on the hook, not the
  * caller: the card that asked may be gone by then (the empty-state hero swaps
  * for the grid, or the Analyses pane closes).
+ *
+ * `source` marks this surface's requests, so it can find the ones it finished
+ * (`useAppliedAnalysisTemplates`); every surface still sees them as pending.
+ * `scrollToSection: false` leaves the page where it is, for a surface that
+ * shows the outcome in place (the alerts menu).
  */
-export function useApplyAnalysisTemplate(dashboardId: string) {
+export function useApplyAnalysisTemplate(
+  dashboardId: string,
+  {
+    source,
+    scrollToSection = true,
+  }: { source?: string; scrollToSection?: boolean } = {}
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: dashboardKeys.applyTemplate(dashboardId),
+    mutationKey: dashboardKeys.applyTemplate(dashboardId, source),
     mutationFn: (template: string) =>
       applyAnalysisTemplate(dashboardId, template),
     onSuccess: (result) => {
@@ -44,7 +55,7 @@ export function useApplyAnalysisTemplate(dashboardId: string) {
           duration: 8000,
         });
       }
-      scrollToSectionWhenRendered(result.section_id);
+      if (scrollToSection) scrollToSectionWhenRendered(result.section_id);
     },
     onError: (error) => {
       const message = templateErrorMessage(error);
@@ -58,19 +69,41 @@ export function useApplyAnalysisTemplate(dashboardId: string) {
   });
 }
 
-/**
- * The templates being applied to this dashboard right now. Read from the
- * mutation cache rather than one hook instance's state, so every card — in the
- * footer and in the Analyses pane, including one mounted after the request
- * started — holds inert while any template request is in flight: two requests
- * would make two sections.
- */
-export function usePendingAnalysisTemplates(dashboardId: string): string[] {
+/** The templates of this dashboard's requests in `status`, from `source` when given. */
+function useTemplateRequests(
+  dashboardId: string,
+  status: "pending" | "success",
+  source?: string
+): string[] {
   return useMutationState({
     filters: {
-      mutationKey: dashboardKeys.applyTemplate(dashboardId),
-      status: "pending",
+      mutationKey: dashboardKeys.applyTemplate(dashboardId, source),
+      status,
     },
     select: (mutation) => mutation.state.variables as string,
   });
+}
+
+/**
+ * The templates being applied to this dashboard right now. Read from the
+ * mutation cache rather than one hook instance's state, so every surface — the
+ * cards in the footer and the Analyses pane, the alerts banner and the alerts
+ * menu, including one mounted after the request started — holds inert while
+ * any template request is in flight: two requests would make two sections.
+ */
+export function usePendingAnalysisTemplates(dashboardId: string): string[] {
+  return useTemplateRequests(dashboardId, "pending");
+}
+
+/**
+ * The templates `source` applied to this dashboard successfully. A finished
+ * request stays in the mutation cache while the surface that sent it is
+ * mounted, then for its gcTime: this says what that surface added on this
+ * visit, not what the dashboard holds.
+ */
+export function useAppliedAnalysisTemplates(
+  dashboardId: string,
+  source: string
+): string[] {
+  return useTemplateRequests(dashboardId, "success", source);
 }

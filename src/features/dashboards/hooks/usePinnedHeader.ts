@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 /** Height of the sticky global nav (`PageHeader`) the header pins beneath. */
 export const PINNED_HEADER_TOP_OFFSET_PX = 40;
 
+/** Marks the condensed header, so a scroll can land a panel below it. */
+export const PINNED_HEADER_ATTR = "data-dashboard-pinned-header";
+
 /**
  * Tracks whether the in-page dashboard header has scrolled out of view behind
  * the global nav, which is when the fixed condensed header takes over.
