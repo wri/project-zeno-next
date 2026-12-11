@@ -126,6 +126,14 @@ export function removeAllImagery(): RemovedImagery {
   return removed;
 }
 
+/** Set the opacity of every imagery capture, as the group's slider does. */
+export function setImageryOpacity(opacity: number): void {
+  const { layers, setLayerOpacity } = useMapStore.getState();
+  layers
+    .filter((l) => isImageryLayerId(l.id))
+    .forEach((l) => setLayerOpacity(l.id, opacity));
+}
+
 /**
  * Undo removeAllImagery: the captures go back where the group was, in the
  * same order, with the same one on the map. The captures form one block in
@@ -145,16 +153,15 @@ export function restoreImagery({
       (r) => !state.layers.some((l) => l.id === r.id)
     );
     const lastNewer = state.layers.findLastIndex((l) => isImageryLayerId(l.id));
-    const at =
-      lastNewer === -1 ? Math.min(index, state.layers.length) : lastNewer + 1;
     const restored =
       lastNewer === -1 ? back : back.map((l) => ({ ...l, visible: false }));
+    // toSpliced clamps an index past the end, so a shorter list is fine.
     return {
-      layers: [
-        ...state.layers.slice(0, at),
-        ...restored,
-        ...state.layers.slice(at),
-      ],
+      layers: state.layers.toSpliced(
+        lastNewer === -1 ? index : lastNewer + 1,
+        0,
+        ...restored
+      ),
     };
   });
 }

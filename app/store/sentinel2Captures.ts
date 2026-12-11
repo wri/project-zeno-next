@@ -86,7 +86,7 @@ export async function showSentinel2Capture(
         : { request, status: "searching" },
   });
   promoteImageryLayer(id);
-  await searchCapture(id, request, token);
+  await searchCapture(request, token);
 }
 
 /**
@@ -95,10 +95,10 @@ export async function showSentinel2Capture(
  * removed the capture meanwhile.
  */
 async function searchCapture(
-  id: string,
   request: Sentinel2Request,
   token: string
 ): Promise<void> {
+  const id = imageryLayerId(token);
   const { updateLayer } = useMapStore.getState();
   let aoi: FeatureCollection;
   try {
@@ -129,11 +129,7 @@ export function restoreImageryCaptures(removed: RemovedImagery): void {
   restoreImagery(removed);
   for (const layer of removed.layers) {
     if (layer.sentinel2?.status === "searching" && layer.imagery) {
-      void searchCapture(
-        layer.id,
-        layer.sentinel2.request,
-        layer.imagery.mosaicId
-      );
+      void searchCapture(layer.sentinel2.request, layer.imagery.mosaicId);
     }
   }
 }

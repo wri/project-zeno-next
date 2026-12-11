@@ -6,6 +6,7 @@ import {
   removeImageryCapture,
   restoreImagery,
   selectImageryCapture,
+  setImageryOpacity,
 } from "../imageryLayers";
 
 // Stateful mapStore mock with the real slice's semantics for the calls
@@ -14,6 +15,11 @@ const mapState = {
   layers: [] as Layer[],
   removeLayer: vi.fn((id: string) => {
     mapState.layers = mapState.layers.filter((l) => l.id !== id);
+  }),
+  setLayerOpacity: vi.fn((id: string, opacity: number) => {
+    mapState.layers = mapState.layers.map((l) =>
+      l.id === id ? { ...l, opacity } : l
+    );
   }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
@@ -121,6 +127,19 @@ describe("remove all imagery and its undo", () => {
       "imagery-s2-new",
       "imagery-s2-old",
     ]);
+  });
+
+  it("sets every capture's opacity and leaves other layers alone", () => {
+    setImageryOpacity(0.7);
+    expect(
+      Object.fromEntries(mapState.layers.map((l) => [l.id, l.opacity]))
+    ).toEqual({
+      area: undefined,
+      "imagery-planet": 0.7,
+      "imagery-s2-new": 0.7,
+      "imagery-s2-old": 0.7,
+      "dataset-4": undefined,
+    });
   });
 
   it("puts every capture back in place, the same one live, same opacity", () => {

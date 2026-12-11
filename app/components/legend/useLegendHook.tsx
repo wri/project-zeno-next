@@ -22,6 +22,7 @@ import {
   removeAllImagery,
   removeImageryCapture,
   selectImageryCapture,
+  setImageryOpacity,
 } from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
@@ -380,9 +381,6 @@ export function useLegendHook() {
 
       // The imagery group's header controls act on every capture layer.
       const isImageryGroupId = payload.id === IMAGERY_LEGEND_GROUP_ID;
-      const imageryLayers = isImageryGroupId
-        ? managedLayers.filter((l) => !!l.imagery)
-        : [];
 
       switch (action) {
         case "remove":
@@ -399,9 +397,7 @@ export function useLegendHook() {
           break;
         case "opacity":
           if (isImageryGroupId) {
-            imageryLayers.forEach((l) =>
-              setLayerOpacity(l.id, payload.opacity / 100)
-            );
+            setImageryOpacity(payload.opacity / 100);
             break;
           }
           setLayerOpacity(payload.id, payload.opacity / 100);
