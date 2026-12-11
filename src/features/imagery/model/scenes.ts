@@ -66,7 +66,11 @@ export interface Scene {
 export interface SceneLimits {
   /** Best scenes kept per MGRS tile. More only fill nodata gaps. */
   maxScenesPerTile: number;
-  /** Scenes kept in total, worst ranks dropped first. */
+  /**
+   * Scenes kept in total, worst ranks dropped first. Also the most a
+   * zoomed-out map opens: the imagery draws at every zoom, each scene from
+   * its coarsest overview when zoomed out, so there is no zoom floor.
+   */
   maxScenes: number;
   /**
    * AOIs that spread over more than this (the area of their bbox, see
@@ -74,15 +78,12 @@ export interface SceneLimits {
    * (project-zeno src/shared/imagery_recipe.py).
    */
   maxAreaKm2: number;
-  /** Below this map zoom no imagery is drawn (ImageryZoomHint explains it). */
-  minZoom: number;
 }
 
 export const SCENE_LIMITS: SceneLimits = {
   maxScenesPerTile: 2,
   maxScenes: 24,
   maxAreaKm2: 50_000,
-  minZoom: 8,
 };
 
 const DAY_MS = 86_400_000;

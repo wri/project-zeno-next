@@ -1,13 +1,11 @@
 import { Suspense, useMemo } from "react";
-import { Flex, Spinner, Text } from "@chakra-ui/react";
-import { ImageBrokenIcon } from "@phosphor-icons/react";
 import type { FeatureCollection } from "geojson";
 import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
 import { sentinel2Scenes } from "@/app/utils/imagery";
 import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import {
-  CAPTURE_STATUS_COPY,
+  ImageryStatusLabel,
   Sentinel2Layers,
   type Sentinel2LayerCapture,
 } from "@/src/features/imagery";
@@ -111,28 +109,7 @@ function ImageryStatusMarkers() {
           latitude={(south + north) / 2}
           anchor="center"
         >
-          <Flex
-            alignItems="center"
-            gap={1.5}
-            px={2}
-            py={1}
-            maxW="240px"
-            rounded="md"
-            bg="white"
-            borderWidth="1px"
-            borderColor="#DDE2F5"
-            boxShadow="sm"
-            pointerEvents="none"
-          >
-            {status === "searching" ? (
-              <Spinner size="xs" color="#737C94" />
-            ) : (
-              <ImageBrokenIcon size={14} color="#3A4048" />
-            )}
-            <Text fontSize="xs" color="#3A4048">
-              {CAPTURE_STATUS_COPY[status].map}
-            </Text>
-          </Flex>
+          <ImageryStatusLabel status={status} maxW="240px" />
         </Marker>
       ))}
     </>
