@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import useMapStore from "@/app/store/mapStore";
+import type { MapRef } from "react-map-gl/maplibre";
 
 /**
- * The main map's zoom, or undefined until the map has loaded. Updates on
- * `zoomend` rather than `zoom` so consumers re-render once per gesture, not
- * on every animation frame.
+ * A map's zoom, or undefined until the map exists. Updates on `zoomend`
+ * rather than `zoom` so consumers re-render once per gesture, not on every
+ * animation frame.
  */
-export function useMapZoom(): number | undefined {
-  const mapRef = useMapStore((s) => s.mapRef);
+export function useMapZoom(
+  mapRef: MapRef | null | undefined
+): number | undefined {
   const [zoom, setZoom] = useState<number>();
 
   useEffect(() => {

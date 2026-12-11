@@ -9,26 +9,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // its next idle.
 const maplibre = vi.hoisted(() => {
   const idle: (() => void)[] = [];
-  return {
+  const map = {
+    once: vi.fn((event: string, cb: () => void) => {
+      if (event === "idle") idle.push(cb);
+    }),
+    on: vi.fn<(event: string, cb: () => void) => void>(),
+    off: vi.fn(),
+    triggerRepaint: vi.fn(),
+    getZoom: () => maplibre.zoom,
+  };
+  const maplibre = {
     idle,
     // What the map reports as its zoom.
     zoom: 1,
-    // Listeners the widget put on the map's `zoomend`.
-    zoomend: [] as (() => void)[],
     // The props the last rendered map was created with.
     props: {} as { interactive?: boolean },
-    map: {
-      once: vi.fn((event: string, cb: () => void) => {
-        if (event === "idle") idle.push(cb);
-      }),
-      on: vi.fn((event: string, cb: () => void) => {
-        if (event === "zoomend") maplibre.zoomend.push(cb);
-      }),
-      off: vi.fn(),
-      triggerRepaint: vi.fn(),
-      getZoom: () => maplibre.zoom,
-    },
+    map,
+    // Stable across renders, as the real useMap() ref is.
+    mapRef: { getMap: () => map },
   };
+  return maplibre;
 });
 
 // Real MapLibre needs WebGL (unavailable in happy-dom): stub react-map-gl with
@@ -64,7 +64,7 @@ vi.mock("react-map-gl/maplibre", () => {
     Marker: Passthrough,
     NavigationControl: Passthrough,
     Source: Passthrough,
-    useMap: () => ({ current: { getMap: () => maplibre.map } }),
+    useMap: () => ({ current: maplibre.mapRef }),
   };
 });
 
@@ -108,7 +108,6 @@ const readiness = (container: HTMLElement) =>
 beforeEach(() => {
   maplibre.idle.length = 0;
   maplibre.zoom = 1;
-  maplibre.zoomend.length = 0;
   vi.clearAllMocks();
 });
 
@@ -222,7 +221,9 @@ describe("DashboardMapWidget zoom warning", () => {
   const zoomTo = (zoom: number) =>
     act(() => {
       maplibre.zoom = zoom;
-      maplibre.zoomend.forEach((cb) => cb());
+      maplibre.map.on.mock.calls.forEach(([event, cb]) => {
+        if (event === "zoomend") cb();
+      });
     });
 
   it("warns below the imagery's min zoom, until the map zooms in", () => {

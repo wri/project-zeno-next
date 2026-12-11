@@ -28,6 +28,7 @@ import {
   aoiCasingPaint,
   aoiLinePaint,
 } from "@/app/components/map/layers/aoiStyle";
+import { useMapZoom } from "@/src/shared/lib/hooks/use-map-zoom";
 import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
 import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { fetchGeometry } from "@/app/utils/geometryClient";
@@ -69,25 +70,12 @@ export const PRINT_READY_ATTR = "data-print-ready";
  * Warns while the map is zoomed out past the imagery's min zoom: nothing draws
  * there, so the imagery otherwise looks like it never loaded. No button: the
  * map's own zoom buttons stay available. Not mounted in an export, which is a
- * picture of the area. Reads the zoom itself, on `zoomend`, so only this pill
- * re-renders, and only when the zoom crosses the minimum.
+ * picture of the area. Reads the zoom itself, so a zoom re-renders only this
+ * pill, not the widget.
  */
 function ImageryZoomWarning({ minZoom }: { minZoom: number }) {
-  const { current: mapRef } = useMap();
-  const [below, setBelow] = useState(false);
-
-  useEffect(() => {
-    const map = mapRef?.getMap();
-    if (!map) return;
-    const update = () => setBelow(map.getZoom() < minZoom);
-    update();
-    map.on("zoomend", update);
-    return () => {
-      map.off("zoomend", update);
-    };
-  }, [mapRef, minZoom]);
-
-  if (!below) return null;
+  const zoom = useMapZoom(useMap().current);
+  if (zoom === undefined || zoom >= minZoom) return null;
   return (
     <ImageryZoomPill
       position="absolute"

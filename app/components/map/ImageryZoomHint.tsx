@@ -4,7 +4,7 @@ import { Flex, useBreakpointValue } from "@chakra-ui/react";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { useMapWidth } from "@/app/hooks/useMapWidth";
-import { useMapZoom } from "@/app/hooks/useMapZoom";
+import { useMapZoom } from "@/src/shared/lib/hooks/use-map-zoom";
 import {
   EXPLORATION_PANEL_GAP_PX,
   getMapControlsLeftPx,
@@ -29,7 +29,7 @@ const LEGEND_COLUMN_FROM_RIGHT_PX = 420 + 12;
 export function ImageryZoomHint() {
   const mapRef = useMapStore((s) => s.mapRef);
   const layers = useMapStore((s) => s.layers);
-  const target = imageryZoomTarget(layers, useMapZoom());
+  const target = imageryZoomTarget(layers, useMapZoom(mapRef));
   const mapWidthPx = useMapWidth();
   const { isChatFullSize, dataCatalogOpen, areasPanelOpen, insightsPanelOpen } =
     useSidebarStore();
