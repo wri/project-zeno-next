@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageryLegendEntry } from "../ImageryLegendEntry";
 import type { ImageryLegendGroup, LayerActionArgs } from "../types";
 import { PLANET_METADATA } from "@/app/constants/planet-metadata";
+
+vi.mock("@/src/features/imagery/api/planet-status", () => ({
+  fetchPlanetStatus: vi.fn(async () => "available"),
+}));
 
 const baseGroup: ImageryLegendGroup = {
   kind: "imagery",
@@ -179,8 +183,89 @@ describe("ImageryLegendEntry", () => {
     expect(screen.getByRole("button", { name: /edit imagery/i })).toBeDefined();
   });
 
-  it("offers no Edit for a tiler capture", () => {
+  it("offers no Edit for a server-mosaic Sentinel-2 capture", () => {
     renderEntry();
     expect(screen.queryByRole("button", { name: /edit imagery/i })).toBeNull();
+  });
+
+  it("offers only the date Edit while a Sentinel-2 capture is live", () => {
+    renderEntry({
+      sentinel2: {
+        request: {
+          aois: [{ source: "gadm", srcId: "PER.11_1" }],
+          aoiNames: ["Paracas National Reserve"],
+          targetDate: "2026-06-15",
+          windowDays: 7,
+          maxCloudCover: 20,
+          maxItems: 50,
+          sort: "cloud",
+        },
+        status: "ok",
+      },
+    });
+    expect(
+      screen.getByRole("button", {
+        name: "Edit imagery date, window and cloud cover",
+      })
+    ).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: "Edit imagery month" })
+    ).toBeNull();
+  });
+
+  describe("with a live Planet capture", () => {
+    const planetGroup: Partial<ImageryLegendGroup> = {
+      subtitle: "Planet · Monthly mosaic",
+      metadata: PLANET_METADATA,
+      imageDate: "2026-03-01",
+      planet: { layerId: "imagery-planet:2026-03", month: "2026-03" },
+    };
+
+    beforeEach(() => {
+      // happy-dom has no layout. Give the page and every box a size, or the
+      // popover takes its trigger for detached and hides its content.
+      const page = document.documentElement;
+      vi.spyOn(page, "clientWidth", "get").mockReturnValue(1024);
+      vi.spyOn(page, "clientHeight", "get").mockReturnValue(768);
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ x: 100, y: 300, width: 40, height: 20 })
+      );
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("offers the month Edit, not the date Edit", () => {
+      renderEntry(planetGroup);
+
+      expect(
+        screen.getByRole("button", { name: "Edit imagery month" })
+      ).toBeDefined();
+      expect(
+        screen.queryByRole("button", {
+          name: "Edit imagery date, window and cloud cover",
+        })
+      ).toBeNull();
+    });
+
+    it("asks for the picked month of the live capture", async () => {
+      renderEntry(planetGroup);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Edit imagery month" })
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "May 2026" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show imagery" }));
+
+      await waitFor(() =>
+        expect(actions).toEqual([
+          {
+            action: "imagery-planet-month",
+            payload: { id: "imagery-planet:2026-03", month: "2026-05" },
+          },
+        ])
+      );
+    });
   });
 });

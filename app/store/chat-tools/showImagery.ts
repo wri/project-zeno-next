@@ -1,22 +1,18 @@
 import type { ChatMessage, StreamMessage } from "@/src/entities/chat";
 import type { ImageryInfo } from "@/src/entities/map";
 import type { InsightWidget } from "@/src/entities/insight";
-import useMapStore from "../mapStore";
 import { API_CONFIG } from "@/src/shared/config/api";
 import { getAuthHeaders } from "@/src/shared/api/api-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import {
   IMAGERY_LAYER_NAME,
   clientImageryRequest,
-  imageryAttribution,
-  imageryLayerId,
-  imageryLayerTitle,
   imageryThumbnailUrl,
   toLayerImagery,
   type ImageryCardData,
 } from "@/app/utils/imagery";
 import { showSentinel2Capture } from "../sentinel2Captures";
-import { promoteImageryLayer } from "./imageryLayers";
+import { showTilerCapture } from "./imageryLayers";
 
 interface TileJson {
   bounds?: [number, number, number, number];
@@ -101,8 +97,6 @@ export async function showImageryTool(
     return;
   }
 
-  const { addLayer } = useMapStore.getState();
-
   // Normalize once at the boundary (ImageryLegendMeta's raw nulls/legacy
   // field names never leak past this call) — see toImageryMeta.
   const layerImagery = toLayerImagery(imagery);
@@ -147,26 +141,13 @@ export async function showImageryTool(
     return;
   }
 
-  const id = imageryLayerId(imagery.mosaic_id);
-
-  addLayer({
-    id,
-    name: imageryLayerTitle(layerImagery.targetDate),
-    type: "raster",
-    visible: true,
+  showTilerCapture({
     tileUrl: imagery.tile_url ?? undefined,
     minzoom: tileMetadata.minzoom,
     maxzoom: tileMetadata.maxzoom,
     bounds: tileMetadata.bounds,
-    attribution: imageryAttribution(layerImagery.provider),
-    startDate: layerImagery.startDate,
-    endDate: layerImagery.endDate,
     imagery: layerImagery,
   });
-
-  // Newest capture wins: earlier captures are hidden (not removed) and the
-  // new one moves to the top of the imagery group.
-  promoteImageryLayer(id);
 
   // Only once the layer is on the map, so the card never advertises imagery
   // the map does not show.

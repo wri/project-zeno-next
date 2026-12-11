@@ -14,6 +14,7 @@ import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
 import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
+import { showPlanetMonth } from "@/app/store/planetCaptures";
 import {
   removeImageryCapture,
   selectImageryCapture,
@@ -321,6 +322,13 @@ export function useLegendHook() {
       // live capture.
       if (action === "imagery-request") {
         void showSentinel2Capture(payload.request);
+        return;
+      }
+
+      // The month Edit asks for a Planet capture of another month; it
+      // becomes the live capture.
+      if (action === "imagery-planet-month") {
+        showPlanetMonth(payload.id, payload.month);
         return;
       }
 
