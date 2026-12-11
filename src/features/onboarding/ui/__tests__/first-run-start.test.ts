@@ -59,7 +59,8 @@ describe("firstRunTourStarts", () => {
   });
 
   it("reads stored progress before the tour has loaded it", () => {
-    // What's new asks as it mounts, before OnboardingTour hydrates the store.
+    // The chat layout asks as What's new mounts, before OnboardingTour
+    // hydrates the store.
     stored("completed");
     visit("/app");
     expect(firstRunTourStarts()).toBe(false);

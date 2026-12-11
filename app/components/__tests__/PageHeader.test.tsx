@@ -36,16 +36,23 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// The panel itself is out of scope; the header only asks for it to open.
-vi.mock("../WhatsNewModal", () => ({ default: () => null }));
+// The panel itself is out of scope; the header only asks for it to open
+// and hands it the page's hold.
+const whatsNewModal = vi.hoisted(() =>
+  vi.fn<(props: { holdAutoOpen?: () => boolean }) => null>(() => null)
+);
+vi.mock("../WhatsNewModal", () => ({ default: whatsNewModal }));
 
 import PageHeader from "../PageHeader";
 
-function renderHeader(pathname: string) {
+function renderHeader(
+  pathname: string,
+  props?: React.ComponentProps<typeof PageHeader>
+) {
   router.pathname = pathname;
   return render(
     <ChakraProvider value={system}>
-      <PageHeader />
+      <PageHeader {...props} />
     </ChakraProvider>
   );
 }
@@ -223,6 +230,13 @@ describe("PageHeader What's new signal", () => {
       hasProfile: true,
       userType: null,
     });
+  });
+
+  it("hands the page's hold to the What's new panel", () => {
+    const hold = () => true;
+    renderHeader("/app", { holdWhatsNew: hold });
+
+    expect(whatsNewModal.mock.lastCall?.[0].holdAutoOpen).toBe(hold);
   });
 
   it("shows the icon with its dot left of the avatar while updates are unread", async () => {

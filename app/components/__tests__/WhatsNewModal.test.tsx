@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The What's new panel opens by itself while its updates are unread (except
- * on a ?prompt= visit, or when storage is blocked), and closing it marks them
- * as read.
+ * on a ?prompt= visit, when storage is blocked, or when its parent holds it
+ * back as it mounts), and closing it marks them as read.
  *
  * Its "try it" buttons: a boundary action shows its layer over faded tree
  * cover loss and frames an area (waiting for the map when it isn't loaded),
@@ -18,10 +18,10 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { i18n } from "@/src/shared/lib/i18n";
 import system from "@/src/shared/ui/theme";
 import { DATASET_IDS } from "@/app/constants/datasets";
 import {
@@ -33,9 +33,6 @@ import useAuthStore from "@/app/store/authStore";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
-import { writeProgress } from "@/src/features/onboarding/lib/progress-storage";
-import { EMPTY_PROGRESS } from "@/src/features/onboarding/model/onboarding-progress";
-import useOnboardingStore from "@/src/features/onboarding/model/onboarding-store";
 import {
   WHATS_NEW_FEATURES,
   type BoundaryAction,
@@ -65,12 +62,14 @@ const prompt = promptFeature.action as PromptAction;
 const linkFeature = WHATS_NEW_FEATURES.find((f) => f.action?.kind === "link")!;
 const link = linkFeature.action as LinkAction;
 
-function renderPanel() {
-  render(
-    <ChakraProvider value={system}>
-      <WhatsNewModal />
-    </ChakraProvider>
-  );
+const panel = (props: ComponentProps<typeof WhatsNewModal> = {}) => (
+  <ChakraProvider value={system}>
+    <WhatsNewModal {...props} />
+  </ChakraProvider>
+);
+
+function renderPanel(props?: ComponentProps<typeof WhatsNewModal>) {
+  return render(panel(props));
 }
 
 async function openPanel(pathname = "/app") {
@@ -126,20 +125,10 @@ const button = (name: string) =>
 const opacityOf = (id: string) =>
   useMapStore.getState().layers.find((l) => l.id === id)?.opacity;
 
+// No hold here, as on the pages outside the chat layout.
 describe("WhatsNewModal opening by itself", () => {
   beforeEach(() => {
     localStorage.clear();
-    // The tour was done before, so it does not hold What's new back here.
-    writeProgress(localStorage, {
-      ...EMPTY_PROGRESS,
-      tourOutcome: "completed",
-    });
-    useOnboardingStore.setState({
-      tour: null,
-      progress: EMPTY_PROGRESS,
-      hydrated: false,
-      tourAbandoned: false,
-    });
     window.history.replaceState({}, "", "/app");
   });
 
@@ -210,75 +199,44 @@ describe("WhatsNewModal opening by itself", () => {
   );
 });
 
-describe("WhatsNewModal on a visit that runs the first-run tour", () => {
-  // The tour and What's new share one rule (`firstRunTourStarts`): the
-  // English UI, a new conversation, the desktop layout, no outcome yet.
-  const onDesktop = (matches: boolean) =>
-    vi
-      .spyOn(window, "matchMedia")
-      .mockReturnValue({ matches } as MediaQueryList);
-  /** A new page: the tour has not loaded stored progress yet. */
-  const newPage = (url: string) => {
-    useOnboardingStore.setState({
-      tour: null,
-      progress: EMPTY_PROGRESS,
-      hydrated: false,
-      tourAbandoned: false,
-    });
-    window.history.replaceState({}, "", url);
-  };
-  const storeOutcome = (tourOutcome: "completed" | "skipped") =>
-    writeProgress(localStorage, { ...EMPTY_PROGRESS, tourOutcome });
-
+describe("WhatsNewModal held back by its parent", () => {
   beforeEach(() => {
     localStorage.clear();
-    useChatStore.setState({ currentThreadId: null });
-    onDesktop(true);
-    newPage("/app");
+    window.history.replaceState({}, "", "/app");
   });
 
-  afterEach(async () => {
-    vi.restoreAllMocks();
-    await i18n.changeLanguage("en");
+  afterEach(() => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("waits during the tour and after it, and opens on a later visit", () => {
-    renderPanel();
-    expect(panelOpen()).toBe(false);
+  it("stays closed, and the updates unread, while the hold applies", () => {
+    renderPanel({ holdAutoOpen: () => true });
 
-    // The tour loads progress, then ends in this visit and saves its outcome.
-    act(() => {
-      const onboarding = useOnboardingStore.getState();
-      onboarding.hydrate(EMPTY_PROGRESS);
-      onboarding.recordTourOutcome("completed");
-    });
-    storeOutcome("completed");
     expect(panelOpen()).toBe(false);
     expect(isWhatsNewUnread()).toBe(true);
+  });
 
-    cleanup();
-    newPage("/app");
-    renderPanel();
+  it("opens when the hold does not apply", () => {
+    renderPanel({ holdAutoOpen: () => false });
+
     expect(panelOpen()).toBe(true);
   });
 
-  it("waits on a visit from the Take the tour link", () => {
-    storeOutcome("skipped");
-    newPage("/app?tour=1");
-    renderPanel();
+  it("asks the hold as it mounts, so one lifted later waits for the next mount", () => {
+    let held = true;
+    const hold = () => held;
+    const { rerender } = renderPanel({ holdAutoOpen: hold });
     expect(panelOpen()).toBe(false);
-  });
 
-  it.each([
-    ["the UI is not English", "/app", () => void i18n.changeLanguage("es")],
-    ["on the mobile layout, which has no tour", "/app", () => onDesktop(false)],
-    ["the tour was finished before", "/app", () => storeOutcome("completed")],
-    ["the tour was skipped before", "/app", () => storeOutcome("skipped")],
-  ])("opens as before when %s", (_, url, arrange) => {
-    arrange();
-    newPage(url);
-    renderPanel();
+    // The hold lifts in this visit, and the parent renders again.
+    held = false;
+    rerender(panel({ holdAutoOpen: () => held }));
+    expect(panelOpen()).toBe(false);
+    expect(isWhatsNewUnread()).toBe(true);
+
+    // A later visit.
+    cleanup();
+    renderPanel({ holdAutoOpen: hold });
     expect(panelOpen()).toBe(true);
   });
 });

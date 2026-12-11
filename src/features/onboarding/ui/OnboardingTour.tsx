@@ -32,8 +32,8 @@ const START_DELAY_MS = 800;
 /**
  * The guided tour: loads and saves onboarding progress, starts the first-run
  * tour for new users or when the URL carries `?tour` ("Take the tour"), and
- * renders it while it runs. When it starts: `firstRunTourStarts`, which
- * What's new also asks. Mount once, desktop only.
+ * renders it while it runs. When it starts: `firstRunTourStarts`, which the
+ * chat layout also asks to hold What's new back. Mount once, desktop only.
  */
 export function OnboardingTour() {
   const locale = useLocale();
