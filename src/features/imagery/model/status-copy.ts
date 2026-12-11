@@ -27,3 +27,7 @@ export const CAPTURE_STATUS_COPY: Record<
     panel: "Couldn't search for Sentinel-2 scenes.",
   },
 };
+
+/** The Edit popovers' note: Edit adds a capture and keeps the current one. */
+export const EDIT_ADDS_CAPTURE_NOTE =
+  "Adds a new capture. The current one stays in the list.";

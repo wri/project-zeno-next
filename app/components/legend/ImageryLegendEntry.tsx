@@ -32,10 +32,30 @@ import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
+  PlanetMonthPopover,
   SceneThumbnail,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+
+// The chip row's Edit link, the trigger of both imagery Edit popovers. A plain
+// element, not a component: Popover.Trigger asChild clones it and merges its ref.
+function editButton(ariaLabel: string) {
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      h="20px"
+      px={1}
+      fontSize="xs"
+      color="primary.500"
+      textDecoration="underline"
+      aria-label={ariaLabel}
+    >
+      Edit
+    </Button>
+  );
+}
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -66,6 +86,7 @@ export function ImageryLegendEntry(
     updating,
     thumbnailUrl,
     sentinel2,
+    planet,
     onLayerAction,
     expanded = false,
     onToggleExpand,
@@ -207,7 +228,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {(params.length > 0 || sentinel2) && (
+              {(params.length > 0 || sentinel2 || planet) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -225,19 +246,21 @@ export function ImageryLegendEntry(
                       onApply={requestImagery}
                       preview={previewSentinel2}
                     >
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        h="20px"
-                        px={1}
-                        fontSize="xs"
-                        color="primary.500"
-                        textDecoration="underline"
-                        aria-label="Edit imagery date, window and cloud cover"
-                      >
-                        Edit
-                      </Button>
+                      {editButton("Edit imagery date, window and cloud cover")}
                     </ImageryFilterPopover>
+                  )}
+                  {planet && (
+                    <PlanetMonthPopover
+                      month={planet.month}
+                      onApply={(month) =>
+                        onLayerAction({
+                          action: "imagery-planet-month",
+                          payload: { id: planet.layerId, month },
+                        })
+                      }
+                    >
+                      {editButton("Edit imagery month")}
+                    </PlanetMonthPopover>
                   )}
                 </Flex>
               )}
@@ -369,51 +392,35 @@ function CaptureRow({
             size={24}
           />
           <Flex flexDir="column" gap="2px" minW={0}>
+            {/* Only the weight marks the capture on the map: the others are
+                choices, not disabled, so they keep a 4.5:1 contrast. */}
             <Text
               fontSize="xs"
               fontWeight={capture.live ? "semibold" : "normal"}
-              color={capture.live ? "#3A4048" : "#737C94"}
+              color="neutral.600"
               truncate
             >
               {capture.dateLabel}
             </Text>
-            {capture.metaLabel && (
-              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-                {capture.metaLabel}
-              </Text>
-            )}
+            <Text
+              fontFamily="mono"
+              fontSize="10px"
+              color="neutral.500"
+              truncate
+            >
+              {capture.metaLabel}
+            </Text>
           </Flex>
         </Flex>
-        <Flex gap={2} alignItems="center" flexShrink={0}>
-          {capture.live && (
-            <Flex
-              h="16px"
-              px="4px"
-              alignItems="center"
-              rounded="4px"
-              bg="#F0F4FF"
-            >
-              <Text
-                fontFamily="mono"
-                fontSize="8px"
-                fontWeight="bold"
-                letterSpacing="0.08px"
-                color="#21509A"
-              >
-                LIVE
-              </Text>
-            </Flex>
-          )}
-          <RadioGroup.ItemIndicator />
-        </Flex>
+        <RadioGroup.ItemIndicator flexShrink={0} />
       </RadioGroup.Item>
       <IconButton
         variant="ghost"
         size="2xs"
-        minW={5}
-        h={5}
+        minW={6}
+        h={6}
         flexShrink={0}
-        color="#737C94"
+        color="neutral.500"
         aria-label={`Remove the ${capture.dateLabel} capture`}
         onClick={() =>
           onLayerAction({
@@ -422,7 +429,7 @@ function CaptureRow({
           })
         }
       >
-        <XIcon size={12} />
+        <XIcon size={14} />
       </IconButton>
     </Flex>
   );

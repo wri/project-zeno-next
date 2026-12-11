@@ -7,7 +7,11 @@ import type {
   IntegratedAlertsLatestResponse,
 } from "../api/schemas";
 import type { TemplateStatus } from "./analysis-templates";
-import { formatDate, formatDateSpan, type DateOrder } from "./dates";
+import {
+  formatDate,
+  formatDateSpan,
+  type DateOrder,
+} from "@/src/shared/lib/format-date";
 
 /**
  * The alerts summary as the dashboards pages consume it, settled once from
