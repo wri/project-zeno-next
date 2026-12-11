@@ -7,7 +7,8 @@
  *   selection and limits, and Planet's published months.
  * - api: the earth-search scene search and the Planet status check.
  * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
- *   no-imagery placeholder, the zoom-in pill and the legend's Edit popovers.
+ *   no-imagery placeholder, the zoom-in pill, the map's status label and
+ *   the legend's Edit popovers.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -52,6 +53,7 @@ export type {
 } from "./ui/Sentinel2Layers";
 export { ImageryAnchor } from "./ui/ImageryAnchor";
 export { ImageryZoomPill } from "./ui/ImageryZoomPill";
+export { ImageryStatusLabel } from "./ui/ImageryStatusLabel";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
 export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
 export { PlanetMonthPopover } from "./ui/PlanetMonthPopover";

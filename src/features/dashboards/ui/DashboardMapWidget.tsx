@@ -36,6 +36,7 @@ import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import {
   ImageryAnchor,
+  ImageryStatusLabel,
   ImageryZoomPill,
   Sentinel2Layers,
   useSentinel2Scenes,
@@ -66,6 +67,15 @@ const loadAoiGeometry: AoiGeometryLoader = async ({ source, srcId }) =>
  */
 export const PRINT_READY_ATTR = "data-print-ready";
 
+/** Where the map's imagery notices sit: top centre, inside the map's edges. */
+const MAP_NOTICE_POSITION = {
+  position: "absolute",
+  top: 2,
+  left: "50%",
+  transform: "translateX(-50%)",
+  maxW: "calc(100% - 16px)",
+} as const;
+
 /**
  * Warns while the map is zoomed out past the imagery's min zoom: nothing draws
  * there, so the imagery otherwise looks like it never loaded. No button: the
@@ -76,16 +86,7 @@ export const PRINT_READY_ATTR = "data-print-ready";
 function ImageryZoomWarning({ minZoom }: { minZoom: number }) {
   const zoom = useMapZoom(useMap().current);
   if (zoom === undefined || zoom >= minZoom) return null;
-  return (
-    <ImageryZoomPill
-      position="absolute"
-      top={2}
-      left="50%"
-      transform="translateX(-50%)"
-      maxW="calc(100% - 16px)"
-      pointerEvents="none"
-    />
-  );
+  return <ImageryZoomPill {...MAP_NOTICE_POSITION} pointerEvents="none" />;
 }
 
 /**
@@ -195,6 +196,11 @@ export default function DashboardMapWidget({
         : [],
     [layer.sentinel2, scenes, opacity.main]
   );
+  // A search that found nothing to draw (the area is too large, no scene
+  // matches, or it failed) is said on the map, as on the explorer: no zoom
+  // or pan will draw imagery, so the empty map must not look like loading.
+  const imageryStatus =
+    scenes && scenes.status !== "ok" ? scenes.status : undefined;
   // The export also waits for the imagery: its search, then the scenes in
   // view (MapLibre's idle event does not cover deck.gl's tiles).
   const [imageryDrawn, setImageryDrawn] = useState(false);
@@ -290,6 +296,10 @@ export default function DashboardMapWidget({
           print ? { preserveDrawingBuffer: true } : undefined
         }
       >
+        {/* Also in the export: a reader of the PDF sees the empty map too. */}
+        {imageryStatus && (
+          <ImageryStatusLabel status={imageryStatus} {...MAP_NOTICE_POSITION} />
+        )}
         {!print && loaded && layer.minZoom !== undefined && (
           <ImageryZoomWarning minZoom={layer.minZoom} />
         )}
