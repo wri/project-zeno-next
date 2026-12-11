@@ -1315,6 +1315,35 @@ describe("chatStore.completedAnswers", () => {
     expect(useChatStore.getState().isLoading).toBe(false);
   });
 
+  it("records which question the last counted answer belongs to", async () => {
+    const lastAnswered = () => useChatStore.getState().lastAnsweredQuestionId;
+    expect(lastAnswered()).toBeNull();
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([agentTextLine("An answer.")])
+    );
+    await useChatStore.getState().sendMessage("one");
+    const firstId = useChatStore
+      .getState()
+      .messages.find((m) => m.type === "user")!.id;
+    expect(lastAnswered()).toBe(firstId);
+
+    // A failed turn and a clarifying turn leave it on the first question.
+    vi.mocked(apiFetch).mockResolvedValue(ndjsonResponse([errorNodeLine()]));
+    await useChatStore.getState().sendMessage("two");
+    expect(lastAnswered()).toBe(firstId);
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([
+        toolNudgeLine("pick_aoi", aoiNudge),
+        agentTextLine("Which Puri did you mean?"),
+      ])
+    );
+    await useChatStore.getState().sendMessage("three");
+    expect(lastAnswered()).toBe(firstId);
+
+    useChatStore.getState().reset();
+    expect(lastAnswered()).toBeNull();
+  });
+
   it("counts a narrated answer (two assistant messages) once", async () => {
     vi.mocked(apiFetch).mockResolvedValue(
       ndjsonResponse([

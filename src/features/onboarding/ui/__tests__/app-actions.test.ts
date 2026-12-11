@@ -23,7 +23,9 @@ import type { InsightWidget } from "@/src/entities/insight";
 import { useSelectionStore } from "@/src/features/analysis";
 
 import {
-  answerFailedSince,
+  latestAnswerFailedSince,
+  latestQuestionAnswered,
+  noAnswerSince,
   answeredCount,
   chatMessageCount,
   chatSettledSince,
@@ -100,27 +102,45 @@ describe("chat progress predicates", () => {
   });
 });
 
-describe("answerFailedSince", () => {
-  beforeEach(() => useChatStore.setState({ completedAnswers: 2 }));
+describe("answer predicates", () => {
+  beforeEach(() =>
+    useChatStore.setState({ completedAnswers: 2, lastAnsweredQuestionId: null })
+  );
 
-  it("is false until a question was sent and has finished", () => {
-    const answers = answeredCount();
-    expect(answerFailedSince(0, answers)).toBe(false);
+  it("latestAnswerFailedSince is false until a question was sent and has finished", () => {
+    expect(latestAnswerFailedSince(0)).toBe(false);
     setChat([msg("user")], true);
-    expect(answerFailedSince(0, answers)).toBe(false);
+    expect(latestAnswerFailedSince(0)).toBe(false);
   });
 
-  it("is true when the question finished without an answer", () => {
-    const answers = answeredCount();
+  it("latestAnswerFailedSince is true when the question finished without an answer", () => {
     setChat([msg("user"), msg("error")], false);
-    expect(answerFailedSince(0, answers)).toBe(true);
+    expect(latestAnswerFailedSince(0)).toBe(true);
   });
 
-  it("is false when the chat store counted the answer", () => {
+  it("latestAnswerFailedSince is false when the chat store counted the answer", () => {
+    const question = msg("user");
+    setChat([question, msg("assistant")], false);
+    useChatStore.setState({ lastAnsweredQuestionId: question.id });
+    expect(latestQuestionAnswered()).toBe(true);
+    expect(latestAnswerFailedSince(0)).toBe(false);
+  });
+
+  it("latestAnswerFailedSince judges a follow-up after an earlier answer", () => {
+    const first = msg("user");
+    setChat([first, msg("assistant"), msg("user"), msg("error")], false);
+    useChatStore.setState({ lastAnsweredQuestionId: first.id });
+    expect(latestQuestionAnswered()).toBe(false);
+    expect(latestAnswerFailedSince(0)).toBe(true);
+  });
+
+  it("noAnswerSince holds while the answer count has not moved, even after a failed follow-up", () => {
     const answers = answeredCount();
-    setChat([msg("user"), msg("assistant")], false);
+    expect(noAnswerSince(0, answers)).toBe(false);
+    setChat([msg("user"), msg("error")], false);
+    expect(noAnswerSince(0, answers)).toBe(true);
     useChatStore.setState({ completedAnswers: answers + 1 });
-    expect(answerFailedSince(0, answers)).toBe(false);
+    expect(noAnswerSince(0, answers)).toBe(false);
   });
 });
 

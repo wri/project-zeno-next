@@ -93,6 +93,11 @@ interface ChatState {
   // signal for UI that reacts to a finished answer (the front door's profile
   // ask); reset() zeroes it, so watch for increases.
   completedAnswers: number;
+  // The user message the last counted answer belongs to. A count alone can't
+  // say whether the *latest* question was answered once an earlier one was;
+  // this can. Set with completedAnswers, never by thread replay, cleared by
+  // reset().
+  lastAnsweredQuestionId: string | null;
   // Text another feature (the onboarding tour) wants in the chat input: the
   // input adopts it once via takeDraftPrompt. Client-only; never sent to the
   // backend. reset() clears it, so a new conversation starts without it.
@@ -165,6 +170,7 @@ const initialState: ChatState = {
   lastSentContext: emptyContextKeys(),
   excludedContextLayerIds: [],
   completedAnswers: 0,
+  lastAnsweredQuestionId: null,
   draftPrompt: null,
 };
 
@@ -1105,7 +1111,10 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         const messages = get().messages;
         const userIndex = messages.findIndex((m) => m.id === userMessageId);
         if (userIndex !== -1 && isAnsweredTurn(messages.slice(userIndex + 1))) {
-          set((state) => ({ completedAnswers: state.completedAnswers + 1 }));
+          set((state) => ({
+            completedAnswers: state.completedAnswers + 1,
+            lastAnsweredQuestionId: userMessageId,
+          }));
         }
       }
 

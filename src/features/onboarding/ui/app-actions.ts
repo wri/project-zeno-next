@@ -179,7 +179,7 @@ export const isChatLoading = () => useChatStore.getState().isLoading;
 export const isGeneratingInsight = () =>
   useChatStore.getState().isGeneratingInsight;
 
-/** Answers finished in this conversation: the baseline for `answerFailedSince`. */
+/** Answers finished in this conversation: the baseline for `noAnswerSince`. */
 export const answeredCount = () => useChatStore.getState().completedAnswers;
 
 /** A user message was sent since `baseline` (from `chatMessageCount`). */
@@ -191,18 +191,36 @@ export const chatSettledSince = (baseline: number) =>
   !isChatLoading() && sentMessageSince(baseline);
 
 /**
- * The question sent since `baseline` finished without an answer: an error, a
- * timeout, or a clarifying question instead. The chat store counts an answer
- * only when the turn ends with one (`completedAnswers`); `answerBaseline` is
- * that count from before the question (`answeredCount`).
+ * The latest user question got a counted answer: the chat store records which
+ * question its last answer belongs to (`lastAnsweredQuestionId`).
  */
-export const answerFailedSince = (baseline: number, answerBaseline: number) =>
+export const latestQuestionAnswered = () => {
+  const { messages, lastAnsweredQuestionId } = useChatStore.getState();
+  const question = messages.findLast((m) => m.type === "user");
+  return question !== undefined && question.id === lastAnsweredQuestionId;
+};
+
+/**
+ * The latest question finished without an answer: an error, a timeout, or a
+ * clarifying question instead. Judged on the latest question, so a follow-up
+ * that fails after an earlier answer still counts.
+ */
+export const latestAnswerFailedSince = (baseline: number) =>
+  chatSettledSince(baseline) && !latestQuestionAnswered();
+
+/**
+ * No question sent since `baseline` has been answered: the chat settled and
+ * the answer count is still `answerBaseline` (from `answeredCount`). Unlike
+ * `latestAnswerFailedSince`, an earlier answer's output stays valid after a
+ * failed follow-up.
+ */
+export const noAnswerSince = (baseline: number, answerBaseline: number) =>
   chatSettledSince(baseline) && answeredCount() === answerBaseline;
 
 /**
  * The last question's turn ends by asking the user to choose (a nudge): the
  * assistant asked a question back. The chat store's rule (`isClarifyingTurn`),
- * which is also why `answerFailedSince` holds for such a turn.
+ * which is also why `latestAnswerFailedSince` holds for such a turn.
  */
 export const lastTurnAsksToChoose = () => {
   const { messages } = useChatStore.getState();

@@ -153,12 +153,14 @@ function answer({
   charts?: InsightWidget[];
   askedBack?: boolean;
 }) {
+  const question = msg("user");
   useChatStore.setState({
     messages: askedBack
-      ? [msg("user"), msg("assistant"), msg("nudge")]
-      : [msg("user"), msg(ok ? "assistant" : "error")],
+      ? [question, msg("assistant"), msg("nudge")]
+      : [question, msg(ok ? "assistant" : "error")],
     isLoading: false,
     completedAnswers: ok ? 1 : 0,
+    lastAnsweredQuestionId: ok ? question.id : null,
   });
   useInsightStore.setState({ insights: charts });
 }
@@ -176,6 +178,7 @@ beforeEach(() => {
     messages: [],
     isLoading: false,
     completedAnswers: 0,
+    lastAnsweredQuestionId: null,
     isGeneratingInsight: false,
     draftPrompt: null,
   });
@@ -790,10 +793,12 @@ describe("first-run tour flow", () => {
     expect(bodyText(step.body)).toContain("check it");
 
     // The new turn answers: ready, and the chart step follows.
+    const reply = msg("user");
     useChatStore.setState({
-      messages: [...asked, msg("user"), msg("assistant")],
+      messages: [...asked, reply, msg("assistant")],
       isLoading: false,
       completedAnswers: 1,
+      lastAnsweredQuestionId: reply.id,
     });
     useInsightStore.setState({ insights: [AI_CHART] });
     expect(statusOnceOver(step)).toEqual({
@@ -819,6 +824,41 @@ describe("first-run tour flow", () => {
 
     useChatStore.setState({ messages: [...asked, msg("user"), msg("error")] });
     expect(statusOnceOver(step)?.tone).toBe("failed");
+  });
+
+  it("reports a follow-up that fails after the first question was answered, and keeps the chart step", () => {
+    state().startTour(createFirstRunTour());
+    goTo("ask-in-chat");
+    answer({ ok: true, charts: [AI_CHART] });
+    state().advance(false, state().stepIndex);
+    const step = current()!;
+    expect(statusOnceOver(step)?.tone).toBe("done");
+
+    // The answer step is docked, so the user asks again and it fails.
+    const first = useChatStore.getState().messages;
+    useChatStore.setState({ messages: [...first, msg("user"), msg("error")] });
+    expect(step.failedIf?.()).toBe(true);
+    expect(statusOnceOver(step)?.tone).toBe("failed");
+
+    // The earlier chart is still on the map, so its step is not skipped.
+    state().advance(false, state().stepIndex);
+    expect(currentStepId()).toBe("ai-chart");
+  });
+
+  it("reports a follow-up that ends in a nudge after the first question was answered", () => {
+    state().startTour(createFirstRunTour());
+    goTo("ask-in-chat");
+    answer({ ok: true, charts: [AI_CHART] });
+    state().advance(false, state().stepIndex);
+    const step = current()!;
+    expect(step.askedIf?.()).toBe(false);
+
+    const first = useChatStore.getState().messages;
+    useChatStore.setState({
+      messages: [...first, msg("user"), msg("assistant"), msg("nudge")],
+    });
+    expect(step.askedIf?.()).toBe(true);
+    expect(statusOnceOver(step)?.tone).toBe("asked");
   });
 
   it("docks a step on a press in its target only once nothing waits on the user", () => {

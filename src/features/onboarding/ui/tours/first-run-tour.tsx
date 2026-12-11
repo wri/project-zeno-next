@@ -40,7 +40,8 @@ import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { viewAnalysisNudgeLabel } from "@/src/features/analysis";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import {
-  answerFailedSince,
+  latestAnswerFailedSince,
+  noAnswerSince,
   answeredCount,
   chatMessageCount,
   chatSettledSince,
@@ -313,11 +314,15 @@ export function createFirstRunTour(): UiTour {
 
   // The chat half's steps only make sense for a question that was sent and
   // answered. Skipping the question (e.g. no prompts left today) passes them
-  // over; a failed answer is explained in the answer step.
+  // over; a failed answer is explained in the answer step. That step judges
+  // the latest question, so a follow-up that fails after an earlier answer
+  // still shows. The chart step keeps the count rule: a chart already on the
+  // map stays worth checking after a failed follow-up.
   const noQuestion = () => !sentMessageSince(chatBaseline);
-  const answerFailed = () => answerFailedSince(chatBaseline, answerBaseline);
+  const answerFailed = () => latestAnswerFailedSince(chatBaseline);
   const askedBack = () => answerFailed() && lastTurnAsksToChoose();
-  const noAnswer = () => noQuestion() || answerFailed();
+  const noAnswer = () =>
+    noQuestion() || noAnswerSince(chatBaseline, answerBaseline);
 
   const finish = (outcome: TourOutcome) => {
     useOnboardingStore.getState().recordTourOutcome(outcome);
