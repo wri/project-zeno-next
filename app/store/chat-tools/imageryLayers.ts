@@ -103,3 +103,65 @@ export function removeImageryCapture(id: string): void {
     .layers.find((l) => isImageryLayerId(l.id));
   if (newest) selectImageryCapture(newest.id);
 }
+
+/** What "Remove all imagery" took off the map, for its Undo. */
+export interface RemovedImagery {
+  /**
+   * The capture layers in their order, as they were: which one showed, their
+   * opacity, and a client capture's scenes, so the map redraws them at once.
+   */
+  layers: Layer[];
+  /** Where the imagery group sat in the layer order. */
+  index: number;
+}
+
+/** Remove every imagery capture, keeping what restoreImagery needs. */
+export function removeAllImagery(): RemovedImagery {
+  const { layers, removeLayer } = useMapStore.getState();
+  const removed = {
+    layers: layers.filter((l) => isImageryLayerId(l.id)),
+    index: layers.findIndex((l) => isImageryLayerId(l.id)),
+  };
+  removed.layers.forEach((l) => removeLayer(l.id));
+  return removed;
+}
+
+/** Set the opacity of every imagery capture, as the group's slider does. */
+export function setImageryOpacity(opacity: number): void {
+  const { layers, setLayerOpacity } = useMapStore.getState();
+  layers
+    .filter((l) => isImageryLayerId(l.id))
+    .forEach((l) => setLayerOpacity(l.id, opacity));
+}
+
+/**
+ * Undo removeAllImagery: the captures go back where the group was, in the
+ * same order, with the same one on the map. The captures form one block in
+ * the layer order (promoteImageryLayer, the legend's reorder), so putting the
+ * block back restores their place among the other layers too.
+ *
+ * A capture added since stays the newest and on the map: the restored ones go
+ * under it, hidden, as only one capture shows at a time. A layer with the
+ * same id added since is kept rather than the older copy.
+ */
+export function restoreImagery({
+  layers: removed,
+  index,
+}: RemovedImagery): void {
+  useMapStore.setState((state) => {
+    const back = removed.filter(
+      (r) => !state.layers.some((l) => l.id === r.id)
+    );
+    const lastNewer = state.layers.findLastIndex((l) => isImageryLayerId(l.id));
+    const restored =
+      lastNewer === -1 ? back : back.map((l) => ({ ...l, visible: false }));
+    // toSpliced clamps an index past the end, so a shorter list is fine.
+    return {
+      layers: state.layers.toSpliced(
+        lastNewer === -1 ? index : lastNewer + 1,
+        0,
+        ...restored
+      ),
+    };
+  });
+}

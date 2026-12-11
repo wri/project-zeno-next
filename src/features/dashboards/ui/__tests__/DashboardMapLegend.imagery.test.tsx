@@ -76,12 +76,13 @@ function renderLegend(
 }
 
 describe("DashboardMapLegend for imagery", () => {
-  it("shows the imagery parameters and the scene count", () => {
+  it("shows the explorer's imagery chips, with no window or scene count", () => {
     renderLegend(sentinel2, found([scene], 40));
-    for (const label of ["DATES", "WINDOW", "CLOUD", "AREA", "SCENES"]) {
+    for (const label of ["DATES", "CLOUD", "AREA", "ON TOP"]) {
       expect(screen.getByText(label)).toBeDefined();
     }
-    expect(screen.getByText("1 of 40")).toBeDefined();
+    expect(screen.queryByText("WINDOW")).toBeNull();
+    expect(screen.queryByText("SCENES")).toBeNull();
   });
 
   it("offers no edit", () => {
@@ -99,11 +100,11 @@ describe("DashboardMapLegend for imagery", () => {
 
   it("prints the parameters without buttons", () => {
     renderLegend(sentinel2, found([scene]), true);
-    expect(screen.getByText("SCENES")).toBeDefined();
+    expect(screen.getByText("ON TOP")).toBeDefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("shows Planet imagery's month without a scene count", () => {
+  it("shows Planet imagery's month without a ranking", () => {
     renderLegend({
       kind: "imagery",
       title: "Planet imagery",
@@ -117,6 +118,6 @@ describe("DashboardMapLegend for imagery", () => {
       },
     });
     expect(screen.getByText("DATES")).toBeDefined();
-    expect(screen.queryByText("SCENES")).toBeNull();
+    expect(screen.queryByText("ON TOP")).toBeNull();
   });
 });
