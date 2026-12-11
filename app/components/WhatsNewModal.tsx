@@ -46,6 +46,7 @@ const LEGACY_STORAGE_KEYS = [
   "whats-new-v3-dismissed",
   "whats-new-v4-dismissed",
   "whats-new-v5-dismissed",
+  "whats-new-v6-dismissed",
 ];
 
 const ANNOUNCEMENT = {
