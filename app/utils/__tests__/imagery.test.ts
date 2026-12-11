@@ -144,7 +144,7 @@ describe("imageryLegendParams", () => {
         value: "Jun 12 – Jun 16, 2026",
         maxValueWidth: "26ch",
       },
-      { label: "CLOUD", value: "< 50%" },
+      { label: "CLOUD", value: "<50%" },
       { label: "AREA", value: "Paracas National Reserve" },
     ]);
   });
@@ -183,7 +183,7 @@ describe("imageryLegendParams", () => {
   });
 
   it.each([
-    [20, "< 20%"],
+    [20, "<20%"],
     [100, "any"],
   ])("writes a %i% cloud limit as %s", (limit, value) => {
     expect(

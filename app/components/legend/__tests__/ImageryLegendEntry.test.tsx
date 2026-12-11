@@ -20,7 +20,7 @@ const baseGroup: ImageryLegendGroup = {
   opacity: 100,
   params: [
     { label: "DATES", value: "Jun 12 – Jun 16, 2026", maxValueWidth: "26ch" },
-    { label: "CLOUD", value: "< 50%" },
+    { label: "CLOUD", value: "<50%" },
     { label: "AREA", value: "Paracas National Reserve" },
   ],
   info: "Sentinel-2 true-color mosaic built from 9 scenes.",

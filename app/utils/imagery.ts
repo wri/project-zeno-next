@@ -248,12 +248,11 @@ function formatCaptureDateRange(startIso: string, endIso: string): string {
 }
 
 /**
- * A cloud limit as the legend and the chat card write it, e.g. "<50%" ("< 50%"
- * with a gap, as the CLOUD chip has it). 100% filters no scene out
- * (buildSearchBody), so it reads "any".
+ * A cloud limit as the legend and the chat card write it, e.g. "<50%". 100%
+ * filters no scene out (buildSearchBody), so it reads "any".
  */
-function cloudLimit(maxCloudCover: number, gap = ""): string {
-  return maxCloudCover >= 100 ? "any" : `<${gap}${maxCloudCover}%`;
+function cloudLimit(maxCloudCover: number): string {
+  return maxCloudCover >= 100 ? "any" : `<${maxCloudCover}%`;
 }
 
 /** Legend/layer title, e.g. "Satellite Imagery (Jun 15, 2026)". */
@@ -274,7 +273,7 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     );
   }
   if (meta.maxCloudCover !== undefined) {
-    params.push({ label: "CLOUD", value: cloudLimit(meta.maxCloudCover, " ") });
+    params.push({ label: "CLOUD", value: cloudLimit(meta.maxCloudCover) });
   }
   if (meta.aoiNames.length > 0) {
     params.push({ label: "AREA", value: meta.aoiNames.join(", ") });
