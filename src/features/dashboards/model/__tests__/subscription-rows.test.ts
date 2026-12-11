@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Dashboard } from "../../api/schemas";
-import {
-  hasEmailOn,
-  isEmailOn,
-  toSubscriptionRows,
-} from "../subscription-rows";
+import { hasEmailOn, toSubscriptionRows } from "../subscription-rows";
 
 function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   return {
@@ -33,25 +29,6 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   };
 }
 
-describe("isEmailOn", () => {
-  it.each<[string, Partial<Dashboard>, boolean]>([
-    ["eligible with email stored on", {}, true],
-    [
-      "eligible with email stored off",
-      { subscriptions: { emailEnabled: false } },
-      false,
-    ],
-    [
-      "not eligible, though email is stored on",
-      { eligible_for_subscription: false },
-      false,
-    ],
-    ["without subscription state", { subscriptions: undefined }, false],
-  ])("%s", (_, overrides, expected) => {
-    expect(isEmailOn(dashboard(overrides))).toBe(expected);
-  });
-});
-
 describe("toSubscriptionRows", () => {
   it("describes each owned dashboard", () => {
     expect(toSubscriptionRows([dashboard()])).toEqual([
@@ -71,9 +48,12 @@ describe("toSubscriptionRows", () => {
     expect(rows).toEqual([]);
   });
 
-  it("keeps an ineligible dashboard, always off", () => {
+  it("keeps an ineligible dashboard", () => {
     const [row] = toSubscriptionRows([
-      dashboard({ eligible_for_subscription: false }),
+      dashboard({
+        eligible_for_subscription: false,
+        subscriptions: { emailEnabled: false },
+      }),
     ]);
 
     expect(row).toMatchObject({ eligible: false, emailOn: false });

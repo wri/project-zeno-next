@@ -221,11 +221,28 @@ describe("dashboard subscriptions", () => {
   });
 
   it("reads whether email is on", () => {
-    expect(parse(channels()).subscriptions).toEqual({ emailEnabled: false });
-    expect(parse(channels("email")).subscriptions).toEqual({
+    const eligible = { eligible_for_subscription: true };
+    expect(parse({ ...eligible, ...channels() }).subscriptions).toEqual({
+      emailEnabled: false,
+    });
+    expect(parse({ ...eligible, ...channels("email") }).subscriptions).toEqual({
       emailEnabled: true,
     });
   });
+
+  it.each<[string, boolean, string[], boolean]>([
+    ["eligible with email on", true, ["email"], true],
+    ["not eligible, though email is stored on", false, ["email"], false],
+    ["eligible with email off", true, [], false],
+  ])(
+    "reads email as on only while eligible: %s",
+    (_, eligible, on, expected) => {
+      expect(
+        parse({ eligible_for_subscription: eligible, ...channels(...on) })
+          .subscriptions
+      ).toEqual({ emailEnabled: expected });
+    }
+  );
 
   it("leaves subscriptions undefined when absent or malformed, and still parses the dashboard", () => {
     expect(parse({}).subscriptions).toBeUndefined();

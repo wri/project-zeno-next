@@ -14,18 +14,6 @@ export interface SubscriptionRow {
 }
 
 /**
- * Whether the dashboard's alert email is on, as every surface shows it: only
- * while the dashboard is eligible. Email on a dashboard that is not eligible
- * is never stored, so a stored "on" there is shown off.
- */
-export function isEmailOn(dashboard: Dashboard): boolean {
-  return (
-    dashboard.eligible_for_subscription &&
-    !!dashboard.subscriptions?.emailEnabled
-  );
-}
-
-/**
  * The page's rows: the dashboards whose subscription state the backend sent,
  * which it does for their owner only.
  */
@@ -37,7 +25,7 @@ export function toSubscriptionRows(dashboards: Dashboard[]): SubscriptionRow[] {
       id: dashboard.id,
       name: dashboard.name,
       area: aoi ? placeMeta(aoi) : "",
-      emailOn: isEmailOn(dashboard),
+      emailOn: dashboard.subscriptions.emailEnabled,
       eligible: dashboard.eligible_for_subscription,
     };
   });

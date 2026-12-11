@@ -18,7 +18,6 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import { wasJustCreated } from "../lib/dates";
-import { isEmailOn } from "../model/subscription-rows";
 import DashboardAlertsMenu from "./DashboardAlertsMenu";
 import { useRenameDashboard } from "./dashboardQueries";
 
@@ -208,7 +207,7 @@ export default function DashboardHeader({
  */
 function useEmailTurnedOffNotice(dashboard: Dashboard, enabled: boolean) {
   const { t } = useTranslation();
-  const emailOn = isEmailOn(dashboard);
+  const emailOn = !!dashboard.subscriptions?.emailEnabled;
   const previous = useRef<{ id: string; emailOn: boolean } | null>(null);
 
   useEffect(() => {

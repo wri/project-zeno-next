@@ -6,12 +6,7 @@ import type {
   DashboardAlertsSummaryResponse,
   IntegratedAlertsLatestResponse,
 } from "../api/schemas";
-import {
-  NRT_MONITORING,
-  templateOffer,
-  type TemplateOfferInputs,
-  type TemplateStatus,
-} from "./analysis-templates";
+import type { TemplateStatus } from "./analysis-templates";
 import { formatDate, formatDateSpan, type DateOrder } from "./dates";
 
 /**
@@ -248,12 +243,13 @@ export type AlertsStripAction =
 
 export function alertsStripAction({
   alertsWidgetId,
-  ...offer
+  offer,
 }: {
   /** The first alerts widget on screen (`firstAlertsWidgetId`). */
   alertsWidgetId: string | undefined;
-} & TemplateOfferInputs): AlertsStripAction {
+  /** The Near real-time monitoring offer (`useTemplateOffer`). */
+  offer: TemplateStatus | undefined;
+}): AlertsStripAction {
   if (alertsWidgetId) return { kind: "view", widgetId: alertsWidgetId };
-  const state = templateOffer(NRT_MONITORING, offer);
-  return state ? { kind: "add", state } : { kind: "none" };
+  return offer ? { kind: "add", state: offer } : { kind: "none" };
 }

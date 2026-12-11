@@ -8,7 +8,13 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { applyAnalysisTemplate } from "../api/dashboards";
 import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
-import { templateErrorMessage } from "../lib/analysis-templates";
+import {
+  templateErrorMessage,
+  templateOffer,
+  type TemplateStatus,
+} from "../lib/analysis-templates";
+import type { Dashboard } from "../api/schemas";
+import { useAnalysisTemplates } from "./dashboardQueries";
 import { scrollToSectionWhenRendered } from "./scrollToSection";
 
 /**
@@ -77,7 +83,10 @@ function useTemplateRequests(
 ): string[] {
   return useMutationState({
     filters: {
-      mutationKey: dashboardKeys.applyTemplate(dashboardId, source),
+      mutationKey:
+        source === undefined
+          ? dashboardKeys.applyTemplates(dashboardId)
+          : dashboardKeys.applyTemplate(dashboardId, source),
       status,
     },
     select: (mutation) => mutation.state.variables as string,
@@ -106,4 +115,26 @@ export function useAppliedAnalysisTemplates(
   source: string
 ): string[] {
   return useTemplateRequests(dashboardId, "success", source);
+}
+
+/**
+ * Whether a single add button outside the template cards (the alerts banner,
+ * the alerts menu) offers `template` on this dashboard, and in which state;
+ * undefined when it offers nothing. `wanted` is the caller's own gate (owner,
+ * locked row), checked before the registry is fetched.
+ */
+export function useTemplateOffer(
+  dashboard: Dashboard,
+  template: string,
+  wanted: boolean
+): TemplateStatus | undefined {
+  // The template uses the dashboard's first area; without one it would fail.
+  const canAdd = wanted && dashboard.aois.length > 0;
+  const { data: templates } = useAnalysisTemplates(canAdd);
+  const pendingTemplates = usePendingAnalysisTemplates(dashboard.id);
+  return templateOffer(template, {
+    canAdd,
+    templateNames: templates?.map((entry) => entry.name),
+    pendingTemplates,
+  });
 }

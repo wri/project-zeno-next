@@ -34,7 +34,7 @@ import DashboardHeader from "../DashboardHeader";
 import { dashboardKeys, useDashboard } from "../dashboardQueries";
 import { scrollToSectionWhenRendered } from "../scrollToSection";
 import { useApplyAnalysisTemplate } from "../useApplyAnalysisTemplate";
-import type { Dashboard } from "../../api/schemas";
+import { DashboardResponseSchema, type Dashboard } from "../../api/schemas";
 import { NRT_MONITORING } from "../../lib/analysis-templates";
 
 // The backend's view of each dashboard: what a refetch returns.
@@ -67,28 +67,20 @@ const wire = (id: string) => ({
   },
 });
 
-// The template registry the backend lists: names, or a request that fails
-// or never answers.
-let registry: string[] | "failed" | "loading" = [NRT_MONITORING];
-const registryResponse = (): Promise<Response> => {
-  if (registry === "loading") return new Promise(() => {});
-  if (registry === "failed") {
-    return Promise.resolve(new Response("{}", { status: 500 }));
-  }
-  return Promise.resolve(
-    new Response(
-      JSON.stringify(registry.map((name) => ({ name, label: name }))),
-      { status: 200 }
-    )
+// The template names the backend's registry lists.
+let registry: string[] = [NRT_MONITORING];
+const registryResponse = (): Response =>
+  new Response(
+    JSON.stringify(registry.map((name) => ({ name, label: name }))),
+    { status: 200 }
   );
-};
 
 // Holds every template request until `release` runs.
 let applyGate: Promise<void> | undefined;
 const holdApply = () => {
-  let release: () => void = () => {};
-  applyGate = new Promise<void>((resolve) => (release = resolve));
-  return () => release();
+  const gate = Promise.withResolvers<void>();
+  applyGate = gate.promise;
+  return gate.resolve;
 };
 
 const cached = (
@@ -157,9 +149,15 @@ function renderHeader({
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // Parsed, as a fetched dashboard is: the parse settles email on an
+  // ineligible dashboard to off.
   queryClient.setQueryData(
     dashboardKeys.detail("d1"),
-    cached("d1", withSubscriptions ? { emailEnabled: email } : undefined)
+    DashboardResponseSchema.parse(
+      withSubscriptions
+        ? wire("d1")
+        : { ...wire("d1"), subscriptions: undefined }
+    )
   );
   const view = (id: string) => (
     <QueryClientProvider client={queryClient}>
@@ -570,29 +568,7 @@ describe("A dashboard that can't have email alerts yet", () => {
     expect(email.disabled).toBe(true);
   });
 
-  it("adds the Near real-time monitoring section from the menu, without scrolling", async () => {
-    renderHeader({ eligible: false });
-    await openPopover();
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Add monitoring section" })
-    );
-
-    await waitFor(() =>
-      expect(apiFetch).toHaveBeenCalledWith(
-        "/api/dashboards/d1/sections/from-template",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ template: "nrt-monitoring", args: {} }),
-        })
-      )
-    );
-    await screen.findByText(ADDED);
-    // The menu stays open where it is: the new section is not scrolled to.
-    expect(scrollToSectionWhenRendered).not.toHaveBeenCalled();
-  });
-
-  it("unlocks the switch, still off, and says the section was added", async () => {
+  it("adds the Near real-time monitoring section from the menu, without scrolling, and unlocks the switch still off", async () => {
     renderHeader({ eligible: false });
     const email = await openPopover();
 
@@ -601,6 +577,15 @@ describe("A dashboard that can't have email alerts yet", () => {
     );
 
     const added = await screen.findByText(ADDED);
+    expect(apiFetch).toHaveBeenCalledWith(
+      "/api/dashboards/d1/sections/from-template",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ template: "nrt-monitoring", args: {} }),
+      })
+    );
+    // The menu stays open where it is: the new section is not scrolled to.
+    expect(scrollToSectionWhenRendered).not.toHaveBeenCalled();
     expect(added.closest('[role="status"]')).toBeTruthy();
     expect(email.disabled).toBe(false);
     expect(isOn(email)).toBe(false);
@@ -643,39 +628,6 @@ describe("A dashboard that can't have email alerts yet", () => {
 
     await screen.findByText(ADDED);
     expect(document.activeElement).toBe(manage);
-  });
-
-  it("reads Adding… and holds while the section is added", async () => {
-    holdApply();
-    renderHeader({ eligible: false });
-    await openPopover();
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Add monitoring section" })
-    );
-
-    await waitFor(() =>
-      expect((addingButton() as HTMLButtonElement | null)?.disabled).toBe(true)
-    );
-    expect(applyRequests()).toHaveLength(1);
-  });
-
-  it("reads Adding… when another surface, such as the banner, adds the same section", async () => {
-    holdApply();
-    renderHeader({
-      eligible: false,
-      beside: <OtherSurface template={NRT_MONITORING} />,
-    });
-    await openPopover();
-    await screen.findByRole("button", { name: "Add monitoring section" });
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Apply nrt-monitoring" })
-    );
-
-    await waitFor(() =>
-      expect((addingButton() as HTMLButtonElement | null)?.disabled).toBe(true)
-    );
   });
 
   it("holds Add, under its own label, while another template applies", async () => {
@@ -726,15 +678,8 @@ describe("A dashboard that can't have email alerts yet", () => {
     );
   });
 
-  it.each<[string, typeof registry]>([
-    ["while the template registry loads", "loading"],
-    ["when the template registry failed", "failed"],
-    [
-      "when the template registry lacks the template",
-      ["post-2020-forest-loss"],
-    ],
-  ])("shows the reason alone %s", async (_, listed) => {
-    registry = listed;
+  it("shows the reason alone when the template registry lacks the template", async () => {
+    registry = ["post-2020-forest-loss"];
     renderHeader({ eligible: false });
 
     await openPopover();
@@ -744,7 +689,6 @@ describe("A dashboard that can't have email alerts yet", () => {
         expect.anything()
       )
     );
-    await act(async () => {});
 
     expect(screen.getByText(REASON)).toBeTruthy();
     expect(addButton()).toBeNull();

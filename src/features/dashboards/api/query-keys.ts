@@ -34,14 +34,14 @@ export const dashboardKeys = {
   // The dataset's own dates, the same for every user and dashboard, so no
   // dashboard write invalidates them.
   alertsFreshness: ["integrated-alerts-freshness"] as const,
-  // A mutation key, not a query key: lets any mounted card see a template
-  // request that is still in flight for this dashboard. `source` marks one
-  // surface's requests; a filter without it matches every surface's, since
-  // filters match key prefixes.
-  applyTemplate: (dashboardId: string, source?: string) =>
-    source === undefined
-      ? (["apply-analysis-template", dashboardId] as const)
-      : (["apply-analysis-template", dashboardId, source] as const),
+  // Mutation keys, not query keys: let any mounted card see a template
+  // request that is still in flight for this dashboard. `applyTemplates` is
+  // the prefix, for filters that match every surface; `applyTemplate` marks
+  // one surface's requests by `source`.
+  applyTemplates: (dashboardId: string) =>
+    ["apply-analysis-template", dashboardId] as const,
+  applyTemplate: (dashboardId: string, source = "any") =>
+    [...dashboardKeys.applyTemplates(dashboardId), source] as const,
 };
 
 /**

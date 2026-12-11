@@ -30,17 +30,13 @@ import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import type { Dashboard } from "../api/schemas";
-import { NRT_MONITORING, templateOffer } from "../lib/analysis-templates";
-import { isEmailOn } from "../model/subscription-rows";
+import { NRT_MONITORING } from "../lib/analysis-templates";
 import BetaTag from "./BetaTag";
-import {
-  useAnalysisTemplates,
-  useSetEmailSubscription,
-} from "./dashboardQueries";
+import { useSetEmailSubscription } from "./dashboardQueries";
 import {
   useApplyAnalysisTemplate,
   useAppliedAnalysisTemplates,
-  usePendingAnalysisTemplates,
+  useTemplateOffer,
 } from "./useApplyAnalysisTemplate";
 
 // The design's tint for the button when hovered, open or on. The theme has
@@ -68,7 +64,7 @@ export default function DashboardAlertsMenu({
 }) {
   const { t } = useTranslation();
   const areaName = dashboard.aois[0]?.name ?? dashboard.name;
-  const emailOn = isEmailOn(dashboard);
+  const emailOn = !!dashboard.subscriptions?.emailEnabled;
   const emailLocked = !dashboard.eligible_for_subscription;
   const emailSwitch = useRef<HTMLInputElement>(null);
   // One trigger for the popover and the tooltip.
@@ -187,7 +183,7 @@ export default function DashboardAlertsMenu({
                 switchLabel={t("dashboards.alertsMenu.email.switch")}
                 beta
                 checked={emailOn}
-                disabled={emailLocked || setEmail.isPending}
+                disabled={setEmail.isPending}
                 onChange={setEmailEnabled}
                 lockedReason={
                   emailLocked
@@ -198,7 +194,6 @@ export default function DashboardAlertsMenu({
                 action={
                   <SectionUnlock
                     dashboard={dashboard}
-                    template={NRT_MONITORING}
                     locked={emailLocked}
                     unlockedFocus={emailSwitch}
                   />
@@ -252,7 +247,7 @@ function AlertRow({
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
-  /** Why the row is locked; shown under the description and describes the switch. */
+  /** Why the row is locked; shown under the description and describes the switch. A reason disables the switch. */
   lockedReason?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
   /** Under the description: the row's way to unlock, or its outcome. */
@@ -266,7 +261,7 @@ function AlertRow({
         size="sm"
         checked={checked}
         onCheckedChange={(e) => onChange(e.checked)}
-        disabled={disabled}
+        disabled={disabled || lockedReason !== undefined}
         colorPalette="primary"
         aria-label={switchLabel}
       >
@@ -289,21 +284,13 @@ function AlertRow({
           {children}
         </Text>
         {lockedReason && (
-          <Flex
+          <RowNote
             id={reasonId}
-            mt="6px"
-            gap="6px"
-            align="center"
-            fontSize="12px"
-            lineHeight="17px"
             fontWeight="medium"
-            color="neutral.600"
+            icon={<LockIcon size={14} />}
           >
-            <Box flexShrink={0}>
-              <LockIcon size={14} />
-            </Box>
             {lockedReason}
-          </Flex>
+          </RowNote>
         )}
         {action}
       </Flex>
@@ -311,66 +298,77 @@ function AlertRow({
   );
 }
 
+/** A caption line under a row's description: an icon and a short text. */
+function RowNote({
+  icon,
+  iconColor,
+  id,
+  fontWeight,
+  children,
+}: {
+  icon: ReactNode;
+  iconColor?: string;
+  id?: string;
+  fontWeight?: "medium";
+  children: ReactNode;
+}) {
+  return (
+    <Flex
+      id={id}
+      mt="6px"
+      gap="6px"
+      align="center"
+      fontSize="12px"
+      lineHeight="17px"
+      fontWeight={fontWeight}
+      color="neutral.600"
+    >
+      <Box flexShrink={0} color={iconColor}>
+        {icon}
+      </Box>
+      {children}
+    </Flex>
+  );
+}
+
 /**
- * A locked row's way to unlock: the button that adds `template`, the alerts
- * banner's action, offered only when the banner would offer it
- * (`templateOffer`). It reads as adding while the request runs, and holds
- * while any template applies to the dashboard, from any surface. Once this
- * menu's add unlocks the row, the button gives way to a confirmation. The
- * page does not scroll to the new section: the menu stays open where it is.
+ * The Integrated alerts row's way to unlock: the button that adds the Near
+ * real-time monitoring section. Offered only when the alerts banner would
+ * offer it. The confirmation shows only after this menu's own add. The page
+ * does not scroll to the new section: the menu stays open where it is.
  */
 function SectionUnlock({
   dashboard,
-  template,
   locked,
   unlockedFocus,
 }: {
   dashboard: Dashboard;
-  template: string;
   locked: boolean;
   /** Takes focus once this button's add unlocks the row, if focus has fallen to the page. */
   unlockedFocus: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
-  // The template uses the dashboard's first area; without one it would fail.
-  const canAdd = dashboard.aois.length > 0;
-  const { data: templates } = useAnalysisTemplates(locked && canAdd);
+  const offer = useTemplateOffer(dashboard, NRT_MONITORING, locked);
   const apply = useApplyAnalysisTemplate(dashboard.id, {
     source: MENU_SOURCE,
     scrollToSection: false,
   });
-  const pendingTemplates = usePendingAnalysisTemplates(dashboard.id);
   const added = useAppliedAnalysisTemplates(dashboard.id, MENU_SOURCE).includes(
-    template
+    NRT_MONITORING
   );
-  const offer = locked
-    ? templateOffer(template, {
-        canAdd,
-        templateNames: templates?.map((entry) => entry.name),
-        pendingTemplates,
-      })
-    : undefined;
-  // The dashboard a click here added to, so only the header copy that sent
-  // the add moves focus (the button that had it is gone once the row
-  // unlocks), and never on another dashboard opened meanwhile.
-  const focusOnUnlock = useRef<string | null>(null);
 
+  // The mutation belongs to the header copy that clicked (and resets when the
+  // dashboard changes), so only that copy moves focus, once the button that
+  // had it is gone.
   useEffect(() => {
-    if (locked || focusOnUnlock.current !== dashboard.id) return;
-    focusOnUnlock.current = null;
-    if (document.activeElement === document.body) {
+    if (
+      !locked &&
+      apply.isSuccess &&
+      document.activeElement === document.body
+    ) {
       unlockedFocus.current?.focus({ preventScroll: true });
     }
-  }, [locked, dashboard.id, unlockedFocus]);
-
-  function add() {
-    focusOnUnlock.current = dashboard.id;
-    apply.mutate(template, {
-      onError: () => {
-        focusOnUnlock.current = null;
-      },
-    });
-  }
+  }, [locked, apply.isSuccess, unlockedFocus]);
 
   return (
     <>
@@ -398,7 +396,7 @@ function SectionUnlock({
           loading={offer === "building"}
           loadingText={t("dashboards.alertsStrip.adding")}
           disabled={offer !== "idle"}
-          onClick={add}
+          onClick={() => apply.mutate(NRT_MONITORING)}
         >
           <PlusIcon size={14} />
           {t("dashboards.alertsStrip.add")}
@@ -407,19 +405,12 @@ function SectionUnlock({
       {/* Present before its text arrives, so screen readers announce it. */}
       <Box role="status">
         {!locked && added && (
-          <Flex
-            mt="6px"
-            gap="6px"
-            align="center"
-            fontSize="12px"
-            lineHeight="17px"
-            color="neutral.600"
+          <RowNote
+            iconColor="green.500"
+            icon={<CheckIcon size={14} weight="bold" />}
           >
-            <Box flexShrink={0} color="green.500">
-              <CheckIcon size={14} weight="bold" />
-            </Box>
             {t("dashboards.alertsMenu.email.added")}
-          </Flex>
+          </RowNote>
         )}
       </Box>
     </>
