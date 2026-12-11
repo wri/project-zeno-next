@@ -17,6 +17,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/flux-tooltip/` — the hover-tooltip model (`FluxTooltipRow`/`Total`/`Model`, `NET_FLUX_TOTAL_LABEL`)
   the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Import from
   `@/src/shared/lib/flux-tooltip`.
+- `lib/tour-anchors/` — `TOUR_ANCHORS`, `tourAnchor(id)` and the `TourAnchorId` type, the `data-tour` ids
+  components put on elements a guided tour can spotlight. `tests/architecture/tour-contract.test.ts` pins
+  where each one is set. Import from `@/src/shared/lib/tour-anchors`.
 - `lib/paint/` — `isPaintReference`, true for an SVG `url(#…)` paint reference as opposed to a CSS colour.
   Import from `@/src/shared/lib/paint`.
 - `lib/iso-date/` — `shiftIsoDate`, `todayIso`: timezone-free day arithmetic on ISO `YYYY-MM-DD` strings,
@@ -32,7 +35,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
   imports are lint errors outside it and `src/app/main.tsx`.
 - `api/api-client.ts` — the backend transport: `apiFetch`, `getAuthHeaders`, and the `auth_token` helpers (`getToken`/`setToken`/`clearToken`). Import from `@/src/shared/api/api-client`.
-- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`. Import each from `@/src/shared/config/<name>`.
+- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`, and `ui-labels.ts` (the control and panel labels the onboarding tour names; one owner, so a rename reaches the component and the tour). Import each from `@/src/shared/config/<name>`.
 - `lib/analytics/` — `track-event.ts` (generic event tracking) and `ortto.ts` (Ortto profile submit). Import from `@/src/shared/lib/analytics/<name>`.
 - `lib/ndjson/` — `readDataStream`, the generic NDJSON stream reader. Import from `@/src/shared/lib/ndjson/read-data-stream`.
 - `ui/Pill.tsx` — the "Label: value ▾" dropdown pill: the mono-labelled DETAIL/MEASURE pills of the

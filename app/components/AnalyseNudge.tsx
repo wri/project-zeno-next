@@ -4,6 +4,7 @@ import { AnalyseSuggestion } from "@/src/entities/chat";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
+import { analyseNudgeLabel } from "@/src/shared/config/ui-labels";
 
 export default function AnalyseNudge({
   messageId,
@@ -30,7 +31,7 @@ export default function AnalyseNudge({
 
   // Matches the agent prompt wording (buildAnalysisPrompt) so the message the
   // user sends on accept reads identically to the button they clicked.
-  const label = `Generate ${suggestion.datasetName} Insight for ${suggestion.areaName}`;
+  const label = analyseNudgeLabel(suggestion.datasetName, suggestion.areaName);
 
   return (
     <Button

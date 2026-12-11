@@ -100,6 +100,7 @@ describe("MenuSideBar", () => {
       "My areas",
       "Help",
       expect.stringMatching(/^What's new/),
+      "Take the tour",
       "Alert subscriptions",
       "User settings",
     ]);

@@ -7,6 +7,10 @@ import {
   FileCsvIcon,
   ImageIcon,
 } from "@phosphor-icons/react";
+import {
+  DOWNLOAD_ITEM_LABELS,
+  DOWNLOAD_LABEL,
+} from "@/src/shared/config/ui-labels";
 
 /**
  * The widget action bar's "Download ▾" menu: the data as CSV and, for a
@@ -19,7 +23,7 @@ import {
  */
 export default function DownloadMenu({
   onCsv,
-  csvLabel = "Data (CSV)",
+  csvLabel = DOWNLOAD_ITEM_LABELS.csv,
   csvDescription,
   onImage,
   loading,
@@ -51,7 +55,7 @@ export default function DownloadMenu({
         <DownloadMenuItem
           value="png"
           icon={<ImageIcon size={14} />}
-          label="Chart image (PNG)"
+          label={DOWNLOAD_ITEM_LABELS.image}
           onSelect={onImage}
         />
       )}
@@ -71,7 +75,7 @@ export default function DownloadMenu({
           disabled={disabled}
         >
           <DownloadSimpleIcon size={14} />
-          Download
+          {DOWNLOAD_LABEL}
           <CaretDownIcon size={12} />
         </Button>
       </Menu.Trigger>

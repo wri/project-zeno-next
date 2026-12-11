@@ -4,6 +4,7 @@ import { CheckIcon, ChartLineIcon } from "@phosphor-icons/react";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
+import { viewAnalysisNudgeLabel } from "@/src/shared/config/ui-labels";
 
 import { useAnalysis } from "./use-analysis";
 
@@ -46,7 +47,10 @@ export default function ViewAnalysisNudge({
     });
   };
 
-  const label = `View ${suggestion.datasetName} Analysis for ${suggestion.area.name}`;
+  const label = viewAnalysisNudgeLabel(
+    suggestion.datasetName,
+    suggestion.area.name
+  );
 
   return (
     <>

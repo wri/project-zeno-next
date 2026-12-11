@@ -25,6 +25,7 @@ export {
   isCuratedWidget,
   widgetVerification,
 } from "./lib/is-curated-insight";
+export { showsWorking } from "./lib/shows-working";
 export { generateInsightTitle } from "./lib/insight-title";
 export type { InsightTitleInput } from "./lib/insight-title";
 export {
