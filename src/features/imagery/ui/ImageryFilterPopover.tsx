@@ -4,7 +4,6 @@ import {
   ButtonGroup,
   Flex,
   Input,
-  Popover,
   Spinner,
   Text,
 } from "@chakra-ui/react";
@@ -20,10 +19,12 @@ import {
   type Sentinel2Request,
 } from "../model/request";
 import { SCENE_LIMITS } from "../model/scenes";
+import { CAPTURE_STATUS_COPY } from "../model/status-copy";
 import {
-  CAPTURE_STATUS_COPY,
-  EDIT_ADDS_CAPTURE_NOTE,
-} from "../model/status-copy";
+  EditCapturePopover,
+  FIELD_LABEL_PROPS,
+  PRESSED_OPTION_PROPS,
+} from "./EditCapturePopover";
 import { droppedByLimits, type SceneSearchResult } from "../api/find-scenes";
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -46,11 +47,7 @@ function previewText(result: SceneSearchResult): string {
 
 /** Mono label above a control, as on the legend chips. */
 function FieldLabel({ children }: { children: ReactNode }) {
-  return (
-    <Text fontFamily="mono" fontSize="10px" color="#737C94" mb="6px">
-      {children}
-    </Text>
-  );
+  return <Text {...FIELD_LABEL_PROPS}>{children}</Text>;
 }
 
 function Segmented<T extends string | number>(props: {
@@ -73,13 +70,7 @@ function Segmented<T extends string | number>(props: {
           fontSize="11px"
           aria-pressed={option === value}
           aria-label={`${label} ${format(option)}`}
-          {...(option === value
-            ? {
-                bg: "primary.50",
-                color: "primary.700",
-                borderColor: "primary.300",
-              }
-            : {})}
+          {...(option === value ? PRESSED_OPTION_PROPS : {})}
           onClick={() => onChange(option)}
         >
           {format(option)}
@@ -132,141 +123,109 @@ export function ImageryFilterPopover(props: {
   const set = (patch: Partial<Sentinel2Request>) =>
     setDraft((prev) => ({ ...prev, ...patch }));
 
+  const changeOpen = (next: boolean) => {
+    // Each opening starts from the live capture's values. Not an effect on
+    // `request`: the legend rebuilds it on every layer change, which would
+    // wipe the user's edits while the popover is open.
+    if (next) setDraft(request);
+    setOpen(next);
+  };
+
   return (
-    <Popover.Root
+    <EditCapturePopover
       open={open}
-      onOpenChange={(e) => {
-        // Each opening starts from the live capture's values. Not an effect
-        // on `request`: the legend rebuilds it on every layer change, which
-        // would wipe the user's edits while the popover is open.
-        if (e.open) setDraft(request);
-        setOpen(e.open);
+      onOpenChange={changeOpen}
+      label="Edit imagery date, window and cloud cover"
+      trigger={children}
+      applyDisabled={!dateValid}
+      onApply={() => {
+        onApply(draft);
+        setOpen(false);
       }}
-      positioning={{
-        placement: "top",
-        strategy: "fixed",
-        hideWhenDetached: true,
-      }}
-      size="xs"
-      lazyMount
-      unmountOnExit
     >
-      <Popover.Trigger asChild>{children}</Popover.Trigger>
-      <Popover.Positioner>
-        <Popover.Content w="290px">
-          <Popover.Arrow>
-            <Popover.ArrowTip />
-          </Popover.Arrow>
-          <Popover.Body display="flex" flexDir="column" gap={3} p={3}>
-            <div>
-              <FieldLabel>DATE</FieldLabel>
-              <Flex gap={2}>
-                <Input
-                  type="date"
-                  size="xs"
-                  flex={1}
-                  aria-label="Imagery date"
-                  min={FIRST_SCENE_DATE}
-                  max={today}
-                  value={draft.targetDate}
-                  onChange={(e) => set({ targetDate: e.target.value })}
-                />
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => set({ targetDate: today })}
-                >
-                  Latest
-                </Button>
-              </Flex>
-              {!dateValid && (
-                <Text fontSize="10px" color="fg.error" mt={1}>
-                  Pick a date from {FIRST_SCENE_DATE} to today.
-                </Text>
-              )}
-            </div>
-            <div>
-              <FieldLabel>WINDOW</FieldLabel>
-              <Segmented
-                label="Window"
-                options={WINDOW_OPTIONS}
-                value={draft.windowDays}
-                format={(v) => `±${v} d`}
-                onChange={(windowDays) => set({ windowDays })}
-              />
-            </div>
-            <div>
-              <FieldLabel>MAX CLOUD COVER</FieldLabel>
-              <Segmented
-                label="Max cloud cover"
-                options={CLOUD_OPTIONS}
-                value={draft.maxCloudCover}
-                format={(v) => `${v}%`}
-                onChange={(maxCloudCover) => set({ maxCloudCover })}
-              />
-            </div>
-            <div>
-              <FieldLabel>ON TOP</FieldLabel>
-              <Segmented
-                label="On top"
-                options={SORT_OPTIONS}
-                value={draft.sort}
-                format={(v: SceneSort) => SORT_LABELS[v]}
-                onChange={(sort) => set({ sort })}
-              />
-            </div>
-            <Flex
-              alignItems="center"
-              gap={1.5}
-              minH="18px"
-              fontSize="xs"
-              color="fg.muted"
-              aria-live="polite"
-            >
-              {!result ? (
-                <>
-                  <Spinner size="xs" />
-                  <Text>{CAPTURE_STATUS_COPY.searching.card}</Text>
-                </>
-              ) : (
-                <>
-                  <MagnifyingGlassIcon />
-                  <Text>{previewText(result)}</Text>
-                </>
-              )}
-            </Flex>
-            <Text fontSize="10px" color="fg.muted" mt={-2}>
-              Up to {SCENE_LIMITS.maxScenes} scenes,{" "}
-              {draft.sort === "cloud"
-                ? "the least cloudy of the window first."
-                : "the nearest to the date first."}
-            </Text>
-            <Text fontSize="xs" color="fg.muted">
-              {EDIT_ADDS_CAPTURE_NOTE}
-            </Text>
-            <Flex justifyContent="flex-end" gap={2}>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => setOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="xs"
-                colorPalette="primary"
-                disabled={!dateValid}
-                onClick={() => {
-                  onApply(draft);
-                  setOpen(false);
-                }}
-              >
-                Show imagery
-              </Button>
-            </Flex>
-          </Popover.Body>
-        </Popover.Content>
-      </Popover.Positioner>
-    </Popover.Root>
+      <div>
+        <FieldLabel>DATE</FieldLabel>
+        <Flex gap={2}>
+          <Input
+            type="date"
+            size="xs"
+            flex={1}
+            aria-label="Imagery date"
+            min={FIRST_SCENE_DATE}
+            max={today}
+            value={draft.targetDate}
+            onChange={(e) => set({ targetDate: e.target.value })}
+          />
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => set({ targetDate: today })}
+          >
+            Latest
+          </Button>
+        </Flex>
+        {!dateValid && (
+          <Text fontSize="10px" color="fg.error" mt={1}>
+            Pick a date from {FIRST_SCENE_DATE} to today.
+          </Text>
+        )}
+      </div>
+      <div>
+        <FieldLabel>WINDOW</FieldLabel>
+        <Segmented
+          label="Window"
+          options={WINDOW_OPTIONS}
+          value={draft.windowDays}
+          format={(v) => `±${v} d`}
+          onChange={(windowDays) => set({ windowDays })}
+        />
+      </div>
+      <div>
+        <FieldLabel>MAX CLOUD COVER</FieldLabel>
+        <Segmented
+          label="Max cloud cover"
+          options={CLOUD_OPTIONS}
+          value={draft.maxCloudCover}
+          format={(v) => `${v}%`}
+          onChange={(maxCloudCover) => set({ maxCloudCover })}
+        />
+      </div>
+      <div>
+        <FieldLabel>ON TOP</FieldLabel>
+        <Segmented
+          label="On top"
+          options={SORT_OPTIONS}
+          value={draft.sort}
+          format={(v: SceneSort) => SORT_LABELS[v]}
+          onChange={(sort) => set({ sort })}
+        />
+      </div>
+      <Flex
+        alignItems="center"
+        gap={1.5}
+        minH="18px"
+        fontSize="xs"
+        color="fg.muted"
+        aria-live="polite"
+      >
+        {!result ? (
+          <>
+            <Spinner size="xs" />
+            <Text>{CAPTURE_STATUS_COPY.searching.card}</Text>
+          </>
+        ) : (
+          <>
+            <MagnifyingGlassIcon />
+            <Text>{previewText(result)}</Text>
+          </>
+        )}
+      </Flex>
+      <Text fontSize="10px" color="fg.muted" mt={-2}>
+        Up to {SCENE_LIMITS.maxScenes} scenes,{" "}
+        {draft.sort === "cloud"
+          ? "the least cloudy of the window first."
+          : "the nearest to the date first."}
+      </Text>
+    </EditCapturePopover>
   );
 }

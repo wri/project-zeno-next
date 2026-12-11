@@ -1,6 +1,6 @@
 import { Button } from "@chakra-ui/react";
 import { CheckIcon, SparkleIcon } from "@phosphor-icons/react";
-import { AnalyseSuggestion } from "@/app/types/chat";
+import { AnalyseSuggestion } from "@/src/entities/chat";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";

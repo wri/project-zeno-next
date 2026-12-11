@@ -4,7 +4,7 @@ import {
   buildDatasetLayers,
   toLayerEntries,
 } from "../datasetLayerContext";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 const BASE_DATASET: DatasetInfo = {
   dataset_id: 4,

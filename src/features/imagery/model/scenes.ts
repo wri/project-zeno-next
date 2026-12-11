@@ -68,7 +68,11 @@ export interface SceneLimits {
   maxScenesPerTile: number;
   /** Scenes kept in total, worst ranks dropped first. */
   maxScenes: number;
-  /** Areas larger than this are not searched. */
+  /**
+   * AOIs that spread over more than this (the area of their bbox, see
+   * spreadKm2) are not searched. Keep equal to MAX_AREA_KM2 in the backend
+   * (project-zeno src/shared/imagery_recipe.py).
+   */
   maxAreaKm2: number;
   /** Below this map zoom no imagery is drawn (ImageryZoomHint explains it). */
   minZoom: number;
@@ -226,7 +230,8 @@ export function summarizeScenes(scenes: Scene[]): SceneSummary {
 
 /**
  * The state of one capture's scene search. `searching` until the STAC search
- * returns; `too_large` when the area is above `maxAreaKm2` (no search runs).
+ * returns; `too_large` when the AOI spreads over more than `maxAreaKm2` (no
+ * search runs).
  */
 export type CaptureStatus =
   | "searching"

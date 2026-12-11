@@ -13,6 +13,7 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
+import { showPlanetMonth } from "@/app/store/planetCaptures";
 import {
   restoreImageryCaptures,
   showSentinel2Capture,
@@ -32,7 +33,7 @@ import {
   CONCESSION_STYLES,
   type ConcessionStyle,
   selectLayerOptions,
-} from "@/app/types/map";
+} from "@/src/entities/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { toaster } from "@/src/shared/ui/toaster";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
@@ -48,6 +49,7 @@ import {
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import { useLocale } from "@/src/shared/lib/i18n";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -172,6 +174,7 @@ export interface LegendBoundary {
 
 export function useLegendHook() {
   const [layers, setLayers] = useState<LegendEntry[]>([]);
+  const locale = useLocale();
   const { palettesByDatasetId } = useDatasetsCatalog();
 
   const {
@@ -289,6 +292,7 @@ export function useLegendHook() {
     palettesByDatasetId,
     concessionStyle,
     boundaryOpacity,
+    locale,
   ]);
 
   // One chip per visible area layer, using the selection name as the label.
@@ -346,6 +350,13 @@ export function useLegendHook() {
       // live capture.
       if (action === "imagery-request") {
         void showSentinel2Capture(payload.request);
+        return;
+      }
+
+      // The month Edit asks for a Planet capture of another month; it
+      // becomes the live capture.
+      if (action === "imagery-planet-month") {
+        showPlanetMonth(payload.id, payload.month);
         return;
       }
 

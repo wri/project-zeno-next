@@ -2,7 +2,7 @@ import { Button } from "@chakra-ui/react";
 import { useRouter } from "@/src/shared/lib/router";
 import { SquaresFourIcon } from "@phosphor-icons/react";
 
-import type { CreateDashboardSuggestion } from "@/app/types/chat";
+import type { CreateDashboardSuggestion } from "@/src/entities/chat";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 
 import { useCreateDashboardForArea } from "./useCreateDashboardForArea";

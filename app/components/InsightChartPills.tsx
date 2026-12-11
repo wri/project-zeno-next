@@ -3,7 +3,7 @@ import {
   isFluxTreeWidget,
 } from "@/src/features/ghg-flux-tree";
 import { isNetFluxWidget, NetFluxToolbar } from "@/src/features/net-flux";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /** Whether this widget has any pills — a shell can skip its toolbar frame. */
 export function hasChartPills(widget: InsightWidget): boolean {

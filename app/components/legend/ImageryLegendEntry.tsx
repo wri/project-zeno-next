@@ -32,10 +32,30 @@ import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
+  PlanetMonthPopover,
   SceneThumbnail,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+
+// The chip row's Edit link, the trigger of both imagery Edit popovers. A plain
+// element, not a component: Popover.Trigger asChild clones it and merges its ref.
+function editButton(ariaLabel: string) {
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      h="20px"
+      px={1}
+      fontSize="xs"
+      color="primary.500"
+      textDecoration="underline"
+      aria-label={ariaLabel}
+    >
+      Edit
+    </Button>
+  );
+}
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -66,6 +86,7 @@ export function ImageryLegendEntry(
     updating,
     thumbnailUrl,
     sentinel2,
+    planet,
     onLayerAction,
     expanded = false,
     onToggleExpand,
@@ -207,7 +228,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {(params.length > 0 || sentinel2) && (
+              {(params.length > 0 || sentinel2 || planet) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -225,19 +246,21 @@ export function ImageryLegendEntry(
                       onApply={requestImagery}
                       preview={previewSentinel2}
                     >
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        h="20px"
-                        px={1}
-                        fontSize="xs"
-                        color="primary.500"
-                        textDecoration="underline"
-                        aria-label="Edit imagery date, window and cloud cover"
-                      >
-                        Edit
-                      </Button>
+                      {editButton("Edit imagery date, window and cloud cover")}
                     </ImageryFilterPopover>
+                  )}
+                  {planet && (
+                    <PlanetMonthPopover
+                      month={planet.month}
+                      onApply={(month) =>
+                        onLayerAction({
+                          action: "imagery-planet-month",
+                          payload: { id: planet.layerId, month },
+                        })
+                      }
+                    >
+                      {editButton("Edit imagery month")}
+                    </PlanetMonthPopover>
                   )}
                 </Flex>
               )}

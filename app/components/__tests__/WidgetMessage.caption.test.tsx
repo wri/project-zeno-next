@@ -21,14 +21,14 @@ vi.mock("@/app/components/widgets/ChartWidget", async (importOriginal) => ({
 }));
 
 import WidgetMessage from "../WidgetMessage";
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
-import type { InsightWidget } from "@/app/types/chat";
+import { DATASET_IDS } from "@/app/constants/datasets";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { AnalysisInputs } from "@/src/entities/insight";
 
 const inputs: AnalysisInputs = {
   recorded: true,
   areas: [{ name: "Pará" }],
-  datasets: [{ id: TREE_COVER_LOSS_DATASET_ID, name: "Tree cover loss" }],
+  datasets: [{ id: DATASET_IDS.treeCoverLoss, name: "Tree cover loss" }],
   canopyCover: [30],
   years: [{ start: 2001, end: 2024 }],
 };
@@ -85,7 +85,7 @@ describe("WidgetMessage caption", () => {
         analysisInputs: {
           ...inputs,
           datasets: [
-            { id: TREE_COVER_LOSS_DATASET_ID, name: "Tree cover loss" },
+            { id: DATASET_IDS.treeCoverLoss, name: "Tree cover loss" },
             { id: 3, name: "SBTN Natural Lands Map" },
           ],
         },

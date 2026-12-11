@@ -1,6 +1,6 @@
 import { Image } from "@chakra-ui/react";
 import { CrosshairIcon, PolygonIcon } from "@phosphor-icons/react";
-import { AOISelection } from "@/app/types/chat";
+import { AOISelection } from "@/src/entities/aoi";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
 import useMapStore from "@/app/store/mapStore";

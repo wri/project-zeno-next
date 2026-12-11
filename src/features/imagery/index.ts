@@ -1,12 +1,13 @@
 /**
  * Public API of the `imagery` feature (FSD slice): Sentinel-2 imagery
- * searched and rendered in the browser, with no tiler and no server mosaic.
+ * searched and rendered in the browser, with no tiler and no server mosaic,
+ * and the months of Planet's tiled monthly mosaic for the legend's Edit.
  *
  * - model: the request (and its recipe token, shared with the backend), scene
- *   selection and limits.
- * - api: the earth-search scene search.
+ *   selection and limits, and Planet's published months.
+ * - api: the earth-search scene search and the Planet status check.
  * - ui: the deck.gl map layers (lazy), the scene thumbnail, the
- *   no-imagery placeholder and the legend's Edit popover.
+ *   no-imagery placeholder and the legend's Edit popovers.
  *
  * Consumers import ONLY from this barrel. It never imports deck.gl
  * statically: `Sentinel2Layers` is a lazy component.
@@ -44,6 +45,7 @@ export {
   findScenes,
   type SceneSearchResult,
 } from "./api/find-scenes";
+export { planetMonthMosaic } from "./model/planet";
 export type {
   Sentinel2LayerCapture,
   Sentinel2LayersProps,
@@ -51,6 +53,7 @@ export type {
 export { ImageryAnchor } from "./ui/ImageryAnchor";
 export { ImageryPlaceholder } from "./ui/ImageryPlaceholder";
 export { ImageryFilterPopover } from "./ui/ImageryFilterPopover";
+export { PlanetMonthPopover } from "./ui/PlanetMonthPopover";
 export { SceneThumbnail } from "./ui/SceneThumbnail";
 export {
   useSentinel2Scenes,
