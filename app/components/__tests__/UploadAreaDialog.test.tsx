@@ -122,4 +122,39 @@ describe("UploadAreaDialog (map)", () => {
     expect(mockedFetch).toHaveBeenCalledTimes(1);
     expect(useMapStore.getState().layers).toEqual([]);
   });
+
+  it("lists the one uploaded area when it can't be fetched", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mockedFetch.mockImplementation(async (path) =>
+      path === "/api/custom_areas/upload"
+        ? new Response(
+            JSON.stringify({
+              upload_batch_id: "b1",
+              areas: [{ id: "a1", name: "Hidden Valley" }],
+            }),
+            { status: 200 }
+          )
+        : new Response("{}", { status: 500 })
+    );
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Area file"), {
+      target: { files: [new File(["{}"], "area.geojson")] },
+    });
+    await screen.findByText(/area\.geojson/);
+    fireEvent.click(screen.getByRole("button", { name: /upload$/i }));
+
+    try {
+      await waitFor(() =>
+        expect(toaster.create).toHaveBeenCalledWith(
+          expect.objectContaining({ title: "1 area uploaded" })
+        )
+      );
+      expect(useMapStore.getState().layers).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });
