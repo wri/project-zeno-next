@@ -1,4 +1,5 @@
-import { format, isSameDay, isSameMonth, isValid, parseISO } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
+import { formatDateSpan } from "@/src/shared/lib/format-date";
 import {
   buildDatesParam,
   formatDateRange,
@@ -231,18 +232,19 @@ function formatImageryDateRange(startIso: string, endIso: string): string {
 }
 
 /**
- * Capture-row image dates, e.g. "Nov 19 – 29, 2026" within one month and
- * "Nov 19, 2026" for one day; longer spans as the DATES chip writes them.
+ * Capture-row image dates, e.g. "Nov 19–29, 2026" within one month and
+ * "Nov 19, 2026" for one day; invalid dates fall back to the DATES chip's text.
  */
 function formatCaptureDateRange(startIso: string, endIso: string): string {
   const start = parseISO(startIso);
   const end = parseISO(endIso);
-  if (isValid(start) && isValid(end) && isSameMonth(start, end)) {
-    return isSameDay(start, end)
-      ? format(start, "MMM d, yyyy")
-      : `${format(start, "MMM d")} – ${format(end, "d, yyyy")}`;
+  if (!isValid(start) || !isValid(end)) {
+    return formatImageryDateRange(startIso, endIso);
   }
-  return formatImageryDateRange(startIso, endIso);
+  return formatDateSpan(start, end, "en", {
+    withYear: true,
+    order: "month-first",
+  });
 }
 
 /**

@@ -269,7 +269,7 @@ describe("imageryCloudNote", () => {
 describe("captureDateLabel", () => {
   it.each([
     ["one day", "2026-11-19", "2026-11-19", "Nov 19, 2026"],
-    ["one month", "2026-11-19", "2026-11-29", "Nov 19 – 29, 2026"],
+    ["one month", "2026-11-19", "2026-11-29", "Nov 19–29, 2026"],
     ["two months", "2026-11-28", "2026-12-03", "Nov 28 – Dec 3, 2026"],
     ["two years", "2025-12-28", "2026-01-04", "Dec 28, 2025 – Jan 4, 2026"],
   ])(
@@ -428,7 +428,7 @@ describe("buildImageryGroup", () => {
     expect(group?.captures[0]).toMatchObject({
       layerId: "imagery-new",
       live: true,
-      dateLabel: "Jun 12 – 16, 2026",
+      dateLabel: "Jun 12–16, 2026",
       metaLabel: "Sentinel-2 · cloud <50% · 9 scenes",
     });
     expect(group?.captures[1]).toMatchObject({
