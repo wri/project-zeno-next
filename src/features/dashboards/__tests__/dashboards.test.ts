@@ -220,16 +220,6 @@ describe("dashboard subscriptions", () => {
     subscriptions: { integrated_alerts: { channels: on } },
   });
 
-  it("reads whether email is on", () => {
-    const eligible = { eligible_for_subscription: true };
-    expect(parse({ ...eligible, ...channels() }).subscriptions).toEqual({
-      emailEnabled: false,
-    });
-    expect(parse({ ...eligible, ...channels("email") }).subscriptions).toEqual({
-      emailEnabled: true,
-    });
-  });
-
   it.each<[string, boolean, string[], boolean]>([
     ["eligible with email on", true, ["email"], true],
     ["not eligible, though email is stored on", false, ["email"], false],

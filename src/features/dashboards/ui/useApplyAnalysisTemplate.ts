@@ -75,18 +75,14 @@ export function useApplyAnalysisTemplate(
   });
 }
 
-/** The templates of this dashboard's requests in `status`, from `source` when given. */
+/** The templates of the requests matching `mutationKey` (a prefix) in `status`. */
 function useTemplateRequests(
-  dashboardId: string,
-  status: "pending" | "success",
-  source?: string
+  mutationKey: readonly unknown[],
+  status: "pending" | "success"
 ): string[] {
   return useMutationState({
     filters: {
-      mutationKey:
-        source === undefined
-          ? dashboardKeys.applyTemplates(dashboardId)
-          : dashboardKeys.applyTemplate(dashboardId, source),
+      mutationKey,
       status,
     },
     select: (mutation) => mutation.state.variables as string,
@@ -101,7 +97,10 @@ function useTemplateRequests(
  * any template request is in flight: two requests would make two sections.
  */
 export function usePendingAnalysisTemplates(dashboardId: string): string[] {
-  return useTemplateRequests(dashboardId, "pending");
+  return useTemplateRequests(
+    dashboardKeys.applyTemplates(dashboardId),
+    "pending"
+  );
 }
 
 /**
@@ -114,7 +113,10 @@ export function useAppliedAnalysisTemplates(
   dashboardId: string,
   source: string
 ): string[] {
-  return useTemplateRequests(dashboardId, "success", source);
+  return useTemplateRequests(
+    dashboardKeys.applyTemplate(dashboardId, source),
+    "success"
+  );
 }
 
 /**

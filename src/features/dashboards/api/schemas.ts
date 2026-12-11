@@ -148,7 +148,10 @@ export const DashboardResponseSchema = z
   // surface re-checks eligibility.
   .transform((dashboard) =>
     dashboard.subscriptions && !dashboard.eligible_for_subscription
-      ? { ...dashboard, subscriptions: { emailEnabled: false } }
+      ? {
+          ...dashboard,
+          subscriptions: { ...dashboard.subscriptions, emailEnabled: false },
+        }
       : dashboard
   );
 
