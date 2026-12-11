@@ -348,7 +348,9 @@ export default function DashboardMapWidget({
             type="raster"
             tiles={[layer.tileUrl]}
             tileSize={256}
-            minzoom={layer.minZoom}
+            // Spread only when set, as in DynamicTileLayers: an explicit
+            // undefined becomes the source's minzoom in MapLibre.
+            {...(layer.minZoom !== undefined ? { minzoom: layer.minZoom } : {})}
           >
             <Layer
               id="widget-tiles"
