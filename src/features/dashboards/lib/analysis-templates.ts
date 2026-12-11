@@ -69,6 +69,33 @@ export function templateStatus(
   return pending.length > 0 ? "disabled" : "idle";
 }
 
+/** What decides whether a template's add button is offered. */
+export interface TemplateOfferInputs {
+  /** The viewer owns the dashboard, and it has an area for a template to use. */
+  canAdd: boolean;
+  /**
+   * The backend's template registry; undefined while it loads or when it
+   * failed, and then nothing is offered: a button that fails is worse than
+   * none.
+   */
+  templateNames: readonly string[] | undefined;
+  /** The templates being applied to this dashboard right now. */
+  pendingTemplates: readonly string[];
+}
+
+/**
+ * Whether a single add button outside the template cards (the alerts banner,
+ * the alerts menu) offers template `name`, and in which state; undefined when
+ * it offers nothing.
+ */
+export function templateOffer(
+  name: string,
+  { canAdd, templateNames, pendingTemplates }: TemplateOfferInputs
+): TemplateStatus | undefined {
+  if (!canAdd || !templateNames?.includes(name)) return undefined;
+  return templateStatus(name, pendingTemplates);
+}
+
 /**
  * The toast for a template request that failed, keyed on the statuses the
  * endpoint documents, as catalog keys. Mapped by status rather than read from

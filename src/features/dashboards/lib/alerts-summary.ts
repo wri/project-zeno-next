@@ -8,7 +8,8 @@ import type {
 } from "../api/schemas";
 import {
   NRT_MONITORING,
-  templateStatus,
+  templateOffer,
+  type TemplateOfferInputs,
   type TemplateStatus,
 } from "./analysis-templates";
 import { formatDate, formatDateSpan, type DateOrder } from "./dates";
@@ -247,29 +248,12 @@ export type AlertsStripAction =
 
 export function alertsStripAction({
   alertsWidgetId,
-  canAdd,
-  templateNames,
-  pendingTemplates,
+  ...offer
 }: {
   /** The first alerts widget on screen (`firstAlertsWidgetId`). */
   alertsWidgetId: string | undefined;
-  /** The viewer owns the dashboard, and it has an area for a template to use. */
-  canAdd: boolean;
-  /**
-   * The backend's template registry; undefined while it loads or when it
-   * failed, and then nothing is offered: a button that fails is worse than
-   * none.
-   */
-  templateNames: readonly string[] | undefined;
-  /** The templates being applied to this dashboard right now. */
-  pendingTemplates: readonly string[];
-}): AlertsStripAction {
+} & TemplateOfferInputs): AlertsStripAction {
   if (alertsWidgetId) return { kind: "view", widgetId: alertsWidgetId };
-  if (!canAdd || !templateNames?.includes(NRT_MONITORING)) {
-    return { kind: "none" };
-  }
-  return {
-    kind: "add",
-    state: templateStatus(NRT_MONITORING, pendingTemplates),
-  };
+  const state = templateOffer(NRT_MONITORING, offer);
+  return state ? { kind: "add", state } : { kind: "none" };
 }

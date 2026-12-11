@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { Dashboard } from "../../api/schemas";
-import { hasEmailOn, toSubscriptionRows } from "../subscription-rows";
+import {
+  hasEmailOn,
+  isEmailOn,
+  toSubscriptionRows,
+} from "../subscription-rows";
 
 function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   return {
@@ -28,6 +32,25 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     ...overrides,
   };
 }
+
+describe("isEmailOn", () => {
+  it.each<[string, Partial<Dashboard>, boolean]>([
+    ["eligible with email stored on", {}, true],
+    [
+      "eligible with email stored off",
+      { subscriptions: { emailEnabled: false } },
+      false,
+    ],
+    [
+      "not eligible, though email is stored on",
+      { eligible_for_subscription: false },
+      false,
+    ],
+    ["without subscription state", { subscriptions: undefined }, false],
+  ])("%s", (_, overrides, expected) => {
+    expect(isEmailOn(dashboard(overrides))).toBe(expected);
+  });
+});
 
 describe("toSubscriptionRows", () => {
   it("describes each owned dashboard", () => {
