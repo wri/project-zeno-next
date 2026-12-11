@@ -10,7 +10,7 @@ import {
   type ImageryLegendMeta,
   type LayerImagery,
 } from "@/app/utils/imagery";
-import { SCENE_LIMITS, type Sentinel2Request } from "@/src/features/imagery";
+import type { Sentinel2Request } from "@/src/features/imagery";
 import type { DashboardAoi } from "../api/schemas";
 
 /** The dashboard's area as a map body needs it: outline, label and viewport fit. */
@@ -31,8 +31,9 @@ export interface MapWidgetLayer {
   /** Raster tiles to draw. Empty for client-rendered imagery (`sentinel2`). */
   tileUrl: string;
   /**
-   * Imagery kind: the lowest map zoom the imagery draws at. Below it the tile
-   * source requests nothing, so the widget warns.
+   * Tile imagery (Planet): the lowest map zoom its tiles exist at. Below it
+   * the tile source requests nothing, so the widget warns. Sentinel-2 has
+   * none: it draws at every zoom.
    */
   minZoom?: number;
   /**
@@ -151,7 +152,6 @@ export function mapWidgetLayer(
         kind: "imagery",
         title,
         tileUrl: "",
-        minZoom: SCENE_LIMITS.minZoom,
         sentinel2: request,
         imagery: toLayerImagery(info),
       };

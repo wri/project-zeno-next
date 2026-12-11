@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { SCENE_LIMITS } from "@/src/features/imagery";
-
 import {
   mapWidgetLayer,
   mapWidgetViewportBbox,
@@ -375,11 +373,13 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
     expect(layer?.sentinel2?.windowDays).toBe(30);
   });
 
-  it("carries the browser-rendered imagery's min zoom", () => {
+  it("gives browser-rendered imagery no min zoom, even a saved one", () => {
+    // A legacy widget saved its server mosaic's min zoom; the browser
+    // draws the scenes at every zoom.
     const layer = mapWidgetLayer({
-      imagery: { provider: "sentinel-2", mosaic_id: TOKEN },
+      imagery: { provider: "sentinel-2", mosaic_id: TOKEN, min_zoom: 8 },
     });
-    expect(layer?.minZoom).toBe(SCENE_LIMITS.minZoom);
+    expect(layer?.minZoom).toBeUndefined();
   });
 
   it("carries a tile imagery's saved min zoom, ignoring a missing one", () => {

@@ -554,7 +554,6 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     name: "Satellite Imagery",
     type: "raster",
     visible: true,
-    minzoom: 8,
     imagery: {
       provider: "sentinel-2",
       mosaicId: "token",
