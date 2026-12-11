@@ -19,7 +19,7 @@ export const CAPTURE_STATUS_COPY: Record<
   too_large: {
     card: "Area too large",
     map: "No imagery: this area is too large",
-    panel: `This area is too large for satellite imagery (over ${SCENE_LIMITS.maxAreaKm2.toLocaleString("en")} km²). Pick a smaller area.`,
+    panel: `This area spreads over more than ${SCENE_LIMITS.maxAreaKm2.toLocaleString("en")} km², which is too large for satellite imagery. Pick a smaller area.`,
   },
   error: {
     card: "Search failed",
@@ -27,3 +27,7 @@ export const CAPTURE_STATUS_COPY: Record<
     panel: "Couldn't search for Sentinel-2 scenes.",
   },
 };
+
+/** The Edit popovers' note: Edit adds a capture and keeps the current one. */
+export const EDIT_ADDS_CAPTURE_NOTE =
+  "Adds a new capture. The current one stays in the list.";

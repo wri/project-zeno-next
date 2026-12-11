@@ -1,4 +1,4 @@
-import type { CodeActPart } from "@/app/types/chat";
+import type { CodeActPart } from "@/src/entities/insight";
 
 /**
  * Builds a single self-contained markdown record of how an insight was

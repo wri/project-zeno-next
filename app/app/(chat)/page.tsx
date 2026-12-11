@@ -5,7 +5,7 @@ import useMapStore from "@/app/store/mapStore";
 import {
   DATASET_CARDS,
   NET_FLUX_FEATURE_FLAG,
-  TREE_COVER_LOSS_DATASET_ID,
+  DATASET_IDS,
 } from "@/app/constants/datasets";
 import { getLayerContextFromDatasetCard } from "@/app/utils/datasetCardLayerContext";
 import { buildDatasetLayers } from "@/app/utils/datasetLayerContext";
@@ -29,7 +29,7 @@ export default function NewThread() {
   // NOTE: This is super custom code for ff=net-flux. We should remove asap.
   const defaultDatasetId = isNetFlux
     ? LGMS_NET_FLUX_DATASET_ID
-    : TREE_COVER_LOSS_DATASET_ID;
+    : DATASET_IDS.treeCoverLoss;
 
   useEffect(() => {
     resetChatStore();

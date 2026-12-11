@@ -4,7 +4,7 @@ import { Flex, Tag } from "@chakra-ui/react";
 import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
 import { Feature, FeatureCollection } from "geojson";
 import useMapStore from "@/app/store/mapStore";
-import { CONCESSION_STYLES } from "@/app/types/map";
+import { CONCESSION_STYLES } from "@/src/entities/map";
 import {
   Layer as ManagedLayer,
   GeoJsonEntry,

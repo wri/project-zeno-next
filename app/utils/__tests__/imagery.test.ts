@@ -6,7 +6,6 @@ import {
   imageryCardDescription,
   captureDateLabel,
   captureMetaLabel,
-  formatCaptureDate,
   imageryAttribution,
   imageryCitation,
   imageryCloudNote,
@@ -19,7 +18,6 @@ import {
   imageryZoomTarget,
   isImageryLayerId,
   isImageryTool,
-  sceneCountParam,
   toImageryMeta,
   toLayerImagery,
 } from "@/app/utils/imagery";
@@ -138,7 +136,7 @@ const planetMeta: ImageryLegendMeta = {
 };
 
 describe("imageryLegendParams", () => {
-  it("builds DATES, WINDOW, CLOUD and AREA chips from full metadata", () => {
+  it("builds DATES, CLOUD and AREA chips from full metadata, no WINDOW", () => {
     const params = imageryLegendParams(toImageryMeta(fullMeta));
     expect(params).toEqual([
       {
@@ -146,8 +144,7 @@ describe("imageryLegendParams", () => {
         value: "Jun 12 – Jun 16, 2026",
         maxValueWidth: "26ch",
       },
-      { label: "WINDOW", value: "±30 days" },
-      { label: "CLOUD", value: "< 50%" },
+      { label: "CLOUD", value: "<50%" },
       { label: "AREA", value: "Paracas National Reserve" },
     ]);
   });
@@ -185,6 +182,15 @@ describe("imageryLegendParams", () => {
     ]);
   });
 
+  it.each([
+    [20, "<20%"],
+    [100, "any"],
+  ])("writes a %i% cloud limit as %s", (limit, value) => {
+    expect(
+      imageryLegendParams(toImageryMeta({ max_cloud_cover: limit }))
+    ).toEqual([{ label: "CLOUD", value }]);
+  });
+
   it("falls back to full dates when a bound is unparseable", () => {
     const params = imageryLegendParams(
       toImageryMeta({ start_date: "not-a-date", end_date: "2026-06-16" })
@@ -196,16 +202,16 @@ describe("imageryLegendParams", () => {
 describe("imageryLegendInfo", () => {
   it("mentions scene count, target date and attribution", () => {
     expect(imageryLegendInfo(toImageryMeta(fullMeta))).toBe(
-      "Sentinel-2 true-colour mosaic built from 9 scenes closest to Jun 15, 2026. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic built from 9 scenes closest to Jun 15, 2026. Contains modified Copernicus Sentinel data."
     );
   });
 
   it("singularises one scene and skips missing parts", () => {
     expect(imageryLegendInfo(toImageryMeta({ item_count: 1 }))).toBe(
-      "Sentinel-2 true-colour mosaic built from 1 scene. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic built from 1 scene. Contains modified Copernicus Sentinel data."
     );
     expect(imageryLegendInfo(toImageryMeta({}))).toBe(
-      "Sentinel-2 true-colour mosaic. Contains modified Copernicus Sentinel data."
+      "Sentinel-2 true-color mosaic. Contains modified Copernicus Sentinel data."
     );
   });
 
@@ -217,14 +223,14 @@ describe("imageryLegendInfo", () => {
 
   it("describes and attributes Planet mosaics, skipping null stats", () => {
     expect(imageryLegendInfo(toImageryMeta(planetMeta))).toBe(
-      "Planet monthly true-colour mosaic closest to Jul 1, 2026. Imagery © Planet Labs PBC."
+      "Planet monthly true-color mosaic closest to Jul 1, 2026. Imagery © Planet Labs PBC."
     );
   });
 });
 
 describe("provider display", () => {
   it("labels and attributes Sentinel-2 imagery", () => {
-    expect(imagerySubtitle("sentinel-2")).toBe("Sentinel-2 · True-colour");
+    expect(imagerySubtitle("sentinel-2")).toBe("Sentinel-2 · True color");
     expect(imageryAttribution("sentinel-2")).toBe(
       "Contains modified Copernicus Sentinel data"
     );
@@ -237,9 +243,12 @@ describe("provider display", () => {
 });
 
 describe("imageryCloudNote", () => {
-  it("returns a note above the default cloud limit", () => {
-    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: 80 }))).toBe(
-      "Searched with a loosened cloud-cover limit (80%) — imagery may contain clouds."
+  it.each([
+    [80, "Cloud limit raised to 80%. The imagery may show clouds."],
+    [100, "Cloud limit raised to 100%. The imagery may show clouds."],
+  ])("names the raised limit (%i%) above the default", (limit, note) => {
+    expect(imageryCloudNote(toImageryMeta({ max_cloud_cover: limit }))).toBe(
+      note
     );
   });
 
@@ -258,8 +267,28 @@ describe("imageryCloudNote", () => {
 });
 
 describe("captureDateLabel", () => {
-  it("labels a Sentinel-2 capture by its target date", () => {
-    expect(captureDateLabel(toImageryMeta(fullMeta))).toBe("15 Jun 2026");
+  it.each([
+    ["one day", "2026-11-19", "2026-11-19", "Nov 19, 2026"],
+    ["one month", "2026-11-19", "2026-11-29", "Nov 19–29, 2026"],
+    ["two months", "2026-11-28", "2026-12-03", "Nov 28 – Dec 3, 2026"],
+    ["two years", "2025-12-28", "2026-01-04", "Dec 28, 2025 – Jan 4, 2026"],
+  ])(
+    "labels a Sentinel-2 capture by its image dates over %s",
+    (_span, start, end, label) => {
+      expect(
+        captureDateLabel(
+          toImageryMeta({ ...fullMeta, start_date: start, end_date: end })
+        )
+      ).toBe(label);
+    }
+  );
+
+  it("falls back to the target date while searching or with no images", () => {
+    expect(
+      captureDateLabel(
+        toImageryMeta({ target_date: "2026-12-03", max_cloud_cover: 20 })
+      )
+    ).toBe("Dec 3, 2026");
   });
 
   it("labels a Planet capture by its mosaic month", () => {
@@ -282,18 +311,29 @@ describe("captureDateLabel", () => {
 });
 
 describe("captureMetaLabel", () => {
-  it("combines window, cloud limit and scene count", () => {
+  it("names the provider, then the cloud limit and scene count", () => {
     expect(captureMetaLabel(toImageryMeta(fullMeta))).toBe(
-      "±30 days · cloud <50% · 9 scenes"
+      "Sentinel-2 · cloud <50% · 9 scenes"
     );
-    expect(captureMetaLabel(toImageryMeta({ window_days: 15 }))).toBe(
-      "±15 days"
+    expect(captureMetaLabel(toImageryMeta({ item_count: 1 }))).toBe(
+      "Sentinel-2 · 1 scene"
     );
-    expect(captureMetaLabel(toImageryMeta({ item_count: 1 }))).toBe("1 scene");
     expect(captureMetaLabel(toImageryMeta({ max_cloud_cover: 20 }))).toBe(
-      "cloud <20%"
+      "Sentinel-2 · cloud <20%"
     );
-    expect(captureMetaLabel(toImageryMeta({}))).toBe("");
+    expect(captureMetaLabel(toImageryMeta({}))).toBe("Sentinel-2");
+  });
+
+  it("leaves out the search window", () => {
+    expect(captureMetaLabel(toImageryMeta({ window_days: 15 }))).toBe(
+      "Sentinel-2"
+    );
+  });
+
+  it("says 'any' for a 100% cloud limit, which filters nothing", () => {
+    expect(
+      captureMetaLabel(toImageryMeta({ max_cloud_cover: 100, item_count: 8 }))
+    ).toBe("Sentinel-2 · cloud any · 8 scenes");
   });
 
   it("names Planet and renders no 'null' for its explicit nulls", () => {
@@ -308,11 +348,6 @@ describe("titles and ids", () => {
     );
     expect(imageryLayerTitle()).toBe("Satellite Imagery");
     expect(imageryLayerTitle("garbage")).toBe("Satellite Imagery (garbage)");
-  });
-
-  it("formats capture dates per the design", () => {
-    expect(formatCaptureDate("2026-06-15")).toBe("15 Jun 2026");
-    expect(formatCaptureDate("garbage")).toBe("garbage");
   });
 
   it("builds and recognises imagery layer ids", () => {
@@ -379,14 +414,13 @@ describe("buildImageryGroup", () => {
       kind: "imagery",
       id: "imagery-group",
       title: "Satellite Imagery",
-      subtitle: "Sentinel-2 · True-colour",
+      subtitle: "Sentinel-2 · True color",
       opacity: 80,
       updating: false,
       areaCount: 2,
     });
     expect(group?.params.map((p) => p.label)).toEqual([
       "DATES",
-      "WINDOW",
       "CLOUD",
       "AREA",
     ]);
@@ -394,8 +428,8 @@ describe("buildImageryGroup", () => {
     expect(group?.captures[0]).toMatchObject({
       layerId: "imagery-new",
       live: true,
-      dateLabel: "15 Jun 2026",
-      metaLabel: "±30 days · cloud <50% · 9 scenes",
+      dateLabel: "Jun 12–16, 2026",
+      metaLabel: "Sentinel-2 · cloud <50% · 9 scenes",
     });
     expect(group?.captures[1]).toMatchObject({
       layerId: "imagery-old",
@@ -424,6 +458,29 @@ describe("buildImageryGroup", () => {
 
     const sentinel = buildImageryGroup([imageryLayer("imagery-new")], false);
     expect(sentinel?.metadata).toBeUndefined();
+  });
+
+  it("offers the month Edit only while a Planet capture is live", () => {
+    const planetLive = buildImageryGroup(
+      [
+        imageryLayer("imagery-planet:2026-07", {}, planetMeta),
+        imageryLayer("imagery-new", { visible: false }),
+      ],
+      false
+    );
+    expect(planetLive?.planet).toEqual({
+      layerId: "imagery-planet:2026-07",
+      month: "2026-07",
+    });
+
+    const sentinelLive = buildImageryGroup(
+      [
+        imageryLayer("imagery-new"),
+        imageryLayer("imagery-planet:2026-07", { visible: false }, planetMeta),
+      ],
+      false
+    );
+    expect(sentinelLive?.planet).toBeUndefined();
   });
 
   it("dates every Planet capture, including the undated latest mosaic", () => {
@@ -540,7 +597,10 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     ]);
     // The live capture's Edit and chips, not Planet's.
     expect(group.sentinel2).toEqual({ request, status: "ok" });
-    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+    expect(group.params).toContainEqual({
+      label: "ON TOP",
+      value: "least cloudy",
+    });
   });
 
   it("describes the newest capture but marks none live when none shows", () => {
@@ -591,9 +651,26 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     ).toMatch(/too large/);
   });
 
-  it("shows the scene count as a chip", () => {
-    const group = buildImageryGroup([clientLayer("ok")], false)!;
-    expect(group.params).toContainEqual({ label: "SCENES", value: "1" });
+  it("shows DATES, CLOUD, AREA and ON TOP chips only", () => {
+    const live: Layer = {
+      ...clientLayer("ok"),
+      imagery: {
+        ...clientLayer("ok").imagery!,
+        startDate: "2026-06-14",
+        endDate: "2026-06-14",
+      },
+    };
+    const group = buildImageryGroup([live], false)!;
+    expect(group.params.map((p) => p.label)).toEqual([
+      "DATES",
+      "CLOUD",
+      "AREA",
+      "ON TOP",
+    ]);
+    // The scene count stays in the capture row.
+    expect(group.captures[0].metaLabel).toBe(
+      "Sentinel-2 · cloud <20% · 1 scene"
+    );
   });
 
   it("leaves tiler captures without Edit state", () => {
@@ -742,47 +819,11 @@ describe("imageryCardDescription", () => {
       "No scenes found · cloud <50% · Sentinel-2"
     );
   });
-});
 
-describe("sceneCountParam", () => {
-  const scene = { id: "s" } as never;
-  const summary = { itemCount: 0 };
-
-  it("shows the scenes drawn", () => {
-    expect(
-      sceneCountParam({
-        status: "ok",
-        scenes: [scene, scene],
-        summary,
-        found: 2,
-      })
-    ).toEqual([{ label: "SCENES", value: "2" }]);
-  });
-
-  it("shows the scenes found when the limits dropped some", () => {
-    expect(
-      sceneCountParam({
-        status: "ok",
-        scenes: [scene, scene],
-        summary,
-        found: 130,
-      })
-    ).toEqual([{ label: "SCENES", value: "2 of 130" }]);
-  });
-
-  it("shows zero when no scenes matched", () => {
-    expect(
-      sceneCountParam({ status: "no_scenes", scenes: [], summary, found: 0 })
-    ).toEqual([{ label: "SCENES", value: "0" }]);
-  });
-
-  it("shows nothing while searching, for a too-large area or on error", () => {
-    expect(sceneCountParam({ status: "searching" })).toEqual([]);
-    for (const status of ["too_large", "error"] as const) {
-      expect(
-        sceneCountParam({ status, scenes: [], summary, found: 0 })
-      ).toEqual([]);
-    }
+  it("says 'any' for a 100% cloud limit", () => {
+    expect(imageryCardDescription({ ...meta, maxCloudCover: 100 })).toBe(
+      "Jun 12–16 · cloud any · Sentinel-2"
+    );
   });
 });
 

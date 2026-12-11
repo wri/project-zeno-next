@@ -399,8 +399,7 @@ export default function DashboardAlertsList({
   /**
    * Prepares and saves the alert locations on show, in `format`; a toast
    * follows the file, not the menu. Given only for an area with alert
-   * locations (a GADM country, state or district); without it the location
-   * items are disabled, with the reason.
+   * locations; without it the location items are disabled, with the reason.
    */
   onDownloadLocations?: (format: AlertLocationsFormat) => void;
   onRetry: () => void;

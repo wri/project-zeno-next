@@ -8,7 +8,7 @@ import {
   type InsightVerification,
 } from "@/src/entities/insight";
 import type { AnalysisResult } from "@/src/features/analysis";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /**
  * One analysis as a single panel entry: the insight-level metadata plus every

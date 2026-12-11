@@ -1,6 +1,6 @@
 import type { AnalysisInputs } from "../model/analysis-inputs";
 import type { Chart } from "../model/chart";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { pickChartColors } from "@/app/utils/pickChartColors";
 import { pivotByColorField } from "./pivot-color-field";
 

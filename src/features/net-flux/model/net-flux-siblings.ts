@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { isNetFluxWidget } from "./net-flux-variants";
 
 /**

@@ -1,15 +1,11 @@
 import { Feature, FeatureCollection } from "geojson";
-import {
-  ChatMessage,
-  StreamMessage,
-  AOI,
-  AOISelection,
-} from "@/app/types/chat";
+import { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import { AOI, AOISelection } from "@/src/entities/aoi";
 import useMapStore from "../mapStore";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 import { aoiFeatureRef, GeoJsonEntry } from "../layerManagerSlice";
-import { selectLayerOptions } from "@/app/types/map";
+import { selectLayerOptions } from "@/src/entities/map";
 
 const GLOBAL_LAYER_ID = "Global Layer";
 

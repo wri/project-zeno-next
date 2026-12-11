@@ -13,7 +13,9 @@ import {
 import type {
   DatasetCardConfig,
   DatasetLegendConfig,
+  LegendLabel,
 } from "@/app/constants/datasets";
+import { i18n } from "@/src/shared/lib/i18n";
 
 export interface LegendClass {
   label: string;
@@ -34,7 +36,17 @@ export type LegendSymbology =
       unit: string;
     };
 
-/** Reads a legend config's symbology. `unit` is "" when the dataset has none. */
+/** A class label in the language on show; "" for a stop with no label. */
+function labelText(label: LegendLabel | undefined): string {
+  if (label === undefined) return "";
+  return typeof label === "string" ? i18n.t(label) : label.text;
+}
+
+/**
+ * Reads a legend config's symbology, with class labels in the language on
+ * show. `unit` is "" when the dataset has none; units are symbols, so they
+ * read the same in every language.
+ */
 export function legendSymbology(legend: DatasetLegendConfig): LegendSymbology {
   const { type, items = [], color } = legend;
   const unit = legend.unit ?? "";
@@ -43,14 +55,14 @@ export function legendSymbology(legend: DatasetLegendConfig): LegendSymbology {
     return {
       kind: type,
       colors: items.length > 0 ? items.map((i) => i.color) : [color],
-      minLabel: items[0]?.label ?? "",
-      maxLabel: items[items.length - 1]?.label ?? "",
+      minLabel: labelText(items[0]?.label),
+      maxLabel: labelText(items[items.length - 1]?.label),
       unit,
     };
   }
   return {
     kind: type,
-    classes: items.map((i) => ({ label: i.label ?? "", color: i.color })),
+    classes: items.map((i) => ({ label: labelText(i.label), color: i.color })),
     unit,
   };
 }

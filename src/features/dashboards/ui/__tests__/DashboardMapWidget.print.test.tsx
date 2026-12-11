@@ -73,7 +73,7 @@ vi.mock("@/app/utils/geometryClient", () => ({
   fetchGeometry: vi.fn(() => new Promise(() => {})),
 }));
 
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import type { MapWidgetLayer } from "../../lib/mapWidgets";
 import DashboardMapWidget, { PRINT_READY_ATTR } from "../DashboardMapWidget";
 
@@ -177,16 +177,16 @@ describe("DashboardMapWidget legend", () => {
   it("shows three classes collapsed, and the rest on request", () => {
     renderMap({ layer: landCoverLayer });
 
-    expect(screen.getByText("short vegetation")).toBeTruthy();
-    expect(screen.queryByText("water")).toBeNull();
+    expect(screen.getByText("Short vegetation")).toBeTruthy();
+    expect(screen.queryByText("Water")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+6 more" }));
-    expect(screen.getByText("water")).toBeTruthy();
+    expect(screen.getByText("Water")).toBeTruthy();
   });
 
   it("prints the legend open, with every class and the note, and no buttons", () => {
     renderMap({ print: true, layer: landCoverLayer });
 
-    expect(screen.getByText("built-up")).toBeTruthy();
+    expect(screen.getByText("Built-up")).toBeTruthy();
     expect(screen.getByText(/^Single-year global land cover/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show less" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Layer opacity" })).toBeNull();
@@ -196,7 +196,7 @@ describe("DashboardMapWidget legend", () => {
     renderMap({
       layer: {
         ...layer,
-        datasetId: TREE_COVER_LOSS_DATASET_ID,
+        datasetId: DATASET_IDS.treeCoverLoss,
         context: {
           tileUrl: "https://example.test/pf/{z}/{x}/{y}.png",
           name: "primary_forest",

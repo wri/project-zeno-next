@@ -7,37 +7,66 @@ import {
   Switch,
   Text,
 } from "@chakra-ui/react";
-import { BellIcon, CaretDownIcon, InfoIcon } from "@phosphor-icons/react";
-import { useId, useState, type ReactNode } from "react";
+import {
+  BellIcon,
+  CaretDownIcon,
+  CheckIcon,
+  InfoIcon,
+  LockIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
+import type { Dashboard } from "../api/schemas";
+import { NRT_MONITORING } from "../lib/analysis-templates";
 import BetaTag from "./BetaTag";
 import { useSetEmailSubscription } from "./dashboardQueries";
+import {
+  useApplyAnalysisTemplate,
+  useAppliedAnalysisTemplates,
+  useTemplateOffer,
+} from "./useApplyAnalysisTemplate";
 
 // The design's tint for the button when hovered, open or on. The theme has
 // no match: primary.25 is lighter and primary.50 darker.
 const ALERTS_TINT = "#F0F4FF";
 
+// Marks the template requests this menu sends, so it can tell its own add
+// apart from the banner's and the cards'.
+const MENU_SOURCE = "alerts-menu";
+
 /**
  * The header's alerts button and its popover with the email switch for the
  * dashboard's integrated alerts, and a link to all subscriptions. While
  * alerts are off the button invites ("Get alerts"); once on, it reads
- * "Alerts" with the channel.
+ * "Alerts" with the channel. Only the owner gets it (the header checks).
+ *
+ * Each row keeps its own eligibility: on a dashboard that can't have email
+ * for its dataset yet, the row is locked (the switch off and disabled, the
+ * reason under it) and offers the section that unlocks it (`SectionUnlock`).
  */
 export default function DashboardAlertsMenu({
-  dashboardId,
-  areaName,
-  emailEnabled,
+  dashboard,
 }: {
-  dashboardId: string;
-  areaName: string;
-  emailEnabled: boolean;
+  dashboard: Dashboard;
 }) {
   const { t } = useTranslation();
+  const areaName = dashboard.aois[0]?.name ?? dashboard.name;
+  const emailOn = !!dashboard.subscriptions?.emailEnabled;
+  const emailLocked = !dashboard.eligible_for_subscription;
+  const emailSwitch = useRef<HTMLInputElement>(null);
   // One trigger for the popover and the tooltip.
   const triggerId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,7 +85,7 @@ export default function DashboardAlertsMenu({
 
   function setEmailEnabled(enabled: boolean) {
     setEmail.mutate(
-      { id: dashboardId, enabled },
+      { id: dashboard.id, enabled },
       // Only off to on is confirmed: Undo and the switch turn it off quietly.
       { onSuccess: enabled ? confirmAlertsOn : undefined }
     );
@@ -96,10 +125,8 @@ export default function DashboardAlertsMenu({
         // Only the invitation names the area. Hidden over the open menu,
         // whose title names it. While held shut, the tooltip still reports a
         // keyboard-focus open but never a close, so that request is not stored.
-        open={tooltipOpen && !emailEnabled && !menuOpen}
-        onOpenChange={(e) =>
-          setTooltipOpen(e.open && !emailEnabled && !menuOpen)
-        }
+        open={tooltipOpen && !emailOn && !menuOpen}
+        onOpenChange={(e) => setTooltipOpen(e.open && !emailOn && !menuOpen)}
       >
         <Popover.Trigger asChild>
           <Button
@@ -109,20 +136,20 @@ export default function DashboardAlertsMenu({
             gap="6px"
             rounded="sm"
             borderColor="primary.500"
-            bg={emailEnabled ? ALERTS_TINT : "white"}
+            bg={emailOn ? ALERTS_TINT : "white"}
             fontSize="13px"
             fontWeight="medium"
             color="primary.500"
             _hover={{ bg: ALERTS_TINT }}
             _focusVisible={{ bg: ALERTS_TINT }}
             _expanded={{ bg: ALERTS_TINT }}
-            aria-label={emailEnabled ? undefined : getAlertsLabel}
+            aria-label={emailOn ? undefined : getAlertsLabel}
           >
             <BellIcon size={16} />
-            {emailEnabled
+            {emailOn
               ? t("dashboards.alertsMenu.button")
               : t("dashboards.alertsMenu.get")}
-            {emailEnabled && (
+            {emailOn && (
               <Box as="span" bg="white" rounded="lg" px="6px">
                 <Text
                   as="span"
@@ -155,9 +182,22 @@ export default function DashboardAlertsMenu({
                 label={t("dashboards.alertsMenu.email")}
                 switchLabel={t("dashboards.alertsMenu.email.switch")}
                 beta
-                checked={emailEnabled}
+                checked={emailOn}
                 disabled={setEmail.isPending}
                 onChange={setEmailEnabled}
+                lockedReason={
+                  emailLocked
+                    ? t("dashboards.alertsMenu.email.ineligible")
+                    : undefined
+                }
+                inputRef={emailSwitch}
+                action={
+                  <SectionUnlock
+                    dashboard={dashboard}
+                    locked={emailLocked}
+                    unlockedFocus={emailSwitch}
+                  />
+                }
               >
                 {t("dashboards.alertsMenu.email.description")}
               </AlertRow>
@@ -195,6 +235,9 @@ function AlertRow({
   checked,
   disabled,
   onChange,
+  lockedReason,
+  inputRef,
+  action,
   children,
 }: {
   label: string;
@@ -204,19 +247,28 @@ function AlertRow({
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
+  /** Why the row is locked; shown under the description and describes the switch. A reason disables the switch. */
+  lockedReason?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  /** Under the description: the row's way to unlock, or its outcome. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
+  const reasonId = useId();
   return (
     <Flex gap="12px" align="flex-start">
       <Switch.Root
         size="sm"
         checked={checked}
         onCheckedChange={(e) => onChange(e.checked)}
-        disabled={disabled}
+        disabled={disabled || lockedReason !== undefined}
         colorPalette="primary"
         aria-label={switchLabel}
       >
-        <Switch.HiddenInput />
+        <Switch.HiddenInput
+          ref={inputRef}
+          aria-describedby={lockedReason ? reasonId : undefined}
+        />
         <Switch.Control>
           <Switch.Thumb bg="white" />
         </Switch.Control>
@@ -231,7 +283,136 @@ function AlertRow({
         <Text fontSize="12px" lineHeight="17px" color="neutral.500">
           {children}
         </Text>
+        {lockedReason && (
+          <RowNote
+            id={reasonId}
+            fontWeight="medium"
+            icon={<LockIcon size={14} />}
+          >
+            {lockedReason}
+          </RowNote>
+        )}
+        {action}
       </Flex>
     </Flex>
+  );
+}
+
+/** A caption line under a row's description: an icon and a short text. */
+function RowNote({
+  icon,
+  iconColor,
+  id,
+  fontWeight,
+  children,
+}: {
+  icon: ReactNode;
+  iconColor?: string;
+  id?: string;
+  fontWeight?: "medium";
+  children: ReactNode;
+}) {
+  return (
+    <Flex
+      id={id}
+      mt="6px"
+      gap="6px"
+      align="center"
+      fontSize="12px"
+      lineHeight="17px"
+      fontWeight={fontWeight}
+      color="neutral.600"
+    >
+      <Box flexShrink={0} color={iconColor}>
+        {icon}
+      </Box>
+      {children}
+    </Flex>
+  );
+}
+
+/**
+ * The Integrated alerts row's way to unlock: the button that adds the Near
+ * real-time monitoring section. Offered only when the alerts banner would
+ * offer it. The confirmation shows only after this menu's own add. The page
+ * does not scroll to the new section: the menu stays open where it is.
+ */
+function SectionUnlock({
+  dashboard,
+  locked,
+  unlockedFocus,
+}: {
+  dashboard: Dashboard;
+  locked: boolean;
+  /** Takes focus once this button's add unlocks the row, if focus has fallen to the page. */
+  unlockedFocus: RefObject<HTMLInputElement | null>;
+}) {
+  const { t } = useTranslation();
+  const offer = useTemplateOffer(dashboard, NRT_MONITORING, locked);
+  const apply = useApplyAnalysisTemplate(dashboard.id, {
+    source: MENU_SOURCE,
+    scrollToSection: false,
+  });
+  const added = useAppliedAnalysisTemplates(dashboard.id, MENU_SOURCE).includes(
+    NRT_MONITORING
+  );
+
+  // The mutation belongs to the header copy that clicked (and resets when the
+  // dashboard changes), so only that copy moves focus, once the button that
+  // had it is gone.
+  useEffect(() => {
+    if (
+      !locked &&
+      apply.isSuccess &&
+      document.activeElement === document.body
+    ) {
+      unlockedFocus.current?.focus({ preventScroll: true });
+    }
+  }, [locked, apply.isSuccess, unlockedFocus]);
+
+  return (
+    <>
+      {offer && (
+        <Button
+          variant="outline"
+          alignSelf="flex-start"
+          mt="8px"
+          h="24px"
+          px="8px"
+          gap="4px"
+          rounded="sm"
+          borderColor="primary.500"
+          bg="white"
+          fontSize="12px"
+          fontWeight="medium"
+          color="primary.500"
+          _hover={{ bg: ALERTS_TINT }}
+          _disabled={{
+            opacity: 1,
+            borderColor: "primary.200",
+            bg: "primary.25",
+            color: "primary.400",
+          }}
+          loading={offer === "building"}
+          loadingText={t("dashboards.alertsStrip.adding")}
+          disabled={offer !== "idle"}
+          onClick={() => apply.mutate(NRT_MONITORING)}
+        >
+          <PlusIcon size={14} />
+          {t("dashboards.alertsStrip.add")}
+        </Button>
+      )}
+      {/* Present before its text arrives, so screen readers announce it. */}
+      <Box role="status">
+        {!locked && added && (
+          <RowNote
+            iconColor="green.500"
+            icon={<CheckIcon size={14} weight="bold" />}
+          >
+            {t("dashboards.alertsMenu.email.added")}
+          </RowNote>
+        )}
+      </Box>
+    </>
   );
 }

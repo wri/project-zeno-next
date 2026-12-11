@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildInsightChatMessages } from "@/app/lib/insight-chat-messages";
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 
 const TS = "2026-06-02T00:00:00.000Z";
 const TRACE = "trace-123";

@@ -12,8 +12,8 @@ vi.mock("@/app/store/mapStore", () => ({
 }));
 
 import { showBoundaryLayerTool } from "../showBoundaryLayer";
-import type { StreamMessage } from "@/app/types/chat";
-import type { LayerId } from "@/app/types/map";
+import type { StreamMessage } from "@/src/entities/chat";
+import type { LayerId } from "@/src/entities/map";
 
 function message(source?: string): StreamMessage {
   return {
