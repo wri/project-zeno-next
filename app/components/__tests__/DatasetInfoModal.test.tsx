@@ -9,7 +9,7 @@
  * response, and it is the only LGMS panel a regular user can open — the agent
  * hides LGMS behind the experimental profile. So the card carries the
  * approved copy, and the backend catalog entry should take it too (see
- * lgms-metadata.ts).
+ * dataset-metadata/lgms.ts).
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";

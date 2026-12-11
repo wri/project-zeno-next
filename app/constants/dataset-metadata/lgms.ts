@@ -9,18 +9,14 @@
  * overview instead — so these cards deliberately declare none.
  */
 
+import { bullets, link, numbered, paragraphs } from "./markdown";
+
 export type LgmsLayerMetadata = {
   summary: string;
   description: string;
   cautions: string;
   citation: string;
 };
-
-const paragraphs = (items: string[]) => items.join("\n\n");
-const numbered = (items: string[]) =>
-  items.map((item, i) => `${i + 1}. ${item}`).join("\n");
-const bullets = (items: string[]) => items.join("\n");
-const link = (url: string) => `[${url}](${url})`;
 
 const LGMS_PREPRINT = "https://www.researchsquare.com/article/rs-10244608/v1";
 
