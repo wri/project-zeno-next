@@ -255,6 +255,23 @@ describe("Copy citation", () => {
     );
   });
 
+  it("keeps the URL of a link whose text is a name", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
+    renderModal({
+      dataset_name: "Some dataset",
+      citation:
+        "Maps based on [GLAD land cover](https://example.org/glad) and [https://doi.org/10.1/x](https://doi.org/10.1/x).",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Copy citation" }));
+
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(
+      "Maps based on GLAD land cover (https://example.org/glad) and https://doi.org/10.1/x."
+    );
+  });
+
   it("is only offered with a citation", () => {
     renderModal({ dataset_name: "Some dataset", description: "A description" });
 

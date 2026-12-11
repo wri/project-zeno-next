@@ -167,9 +167,12 @@ export function DatasetInfoModal({
                 ))}
               </Flex>
             )}
+            {/* remark-breaks already turns each newline into a <br>, so no
+                pre-wrap here: it showed the newline as well, an empty line
+                after every break. Long URLs in the text still wrap. */}
             <Dialog.Description
               asChild
-              css={{ "& p": { whiteSpace: "pre-wrap" } }}
+              css={{ "& p, & li": { overflowWrap: "break-word" } }}
             >
               <Stack
                 gap="5"
@@ -218,12 +221,17 @@ export function DatasetInfoModal({
 }
 
 /**
- * Copies the citation as plain text: a markdown link becomes its text (the
- * catalog writes source links as `[url](url)`), and emphasis marks go.
+ * Copies the citation as plain text: a markdown link keeps its URL, as the
+ * URL alone when the link text is the URL and as `text (url)` when the text
+ * is a name, and emphasis marks go.
  */
 function CopyCitationButton({ citation }: { citation: string }) {
   const clipboard = useClipboard({
-    value: citation.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*/g, ""),
+    value: citation
+      .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (_, text: string, url: string) =>
+        !url || text === url ? text : `${text} (${url})`
+      )
+      .replace(/\*/g, ""),
   });
 
   return (
