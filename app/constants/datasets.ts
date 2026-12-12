@@ -2,12 +2,25 @@ import type { DatasetInfo } from "@/src/entities/dataset";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 
 import {
+  FOREST_GHG_NET_FLUX_METADATA,
+  GRASSLANDS_METADATA,
+  INTEGRATED_ALERTS_METADATA,
+  INTACT_FOREST_METADATA,
+  LAND_COVER_METADATA,
   LGMS_AGRICULTURE_METADATA,
   LGMS_CROPLAND_METADATA,
   LGMS_LIVESTOCK_METADATA,
   LGMS_LULUCF_METADATA,
   LGMS_NET_FLUX_METADATA,
-} from "./lgms-metadata";
+  NATURAL_LANDS_LAYER_DESCRIPTION,
+  NATURAL_LANDS_METADATA,
+  PRIMARY_FOREST_METADATA,
+  TREE_COVER_GAIN_METADATA,
+  TREE_COVER_LOSS_DRIVERS_METADATA,
+  TREE_COVER_LOSS_FIRES_METADATA,
+  TREE_COVER_LOSS_METADATA,
+  TREE_COVER_METADATA,
+} from "./dataset-metadata";
 
 const EOAPI_HOST =
   import.meta.env.NEXT_PUBLIC_EOAPI_HOST ||
@@ -188,9 +201,6 @@ const IFL_REDUCTION_LABELS: Record<
   "2020-2025": "datasets.intactForest.legend.reduction2020",
 };
 
-const IFL_DESCRIPTION =
-  "The Intact Forest Landscapes (IFL) data set identifies unbroken expanses of natural ecosystems within the zone of forest extent that show no signs of significant human activity and are large enough that all native biodiversity, including viable populations of wide-ranging species, could be maintained.";
-
 /**
  * Shared by the standalone card and the context sub-layer: the backend serves
  * both from the same v2025 raster, so one drifting from the other would show
@@ -214,9 +224,6 @@ const IFL_LEGEND: DatasetLegendConfig = {
 };
 
 const SBTN_NATURAL_LANDS_TITLE = "SBTN Natural lands (2020)";
-
-const SBTN_NATURAL_LANDS_DESCRIPTION =
-  "The SBTN Natural Lands Map v1.1 is a 2020 baseline map of natural and non-natural land covers intended for use by companies setting science-based targets for nature, specifically the SBTN Land target #1: no conversion of natural ecosystems. This map is global with 30m resolution and was made by compiling existing global and regional data including the GLAD Global Land Cover and Change data, ESA WorldCover, and many other land cover and use datasets.";
 
 /**
  * The natural classes (raster values 2-11) of the SBTN Natural Lands Map, as
@@ -329,7 +336,7 @@ function sbtnSingleClassLayer({
     dataset_id: DATASET_IDS.naturalLands,
     dataset_name: "SBTN Natural Lands Map",
     context_layer: null,
-    description: SBTN_NATURAL_LANDS_DESCRIPTION,
+    description: NATURAL_LANDS_LAYER_DESCRIPTION,
     legend: {
       title,
       color,
@@ -370,8 +377,7 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
     dataset_id: DATASET_IDS.primaryForest,
     dataset_name: "Primary Forests",
     context_layer: null as string | null,
-    description:
-      "Primary forests are among the most biodiverse forests, providing a multitude of ecosystem services, making them crucial to monitor for national land use planning and carbon accounting. This dataset defines primary forests as mature natural humid tropical forest cover that has not been completely cleared and regrown in recent history. Researchers classified Landsat images into primary forest data using a separate algorithm for each region. The dataset maps the extent of primary forests in the global pan-tropical regions in 2001 at 30-meter resolution.",
+    description: PRIMARY_FOREST_METADATA.description,
     legend: {
       title: "Primary Forests (2001)",
       color: PRIMARY_FOREST_COLOR,
@@ -392,7 +398,7 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
     dataset_id: DATASET_IDS.intactForest,
     dataset_name: "Intact Forest Landscapes",
     context_layer: null as string | null,
-    description: IFL_DESCRIPTION,
+    description: INTACT_FOREST_METADATA.description,
     legend: IFL_LEGEND,
     // Styling for the v2021 *vector* build of the same layer. The backend
     // stopped sending it (project-zeno "remove IFL vector tile for now as it
@@ -565,6 +571,16 @@ const lgmsEmissionsLegend = (
   note,
 });
 
+/**
+ * Each card's description, methodology, cautions and citation are copied
+ * verbatim from its entry in project-zeno's `src/agent/datasets/catalog/`
+ * (main 5626d01b) into `./dataset-metadata/`, one file per dataset. The agent
+ * sends that text with a picked dataset, so the chat card's info modal shows
+ * it; copying it keeps the Data catalog and map legend modals the same. Change
+ * the YAML first, then copy it here. Exceptions: LGMS keeps its approved copy
+ * (see dataset-metadata/lgms.ts), and Primary Forests and Intact Forest
+ * Landscapes have no catalog entry.
+ */
 export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
     dataset_id: DATASET_IDS.integratedAlerts,
@@ -578,12 +594,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     resolution: "10 m",
     geographic_coverage: "global",
     provider: "GFW",
-    description:
-      "Integrated Alerts aggregates near-real-time deforestation and vegetation disturbance alerts from DIST-ALERT, GLAD-L, GLAD-S2, and RADD into a single 10-meter global layer. Alerts are classified by confidence level: low, high, and highest.",
-    methodology:
-      "The integrated layer combines DIST-ALERT, GLAD-L, GLAD-S2, and RADD alerts on a common 10-meter grid, avoiding double counting of overlapping alerts by classifying them at a higher confidence level. Alerts from multiple systems within 180 days are treated as a single event.",
-    citation:
-      '"Global Integrated Disturbance Alerts". UMD/GLAD and WUR, accessed through Global Forest Watch.',
+    ...INTEGRATED_ALERTS_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/gfw_integrated_dist_alerts/latest/dynamic/{z}/{x}/{y}.png?render_type=true_color",
     legend: {
@@ -610,8 +621,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "GLAD / GPW",
     categories: ["land-use"],
-    description:
-      "This Global Land Cover dataset is a combination of two global datasets: the GLAD Land Cover and Land Use Change annual data and the Global Pasture Watch Grassland Class Collection 2 Cultivated Grasslands annual data. This combination is annual from 2015 through 2024. This dataset shows land covers and uses including: bare ground and sparsevegetation, short vegetation, tree cover, wetlands, water, snow/ice, cropland, cultivated grasslands, and built-up land.",
+    ...LAND_COVER_METADATA,
     tile_url: `${EOAPI_HOST}/raster/collections/global-land-cover-v-2/items/global-land-cover-2024/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%221%22%3A%20%5B254%2C%20254%2C%20204%5D%2C%222%22%3A%20%5B185%2C%20185%2C%2030%5D%2C%223%22%3A%20%5B36%2C%20110%2C%2036%5D%2C%224%22%3A%20%5B116%2C%20214%2C%20180%5D%2C%225%22%3A%20%5B107%2C%20174%2C%20214%5D%2C%226%22%3A%20%5B172%2C%20209%2C%20232%5D%2C%227%22%3A%20%5B255%2C%20241%2C%20131%5D%2C%228%22%3A%20%5B232%2C%20118%2C%2093%5D%2C%229%22%3A%20%5B255%2C%20205%2C%20115%5D%7D&assets=asset&expression=asset%2A%28asset%3C10%29%2A%28asset%3E0%29&asset_as_band=True`,
     legend: {
       title: "Global land cover (2024)",
@@ -646,8 +656,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "GPW Consortium, LCL",
     categories: ["land-use"],
-    description:
-      "Annual 30 m maps of global natural/semi-natural grassland extent from 2000 to 2022. This dataset defines grasslands very broadly such that they encompass grasslands, shrublands, and savannas by including any land cover type which contains at least 30% of dry or wet low vegetation, dominated by grasses and forbs (less than 3 meters) and a: maximum of 50% tree canopy cover (greater than 5 meters), a maximum of 70% of other woody vegetation (scrubs and open shrubland), and a maximum of 50% active cropland cover in mosaic landscapes of cropland & other vegetation.",
+    ...GRASSLANDS_METADATA,
     tile_url: `${EOAPI_HOST}/raster/collections/grasslands-v-1/items/grasslands-2022/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%220%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%2C%20%221%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%2C%20%222%22%3A%20%5B255%2C%20153%2C%2022%2C%20255%5D%2C%20%223%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%7D&assets=asset&expression=asset%2A%28asset%3C4%29%2A%28asset%3E%3D0%29&asset_as_band=True`,
     legend: {
       title: "Global Grasslands (2000-2022)",
@@ -670,7 +679,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "SBTN, WRI",
     categories: ["land-use"],
-    description: SBTN_NATURAL_LANDS_DESCRIPTION,
+    ...NATURAL_LANDS_METADATA,
     tile_url: `${EOAPI_HOST}/raster/collections/natural-lands-v-1-1/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%222%22%3A%20%5B36%2C%20110%2C%2036%2C%20255%5D%2C%20%223%22%3A%20%5B185%2C%20185%2C%2030%2C%20255%5D%2C%20%224%22%3A%20%5B107%2C%20174%2C%20214%2C%20255%5D%2C%20%225%22%3A%20%5B6%2C%20162%2C%20133%2C%20255%5D%2C%20%226%22%3A%20%5B254%2C%20254%2C%20204%2C%20255%5D%2C%20%227%22%3A%20%5B172%2C%20209%2C%20232%2C%20255%5D%2C%20%228%22%3A%20%5B88%2C%20149%2C%2088%2C%20255%5D%2C%20%229%22%3A%20%5B9%2C%2061%2C%209%2C%20255%5D%2C%20%2210%22%3A%20%5B219%2C%20219%2C%20123%2C%20255%5D%2C%20%2211%22%3A%20%5B153%2C%20153%2C%2026%2C%20255%5D%2C%20%2212%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2213%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2214%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2215%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2216%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2217%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2218%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2219%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2220%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2221%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%7D&assets=asset&expression=asset%2A%28asset%3C22%29%2A%28asset%3E1%29&asset_as_band=True`,
     legend: {
       title: SBTN_NATURAL_LANDS_TITLE,
@@ -700,7 +709,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     provider: "IFL Mapping Team",
     categories: ["forests"],
     viewOnly: true,
-    description: IFL_DESCRIPTION,
+    ...INTACT_FOREST_METADATA,
     tile_url: INTACT_FOREST_TILE_URL,
     legend: IFL_LEGEND,
   },
@@ -717,7 +726,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     provider: "UMD/GLAD",
     categories: ["forests"],
     viewOnly: true,
-    description: CONTEXT_LAYER_METADATA.primary_forest.description,
+    ...PRIMARY_FOREST_METADATA,
     tile_url: PRIMARY_FOREST_TILE_URL,
     legend: CONTEXT_LAYER_METADATA.primary_forest.legend,
   },
@@ -735,8 +744,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     defaultStartYear: 2001,
     defaultEndYear: 2025,
     categories: ["forests", "disturbance"],
-    description:
-      "Tree Cover Loss (Hansen/UMD/GLAD) maps annual global forest loss from 2001 to 2025 at 30-meter resolution using Landsat satellite imagery. It detects stand-replacement disturbances in vegetation over 5 meters tall, including natural forests and plantations. The dataset supports monitoring annual tree cover loss and deforestation trends, fire impacts, and forestry practices, and is widely used for conservation, land-use planning, and environmental policy analysis.",
+    ...TREE_COVER_LOSS_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30&render_type=true_color",
     legend: {
@@ -764,8 +772,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "WRI / Google",
     categories: ["forests", "disturbance"],
-    description:
-      "Shows the primary driver or cause of tree cover loss over the entire range 2001-2025. Driver classes are permanent agriculture, hard commodities, shifting cultivation, logging, wildfire, settlements & infrastructure, and other natural disturbances.",
+    ...TREE_COVER_LOSS_DRIVERS_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/wri_google_tree_cover_loss_drivers/v1.12/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30&render_type=true_color",
     legend: {
@@ -797,8 +804,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "UMD",
     categories: ["forests"],
-    description:
-      "Tree Cover Gain (Hansen/UMD/GLAD) identifies areas where new tree canopy was established between 2000 and 2012 at 30-meter resolution, using Landsat 7 imagery. It captures both  natural forest regrowth and tree plantation cycles, and is useful for tracking large-scale forest recovery trends. Users should note that it is a cumulative layer and should not be combined directly with loss or tree cover data to calculate net change.",
+    ...TREE_COVER_GAIN_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/umd_tree_cover_gain_from_height/latest/default/{z}/{x}/{y}.png",
     legend: {
@@ -825,8 +831,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "UMD",
     categories: ["forests"],
-    description:
-      "Tree Cover provides global percent tree canopy cover at 30-meter resolution for the year 2000 based on Landsat 7 imagery. It represents the density of vegetation over 5 meters tall, including both natural forests and plantations. This dataset is useful for establishing historical baselines and comparing tree cover density across different landscapes.",
+    ...TREE_COVER_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/umd_tree_cover_density_2000/v1.8/tcd_30/{z}/{x}/{y}.png",
     legend: {
@@ -854,14 +859,9 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     defaultStartYear: 2001,
     defaultEndYear: 2025,
     categories: ["forests", "disturbance", "wildfires"],
-    description:
-      "Tree Cover Loss due to Fires (Hansen/UMD/GLAD) maps annual global tree cover loss attributed to fire from 2001 to 2025 at 30-meter resolution. This subset of the broader Tree Cover Loss dataset isolates fire-driven stand-replacement disturbances in vegetation over 5 meters tall, helping users understand where fire is a dominant driver of forest loss.",
+    ...TREE_COVER_LOSS_FIRES_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/umd_tree_cover_loss_from_fires/latest/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30&render_type=true_color",
-    methodology:
-      "Tree cover loss due to fires is derived by overlaying the Hansen/UMD/GLAD global annual tree cover loss dataset with the MCD64A1 burned area product (MODIS). A tree cover loss pixel (30 m) is attributed to fire when a MODIS burned area detection occurs within the same 500 m grid cell and calendar year. Only stand-replacement disturbances in woody vegetation taller than 5 m are included, at the selected canopy density threshold.",
-    citation:
-      'Hansen, M. C., P. V. Potapov, R. Moore, M. Hancher, S. A. Turubanova, A. Tyukavina, D. Thau, S. V. Stehman, S. J. Goetz, T. R. Loveland, A. Kommareddy, A. Egorov, L. Chini, C. O. Justice, and J. R. G. Townshend. 2013. "High-Resolution Global Maps of 21st-Century Forest Cover Change." *Science* 342 (6160): 850–53. https://doi.org/10.1126/science.1244693',
     legend: {
       title: "Tree cover loss due to fires (2001-2025)",
       color: "#9A5B50 ",
@@ -890,8 +890,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     geographic_coverage: "global",
     provider: "WRI",
     categories: ["disturbance", "ghg-fluxes", "forests"],
-    description:
-      "Maps the balance between emissions from forest disturbances and carbon removals from forest growth between 2001 and 2025, using a globally consistent model. This dataset supports climate reporting, forest-based mitigation strategies, and greenhouse gas inventories by identifying where forests are contributing to or helping mitigate climate change.",
+    ...FOREST_GHG_NET_FLUX_METADATA,
     tile_url:
       "https://tiles.globalforestwatch.org/gfw_forest_carbon_net_flux/latest/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30",
     legend: {

@@ -7,8 +7,9 @@
  * The Data Catalog builds this modal straight from the static card
  * (a DatasetCardConfig passed as DatasetDetails) rather than from an agent
  * response, and it is the only LGMS panel a regular user can open — the agent
- * hides LGMS behind the experimental profile. So the card has to carry the
- * same copy as the backend catalog entry.
+ * hides LGMS behind the experimental profile. So the card carries the
+ * approved copy, and the backend catalog entry should take it too (see
+ * dataset-metadata/lgms.ts).
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -251,6 +252,23 @@ describe("Copy citation", () => {
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(
       "Hansen et al. 2013. Science 342. Data: https://example.org/data"
+    );
+  });
+
+  it("keeps the URL of a link whose text is a name", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
+    renderModal({
+      dataset_name: "Some dataset",
+      citation:
+        "Maps based on [GLAD land cover](https://example.org/glad) and [https://doi.org/10.1/x](https://doi.org/10.1/x).",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Copy citation" }));
+
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(
+      "Maps based on GLAD land cover (https://example.org/glad) and https://doi.org/10.1/x."
     );
   });
 

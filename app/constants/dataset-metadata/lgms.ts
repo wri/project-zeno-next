@@ -1,13 +1,15 @@
 /**
  * Data Catalog info-modal text for the LGMS dataset family, from David Gibbs'
- * approved dataset-menu entries (2026-09-17, PZB-1346). The net-AFOLU entry is
- * also mirrored in the backend catalog (`land_ghg_inventory.yml` in
- * project-zeno); the sector layers are client-only. The modal builds from these
- * cards rather than from an agent response, so the two have to stay in step.
+ * approved dataset-menu entries (2026-09-17, PZB-1346). The backend catalog
+ * (`land_ghg_inventory.yml` in project-zeno) has its own, different text for
+ * the net-AFOLU entry, which the agent sends with a picked LGMS dataset; it
+ * should take this approved copy. The sector layers are client-only.
  *
  * His entries have no Methodology block — the methodology sentence closes each
  * overview instead — so these cards deliberately declare none.
  */
+
+import { bullets, link, numbered, paragraphs } from "./markdown";
 
 export type LgmsLayerMetadata = {
   summary: string;
@@ -15,12 +17,6 @@ export type LgmsLayerMetadata = {
   cautions: string;
   citation: string;
 };
-
-const paragraphs = (items: string[]) => items.join("\n\n");
-const numbered = (items: string[]) =>
-  items.map((item, i) => `${i + 1}. ${item}`).join("\n");
-const bullets = (items: string[]) => items.join("\n");
-const link = (url: string) => `[${url}](${url})`;
 
 const LGMS_PREPRINT = "https://www.researchsquare.com/article/rs-10244608/v1";
 
