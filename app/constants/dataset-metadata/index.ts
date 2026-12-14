@@ -1,7 +1,18 @@
 // The text in this folder was copied from the project-zeno dataset catalog at
 // main 5626d01b and edited for display in the app on 2026-12-11 (formatting
-// and clear errors). The catalog YAML still has the original text.
+// and clear errors). The catalog YAML still has the original text. The
+// boundary layers' text comes from elsewhere (see boundaries/index.ts).
 
+export {
+  INDIGENOUS_LANDS_METADATA,
+  KEY_BIODIVERSITY_AREAS_METADATA,
+  LOGGING_CONCESSIONS_METADATA,
+  MINING_CONCESSIONS_METADATA,
+  OIL_PALM_CONCESSIONS_METADATA,
+  PROTECTED_AREAS_METADATA,
+  RSPO_OIL_PALM_CONCESSIONS_METADATA,
+  WOOD_FIBER_CONCESSIONS_METADATA,
+} from "./boundaries";
 export { FOREST_GHG_NET_FLUX_METADATA } from "./forest-ghg-net-flux";
 export { GRASSLANDS_METADATA } from "./grasslands";
 export { INTACT_FOREST_METADATA } from "./intact-forest";
