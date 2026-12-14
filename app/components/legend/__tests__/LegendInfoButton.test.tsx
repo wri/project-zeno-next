@@ -21,7 +21,7 @@ describe("LegendInfoButton", () => {
       <LegendInfoButton
         entry={{
           title: "Tree cover loss",
-          info: { kind: "dataset", card: datasetCardInfo(card) },
+          info: datasetCardInfo(card),
         }}
       />
     );
@@ -44,8 +44,7 @@ describe("LegendInfoButton", () => {
         entry={{
           title: "SBTN Natural forest (2020)",
           info: {
-            kind: "dataset",
-            card: datasetCardInfo(DATASET_CARD_BY_ID[3]),
+            ...datasetCardInfo(DATASET_CARD_BY_ID[3]),
             note: "Tree cover loss is restricted to natural forest.",
           },
         }}
@@ -77,7 +76,7 @@ describe("LayerEntry", () => {
         title="Tree cover loss (2001-2025)"
         opacity={80}
         symbology={null}
-        info={{ kind: "dataset", card: datasetCardInfo(card) }}
+        info={datasetCardInfo(card)}
         onLayerAction={() => {}}
       />
     );

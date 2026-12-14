@@ -23,6 +23,7 @@ export function LegendInfoButton({
   const label = t("infoTooltip.about", { about: title });
 
   if (!info) return null;
+  const { note, ...card } = info;
 
   return (
     <>
@@ -32,8 +33,8 @@ export function LegendInfoButton({
       <DatasetInfoModal
         isOpen={open}
         onClose={onClose}
-        {...info.card}
-        onMap={{ note: info.note }}
+        {...card}
+        onMap={{ note }}
       />
     </>
   );

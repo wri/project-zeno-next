@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Box, Text } from "@chakra-ui/react";
 
 import {
@@ -202,13 +202,9 @@ export function useLegendHook() {
   // What the boundary layer's info button opens, on its concession row or its
   // AREA pill. One object per layer, so the effect below reruns only when the
   // layer changes.
-  const boundaryCard = selectAreaLayer
+  const boundaryInfo = selectAreaLayer
     ? BOUNDARY_LAYER_INFO[selectAreaLayer]
     : undefined;
-  const boundaryInfo: LegendInfo | undefined = useMemo(
-    () => boundaryCard && { kind: "dataset", card: boundaryCard },
-    [boundaryCard]
-  );
   const isImageryUpdating = useChatStore((s) => s.isImageryUpdating);
 
   useEffect(() => {
@@ -290,10 +286,7 @@ export function useLegendHook() {
           id: layer.id,
           title,
           opacity: (layer.opacity ?? 1) * 80,
-          info: {
-            kind: "dataset",
-            card: datasetCardInfo(relatedDataset, layer.name),
-          },
+          info: datasetCardInfo(relatedDataset, layer.name),
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),

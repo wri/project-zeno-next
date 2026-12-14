@@ -44,10 +44,7 @@ describe("useLegendHook boundary pill", () => {
     useMapStore.setState({ selectAreaLayer: "WDPA" });
     const { result } = renderHook(() => useLegendHook());
 
-    expect(result.current.boundary?.info).toEqual({
-      kind: "dataset",
-      card: BOUNDARY_LAYER_INFO.WDPA,
-    });
+    expect(result.current.boundary?.info).toBe(BOUNDARY_LAYER_INFO.WDPA);
   });
 
   it("has no info button for GADM, which has no text", () => {
@@ -110,10 +107,9 @@ describe("useLegendHook concession layer", () => {
     const { result } = renderHook(() => useLegendHook());
     const [entry] = result.current.layers;
 
-    expect(isImageryGroup(entry) ? undefined : entry.info).toEqual({
-      kind: "dataset",
-      card: BOUNDARY_LAYER_INFO.OIL_PALM,
-    });
+    expect(isImageryGroup(entry) ? undefined : entry.info).toBe(
+      BOUNDARY_LAYER_INFO.OIL_PALM
+    );
   });
 
   it("names the countries the source covers", () => {

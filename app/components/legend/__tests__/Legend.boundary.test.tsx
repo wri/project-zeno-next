@@ -20,7 +20,7 @@ describe("Legend — boundary pill", () => {
   it("opens the boundary layer's text from the pill's info button", async () => {
     renderLegend({
       title: "Protected Areas",
-      info: { kind: "dataset", card: BOUNDARY_LAYER_INFO.WDPA! },
+      info: BOUNDARY_LAYER_INFO.WDPA,
     });
 
     fireEvent.click(
