@@ -9,7 +9,7 @@
  * overview instead — so these cards deliberately declare none.
  */
 
-import { bullets, link, numbered, paragraphs } from "./markdown";
+import { bullets, link, numbered, paragraphs } from "@/src/shared/lib/markdown";
 
 export type LgmsLayerMetadata = {
   summary: string;

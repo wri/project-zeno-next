@@ -1,6 +1,6 @@
 // Text from the project-zeno catalog (src/agent/datasets/catalog/forest_greenhouse_gas_net_flux.yml, main 5626d01b), edited for display in the app on 2026-12-11 (formatting and clear errors). The catalog YAML still has the original text.
 
-import { link, paragraphs } from "./markdown";
+import { link, paragraphs } from "@/src/shared/lib/markdown";
 import type { DatasetMetadata } from "./types";
 
 export const FOREST_GHG_NET_FLUX_METADATA: DatasetMetadata = {

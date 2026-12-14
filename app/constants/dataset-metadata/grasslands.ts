@@ -1,6 +1,6 @@
 // Text from the project-zeno catalog (src/agent/datasets/catalog/global_natural_semi_natural_grassland_extent.yml, main 5626d01b), edited for display in the app on 2026-12-11 (formatting and clear errors). The catalog YAML still has the original text.
 
-import { bullets, link, numbered, paragraphs } from "./markdown";
+import { bullets, link, numbered, paragraphs } from "@/src/shared/lib/markdown";
 import type { DatasetMetadata } from "./types";
 
 const DOI = "https://doi.org/10.1038/s41597-024-04139-6";

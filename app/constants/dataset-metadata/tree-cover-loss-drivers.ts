@@ -1,6 +1,6 @@
 // Text from the project-zeno catalog (src/agent/datasets/catalog/tree_cover_loss_by_dominant_driver.yml, main 5626d01b), edited for display in the app on 2026-12-11 (formatting and clear errors). The catalog YAML still has the original text.
 
-import { bullets } from "./markdown";
+import { bullets } from "@/src/shared/lib/markdown";
 import type { DatasetMetadata } from "./types";
 
 export const TREE_COVER_LOSS_DRIVERS_METADATA: DatasetMetadata = {
