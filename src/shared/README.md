@@ -51,9 +51,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   by the net-flux and flux-tree charts; each chart supplies a `lib/flux-tooltip` model. Import from
   `@/src/shared/ui/FluxTooltip`.
 - `ui/LayerInfoButton.tsx` — a map legend info button with the "Layer information" text popover it
-  opens, for rows with no dataset card (concession boundaries, imagery without metadata); a row with a
-  card opens the dataset info modal instead (`app/components/legend/LegendInfoButton`). `label` names
-  the button. Import from `@/src/shared/ui/LayerInfoButton`.
+  opens, for imagery without metadata; a dataset or boundary layer row opens the dataset info modal
+  instead (`app/components/legend/LegendInfoButton`). `label` names the button. Import from
+  `@/src/shared/ui/LayerInfoButton`.
 - `ui/Swatch.tsx` — the legend/tooltip colour swatch shared by the net-flux and flux-tree charts; renders
   SVG hatch-pattern fills too. Import from `@/src/shared/ui/Swatch`.
 - `ui/entity-card/` — `EntityCard`, the compact row behind every card in the app (chat, catalogue

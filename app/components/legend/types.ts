@@ -16,13 +16,14 @@ export type LegendParam = ParamChipValue;
 
 /**
  * What a legend row's info button opens: the full metadata of the dataset
- * card the row comes from, with an optional "On this map" note (how the map
- * uses it, e.g. the filter a "within" row applies), or, for a row with no
- * card (a concession boundary), a text popover.
+ * card the row comes from (or of a boundary layer), with an optional "On this
+ * map" note (how the map uses it, e.g. the filter a "within" row applies).
  */
-export type LegendInfo =
-  | { kind: "dataset"; card: DatasetCardInfo; note?: string }
-  | { kind: "text"; text: string };
+export type LegendInfo = {
+  kind: "dataset";
+  card: DatasetCardInfo;
+  note?: string;
+};
 
 /** The context layer the data sits within, e.g. "Primary Forests (2001)". */
 export interface ContextLegend {

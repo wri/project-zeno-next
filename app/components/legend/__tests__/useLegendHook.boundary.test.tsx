@@ -8,6 +8,8 @@ import {
   concessionLegendEntry,
   useLegendHook,
 } from "../useLegendHook";
+import { isImageryGroup } from "../types";
+import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { CONCESSION_STYLES } from "@/src/entities/map";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -35,7 +37,24 @@ describe("useLegendHook boundary pill", () => {
     useMapStore.setState({ selectAreaLayer: "KBA" });
     const { result } = renderHook(() => useLegendHook());
 
-    expect(result.current.boundary).toEqual({ name: "Key Biodiversity Areas" });
+    expect(result.current.boundary?.title).toBe("Key Biodiversity Areas");
+  });
+
+  it("opens the boundary layer's text from the pill's info button", () => {
+    useMapStore.setState({ selectAreaLayer: "WDPA" });
+    const { result } = renderHook(() => useLegendHook());
+
+    expect(result.current.boundary?.info).toEqual({
+      kind: "dataset",
+      card: BOUNDARY_LAYER_INFO.WDPA,
+    });
+  });
+
+  it("has no info button for GADM, which has no text", () => {
+    const { result } = renderHook(() => useLegendHook());
+
+    expect(result.current.boundary?.title).toBe("Administrative Areas");
+    expect(result.current.boundary?.info).toBeUndefined();
   });
 
   it("has no pill when no boundary layer is shown", () => {
@@ -58,7 +77,7 @@ describe("useLegendHook boundary pill", () => {
     useMapStore.setState({ layers: [pickedArea] });
     const { result } = renderHook(() => useLegendHook());
 
-    expect(result.current.boundary?.name).toBe("Administrative Areas");
+    expect(result.current.boundary?.title).toBe("Administrative Areas");
     expect(result.current.aois).toEqual([
       { layerId: "Pará, Brazil", name: "Pará, Brazil" },
     ]);
@@ -84,6 +103,16 @@ describe("useLegendHook concession layer", () => {
     expect(result.current.layers[0]).toMatchObject({
       title: "Oil palm concessions",
       opacity: 100,
+    });
+  });
+
+  it("opens the concession layer's text from its info button", () => {
+    const { result } = renderHook(() => useLegendHook());
+    const [entry] = result.current.layers;
+
+    expect(isImageryGroup(entry) ? undefined : entry.info).toEqual({
+      kind: "dataset",
+      card: BOUNDARY_LAYER_INFO.OIL_PALM,
     });
   });
 

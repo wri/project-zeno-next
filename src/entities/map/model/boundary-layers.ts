@@ -112,8 +112,6 @@ export type LayerName = (typeof selectLayerOptions)[number]["name"];
 export interface ConcessionStyle {
   /** Legend title, in the legend's sentence case. */
   title: string;
-  /** What the layer shows, for the legend's info popover. */
-  info: string;
   /** The countries the source covers; the rest of the map is empty. */
   countries: readonly string[];
   fillColor: string;
@@ -131,7 +129,6 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
   Object.freeze({
     LOGGING: {
       title: "Logging concessions",
-      info: "Areas where governments have granted rights to harvest timber, compiled by Global Forest Watch from national sources. Quality varies by source: a country's layer may be incomplete, and some boundaries may be out of date or inaccurate.",
       countries: [
         "Cambodia",
         "Cameroon",
@@ -156,7 +153,6 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
     },
     MINING: {
       title: "Mining concessions",
-      info: "Areas where governments have granted rights to explore for or extract minerals, compiled by Global Forest Watch from national sources. Quality varies by source: a country's layer may be incomplete, and some boundaries may be out of date or inaccurate.",
       countries: [
         "Brazil",
         "Cambodia",
@@ -182,7 +178,6 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
     },
     OIL_PALM: {
       title: "Oil palm concessions",
-      info: "Areas allocated for industrial oil palm plantations, compiled by Global Forest Watch from national sources. Quality varies by source: a country's layer may be incomplete, and some boundaries may be out of date or inaccurate.",
       countries: [
         "Cambodia",
         "Cameroon",
@@ -202,7 +197,6 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
     },
     RSPO_OIL_PALM: {
       title: "RSPO oil palm concessions",
-      info: "Oil palm concessions of members of the Roundtable on Sustainable Palm Oil (RSPO), from data the RSPO publishes, compiled by Global Forest Watch. Quality varies by source: a country's layer may be incomplete, and some boundaries may be out of date or inaccurate.",
       countries: [
         "Brazil",
         "Cambodia",
@@ -241,7 +235,6 @@ export const CONCESSION_STYLES: Partial<Record<LayerId, ConcessionStyle>> =
     },
     WOOD_FIBER: {
       title: "Wood fiber concessions",
-      info: "Areas allocated for fast-growing tree plantations that supply pulp, paper and wood fiber, compiled by Global Forest Watch from national sources. Quality varies by source: a country's layer may be incomplete, and some boundaries may be out of date or inaccurate.",
       countries: ["Cambodia", "Indonesia", "Malaysia", "Republic of Congo"],
       fillColor: "#8A2F1D",
       line: null,

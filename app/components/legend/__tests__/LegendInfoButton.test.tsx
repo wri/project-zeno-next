@@ -62,24 +62,6 @@ describe("LegendInfoButton", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the popover for a row with no dataset card", async () => {
-    renderInChakra(
-      <LegendInfoButton
-        entry={{
-          title: "Logging concessions",
-          info: { kind: "text", text: "Concessions granted for logging." },
-        }}
-      />
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "About Logging concessions" })
-    );
-
-    expect(await screen.findByText("Layer information")).toBeTruthy();
-    expect(screen.getByText("Concessions granted for logging.")).toBeTruthy();
-  });
-
   it("renders nothing for a row with no info", () => {
     renderInChakra(<LegendInfoButton entry={{ title: "Nothing" }} />);
 
