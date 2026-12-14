@@ -309,6 +309,8 @@
   "dashboards.map.contextOpacity": "Opacidade de {layer}",
   "dashboards.map.legend.less": "Mostrar menos",
   "dashboards.map.legend.more": "Mostrar legenda completa",
+  "imagery.zoomHint.message": "Aproxime o mapa para ver as imagens de satélite",
+  "imagery.zoomHint.zoomIn": "Aproximar",
   "dashboards.alertsWidget.title": "Alertas integrados",
   "dashboards.alertsWidget.printPlaceholder": "Alertas integrados em tempo real: abra o painel para ver a lista e o mapa.",
   "dashboards.alertsWidget.placeholder": "Este widget de alertas não pode ser exibido.",

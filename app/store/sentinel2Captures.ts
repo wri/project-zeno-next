@@ -1,7 +1,6 @@
 import turfBbox from "@turf/bbox";
 import type { FeatureCollection } from "geojson";
 import {
-  SCENE_LIMITS,
   encodeRecipe,
   failedSearch,
   findScenes,
@@ -75,7 +74,6 @@ export async function showSentinel2Capture(
     type: "raster",
     visible: true,
     opacity: existing?.opacity,
-    minzoom: SCENE_LIMITS.minZoom,
     bounds: existing?.bounds,
     attribution: imageryAttribution("sentinel-2"),
     imagery: existing?.imagery ?? sentinel2Imagery(request, token),

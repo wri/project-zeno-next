@@ -138,7 +138,8 @@ describe("showSentinel2Capture", () => {
       aoiNames: ["Paracas"],
     });
     expect(layer.bounds).toEqual([-77, -14, -76, -13]);
-    expect(layer.minzoom).toBe(8);
+    // Drawn at every zoom: no "zoom in" hint for Sentinel-2.
+    expect(layer.minzoom).toBeUndefined();
     // The registry had the geometry: no fetch.
     expect(fetchGeometry).not.toHaveBeenCalled();
   });

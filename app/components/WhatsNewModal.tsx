@@ -99,7 +99,16 @@ function showBoundary(action: BoundaryAction, onMap: boolean) {
   });
 }
 
-const WhatsNewModal = () => {
+interface WhatsNewModalProps {
+  /**
+   * Asked once, as the panel mounts (in an effect, so it may read the window
+   * and storage): true holds back the automatic open on this visit, and the
+   * updates stay unread for a later one.
+   */
+  holdAutoOpen?: () => boolean;
+}
+
+const WhatsNewModal = ({ holdAutoOpen }: WhatsNewModalProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(true);
   const [expandedStep, setExpandedStep] = useState(1);
@@ -116,10 +125,18 @@ const WhatsNewModal = () => {
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     // A visit that runs a ?prompt= question waits for a later one: the panel
-    // would cover the map that the answer draws on.
-    if (isWhatsNewUnread() && !pendingPrompt(window.location.search)) {
+    // would cover the map that the answer draws on. So does a visit the
+    // parent holds it back on.
+    if (
+      isWhatsNewUnread() &&
+      !pendingPrompt(window.location.search) &&
+      !holdAutoOpen?.()
+    ) {
       setIsOpen(true);
     }
+    // The hold is asked once, as the panel mounts: one that lifts later in
+    // the visit does not open the panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
