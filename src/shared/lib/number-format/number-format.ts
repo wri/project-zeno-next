@@ -10,3 +10,10 @@ export const signed = new Intl.NumberFormat("en-US", {
   maximumSignificantDigits: 2,
   signDisplay: "always",
 });
+
+/** A count with thousands separators: "1,400". */
+export const formatCount = (n: number) => n.toLocaleString("en-US");
+
+/** A count and its noun: "1 user", "1,400 users". */
+export const countLabel = (n: number, one: string, other: string) =>
+  `${formatCount(n)} ${n === 1 ? one : other}`;
