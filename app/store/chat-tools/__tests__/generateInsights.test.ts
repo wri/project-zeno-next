@@ -84,6 +84,17 @@ describe("generateInsightsTool", () => {
     expect(addMessage).not.toHaveBeenCalled();
   });
 
+  it("queues the chat cards but leaves the map's insights alone off the map", () => {
+    generateInsightsTool(
+      baseMessage({ charts_data: [chartData("Fires")] }),
+      addMessage,
+      { applyToMap: false }
+    );
+    const { insights, pendingBatch } = useInsightStore.getState();
+    expect(insights).toHaveLength(0);
+    expect(pendingBatch.map((w) => w.title)).toEqual(["Fires"]);
+  });
+
   it("sets pendingBatch to the newly added widgets", () => {
     generateInsightsTool(
       baseMessage({

@@ -30,7 +30,11 @@ import { apiFetch } from "@/src/shared/api/api-client";
 import { queryClient } from "@/src/shared/api/query-client";
 import { dashboardKeys } from "@/src/features/dashboards/api/query-keys";
 import { agentTextLine, humanLine, ndjsonResponse } from "./stream-fixtures";
-import { deriveContext } from "@/app/utils/messageContext";
+import {
+  deriveContext,
+  UNKNOWN_CONTEXT_KEY,
+  unknownContextKeys,
+} from "@/app/utils/messageContext";
 import type {
   AnalyseSuggestion,
   Nudge,
@@ -921,6 +925,7 @@ describe("pick_dataset stream signal → lastSentContext.dataset fold", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     useMapStore.getState().reset();
+    useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
 
@@ -1025,6 +1030,7 @@ describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", (
   beforeEach(() => {
     useChatStore.getState().reset();
     useMapStore.getState().reset();
+    useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
 
@@ -1086,6 +1092,251 @@ describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", (
     );
     expect(geoJsonRegistry).toHaveLength(2);
     expect(resolved).toEqual([square(0), square(5)]);
+  });
+});
+
+// --- a turn sent from a dashboard leaves the map alone ---------------------
+
+describe("chat on a dashboard leaves the map unchanged", () => {
+  beforeEach(() => {
+    useChatStore.getState().reset();
+    useMapStore.getState().reset();
+    vi.mocked(apiFetch).mockReset();
+    useViewContextStore.getState().setViewContext({
+      page: "dashboard",
+      dashboard_id: "dash-1",
+    });
+  });
+
+  it("shows the area card but adds no area layer", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([
+        pickAoiSelectionLine({
+          name: "Mining concessions in Riau",
+          aois: [parcel("101", { geometry: square(0) })],
+        }),
+      ])
+    );
+
+    await useChatStore.getState().sendMessage("mining concessions in Riau");
+    await vi.waitFor(() =>
+      expect(
+        useChatStore.getState().messages.some((m) => m.type === "area-card")
+      ).toBe(true)
+    );
+
+    expect(useMapStore.getState().layers).toEqual([]);
+    // The agent's area changed and the map's did not.
+    expect(useChatStore.getState().lastSentContext.aoi).toBe(
+      UNKNOWN_CONTEXT_KEY
+    );
+  });
+
+  it("sets the agent's area back to the map's on the next message from the map", async () => {
+    const pará = {
+      name: "Pará",
+      source: "gadm",
+      src_id: "BRA.14_1",
+      subtype: "state-province",
+    };
+    useMapStore.getState().addLayer({
+      id: "Pará",
+      name: "Pará",
+      type: "geojson",
+      visible: true,
+      selectionName: "Pará",
+      aoiSelection: { name: "Pará", aois: [pará] },
+    });
+    // Pará was announced from the map earlier in this conversation.
+    const { keys } = deriveContext(useMapStore.getState().layers, [], null);
+    useChatStore.setState({ lastSentContext: keys });
+    vi.mocked(apiFetch).mockImplementation((path) =>
+      Promise.resolve(
+        String(path).startsWith("/api/geometry/")
+          ? ({ ok: false, status: 404, statusText: "Not Found" } as Response)
+          : ndjsonResponse([
+              pickAoiSelectionLine({
+                name: "Kenya",
+                aois: [parcel("KEN", { geometry: square(0) })],
+              }),
+              agentTextLine("Kenya."),
+            ])
+      )
+    );
+
+    await useChatStore.getState().sendMessage("show Kenya");
+    await vi.waitFor(() =>
+      expect(useChatStore.getState().lastSentContext.aoi).toBe(
+        UNKNOWN_CONTEXT_KEY
+      )
+    );
+    useViewContextStore.getState().setViewContext({ page: "map" });
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([agentTextLine("OK.")])
+    );
+    await useChatStore.getState().sendMessage("analyse it");
+
+    const chatCalls = vi
+      .mocked(apiFetch)
+      .mock.calls.filter(([path]) => path === "/api/chat");
+    const body = JSON.parse(String(chatCalls.at(-1)![1]!.body));
+    expect(body.ui_context?.aoi_selected?.aoi_name).toBe("Pará");
+  });
+
+  it("shows the dataset card but leaves the map's dataset layers alone", async () => {
+    useMapStore.getState().addLayer({
+      id: "dataset-4",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: 4,
+      tileUrl: "https://example.com/tcl",
+    });
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([
+        pickDatasetLine({
+          dataset_id: 12,
+          dataset_name: "Land GHG Monitoring System (LGMS)",
+          tile_url: "https://example.com/lulucf",
+          reason: "test",
+        }),
+      ])
+    );
+
+    await useChatStore.getState().sendMessage("show LGMS");
+    await vi.waitFor(() =>
+      expect(
+        useChatStore.getState().messages.some((m) => m.type === "widget")
+      ).toBe(true)
+    );
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+      "dataset-4",
+    ]);
+  });
+
+  it("sends no map selection and no chips, then announces the map from the map", async () => {
+    useMapStore.getState().addLayer({
+      id: "dataset-4",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: 4,
+      tileUrl: "https://example.com/tcl",
+    });
+    vi.mocked(apiFetch).mockImplementation(() =>
+      Promise.resolve(ndjsonResponse([agentTextLine("OK.")]))
+    );
+
+    await useChatStore.getState().sendMessage("summarise this dashboard");
+
+    expect(sentUiContext(0)).toBeUndefined();
+    const userMessage = useChatStore
+      .getState()
+      .messages.find((m) => m.type === "user");
+    expect(userMessage?.context).toBeUndefined();
+
+    useViewContextStore.getState().setViewContext({ page: "map" });
+    await useChatStore.getState().sendMessage("and on the map?");
+
+    expect(sentUiContext(1)?.dataset_selected).toBeDefined();
+  });
+});
+
+// --- loading a thread fills the chat and leaves the map --------------------
+
+/** A replayed human line that carries the area and dates sent with it. */
+function humanLineWithContext(text: string): string {
+  const line = JSON.parse(humanLine(text));
+  const update = JSON.parse(line.update);
+  update.aoi_selection = { name: "Kenya", aois: [parcel("KEN")] };
+  update.start_date = "2015-01-01";
+  update.end_date = "2020-12-31";
+  line.update = JSON.stringify(update);
+  return JSON.stringify(line);
+}
+
+describe("fetchThread leaves the map unchanged", () => {
+  beforeEach(() => {
+    useChatStore.getState().reset();
+    useChatStore.setState({ dateRange: null });
+    useMapStore.getState().reset();
+    vi.mocked(apiFetch).mockReset();
+    useViewContextStore.getState().setViewContext({ page: "map" });
+  });
+
+  it("replays the cards, keeps the map, and builds chips from the stored message", async () => {
+    useMapStore.getState().addLayer({
+      id: "dataset-4",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: 4,
+      tileUrl: "https://example.com/tcl",
+    });
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([
+        humanLineWithContext("show Kenya"),
+        pickAoiSelectionLine({
+          name: "Kenya",
+          aois: [parcel("KEN", { geometry: square(0) })],
+        }),
+        pickDatasetLine({
+          dataset_id: 12,
+          dataset_name: "Land GHG Monitoring System (LGMS)",
+          tile_url: "https://example.com/lulucf",
+          reason: "test",
+        }),
+        agentTextLine("Kenya and LGMS."),
+      ])
+    );
+
+    await useChatStore.getState().fetchThread("thread-1");
+    await vi.waitFor(() =>
+      expect(
+        useChatStore.getState().messages.some((m) => m.type === "area-card")
+      ).toBe(true)
+    );
+
+    expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+      "dataset-4",
+    ]);
+    expect(useChatStore.getState().dateRange).toBeNull();
+    const userMessage = useChatStore
+      .getState()
+      .messages.find((m) => m.type === "user");
+    expect(userMessage?.context).toEqual({
+      areas: ["Kenya"],
+      daterange: { start_date: "2015-01-01", end_date: "2020-12-31" },
+    });
+  });
+
+  it("announces the map and clears the rest on the first message from the map", async () => {
+    useMapStore.getState().addLayer({
+      id: "dataset-4",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: 4,
+      tileUrl: "https://example.com/tcl",
+    });
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([humanLineWithContext("show Kenya"), agentTextLine("OK")])
+    );
+    await useChatStore.getState().fetchThread("thread-1");
+    expect(useChatStore.getState().lastSentContext).toEqual(
+      unknownContextKeys()
+    );
+
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([agentTextLine("OK.")])
+    );
+    await useChatStore.getState().sendMessage("and here?");
+
+    const ui = sentUiContext(0);
+    expect(ui?.dataset_selected).toBeDefined();
+    expect(ui?.aoi_selected).toBeNull();
+    expect(ui?.daterange_selected).toBeNull();
   });
 });
 

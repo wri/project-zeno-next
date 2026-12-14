@@ -1,7 +1,10 @@
 import { useParams } from "@/src/shared/lib/router";
 import { useEffect, useMemo } from "react";
 import useChatStore from "@/app/store/chatStore";
-import useMapStore from "@/app/store/mapStore";
+import {
+  addDefaultLayerIfEmpty,
+  useDefaultDatasetId,
+} from "@/app/hooks/useDefaultMapLayer";
 
 export default function SingleThread() {
   const id = useParams<{ id: string }>()?.id;
@@ -10,7 +13,7 @@ export default function SingleThread() {
     fetchThread,
     currentThreadId,
   } = useChatStore();
-  const { reset: resetMapStore } = useMapStore();
+  const defaultDatasetId = useDefaultDatasetId();
 
   // This check should only happen on mount. When coming from a thread started
   // at the root page the state should be preserved.
@@ -21,10 +24,12 @@ export default function SingleThread() {
 
   useEffect(() => {
     if (!comingFromNewThread) {
+      // Loading a thread fills the chat only: the map stays as it is. A
+      // reload or a cold link starts from the default map.
       resetChatStore();
-      resetMapStore();
+      addDefaultLayerIfEmpty(defaultDatasetId);
     }
-  }, [comingFromNewThread, resetChatStore, resetMapStore]);
+  }, [comingFromNewThread, resetChatStore, defaultDatasetId]);
 
   useEffect(() => {
     if (id && currentThreadId !== id) {

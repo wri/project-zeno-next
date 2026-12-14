@@ -160,8 +160,10 @@ export interface ChatPrompt {
   thread_id: string;
   ff?: string;
 }
+// A slot sent as null clears that selection on the backend: the map no
+// longer shows it.
 export interface UiContext {
-  aoi_selected?: {
+  aoi_selected?: null | {
     aoi: {
       name: string;
       display_name?: string;
@@ -173,12 +175,12 @@ export interface UiContext {
     aoi_name: string;
     subtype?: string;
   };
-  dataset_selected?: {
+  dataset_selected?: null | {
     // For a multi-layer dataset, `dataset.selected_layer` names the layer
     // visible on the map (e.g. LGMS's agriculture), so the agent narrates it.
     dataset: DatasetInfo;
   };
-  daterange_selected?: {
+  daterange_selected?: null | {
     start_date: string;
     end_date: string;
   };

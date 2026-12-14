@@ -112,7 +112,7 @@ describe("ChatPanelHeader", () => {
     expect(useSidebarStore.getState().chatHistoryOpen).toBe(false);
   });
 
-  it("starts a new conversation on a dashboard in place", async () => {
+  it("starts a new conversation on a dashboard in place and keeps the map", async () => {
     const resetChat = vi.spyOn(useChatStore.getState(), "reset");
     const resetMap = vi.spyOn(useMapStore.getState(), "reset");
     renderHeader({ pathname: "/dashboards/d1" });
@@ -121,7 +121,7 @@ describe("ChatPanelHeader", () => {
 
     expect(router.push).not.toHaveBeenCalled();
     expect(resetChat).toHaveBeenCalled();
-    expect(resetMap).toHaveBeenCalled();
+    expect(resetMap).not.toHaveBeenCalled();
   });
 
   it("toggles the history view and marks its icon active", async () => {

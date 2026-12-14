@@ -23,6 +23,9 @@ import {
   deriveContext,
   diffUiContext,
   emptyContextKeys,
+  humanLineContext,
+  UNKNOWN_CONTEXT_KEY,
+  unknownContextKeys,
   isLayerActive,
   type ContextKeys,
 } from "@/app/utils/messageContext";
@@ -297,7 +300,10 @@ async function processStreamMessage(
   getPendingNudge: () => Nudge | null,
   setPendingNudge: (nudge: Nudge | null) => void,
   mergeCitedArticles: (articles: BlogArticle[]) => void,
-  setGeneratingInsight: (generating: boolean) => void
+  setGeneratingInsight: (generating: boolean) => void,
+  // False when the turn was sent from another surface (a dashboard): tool
+  // results then add their chat cards and leave the map unchanged.
+  applyToMap: boolean
 ) {
   // The agent wrote to a dashboard (created it or added a widget) — refetch
   // it. Keyed on the metadata signal rather than the tool name so new backend
@@ -482,7 +488,7 @@ async function processStreamMessage(
       // flag in the same microtask that adds the insights, so the workspace
       // swaps skeleton → chart in a single render (no empty flash).
       void Promise.resolve().then(() => {
-        generateInsightsTool(streamMessage, addMessage);
+        generateInsightsTool(streamMessage, addMessage, { applyToMap });
         setGeneratingInsight(false);
       });
       return;
@@ -502,8 +508,17 @@ async function processStreamMessage(
       // single aoi_selected, replacing the agent's multi-area selection.
       // Non-blocking: geometry fetch can be slow; don't stall stream
       void Promise.resolve()
-        .then(() => pickAoiTool(streamMessage, addMessage))
+        .then(() => pickAoiTool(streamMessage, addMessage, { applyToMap }))
         .then((installed) => {
+          // Off the map the agent's selection changed but the map did not:
+          // mark the slot unknown, so the next message from the map sets the
+          // agent's area back to what the map shows.
+          if (!applyToMap) {
+            useChatStore
+              .getState()
+              .foldSentContext({ aoi: UNKNOWN_CONTEXT_KEY });
+            return;
+          }
           if (!installed) return;
           useChatStore.getState().foldSentContext({
             aoi: aoiContextKey(installed.name, installed.aois[0]),
@@ -523,8 +538,15 @@ async function processStreamMessage(
       // layer as active instead of just the one on the map, desyncing from
       // deriveContext's key on the next turn.
       void Promise.resolve()
-        .then(() => pickDatasetTool(streamMessage, addMessage))
+        .then(() => pickDatasetTool(streamMessage, addMessage, { applyToMap }))
         .then(() => {
+          if (!applyToMap) {
+            // As for pick_aoi: the map did not change, the agent did.
+            useChatStore
+              .getState()
+              .foldSentContext({ dataset: UNKNOWN_CONTEXT_KEY });
+            return;
+          }
           if (typeof datasetId !== "number") return;
           const isMultiLayer = (dataset?.layers ?? []).length > 1;
           const activeLayerNames = useMapStore
@@ -548,7 +570,9 @@ async function processStreamMessage(
     }
     // Handling for pull_data tool
     else if (streamMessage.name === "pull_data") {
-      void Promise.resolve().then(() => pullDataTool(streamMessage));
+      if (applyToMap) {
+        void Promise.resolve().then(() => pullDataTool(streamMessage));
+      }
       return;
     }
     // Handling for imagery tools: render the imagery mosaic on the map.
@@ -557,7 +581,7 @@ async function processStreamMessage(
       // legend swaps "Updating mosaic…" → capture in a single render.
       void Promise.resolve().then(async () => {
         // Non-blocking: TileJSON fetch shouldn't stall the stream
-        await showImageryTool(streamMessage, addMessage);
+        await showImageryTool(streamMessage, addMessage, { applyToMap });
         useChatStore.getState().setImageryUpdating(false);
       });
       return;
@@ -565,7 +589,7 @@ async function processStreamMessage(
     // Handling for show_boundary_layer: show the concessions boundary layer
     // so the user can click a concession to pick it.
     else if (streamMessage.name === "show_boundary_layer") {
-      showBoundaryLayerTool(streamMessage);
+      if (applyToMap) showBoundaryLayerTool(streamMessage);
       return;
     }
   }
@@ -574,9 +598,16 @@ async function processStreamMessage(
 const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   ...initialState,
 
+  // Resets the conversation only. The pinned date range and the layers
+  // excluded from context describe the map, and the insights on the map
+  // belong to it too, so a new conversation keeps them.
   reset: () => {
-    set(initialState);
-    useInsightStore.getState().clearInsights();
+    set((state) => ({
+      ...initialState,
+      dateRange: state.dateRange,
+      excludedContextLayerIds: state.excludedContextLayerIds,
+    }));
+    useInsightStore.getState().consumePendingBatch();
   },
 
   setDateRange: (range) => set({ dateRange: range }),
@@ -793,6 +824,10 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     // Generate thread ID if this is the first message
     const threadId = currentThreadId || generateNewThread();
 
+    // The surface the user sends from, fixed for the whole turn: only a turn
+    // sent on the map may change the map or tell the agent what it shows.
+    const onMap = useViewContextStore.getState().viewContext?.page === "map";
+
     // Derive the full active context from the map layers + selected date range.
     // The chip snapshot records the complete context; ui_context only carries
     // the slots that changed since the last send (the backend is non-idempotent).
@@ -811,11 +846,12 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       set((state) => ({ messages: withoutTransient(state.messages) }));
     }
 
-    // Add user message with a read-only snapshot of the context it was sent with
+    // Add user message with a read-only snapshot of the context it was sent
+    // with. Off the map no map context is sent, so there is no snapshot.
     addMessage({
       type: "user",
       message,
-      context: snapshot,
+      ...(onMap && { context: snapshot }),
     });
     // Identifies this turn's messages at the end, even if other messages were
     // removed meanwhile or the thread was reset.
@@ -834,10 +870,15 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     setGeneratingInsight(false);
     get().setImageryUpdating(false);
 
-    const ui_context = diffUiContext(uiContext, keys, get().lastSentContext);
+    // Map selections reach the agent only from the map. lastSentContext is
+    // left alone off the map, so map changes are announced on the next
+    // message sent from the map.
+    const ui_context = onMap
+      ? diffUiContext(uiContext, keys, get().lastSentContext)
+      : {};
     // Record what we're sending so the same context isn't re-announced next
     // turn. Agent picks arriving during the stream fold their slots on top.
-    set({ lastSentContext: keys });
+    if (onMap) set({ lastSentContext: keys });
 
     // `?ff=` carries over to the thread URL (`threadHref`), so reading it now
     // matches what the catalog and map show.
@@ -950,7 +991,8 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
                 pendingNudge = nudge;
               },
               get().mergeCitedArticles,
-              setGeneratingInsight
+              setGeneratingInsight,
+              onMap
             );
           } catch (err) {
             if (isFinal) {
@@ -1173,7 +1215,6 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       addToolStep,
       clearToolSteps,
       mergeCitedArticles,
-      setDateRange,
     } = get();
 
     // Clear any previous tool steps and start loading
@@ -1234,33 +1275,13 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
                 get().clearToolSteps();
               }
 
-              if (streamMessage.aoi_selection || streamMessage.aoi) {
-                // pickAoiTool adds the area layer(s); the context snapshot below
-                // is derived from the resulting layer state.
-                await pickAoiTool(streamMessage, addMessage);
-              }
-
-              if (streamMessage.start_date && streamMessage.end_date) {
-                setDateRange({
-                  start: new Date(streamMessage.start_date),
-                  end: new Date(streamMessage.end_date),
-                });
-              }
-
-              // Snapshot the context active at this turn from the rehydrated
-              // layers + date range — the same derivation used by live sends.
-              const { layers, geoJsonRegistry } = useMapStore.getState();
-              const { snapshot } = deriveContext(
-                layers,
-                geoJsonRegistry,
-                get().dateRange,
-                new Set(get().excludedContextLayerIds)
-              );
-
+              // A replay never changes the map: the chips come from what the
+              // backend stored with this message.
+              const context = humanLineContext(streamMessage);
               addMessage({
                 type: "user",
                 message: streamMessage.text!,
-                context: snapshot,
+                ...(Object.keys(context).length > 0 && { context }),
                 timestamp: streamMessage.timestamp,
               });
 
@@ -1292,7 +1313,9 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
                 pendingNudgeThread = nudge;
               },
               mergeCitedArticles,
-              setGeneratingInsight
+              setGeneratingInsight,
+              // A replay fills the chat only; it never changes the map.
+              false
             );
           } catch (err) {
             if (isFinal) {
@@ -1359,16 +1382,10 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       if (!abortController.signal.aborted) {
         set({ currentThreadId: threadId });
 
-        // Seed the last-sent context from the fully rehydrated layers + date
-        // range, so the first new message on this thread only sends what changed.
-        const { layers, geoJsonRegistry } = useMapStore.getState();
-        const { keys } = deriveContext(
-          layers,
-          geoJsonRegistry,
-          get().dateRange,
-          new Set(get().excludedContextLayerIds)
-        );
-        set({ lastSentContext: keys });
+        // The thread's own selection is not known here and the map was not
+        // rebuilt from it, so the first message from the map announces the
+        // whole map, and clears what the map does not have.
+        set({ lastSentContext: unknownContextKeys() });
 
         // Flush any remaining tool steps for the last user message
         const finalToolSteps = get().toolSteps;

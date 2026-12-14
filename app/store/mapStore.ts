@@ -28,8 +28,24 @@ interface SelectionMode {
   name?: string;
 }
 
+export interface MapViewport {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+}
+
 interface MapSlice {
   mapRef: MapRef | null;
+  /**
+   * Where the camera was when it last stopped, or null before the map first
+   * moves. The map page unmounts on a dashboard; the map starts from this
+   * view when it mounts again.
+   */
+  viewport: MapViewport | null;
+  setViewport: (viewport: MapViewport) => void;
+  /** The basemap style id, kept here so that it also outlives a remount. */
+  basemapTiles: string;
+  setBasemapTiles: (basemapTiles: string) => void;
   /** The one boundary layer shown on the map (null = none). See `selectLayerOptions`. */
   selectAreaLayer: LayerId | null;
   /**
@@ -143,14 +159,21 @@ function fitBoundsClear(map: MapInstance, bounds: Bounds) {
   });
 }
 
+export const DEFAULT_BASEMAP_TILES = "devseed/cmazl5ws500bz01scaa27dqi4";
+
 const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   set,
   get
 ) => ({
   mapRef: null,
+  viewport: null,
+  basemapTiles: DEFAULT_BASEMAP_TILES,
   selectAreaLayer: "GADM",
   boundaryOpacity: 1,
   selectionMode: undefined,
+
+  setViewport: (viewport) => set({ viewport }),
+  setBasemapTiles: (basemapTiles) => set({ basemapTiles }),
 
   reset: () => {
     set({
@@ -165,7 +188,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     get().clearSelectionMode();
 
     const { mapRef } = get();
-    if (mapRef) {
+    if (mapRef && isOnScreen(mapRef)) {
       const map = mapRef.getMap();
       map.flyTo({
         center: [15, -10],
@@ -201,6 +224,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to GeoJSON");
       return;
     }
+    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js bbox function to calculate bounding box
@@ -223,6 +247,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flyToBounds");
       return;
     }
+    if (!isOnScreen(mapRef)) return;
     const [[west, south], [east, north]] = bounds;
     let eastUpdated = east;
     // MapLibre doesn't handle west > east wrapping — normalise by adding 360 to east.
@@ -237,6 +262,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     const { mapRef, flyToGeoJson } = get();
 
     if (mapRef) {
+      // A ref to a removed map is not "still loading": do not retry.
       flyToGeoJson(geoJson);
       return;
     }
@@ -264,6 +290,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to center");
       return;
     }
+    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js center function to calculate center point
@@ -286,6 +313,16 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     }
   },
 });
+
+/**
+ * Whether the map behind this ref is still in the document. `mapRef` is set
+ * when the map loads and is never cleared, so after the map page unmounts (a
+ * dashboard is open) it points to a removed map. Camera calls on that map do
+ * nothing useful and can throw.
+ */
+function isOnScreen(mapRef: MapRef): boolean {
+  return mapRef.getMap().getContainer().isConnected;
+}
 
 const useMapStore = create<MapState>()((...a) => ({
   ...createMapSlice(...a),

@@ -20,6 +20,7 @@ import {
 } from "@/app/utils/imagery";
 import { showSentinel2Capture } from "../sentinel2Captures";
 import { promoteImageryLayer } from "./imageryLayers";
+import type { MapEffectOptions } from "./mapEffects";
 
 interface TileJson {
   bounds?: [number, number, number, number];
@@ -69,7 +70,8 @@ async function fetchTileJson(
  */
 export async function showImageryTool(
   streamMessage: StreamMessage,
-  addMessage?: (message: Omit<ChatMessage, "id">) => void
+  addMessage?: (message: Omit<ChatMessage, "id">) => void,
+  { applyToMap = true }: MapEffectOptions = {}
 ) {
   const imagery = streamMessage.imagery;
   if (!imagery) return;
@@ -88,6 +90,13 @@ export async function showImageryTool(
   // itself. This covers new payloads (no tile_url) and older ones that still
   // carry a tile URL to a server mosaic. Planet, and Sentinel-2 ids that are
   // not a recipe, keep the tiler path below.
+  // Not this turn's surface: the card only. ImageryCard reads the capture
+  // from the payload when the map has no layer for it.
+  if (!applyToMap) {
+    addCard(imagery);
+    return;
+  }
+
   const request = clientImageryRequest(imagery);
   if (request) {
     // Added before the search: the card follows the capture's layer, so

@@ -27,6 +27,8 @@ function stubMap() {
     clientHeight: { value: MAP_HEIGHT },
   });
   container.getBoundingClientRect = () => rect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+  // Camera calls skip a map that is no longer in the document.
+  document.body.append(container);
 
   const fitBounds = vi.fn();
   const mapRef = {

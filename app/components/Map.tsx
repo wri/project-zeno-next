@@ -61,10 +61,19 @@ function Map({
   const mapRef = useRef<MapRef>(null);
   const [mapCenter, setMapCenter] = useState([0, 0]);
   const [showLegend, setShowLegend] = useState(false);
-  const [basemapTiles, setBasemapTiles] = useState(
-    "devseed/cmazl5ws500bz01scaa27dqi4"
-  );
+  const basemapTiles = useMapStore((s) => s.basemapTiles);
+  const setBasemapTiles = useMapStore((s) => s.setBasemapTiles);
   const { setMapRef, initializeTerraDraw } = useMapStore();
+  // Read once: the map starts where the user left it before the page last
+  // unmounted (a visit to a dashboard), then owns its camera.
+  const [initialViewState] = useState(
+    () =>
+      useMapStore.getState().viewport ?? {
+        longitude: -10,
+        latitude: 15,
+        zoom: 2,
+      }
+  );
   useEffect(() => {
     registerPrimaryForestProtocol();
   }, []);
@@ -98,6 +107,16 @@ function Map({
       setMapRef(mapRef.current);
 
       initializeTerraDraw(map);
+    }
+  };
+
+  const onMapMoveEnd = () => {
+    if (mapRef.current) {
+      const map = mapRef.current.getMap();
+      const { lng, lat } = map.getCenter();
+      useMapStore
+        .getState()
+        .setViewport({ longitude: lng, latitude: lat, zoom: map.getZoom() });
     }
   };
 
@@ -161,13 +180,10 @@ function Map({
         ref={mapRef}
         style={{ width: "100%", height: "100%" }}
         minZoom={2}
-        initialViewState={{
-          longitude: -10,
-          latitude: 15,
-          zoom: 2,
-        }}
+        initialViewState={initialViewState}
         onLoad={onMapLoad}
         onMove={onMapMove}
+        onMoveEnd={onMapMoveEnd}
         attributionControl={false}
       >
         {isMobile && (

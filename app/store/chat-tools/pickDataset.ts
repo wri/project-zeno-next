@@ -5,11 +5,13 @@ import {
   InsightWidget,
 } from "@/app/types/chat";
 import useMapStore from "../mapStore";
+import type { MapEffectOptions } from "./mapEffects";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 
 export function pickDatasetTool(
   streamMessage: StreamMessage,
-  addMessage: (message: Omit<ChatMessage, "id">) => void
+  addMessage: (message: Omit<ChatMessage, "id">) => void,
+  { applyToMap = true }: MapEffectOptions = {}
 ) {
   try {
     // Check if we have dataset information with a tile_url. A pick_dataset
@@ -30,9 +32,11 @@ export function pickDatasetTool(
 
       // The visible layer IS the scope. Replace any existing dataset layers
       // and add this dataset's main + context sub-layers.
-      const { addLayer, removeDatasetLayers } = useMapStore.getState();
-      removeDatasetLayers();
-      datasetMapLayers(dataset).forEach(addLayer);
+      if (applyToMap) {
+        const { addLayer, removeDatasetLayers } = useMapStore.getState();
+        removeDatasetLayers();
+        datasetMapLayers(dataset).forEach(addLayer);
+      }
 
       addMessage({
         type: "widget",
