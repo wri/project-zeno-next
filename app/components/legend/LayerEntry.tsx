@@ -21,6 +21,7 @@ import type {
   LayerActionHandler,
 } from "./types";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * LayerEntry component displaying details, controls, and legend swatches for a
@@ -49,6 +50,7 @@ export function LayerEntry(
     expanded = false,
     onToggleExpand,
   } = props;
+  const { t } = useTranslation();
 
   return (
     <Flex
@@ -111,12 +113,15 @@ export function LayerEntry(
                 })
               }
             >
-              <IconButton>
+              <IconButton
+                aria-label={t("legend.layer.opacity", { layer: title })}
+              >
                 <CircleHalfIcon />
               </IconButton>
             </OpacityControl>
           )}
           <IconButton
+            aria-label={t("legend.layer.remove", { layer: title })}
             onClick={() =>
               onLayerAction({ action: "remove", payload: { id: id } })
             }
@@ -167,6 +172,7 @@ function ContextLayerRow(props: {
   onLayerAction: LayerActionHandler;
 }) {
   const { contextLayer, onLayerAction } = props;
+  const { t } = useTranslation();
 
   return (
     <Flex flexDir="column" gap={1}>
@@ -177,7 +183,7 @@ function ContextLayerRow(props: {
           color="var(--chakra-colors-fg-muted)"
         />
         <Text fontSize="xs" color="fg.muted" fontStyle="italic" flexShrink={0}>
-          within
+          {t("legend.layer.within")}
         </Text>
         {/* Colour swatch — stands in for a single-class layer's symbology.
             Multi-class layers render the full list below instead, where the
@@ -211,7 +217,11 @@ function ContextLayerRow(props: {
               })
             }
           >
-            <IconButton>
+            <IconButton
+              aria-label={t("legend.layer.opacity", {
+                layer: contextLayer.title,
+              })}
+            >
               <CircleHalfIcon />
             </IconButton>
           </OpacityControl>

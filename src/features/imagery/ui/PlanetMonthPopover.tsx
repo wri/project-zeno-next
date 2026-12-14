@@ -10,6 +10,7 @@ import {
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
 import { todayIso } from "@/src/shared/lib/iso-date";
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import {
   PLANET_FIRST_MONTH,
   PLANET_STATUS_COPY,
@@ -29,11 +30,10 @@ const yearOf = (month: string) => Number(month.slice(0, 4));
 
 const FIRST_YEAR = yearOf(PLANET_FIRST_MONTH);
 
-// Said after the name of a month that cannot be picked.
-const UNAVAILABLE_SUFFIX: Record<PlanetMonthState, string> = {
-  ok: "",
-  before_start: ", before Planet imagery began",
-  not_published: ", not published yet",
+// How a month that cannot be picked is named.
+const UNAVAILABLE_LABEL: Record<Exclude<PlanetMonthState, "ok">, MessageKey> = {
+  before_start: "legend.imagery.edit.month.beforeStart",
+  not_published: "legend.imagery.edit.month.notPublished",
 };
 
 /** The months of a year: YYYY-MM, the grid label and the full name. */
@@ -62,6 +62,7 @@ export function PlanetMonthPopover(props: {
   children: ReactNode;
 }) {
   const { month, onApply, children } = props;
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(month);
   const [year, setYear] = useState(() => yearOf(month));
@@ -116,7 +117,7 @@ export function PlanetMonthPopover(props: {
     <EditCapturePopover
       open={open}
       onOpenChange={changeOpen}
-      label="Edit imagery month"
+      label={t("legend.imagery.edit.planet")}
       trigger={children}
       applyLoading={checking}
       applyDisabled={planetMonthState(draft, today) !== "ok"}
@@ -125,7 +126,7 @@ export function PlanetMonthPopover(props: {
       {/* Disabled while checking, so the month cannot change under it. */}
       <Fieldset.Root disabled={checking}>
         <Fieldset.Legend {...FIELD_LABEL_PROPS} fontWeight="normal">
-          MONTH
+          {t("legend.imagery.edit.month")}
         </Fieldset.Legend>
         <Flex flexDir="column" gap={2}>
           <Flex alignItems="center" justifyContent="space-between">
@@ -134,7 +135,7 @@ export function PlanetMonthPopover(props: {
               variant="outline"
               minW={7}
               h={7}
-              aria-label="Previous year"
+              aria-label={t("legend.imagery.edit.previousYear")}
               disabled={year <= FIRST_YEAR}
               onClick={() => setYear((y) => y - 1)}
             >
@@ -148,7 +149,7 @@ export function PlanetMonthPopover(props: {
               variant="outline"
               minW={7}
               h={7}
-              aria-label="Next year"
+              aria-label={t("legend.imagery.edit.nextYear")}
               disabled={year >= lastYear}
               onClick={() => setYear((y) => y + 1)}
             >
@@ -167,7 +168,11 @@ export function PlanetMonthPopover(props: {
                   fontFamily="mono"
                   fontSize="11px"
                   aria-pressed={pressed}
-                  aria-label={`${option.name}${UNAVAILABLE_SUFFIX[state]}`}
+                  aria-label={
+                    state === "ok"
+                      ? option.name
+                      : t(UNAVAILABLE_LABEL[state], { month: option.name })
+                  }
                   disabled={state !== "ok"}
                   {...(pressed ? PRESSED_OPTION_PROPS : {})}
                   onClick={() => setDraft(option.month)}
@@ -181,7 +186,7 @@ export function PlanetMonthPopover(props: {
       </Fieldset.Root>
       {failure && (
         <Text fontSize="xs" color="fg.error" role="alert">
-          {PLANET_STATUS_COPY[failure]}
+          {t(PLANET_STATUS_COPY[failure])}
         </Text>
       )}
     </EditCapturePopover>

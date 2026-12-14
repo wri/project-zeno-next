@@ -50,7 +50,7 @@ import {
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
-import { useLocale } from "@/src/shared/lib/i18n";
+import { i18n, useLocale } from "@/src/shared/lib/i18n";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -149,11 +149,11 @@ function removeAllImageryWithUndo(): void {
   const removed = removeAllImagery();
   if (removed.layers.length === 0) return;
   toaster.create({
-    title: "Imagery removed",
+    title: i18n.t("legend.imagery.removed"),
     type: "success",
     duration: 6000,
     action: {
-      label: "Undo",
+      label: i18n.t("legend.imagery.undo"),
       onClick: () => {
         if (useChatStore.getState().currentThreadId !== threadId) return;
         restoreImageryCaptures(removed);

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Button, Flex, Popover, Text } from "@chakra-ui/react";
-import { EDIT_ADDS_CAPTURE_NOTE } from "../model/status-copy";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /** Mono label above a control, as on the legend chips. */
 export const FIELD_LABEL_PROPS = {
@@ -45,6 +45,7 @@ export function EditCapturePopover(props: {
     applyDisabled,
     applyLoading,
   } = props;
+  const { t } = useTranslation();
   return (
     <Popover.Root
       open={open}
@@ -67,7 +68,7 @@ export function EditCapturePopover(props: {
           <Popover.Body display="flex" flexDir="column" gap={3} p={3}>
             {children}
             <Text fontSize="xs" color="fg.muted">
-              {EDIT_ADDS_CAPTURE_NOTE}
+              {t("legend.imagery.edit.note")}
             </Text>
             <Flex justifyContent="flex-end" gap={2}>
               <Button
@@ -75,7 +76,7 @@ export function EditCapturePopover(props: {
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t("legend.imagery.edit.cancel")}
               </Button>
               <Button
                 size="xs"
@@ -84,7 +85,7 @@ export function EditCapturePopover(props: {
                 disabled={applyDisabled}
                 onClick={onApply}
               >
-                Show imagery
+                {t("legend.imagery.edit.apply")}
               </Button>
             </Flex>
           </Popover.Body>

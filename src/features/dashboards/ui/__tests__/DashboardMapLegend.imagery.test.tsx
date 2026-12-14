@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import DashboardMapLegend from "../DashboardMapLegend";
 import type { MapWidgetLayer } from "../../lib/mapWidgets";
 import type { Scene, SceneSearchResult } from "@/src/features/imagery";
+import { i18n } from "@/src/shared/lib/i18n";
 
 const request = {
   aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
@@ -119,5 +120,29 @@ describe("DashboardMapLegend for imagery", () => {
     });
     expect(screen.getByText("DATES")).toBeDefined();
     expect(screen.queryByText("ON TOP")).toBeNull();
+  });
+});
+
+describe("DashboardMapLegend for imagery in Spanish", () => {
+  it("names the info button and its popover in Spanish, with Spanish chips", async () => {
+    await act(() => i18n.changeLanguage("es"));
+    try {
+      renderLegend(sentinel2, found([scene], 40));
+
+      const info = screen.getByRole("button", {
+        name: "Acerca de Satellite Imagery",
+      });
+      for (const label of ["FECHAS", "NUBES", "ÁREA", "PRIORIDAD"]) {
+        expect(screen.getByText(label)).toBeDefined();
+      }
+
+      await act(async () => {
+        fireEvent.click(info);
+      });
+      expect(await screen.findByText("Información de la capa")).toBeDefined();
+      expect(screen.queryByText("Layer information")).toBeNull();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 });

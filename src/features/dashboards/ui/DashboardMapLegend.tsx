@@ -13,7 +13,7 @@ import {
   CircleHalfIcon,
 } from "@phosphor-icons/react";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { messageText, useTranslation } from "@/src/shared/lib/i18n";
 
 import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
@@ -134,7 +134,7 @@ function ImageryWidgetLegend({
             {group.info && (
               <LayerInfoButton
                 info={group.info}
-                label={`About ${group.title}`}
+                label={t("infoTooltip.about", { about: group.title })}
                 {...ICON_BUTTON_PROPS}
               />
             )}
@@ -147,7 +147,9 @@ function ImageryWidgetLegend({
         )}
       </Flex>
       {group.updating ? (
-        <Text color="fg.muted">{CAPTURE_STATUS_COPY.searching.card}</Text>
+        <Text color="fg.muted">
+          {messageText(CAPTURE_STATUS_COPY.searching.card)}
+        </Text>
       ) : (
         <Flex gap={1} flexWrap="wrap" align="center">
           {group.params.map((p) => (

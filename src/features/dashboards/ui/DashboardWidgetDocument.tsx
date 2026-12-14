@@ -3,6 +3,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { AnalysisParamsChips } from "@/app/components/widgets/AnalysisParameters";
 import { buildChips } from "@/app/components/widgets/analysis-params-utils";
 import type { InsightWidget } from "@/src/entities/insight";
+import { useLocale } from "@/src/shared/lib/i18n";
 import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
 import type { NoteSource } from "../lib/widgets";
 import DashboardTextWidget from "./DashboardTextWidget";
@@ -41,6 +42,8 @@ export default function DashboardWidgetDocument({
   /** Rendered above the body — the analysis narrative and chart pills. */
   intro?: React.ReactNode;
 }) {
+  // Re-renders on a locale change, so buildChips words the labels anew.
+  useLocale();
   const inputs = card?.analysisInputs;
   // Every area, not a "+N": paper has no tooltip to reveal the rest.
   const chips = inputs?.recorded ? buildChips(inputs, Infinity) : [];

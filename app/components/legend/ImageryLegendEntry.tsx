@@ -37,6 +37,7 @@ import {
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+import { i18n, useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 
 // The chip row's Edit link, the trigger of both imagery Edit popovers. A plain
 // element, not a component: Popover.Trigger asChild clones it and merges its ref.
@@ -52,7 +53,7 @@ function editButton(ariaLabel: string) {
       textDecoration="underline"
       aria-label={ariaLabel}
     >
-      Edit
+      {i18n.t("legend.imagery.edit")}
     </Button>
   );
 }
@@ -91,6 +92,7 @@ export function ImageryLegendEntry(
     expanded = false,
     onToggleExpand,
   } = props;
+  const { t } = useTranslation();
 
   const requestImagery = (request: Sentinel2Request) =>
     onLayerAction({ action: "imagery-request", payload: { request } });
@@ -162,7 +164,7 @@ export function ImageryLegendEntry(
               color="#23271A"
               textTransform="uppercase"
             >
-              Imagery
+              {t("legend.imagery.badge")}
             </Text>
           </Flex>
         </Flex>
@@ -180,12 +182,19 @@ export function ImageryLegendEntry(
         >
           {metadata ? (
             <ImageryInfoDialog metadata={metadata} imageDate={imageDate}>
-              <IconButton aria-label={`About ${metadata.title}`}>
+              <IconButton
+                aria-label={t("infoTooltip.about", { about: metadata.title })}
+              >
                 <InfoIcon />
               </IconButton>
             </ImageryInfoDialog>
           ) : (
-            info && <LayerInfoButton info={info} label={`About ${title}`} />
+            info && (
+              <LayerInfoButton
+                info={info}
+                label={t("infoTooltip.about", { about: title })}
+              />
+            )
           )}
           <OpacityControl
             value={opacity}
@@ -196,12 +205,14 @@ export function ImageryLegendEntry(
               })
             }
           >
-            <IconButton>
+            <IconButton
+              aria-label={t("legend.layer.opacity", { layer: title })}
+            >
               <CircleHalfIcon />
             </IconButton>
           </OpacityControl>
           <IconButton
-            aria-label="Remove satellite imagery"
+            aria-label={t("legend.imagery.remove")}
             onClick={() => onLayerAction({ action: "remove", payload: { id } })}
           >
             <XIcon />
@@ -246,7 +257,7 @@ export function ImageryLegendEntry(
                       onApply={requestImagery}
                       preview={previewSentinel2}
                     >
-                      {editButton("Edit imagery date, window and cloud cover")}
+                      {editButton(t("legend.imagery.edit.sentinel2"))}
                     </ImageryFilterPopover>
                   )}
                   {planet && (
@@ -259,7 +270,7 @@ export function ImageryLegendEntry(
                         })
                       }
                     >
-                      {editButton("Edit imagery month")}
+                      {editButton(t("legend.imagery.edit.planet"))}
                     </PlanetMonthPopover>
                   )}
                 </Flex>
@@ -276,9 +287,11 @@ export function ImageryLegendEntry(
                     onClick={() => setCapturesOpen((prev) => !prev)}
                     role="button"
                     aria-expanded={capturesOpen}
-                    aria-label={
-                      capturesOpen ? "Collapse captures" : "Expand captures"
-                    }
+                    aria-label={t(
+                      capturesOpen
+                        ? "legend.imagery.captures.collapse"
+                        : "legend.imagery.captures.expand"
+                    )}
                   >
                     <Flex alignItems="center" gap={1}>
                       <ArrowBendDownRightIcon
@@ -286,9 +299,10 @@ export function ImageryLegendEntry(
                         color="var(--chakra-colors-fg-muted)"
                       />
                       <Text fontFamily="mono" fontSize="10px" color="#737C94">
-                        {captures.length} capture
-                        {captures.length === 1 ? "" : "s"} · {areaCount} area
-                        {areaCount === 1 ? "" : "s"}
+                        {t("legend.imagery.captures.summary", {
+                          captures: captures.length,
+                          areas: areaCount,
+                        })}
                       </Text>
                     </Flex>
                     <Box
@@ -319,7 +333,7 @@ export function ImageryLegendEntry(
                         }}
                         size="sm"
                         colorPalette="primary"
-                        aria-label="Capture shown on the map"
+                        aria-label={t("legend.imagery.captures.shown")}
                         display="flex"
                         flexDir="column"
                         gap="10px"
@@ -372,6 +386,7 @@ function CaptureRow({
   capture: ImageryLegendCapture;
   onLayerAction: LayerActionHandler;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex alignItems="center" gap={2} w="100%" pl={2}>
       <RadioGroup.Item
@@ -421,7 +436,9 @@ function CaptureRow({
         h={6}
         flexShrink={0}
         color="neutral.500"
-        aria-label={`Remove the ${capture.dateLabel} capture`}
+        aria-label={t("legend.imagery.captures.remove", {
+          date: capture.dateLabel,
+        })}
         onClick={() =>
           onLayerAction({
             action: "imagery-remove",
@@ -448,6 +465,7 @@ function ImageryThumbnail(props: {
   captioned?: boolean;
 }) {
   const { src, thumbnail, size, captioned } = props;
+  const { t } = useTranslation();
 
   return (
     <Box
@@ -481,8 +499,9 @@ function ImageryThumbnail(props: {
             fontSize="6px"
             color="white"
             letterSpacing="0.03px"
+            textTransform="uppercase"
           >
-            IMAGERY
+            {t("legend.imagery.badge")}
           </Text>
         </Flex>
       )}
@@ -495,6 +514,8 @@ function ImageryThumbnail(props: {
  * while the browser searches the scenes of a client-rendered capture.
  */
 function UpdatingBody({ searching = false }: { searching?: boolean }) {
+  const { t } = useTranslation();
+  const text = useMessageText();
   return (
     <Flex flexDir="column" gap={2} pt={2} pr={4}>
       <Flex gap={2} alignItems="center" pl={3}>
@@ -508,7 +529,9 @@ function UpdatingBody({ searching = false }: { searching?: boolean }) {
           flexShrink={0}
         />
         <Text fontSize="xs" color="#737C94">
-          {searching ? CAPTURE_STATUS_COPY.searching.panel : "Updating mosaic…"}
+          {searching
+            ? text(CAPTURE_STATUS_COPY.searching.panel)
+            : t("legend.imagery.updating")}
         </Text>
       </Flex>
       <Flex
@@ -521,7 +544,7 @@ function UpdatingBody({ searching = false }: { searching?: boolean }) {
       >
         <Spinner size="xs" color="#737C94" />
         <Text fontSize="10px" color="#3A4048">
-          Fetching new imagery for this view…
+          {t("legend.imagery.fetching")}
         </Text>
       </Flex>
     </Flex>

@@ -93,7 +93,8 @@ describe("ImageryLegendEntry", () => {
     renderEntry();
 
     expect(screen.getByText("Satellite Imagery")).toBeDefined();
-    expect(screen.getByText("Imagery")).toBeDefined();
+    // The badge and the thumbnail caption, both upper-cased by CSS.
+    expect(screen.getAllByText("Imagery")).toHaveLength(2);
     expect(screen.getByText("Sentinel-2 · True color")).toBeDefined();
     for (const label of ["DATES", "CLOUD", "AREA"]) {
       expect(screen.getByText(label)).toBeDefined();

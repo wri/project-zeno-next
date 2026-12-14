@@ -9,10 +9,11 @@ import {
 } from "@chakra-ui/react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { todayIso } from "@/src/shared/lib/iso-date";
+import { i18n, messageText, useTranslation } from "@/src/shared/lib/i18n";
 import {
   CLOUD_OPTIONS,
   FIRST_SCENE_DATE,
-  SORT_LABELS,
+  SORT_LABEL_KEYS,
   SORT_OPTIONS,
   WINDOW_OPTIONS,
   type SceneSort,
@@ -33,15 +34,18 @@ function previewText(result: SceneSearchResult): string {
   const sceneCount = result.scenes.length;
   switch (result.status) {
     case "no_scenes":
-      return CAPTURE_STATUS_COPY.no_scenes.panel;
+      return messageText(CAPTURE_STATUS_COPY.no_scenes.panel);
     case "too_large":
-      return CAPTURE_STATUS_COPY.too_large.panel;
+      return messageText(CAPTURE_STATUS_COPY.too_large.panel);
     case "error":
-      return CAPTURE_STATUS_COPY.error.panel;
+      return messageText(CAPTURE_STATUS_COPY.error.panel);
     case "ok":
       return droppedByLimits(result)
-        ? `${result.found} scenes found, the best ${sceneCount} are shown`
-        : `${sceneCount} scene${sceneCount === 1 ? "" : "s"} in range`;
+        ? i18n.t("legend.imagery.edit.preview.dropped", {
+            found: result.found,
+            shown: sceneCount,
+          })
+        : i18n.t("legend.imagery.edit.preview.inRange", { count: sceneCount });
   }
 }
 
@@ -93,6 +97,7 @@ export function ImageryFilterPopover(props: {
   children: ReactNode;
 }) {
   const { request, onApply, preview, children } = props;
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(request);
   // The last preview and the draft it was for: the line shows "Searching"
@@ -135,7 +140,7 @@ export function ImageryFilterPopover(props: {
     <EditCapturePopover
       open={open}
       onOpenChange={changeOpen}
-      label="Edit imagery date, window and cloud cover"
+      label={t("legend.imagery.edit.sentinel2")}
       trigger={children}
       applyDisabled={!dateValid}
       onApply={() => {
@@ -144,13 +149,13 @@ export function ImageryFilterPopover(props: {
       }}
     >
       <div>
-        <FieldLabel>DATE</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.date")}</FieldLabel>
         <Flex gap={2}>
           <Input
             type="date"
             size="xs"
             flex={1}
-            aria-label="Imagery date"
+            aria-label={t("legend.imagery.edit.dateInput")}
             min={FIRST_SCENE_DATE}
             max={today}
             value={draft.targetDate}
@@ -161,29 +166,29 @@ export function ImageryFilterPopover(props: {
             variant="outline"
             onClick={() => set({ targetDate: today })}
           >
-            Latest
+            {t("legend.imagery.edit.latest")}
           </Button>
         </Flex>
         {!dateValid && (
           <Text fontSize="10px" color="fg.error" mt={1}>
-            Pick a date from {FIRST_SCENE_DATE} to today.
+            {t("legend.imagery.edit.dateRange", { first: FIRST_SCENE_DATE })}
           </Text>
         )}
       </div>
       <div>
-        <FieldLabel>WINDOW</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.window")}</FieldLabel>
         <Segmented
-          label="Window"
+          label={t("legend.imagery.edit.windowOption")}
           options={WINDOW_OPTIONS}
           value={draft.windowDays}
-          format={(v) => `±${v} d`}
+          format={(v) => t("legend.imagery.edit.windowDays", { days: v })}
           onChange={(windowDays) => set({ windowDays })}
         />
       </div>
       <div>
-        <FieldLabel>MAX CLOUD COVER</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.cloud")}</FieldLabel>
         <Segmented
-          label="Max cloud cover"
+          label={t("legend.imagery.edit.cloudOption")}
           options={CLOUD_OPTIONS}
           value={draft.maxCloudCover}
           format={(v) => `${v}%`}
@@ -191,12 +196,12 @@ export function ImageryFilterPopover(props: {
         />
       </div>
       <div>
-        <FieldLabel>ON TOP</FieldLabel>
+        <FieldLabel>{t("legend.imagery.onTop")}</FieldLabel>
         <Segmented
-          label="On top"
+          label={t("legend.imagery.edit.onTopOption")}
           options={SORT_OPTIONS}
           value={draft.sort}
-          format={(v: SceneSort) => SORT_LABELS[v]}
+          format={(v: SceneSort) => t(SORT_LABEL_KEYS[v])}
           onChange={(sort) => set({ sort })}
         />
       </div>
@@ -211,7 +216,7 @@ export function ImageryFilterPopover(props: {
         {!result ? (
           <>
             <Spinner size="xs" />
-            <Text>{CAPTURE_STATUS_COPY.searching.card}</Text>
+            <Text>{messageText(CAPTURE_STATUS_COPY.searching.card)}</Text>
           </>
         ) : (
           <>
@@ -221,10 +226,12 @@ export function ImageryFilterPopover(props: {
         )}
       </Flex>
       <Text fontSize="10px" color="fg.muted" mt={-2}>
-        Up to {SCENE_LIMITS.maxScenes} scenes,{" "}
-        {draft.sort === "cloud"
-          ? "the least cloudy of the window first."
-          : "the nearest to the date first."}
+        {t(
+          draft.sort === "cloud"
+            ? "legend.imagery.edit.limit.cloud"
+            : "legend.imagery.edit.limit.date",
+          { max: SCENE_LIMITS.maxScenes }
+        )}
       </Text>
     </EditCapturePopover>
   );

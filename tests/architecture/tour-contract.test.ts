@@ -69,6 +69,8 @@ const UI_LABEL_MODULE = `${ONBOARDING}ui/ui-label.tsx`;
  */
 const I18N_LABEL_HOMES: Partial<Record<MessageKey, string>> = {
   "chat.header.title": "app/ChatPanelHeader.tsx",
+  "chat.context.datasets": "src/shared/ui/ContextButton.tsx",
+  "chat.context.areas": "src/shared/ui/ContextButton.tsx",
 };
 
 /** Verbs the copy puts before a label ("Click Datasets"). */

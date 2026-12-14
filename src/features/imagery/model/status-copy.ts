@@ -1,33 +1,32 @@
+import type { Message } from "@/src/shared/lib/i18n";
 import { SCENE_LIMITS, type CaptureStatus } from "./scenes";
 
 /** User-facing text per capture status: the chat card caption, the map overlay label, and the legend and Edit popover panels. */
 export const CAPTURE_STATUS_COPY: Record<
   Exclude<CaptureStatus, "ok">,
-  { card: string; map: string; panel: string }
+  { card: Message; map: Message; panel: Message }
 > = {
   searching: {
-    card: "Searching scenes…",
-    map: "Searching Sentinel-2 scenes…",
-    panel: "Searching Sentinel-2 scenes…",
+    card: { key: "imagery.status.searching.card" },
+    map: { key: "imagery.status.searching.panel" },
+    panel: { key: "imagery.status.searching.panel" },
   },
   no_scenes: {
-    card: "No scenes found",
-    map: "No imagery: no scenes match the date, window and cloud limit",
-    panel:
-      "No Sentinel-2 scenes match. Try a wider window or a higher cloud limit.",
+    card: { key: "imagery.status.noScenes.card" },
+    map: { key: "imagery.status.noScenes.map" },
+    panel: { key: "imagery.status.noScenes.panel" },
   },
   too_large: {
-    card: "Area too large",
-    map: "No imagery: this area is too large",
-    panel: `This area spreads over more than ${SCENE_LIMITS.maxAreaKm2.toLocaleString("en")} km², which is too large for satellite imagery. Pick a smaller area.`,
+    card: { key: "imagery.status.tooLarge.card" },
+    map: { key: "imagery.status.tooLarge.map" },
+    panel: {
+      key: "imagery.status.tooLarge.panel",
+      values: { km2: SCENE_LIMITS.maxAreaKm2 },
+    },
   },
   error: {
-    card: "Search failed",
-    map: "No imagery: the scene search failed",
-    panel: "Couldn't search for Sentinel-2 scenes.",
+    card: { key: "imagery.status.error.card" },
+    map: { key: "imagery.status.error.map" },
+    panel: { key: "imagery.status.error.panel" },
   },
 };
-
-/** The Edit popovers' note: Edit adds a capture and keeps the current one. */
-export const EDIT_ADDS_CAPTURE_NOTE =
-  "Adds a new capture. The current one stays in the list.";
