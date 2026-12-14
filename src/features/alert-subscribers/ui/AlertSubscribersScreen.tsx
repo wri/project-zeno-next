@@ -17,7 +17,11 @@ import {
 } from "@/src/shared/lib/data-table";
 import { formatLoadedAt } from "@/src/shared/lib/format-date";
 import { countLabel, formatCount } from "@/src/shared/lib/number-format";
-import { ListStatusBar, TablePager } from "@/src/shared/ui/data-table";
+import {
+  EmptyState,
+  ListStatusBar,
+  TablePager,
+} from "@/src/shared/ui/data-table";
 import { toaster } from "@/src/shared/ui/toaster";
 import { useAdminSubscriptions } from "../api/admin-subscriptions";
 import {
@@ -41,41 +45,7 @@ import { SubscriptionFiltersBar } from "./SubscriptionFiltersBar";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { SubscriptionSummaryTiles } from "./SubscriptionSummaryTiles";
 
-const subscriptionsLabel = (n: number) =>
-  countLabel(n, "subscription", "subscriptions");
-
-function EmptyState({
-  message,
-  onClearFilters,
-}: {
-  message: string;
-  onClearFilters?: () => void;
-}) {
-  return (
-    <Flex
-      direction="column"
-      alignItems="center"
-      gap={2}
-      py={10}
-      borderWidth="1px"
-      borderColor="border"
-      rounded="md"
-      color="fg.muted"
-    >
-      <Text>{message}</Text>
-      {onClearFilters && (
-        <Button
-          size="xs"
-          variant="ghost"
-          colorPalette="primary"
-          onClick={onClearFilters}
-        >
-          Clear filters
-        </Button>
-      )}
-    </Flex>
-  );
-}
+const subscriptionsLabel = (n: number) => countLabel(n, "subscription");
 
 /** The superuser Alert Subscribers page: every alert email subscription. */
 export function AlertSubscribersScreen() {

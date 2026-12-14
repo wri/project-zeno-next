@@ -41,4 +41,9 @@ describe("countLabel", () => {
   ])("%d is %s", (n, expected) => {
     expect(countLabel(n, "user", "users")).toBe(expected);
   });
+
+  it("defaults the plural to the singular plus s", () => {
+    expect(countLabel(1, "user")).toBe("1 user");
+    expect(countLabel(1400, "user")).toBe("1,400 users");
+  });
 });

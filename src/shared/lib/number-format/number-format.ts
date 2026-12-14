@@ -15,5 +15,5 @@ export const signed = new Intl.NumberFormat("en-US", {
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
 /** A count and its noun: "1 user", "1,400 users". */
-export const countLabel = (n: number, one: string, other: string) =>
+export const countLabel = (n: number, one: string, other = `${one}s`) =>
   `${formatCount(n)} ${n === 1 ? one : other}`;
