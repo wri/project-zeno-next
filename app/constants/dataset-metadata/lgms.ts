@@ -20,12 +20,12 @@ export type LgmsLayerMetadata = {
 
 const LGMS_PREPRINT = "https://www.researchsquare.com/article/rs-10244608/v1";
 
-const SOURCE_VEGETATION = `- Vegetation: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)})`;
-const SOURCE_MINERAL_SOIL = `- Mineral soil: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)}), Hengl et al. 2026 (${link("https://essd.copernicus.org/articles/18/989/2026/")}, with summary at ${link("https://landcarbonlab.org/insights/soil-carbon-dynamics-maps/")})`;
+const SOURCE_VEGETATION = `Vegetation: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)})`;
+const SOURCE_MINERAL_SOIL = `Mineral soil: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)}), Hengl et al. 2026 (${link("https://essd.copernicus.org/articles/18/989/2026/")}, with summary at ${link("https://landcarbonlab.org/insights/soil-carbon-dynamics-maps/")})`;
 const SOURCE_ORGANIC_SOIL =
-  "- Organic soil: Glen et al. 2026 (link available upon publication)";
-const SOURCE_CROPLAND = `- Cropland management: Cao et al. 2026 (${link("https://www.nature.com/articles/s41558-026-02558-4")}), with additional explanation at ${link("https://www.wri.org/insights/climate-emissions-growing-crops")}`;
-const SOURCE_LIVESTOCK = "- Livestock: Bilotto et al. in prep";
+  "Organic soil: Glen et al. 2026 (link available upon publication)";
+const SOURCE_CROPLAND = `Cropland management: Cao et al. 2026 (${link("https://www.nature.com/articles/s41558-026-02558-4")}), with additional explanation at ${link("https://www.wri.org/insights/climate-emissions-growing-crops")}`;
+const SOURCE_LIVESTOCK = "Livestock: Bilotto et al. in prep";
 
 export const LGMS_NET_FLUX_METADATA: LgmsLayerMetadata = {
   summary: "Average annual net GHG flux from land use and agriculture",
