@@ -59,7 +59,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `ui/entity-card/` — `EntityCard`, the compact row behind every card in the app (chat, catalogue
   panels, picker): thumbnail, optional kind or verification eyebrow, title, meta, badge, actions, (i)
   and a `static` / `toggle` / `link` interaction. With `ENTITY_KINDS` (label, colour, glyph per kind),
-  `toggleAriaLabel` (the switch's accessible name, which analytics keys on). Import
+  `KIND_INFO_LABEL` (the (i) label per kind), `toggleAriaLabel` (the switch's accessible name, which
+  analytics keys on). Import
   from `@/src/shared/ui/entity-card`.
 - `lib/notify/error-handler.ts` — `showError`, `showApiError`, `showServiceUnavailableError` and the `useErrorHandler` hook: error toasts any layer can raise. Import from `@/src/shared/lib/notify/error-handler`.
 - `api/query-client.ts` — the app's React Query `queryClient`, plus `registerQueryErrorHandler(queryKey0, fn)`: a slice registers the toast for its own query key at module load, so the client imports no slice. Import from `@/src/shared/api/query-client`.
