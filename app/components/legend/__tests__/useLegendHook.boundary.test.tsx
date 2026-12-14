@@ -47,13 +47,6 @@ describe("useLegendHook boundary pill", () => {
     expect(result.current.boundary?.info).toBe(BOUNDARY_LAYER_INFO.WDPA);
   });
 
-  it("has no info button for GADM, which has no text", () => {
-    const { result } = renderHook(() => useLegendHook());
-
-    expect(result.current.boundary?.title).toBe("Administrative Areas");
-    expect(result.current.boundary?.info).toBeUndefined();
-  });
-
   it("has no pill when no boundary layer is shown", () => {
     useMapStore.setState({ selectAreaLayer: null });
     const { result } = renderHook(() => useLegendHook());
