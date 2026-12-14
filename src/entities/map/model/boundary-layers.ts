@@ -85,7 +85,7 @@ export const selectLayerOptions = Object.freeze([
     // No conc_name in this dataset, and the group often repeats the
     // company; getFeatureName falls back to the group.
     nameKeys: ["company"],
-    source: "RSPO · Certified oil palm concessions",
+    source: "RSPO · Member oil palm concessions",
   },
   {
     id: "WOOD_FIBER",
