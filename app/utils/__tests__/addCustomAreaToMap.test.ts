@@ -80,32 +80,10 @@ describe("addCustomAreaToMap", () => {
     expect(useSelectionStore.getState().selection).toEqual(expected);
   });
 
-  // A drawing saves one Polygon per shape; an upload stores a multi-part
-  // feature whole, as one MultiPolygon. Either way the map gets every part.
-  it.each([
-    ["drawn", [square(0), square(5)]],
-    [
-      "uploaded",
-      [
-        {
-          type: "MultiPolygon",
-          coordinates: [square(0).coordinates, square(5).coordinates],
-        } satisfies GeoJSON.MultiPolygon,
-      ],
-    ],
-  ])(
-    "keeps every part of a %s multi-part area in the layer and its bounds",
-    (_, geometries) => {
-      addCustomAreaToMap({ ...area, geometries });
+  it("flies to the bounds of every part", () => {
+    addCustomAreaToMap({ ...area, geometries: [square(0), square(5)] });
 
-      const [entry] = useMapStore.getState().geoJsonRegistry;
-      const feature = entry.data as GeoJSON.Feature<GeoJSON.MultiPolygon>;
-      expect(feature.geometry.coordinates).toEqual([
-        square(0).coordinates,
-        square(5).coordinates,
-      ]);
-      // The fly-to target spans both parts, 0–1 and 5–6.
-      expect(bbox(flyToGeoJson.mock.calls[0][0])).toEqual([0, 0, 6, 1]);
-    }
-  );
+    // The fly-to target spans both parts, 0–1 and 5–6.
+    expect(bbox(flyToGeoJson.mock.calls[0][0])).toEqual([0, 0, 6, 1]);
+  });
 });

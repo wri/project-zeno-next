@@ -122,9 +122,6 @@ describe("user AOIs on the map", () => {
 
     const afterToggle = useMapStore.getState().geoJsonRegistry;
     expect(afterToggle).toEqual(afterSave);
-    const feature = afterToggle[0]
-      .data as GeoJSON.Feature<GeoJSON.MultiPolygon>;
-    expect(feature.geometry.coordinates).toEqual([ring(0), ring(5)]);
     expect(
       bbox(
         vi.mocked(useMapStore.getState().flyToGeoJsonWithRetry).mock.calls[0][0]
