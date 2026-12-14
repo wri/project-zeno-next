@@ -49,8 +49,11 @@ const DISCLAIMER_STORAGE_KEY = "gnw_disclaimer_dismissed_v2";
  * with the PREVIEW badge and the Map / Dashboards tabs on the left; state
  * items (quota meter, What's new), the language selector and the avatar on
  * the right.
+ *
+ * `holdWhatsNew` is passed to What's new as `holdAutoOpen`: the page can hold
+ * back the panel opening by itself.
  */
-function PageHeader() {
+function PageHeader({ holdWhatsNew }: { holdWhatsNew?: () => boolean }) {
   const { t } = useTranslation();
   const isPrototype = import.meta.env.NEXT_PUBLIC_PROTOTYPE_MODE === "true";
   const { userEmail, isAuthenticated } = useAuthStore();
@@ -129,7 +132,7 @@ function PageHeader() {
     >
       {/* Mounted with the header so What's new and the menu open on every
           surface that shows the header (map and dashboards alike). */}
-      <WhatsNewModal />
+      <WhatsNewModal holdAutoOpen={holdWhatsNew} />
       <MenuSideBar />
       <Flex gap="10" alignItems="center" alignSelf="stretch" minW={0}>
         <Flex gap="3" alignItems="center">

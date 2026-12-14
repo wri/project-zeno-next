@@ -2,6 +2,7 @@ import { chakra, Flex, Text } from "@chakra-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import type { AnalysisInputs } from "@/src/entities/insight";
+import { WHAT_WAS_ANALYZED_LABEL } from "@/src/shared/config/ui-labels";
 import { buildChips, ParamChipData } from "./analysis-params-utils";
 
 /** What an analysis whose inputs the backend did not record shows instead. */
@@ -39,7 +40,7 @@ export default function AnalysisParametersToggle({
       cursor="pointer"
     >
       <Text as="span" textDecoration="underline" textDecorationStyle="solid">
-        What was analyzed
+        {WHAT_WAS_ANALYZED_LABEL}
       </Text>
       <CaretDownIcon
         size={10}
