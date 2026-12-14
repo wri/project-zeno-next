@@ -11,6 +11,7 @@ import {
 import {
   ArrowClockwiseIcon,
   DownloadSimpleIcon,
+  UserSwitchIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import useAuthStore from "@/app/store/authStore";
@@ -18,6 +19,7 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import { useAdminUsersList } from "../api/admin-users-list";
 import { useProfileLabels } from "../api/profile-labels";
+import { emailsWithoutAccount } from "../lib/email-list";
 import {
   NO_FILTERS,
   codeOptions,
@@ -34,6 +36,8 @@ import {
   type SortKey,
 } from "../lib/sort-users";
 import { usersCsvFilename, usersToCsv } from "../lib/users-csv";
+import { BulkTypeDialog } from "./BulkTypeDialog";
+import { EmailListSummary } from "./EmailListSummary";
 import { SuperuserConfirmDialog } from "./SuperuserConfirmDialog";
 import { UserFiltersBar } from "./UserFiltersBar";
 import { UserTypeCell } from "./UserTypeCell";
@@ -66,6 +70,10 @@ export function ManageUsersScreen() {
     () => codeOptions(users?.map((u) => u.sectorCode) ?? [], labels?.sectors),
     [users, labels]
   );
+  const withoutAccount = useMemo(
+    () => (users ? emailsWithoutAccount(users, filters.emails) : []),
+    [users, filters.emails]
+  );
   const shown = pageOf(matches, page, pageSize);
   const filtered = hasFilters(filters);
 
@@ -84,6 +92,7 @@ export function ManageUsersScreen() {
   };
 
   const typeChange = useUserTypeChange();
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   // Every matching row, in the table's order, not only the current page.
   const handleDownload = () => {
@@ -163,6 +172,13 @@ export function ManageUsersScreen() {
         </Flex>
       ) : (
         <Flex direction="column" gap={3}>
+          {filters.emails.length > 0 && (
+            <EmailListSummary
+              emails={filters.emails}
+              withoutAccount={withoutAccount}
+              onClear={() => updateFilters({ emails: [] })}
+            />
+          )}
           <Flex alignItems="center" gap={3} wrap="wrap" fontSize="sm">
             <Text aria-live="polite">
               {filtered
@@ -177,6 +193,18 @@ export function ManageUsersScreen() {
                 onClick={clearFilters}
               >
                 Clear filters
+              </Button>
+            )}
+            {/* Only once filtered: one click must never change every user. */}
+            {filtered && matches.length > 0 && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => setBulkOpen(true)}
+                disabled={typeChange.bulkRunning}
+              >
+                <UserSwitchIcon />
+                Change type for {usersLabel(matches.length)}
               </Button>
             )}
             <Box ml="auto" color="fg.muted">
@@ -257,6 +285,15 @@ export function ManageUsersScreen() {
         change={typeChange.confirming}
         onConfirm={typeChange.confirm}
         onCancel={typeChange.cancel}
+      />
+      <BulkTypeDialog
+        open={bulkOpen}
+        users={matches}
+        onConfirm={(changes) => {
+          setBulkOpen(false);
+          typeChange.requestBulk(changes);
+        }}
+        onClose={() => setBulkOpen(false)}
       />
     </Container>
   );

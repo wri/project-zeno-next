@@ -1,4 +1,6 @@
+import { useState } from "react";
 import {
+  Button,
   Field,
   Flex,
   Input,
@@ -8,6 +10,7 @@ import {
   Text,
   createListCollection,
 } from "@chakra-ui/react";
+import { ListChecksIcon } from "@phosphor-icons/react";
 import {
   AUDIENCE_OPTIONS,
   PROFILE_OPTIONS,
@@ -16,6 +19,8 @@ import {
   type Option,
   type UserFilters,
 } from "../lib/filter-users";
+import { emailsLabel } from "../lib/format";
+import { EmailListDialog } from "./EmailListDialog";
 
 const userTypes = createListCollection({ items: USER_TYPE_OPTIONS });
 
@@ -71,6 +76,8 @@ export function UserFiltersBar({
   sectorOptions: Option[];
 }) {
   const byJoinDate = filters.joinedFrom !== null || filters.joinedTo !== null;
+  const [listOpen, setListOpen] = useState(false);
+  const listed = filters.emails.length;
 
   return (
     <Flex direction="column" gap={3} role="search">
@@ -84,6 +91,22 @@ export function UserFiltersBar({
             value={filters.query}
             onChange={(e) => onChange({ query: e.target.value })}
           />
+        </Field.Root>
+        {/* Plain text, not Field.Label: a label would name the button
+            "Email list" and hide its count from screen readers. */}
+        <Field.Root width="auto">
+          <Text fontSize="xs" fontWeight="medium">
+            Email list
+          </Text>
+          <Button
+            size="sm"
+            variant={listed > 0 ? "subtle" : "outline"}
+            colorPalette={listed > 0 ? "primary" : undefined}
+            onClick={() => setListOpen(true)}
+          >
+            <ListChecksIcon />
+            {listed > 0 ? emailsLabel(listed) : "Paste emails"}
+          </Button>
         </Field.Root>
         <Select.Root
           multiple
@@ -193,6 +216,15 @@ export function UserFiltersBar({
           </Text>
         )}
       </Flex>
+      <EmailListDialog
+        open={listOpen}
+        emails={filters.emails}
+        onApply={(emails) => {
+          onChange({ emails });
+          setListOpen(false);
+        }}
+        onClose={() => setListOpen(false)}
+      />
     </Flex>
   );
 }
