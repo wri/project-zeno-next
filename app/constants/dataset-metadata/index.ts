@@ -14,7 +14,6 @@ export {
   LGMS_LULUCF_METADATA,
   LGMS_NET_FLUX_METADATA,
 } from "./lgms";
-export type { LgmsLayerMetadata } from "./lgms";
 export {
   NATURAL_LANDS_LAYER_DESCRIPTION,
   NATURAL_LANDS_METADATA,
@@ -25,4 +24,3 @@ export { TREE_COVER_LOSS_DRIVERS_METADATA } from "./tree-cover-loss-drivers";
 export { TREE_COVER_LOSS_FIRES_METADATA } from "./tree-cover-loss-fires";
 export { TREE_COVER_LOSS_METADATA } from "./tree-cover-loss";
 export { TREE_COVER_METADATA } from "./tree-cover";
-export type { DatasetMetadata } from "./types";
