@@ -572,13 +572,14 @@ const lgmsEmissionsLegend = (
 });
 
 /**
- * Each card's description, methodology, cautions and citation are copied
- * verbatim from its entry in project-zeno's `src/agent/datasets/catalog/`
- * (main 5626d01b) into `./dataset-metadata/`, one file per dataset. The agent
- * sends that text with a picked dataset, so the chat card's info modal shows
- * it; copying it keeps the Data catalog and map legend modals the same. Change
- * the YAML first, then copy it here. Exceptions: LGMS keeps its approved copy
- * (see dataset-metadata/lgms.ts), and Primary Forests and Intact Forest
+ * Each card's description, methodology, cautions and citation come from
+ * `./dataset-metadata/`, one file per dataset. The text started as a copy of
+ * project-zeno's `src/agent/datasets/catalog/` (main 5626d01b) and was then
+ * edited for display (formatting and clear errors), so it differs from the
+ * catalog YAML until the YAML is updated to match. The agent sends the YAML
+ * text with a picked dataset, and the chat card's info modal shows it, so
+ * change a fact in both places. Exceptions: LGMS keeps its approved copy (see
+ * dataset-metadata/lgms.ts), and Primary Forests and Intact Forest
  * Landscapes have no catalog entry.
  */
 export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
