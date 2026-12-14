@@ -19,7 +19,6 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import { useAdminUsersList } from "../api/admin-users-list";
 import { useProfileLabels } from "../api/profile-labels";
-import { emailsWithoutAccount } from "../lib/email-list";
 import {
   NO_FILTERS,
   codeOptions,
@@ -71,10 +70,6 @@ export function ManageUsersScreen() {
     () => codeOptions(users?.map((u) => u.sectorCode) ?? [], labels?.sectors),
     [users, labels]
   );
-  const withoutAccount = useMemo(
-    () => (users ? emailsWithoutAccount(users, filters.emails) : []),
-    [users, filters.emails]
-  );
   const shown = pageOf(matches, page, pageSize);
   const filtered = hasFilters(filters);
 
@@ -94,6 +89,7 @@ export function ManageUsersScreen() {
 
   const typeChange = useUserTypeChange();
   const [bulkOpen, setBulkOpen] = useState(false);
+  const changeTypeLabel = `Change type for ${usersLabel(matches.length)}`;
 
   // Every matching row, in the table's order, not only the current page.
   const handleDownload = () => {
@@ -176,7 +172,7 @@ export function ManageUsersScreen() {
           {filters.emails.length > 0 && (
             <EmailListSummary
               emails={filters.emails}
-              withoutAccount={withoutAccount}
+              users={list.data}
               onClear={() => updateFilters({ emails: [] })}
             />
           )}
@@ -205,7 +201,7 @@ export function ManageUsersScreen() {
                 disabled={typeChange.bulkRunning}
               >
                 <UserSwitchIcon />
-                Change type for {usersLabel(matches.length)}
+                {changeTypeLabel}
               </Button>
             )}
             <Box ml="auto" color="fg.muted">
@@ -289,7 +285,7 @@ export function ManageUsersScreen() {
       />
       <FormDialog
         open={bulkOpen}
-        title={`Change type for ${usersLabel(matches.length)}`}
+        title={changeTypeLabel}
         onClose={() => setBulkOpen(false)}
       >
         <BulkTypeForm

@@ -11,7 +11,7 @@ export function EmailListForm({
   emails: string[];
   onApply: (emails: string[]) => void;
 }) {
-  const [text, setText] = useState(emails.join("\n"));
+  const [text, setText] = useState(() => emails.join("\n"));
   const parsed = parseEmailList(text);
   const count = parsed.emails.length;
 

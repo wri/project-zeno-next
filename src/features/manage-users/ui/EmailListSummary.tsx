@@ -1,20 +1,28 @@
+import { useMemo } from "react";
 import { Button, Flex, Text, useClipboard } from "@chakra-ui/react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { emailsWithoutAccount } from "../lib/email-list";
 import { formatCount } from "../lib/format";
+import type { ManagedUser } from "../lib/managed-user";
 
 /**
  * How many listed emails have an account, and which do not. Counted against
- * every user, not the filtered ones: "no account" means none at all.
+ * `users`, every loaded user and not the filtered ones: "no account" means
+ * none at all.
  */
 export function EmailListSummary({
   emails,
-  withoutAccount,
+  users,
   onClear,
 }: {
   emails: string[];
-  withoutAccount: string[];
+  users: ManagedUser[];
   onClear: () => void;
 }) {
+  const withoutAccount = useMemo(
+    () => emailsWithoutAccount(users, emails),
+    [users, emails]
+  );
   const found = emails.length - withoutAccount.length;
 
   const { copy, copied } = useClipboard({

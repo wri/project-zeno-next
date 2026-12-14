@@ -87,18 +87,17 @@ export function useUserTypeChange() {
     closeStaleUndos(changes);
     setBulk(new Map(changes.map((c) => [c.user.id, c.to])));
     const total = formatCount(changes.length);
+    const progress = (done: number) => `${formatCount(done)} of ${total} done`;
     const id = toaster.create({
       type: "loading",
       title: `Updating ${usersLabel(changes.length)}`,
-      description: `0 of ${total} done`,
+      description: progress(0),
     });
     // An update to a closed toast opens it again: once closed, progress
     // stays closed. The result below opens it anyway, with Undo.
     const result = await saveEach(changes, saveOne, (done) => {
       if (toaster.isVisible(id)) {
-        toaster.update(id, {
-          description: `${formatCount(done)} of ${total} done`,
-        });
+        toaster.update(id, { description: progress(done) });
       }
     });
     bulkRunning.current = false;

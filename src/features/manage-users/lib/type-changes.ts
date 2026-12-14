@@ -2,7 +2,7 @@ import type { AssignableUserType } from "@/app/schemas/api/admin/users/patch";
 import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import { countLabel, formatCount } from "./format";
 import type { ManagedUser } from "./managed-user";
-import { ASSIGNABLE_USER_TYPES, USER_TYPES } from "./user-types";
+import { ASSIGNABLE_USER_TYPES, typeRank } from "./user-types";
 
 export interface TypeChange {
   user: ManagedUser;
@@ -66,14 +66,12 @@ interface ChangeGroup {
   demotes: boolean;
 }
 
-const rank = (t: AssignableUserType) => USER_TYPES.indexOf(t);
-
 /** A plan's changes counted by the type each user has now, least access first. */
 export const changeGroups = (plan: BulkPlan): ChangeGroup[] =>
   ASSIGNABLE_USER_TYPES.map((from) => ({
     from,
     count: plan.changes.filter((c) => c.from === from).length,
-    demotes: rank(from) > rank(plan.to),
+    demotes: typeRank(from) > typeRank(plan.to),
   })).filter((g) => g.count > 0);
 
 export interface BatchResult {
@@ -91,7 +89,7 @@ export async function saveEach(
   onProgress: (done: number) => void
 ): Promise<BatchResult> {
   const result: BatchResult = { saved: [], failed: [] };
-  for (const change of changes) {
+  for (const [i, change] of changes.entries()) {
     try {
       await save(change);
       result.saved.push(change);
@@ -99,7 +97,7 @@ export async function saveEach(
       const error = err instanceof Error ? err : new Error(String(err));
       result.failed.push({ change, error });
     }
-    onProgress(result.saved.length + result.failed.length);
+    onProgress(i + 1);
   }
   return result;
 }
@@ -107,7 +105,7 @@ export async function saveEach(
 // How many failed emails the toast names before "and N more".
 const FAILED_NAMED = 3;
 
-export interface ResultToast {
+interface ResultToast {
   type: "success" | "warning" | "error";
   title: string;
   description: string;
@@ -115,7 +113,6 @@ export interface ResultToast {
 
 /** The toast that reports a finished bulk change. */
 export function bulkResultToast({ saved, failed }: BatchResult): ResultToast {
-  const total = saved.length + failed.length;
   const types = new Set(saved.map((c) => c.to));
   const savedText =
     saved.length === 0
@@ -129,12 +126,12 @@ export function bulkResultToast({ saved, failed }: BatchResult): ResultToast {
   const named = failed.slice(0, FAILED_NAMED).map((f) => f.change.user.email);
   const more = failed.length - named.length;
   const notChanged = `Not changed: ${named.join(", ")}${more > 0 ? ` and ${formatCount(more)} more` : ""}. ${failed[0].error.message}`;
+  if (saved.length === 0) {
+    return { type: "error", title: "Update failed", description: notChanged };
+  }
   return {
-    type: saved.length === 0 ? "error" : "warning",
-    title:
-      saved.length === 0
-        ? "Update failed"
-        : `${formatCount(failed.length)} of ${formatCount(total)} updates failed`,
-    description: [savedText, notChanged].filter(Boolean).join(" "),
+    type: "warning",
+    title: `${formatCount(failed.length)} of ${formatCount(saved.length + failed.length)} updates failed`,
+    description: `${savedText} ${notChanged}`,
   };
 }
