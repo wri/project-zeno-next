@@ -8,7 +8,6 @@ import {
   concessionLegendEntry,
   useLegendHook,
 } from "../useLegendHook";
-import { isImageryGroup } from "../types";
 import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { CONCESSION_STYLES } from "@/src/entities/map";
 import useMapStore from "@/app/store/mapStore";
@@ -40,7 +39,7 @@ describe("useLegendHook boundary pill", () => {
     expect(result.current.boundary?.title).toBe("Key Biodiversity Areas");
   });
 
-  it("opens the boundary layer's text from the pill's info button", () => {
+  it("carries the boundary layer's text for the pill's info button", () => {
     useMapStore.setState({ selectAreaLayer: "WDPA" });
     const { result } = renderHook(() => useLegendHook());
 
@@ -96,13 +95,10 @@ describe("useLegendHook concession layer", () => {
     });
   });
 
-  it("opens the concession layer's text from its info button", () => {
+  it("carries the concession layer's text for its info button", () => {
     const { result } = renderHook(() => useLegendHook());
-    const [entry] = result.current.layers;
 
-    expect(isImageryGroup(entry) ? undefined : entry.info).toBe(
-      BOUNDARY_LAYER_INFO.OIL_PALM
-    );
+    expect(result.current.layers[0].info).toBe(BOUNDARY_LAYER_INFO.OIL_PALM);
   });
 
   it("names the countries the source covers", () => {
