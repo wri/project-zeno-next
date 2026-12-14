@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as metadata from "@/app/constants/dataset-metadata";
 
 // DatasetInfoModal renders each field with react-markdown + remark-breaks and
-// no remark-gfm, with `white-space: pre-wrap` on paragraphs. These checks catch
-// text that renders badly there.
+// no remark-gfm. These checks catch text that renders badly there.
 
 const LIST_ITEM = /^(- |\d+\. )/;
 const MARKDOWN_LINK = /\[[^\]]*\]\([^)]*\)/g;
