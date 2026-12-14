@@ -22,12 +22,9 @@ export const NO_FILTERS: SubscriptionFilters = {
   country: null,
 };
 
+/** True when any filter is set: a non-empty search or a chosen value. */
 export const hasFilters = (f: SubscriptionFilters) =>
-  f.query.trim() !== "" ||
-  f.audience !== null ||
-  f.aoiType !== null ||
-  f.dataset !== null ||
-  f.country !== null;
+  Object.values(f).some((v) => v !== null && v.trim() !== "");
 
 /** One option per value, sorted by label: the choices the rows offer. */
 export function optionsOf(values: readonly Option[]): Option[] {
@@ -46,7 +43,7 @@ export function filterSubscriptions(
       (f.audience === null || s.audience === f.audience) &&
       (f.aoiType === null || s.aoiType.value === f.aoiType) &&
       (f.dataset === null || s.dataset.value === f.dataset) &&
-      (f.country === null || s.country === f.country) &&
+      (f.country === null || s.country?.value === f.country) &&
       [s.email, s.userId, s.aoiId, s.dashboardId].some((text) =>
         text.toLowerCase().includes(needle)
       )

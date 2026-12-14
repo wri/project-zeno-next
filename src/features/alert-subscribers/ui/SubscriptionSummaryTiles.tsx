@@ -28,18 +28,16 @@ function StatTile({
 }: {
   label: string;
   value: string;
-  detail?: string;
+  detail: string;
 }) {
   return (
     <Tile label={label}>
       <Text fontSize="xl" fontWeight="semibold">
         {value}
       </Text>
-      {detail && (
-        <Text fontSize="xs" color="fg.muted">
-          {detail}
-        </Text>
-      )}
+      <Text fontSize="xs" color="fg.muted">
+        {detail}
+      </Text>
     </Tile>
   );
 }

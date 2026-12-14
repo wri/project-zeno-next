@@ -100,7 +100,7 @@ export function SubscriptionsTable({
                     {s.aoiId}
                   </Text>
                 </Table.Cell>
-                <Table.Cell>{s.country ?? NONE}</Table.Cell>
+                <Table.Cell>{s.country?.value ?? NONE}</Table.Cell>
                 <Table.Cell>{s.dataset.label}</Table.Cell>
               </Table.Row>
             );

@@ -34,6 +34,11 @@ function gadmLevelLabel(subtype: string): string {
   return key ? englishT(key) : subtypeLabel(subtype) || "Area";
 }
 
+/** A GADM id starts with its country's ISO3 code: `BRA.14_1`, or `BRA`. */
+export function gadmCountryCode(srcId: string): string | undefined {
+  return srcId.split(".")[0] || undefined;
+}
+
 /**
  * The meta line under a search hit's name. A GADM hit adds its country's
  * ISO code, read from the id's first segment (`BRA.14_1` → BRA), so the 30
@@ -44,7 +49,7 @@ export function placeMeta(hit: AoiSearchResult): string {
   if (hit.source !== "gadm") return areaSourceLabel(hit.source);
   const level = gadmLevelLabel(hit.subtype);
   if (hit.subtype === "country") return level;
-  const iso = hit.src_id.split(".")[0];
+  const iso = gadmCountryCode(hit.src_id);
   return iso ? `${level} · ${iso}` : level;
 }
 

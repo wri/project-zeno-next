@@ -76,12 +76,7 @@ export function AlertSubscribersScreen() {
     [subscriptions]
   );
   const countryOptions = useMemo(
-    () =>
-      optionsOf(
-        subscriptions?.flatMap((s) =>
-          s.country === null ? [] : [{ value: s.country, label: s.country }]
-        ) ?? []
-      ),
+    () => optionsOf(subscriptions?.flatMap((s) => s.country ?? []) ?? []),
     [subscriptions]
   );
   const shown = pageOf(matches, page, pageSize);

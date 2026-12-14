@@ -20,6 +20,7 @@ export type { AoiPage, FetchAoiPageParams } from "./api/fetch-aoi-page";
 export { useAoiSearch } from "./api/use-aoi-search";
 export {
   AREA_SUBTYPE_KEYS,
+  gadmCountryCode,
   placeMeta,
   placeToAoi,
   subtypeLabel,

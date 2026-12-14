@@ -31,7 +31,7 @@ export function subscriptionsToCsv(
       audience: s.audience,
       aoi_type: s.aoiType.value,
       aoi_id: s.aoiId,
-      country: s.country,
+      country: s.country?.value ?? null,
       dataset: s.dataset.value,
     })
   );

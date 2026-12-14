@@ -22,7 +22,7 @@ describe("toAlertSubscription", () => {
       audience: "external",
       aoiType: { value: "admin", label: "Administrative area" },
       aoiId: "BRA.1.2_1",
-      country: "BRA",
+      country: { value: "BRA", label: "BRA" },
       dataset: { value: "integrated_alerts", label: "Integrated alerts" },
     });
   });
@@ -54,29 +54,26 @@ describe("toAlertSubscription", () => {
     });
   });
 
-  it.each<[string, string, string | null]>([
+  it.each<[string, string, string | undefined]>([
     ["admin", "BRA.1.2_1", "BRA"],
     ["admin", "IDN.12_1", "IDN"],
     ["admin", "COD", "COD"],
-    ["protected_area", "555512345", null],
-    ["key_biodiversity_area", "10042", null],
-    ["custom", "8a1f6a2e-58d4-4f7b-9d0b-1c2d3e4f5a6b", null],
-    ["concession", "IDN.oil_palm.17", null],
-    ["river_basin", "BRA.1", null],
+    ["protected_area", "555512345", undefined],
+    ["key_biodiversity_area", "10042", undefined],
+    ["custom", "8a1f6a2e-58d4-4f7b-9d0b-1c2d3e4f5a6b", undefined],
+    ["concession", "IDN.oil_palm.17", undefined],
+    ["river_basin", "BRA.1", undefined],
   ])("country of %s area %s is %s", (aoiType, aoiId, country) => {
     expect(
       toAlertSubscription(wireRow("a", { aoi_type: aoiType, aoi_id: aoiId }))
-        .country
+        .country?.value
     ).toBe(country);
   });
 
-  it.each([
-    ["ana@wri.org", "internal"],
-    ["ana@india.wri.org", "internal"],
-    ["ana@gmail.com", "external"],
-  ])("audience of %s is %s", (email, audience) => {
+  // The audience rules are tested with `audienceOf`; this checks the wiring.
+  it("sets the audience from the email", () => {
     expect(
-      toAlertSubscription(wireRow("a", { user_email: email })).audience
-    ).toBe(audience);
+      toAlertSubscription(wireRow("a", { user_email: "ana@wri.org" })).audience
+    ).toBe("internal");
   });
 });

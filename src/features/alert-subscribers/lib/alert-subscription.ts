@@ -1,3 +1,4 @@
+import { gadmCountryCode } from "@/src/entities/aoi";
 import { audienceOf, type Audience } from "@/src/entities/user";
 import type { Option } from "@/src/shared/lib/data-table";
 import type { AdminSubscription } from "../api/schemas";
@@ -25,8 +26,11 @@ export interface AlertSubscription {
   /** The backend's area type and the label the page shows for it. */
   aoiType: Option;
   aoiId: string;
-  /** The ISO3 code of an administrative area's country; null for other areas. */
-  country: string | null;
+  /**
+   * The country of an administrative area, as its ISO3 code (value and label
+   * alike until the page names countries); absent for other areas.
+   */
+  country?: Option;
   /** The alerts dataset and the label the page shows for it. */
   dataset: Option;
 }
@@ -37,6 +41,8 @@ const labelled = (
 ): Option => ({ value, label: labels.get(value) ?? value });
 
 export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
+  const code =
+    row.aoi_type === "admin" ? gadmCountryCode(row.aoi_id) : undefined;
   return {
     id: row.subscription_id,
     dashboardId: row.dashboard_id,
@@ -45,8 +51,7 @@ export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
     audience: audienceOf(row.user_email),
     aoiType: labelled(AOI_TYPE_LABELS, row.aoi_type),
     aoiId: row.aoi_id,
-    // A GADM id starts with its country's code: "BRA.1.2_1", or "BRA".
-    country: row.aoi_type === "admin" ? row.aoi_id.split(".")[0] : null,
+    ...(code ? { country: { value: code, label: code } } : {}),
     dataset: labelled(DATASET_LABELS, row.dataset),
   };
 }

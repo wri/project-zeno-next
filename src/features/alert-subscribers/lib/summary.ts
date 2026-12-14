@@ -63,10 +63,9 @@ export function summarize(
     ),
     byDataset: tally(subscriptions.map((s) => s.dataset)),
     byAoiType: tally(subscriptions.map((s) => s.aoiType)),
-    topCountries: tally(
-      subscriptions.flatMap((s) =>
-        s.country === null ? [] : [{ value: s.country, label: s.country }]
-      )
-    ).slice(0, TOP_COUNTRIES),
+    topCountries: tally(subscriptions.flatMap((s) => s.country ?? [])).slice(
+      0,
+      TOP_COUNTRIES
+    ),
   };
 }
