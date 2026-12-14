@@ -1,3 +1,7 @@
+// The text in this folder was copied from the project-zeno dataset catalog at
+// main 5626d01b and edited for display in the app on 2026-12-11 (formatting
+// and clear errors). The catalog YAML still has the original text.
+
 export { FOREST_GHG_NET_FLUX_METADATA } from "./forest-ghg-net-flux";
 export { GRASSLANDS_METADATA } from "./grasslands";
 export { INTACT_FOREST_METADATA } from "./intact-forest";

@@ -1,4 +1,4 @@
-// App-only text (no catalog entry), edited for display in the app on 2026-12-11 (formatting and clear errors).
+// App-only text with no catalog entry, so index.ts does not apply to it.
 
 import type { DatasetMetadata } from "./types";
 

@@ -1,4 +1,4 @@
-// Text from the project-zeno catalog (src/agent/datasets/catalog/sbtn_natural_lands_map.yml, main 5626d01b), edited for display in the app on 2026-12-11 (formatting and clear errors). The catalog YAML still has the original text.
+// From project-zeno src/agent/datasets/catalog/sbtn_natural_lands_map.yml (see index.ts).
 
 import { bullets, paragraphs } from "@/src/shared/lib/markdown";
 import type { DatasetMetadata } from "./types";
