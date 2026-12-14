@@ -1,0 +1,25 @@
+import type { AdminSubscription } from "../../api/schemas";
+import {
+  toAlertSubscription,
+  type AlertSubscription,
+} from "../alert-subscription";
+
+/** A wire row; `id` seeds the IDs, the rest can be overridden. */
+export const wireRow = (
+  id: string,
+  overrides: Partial<AdminSubscription> = {}
+): AdminSubscription => ({
+  subscription_id: `sub-${id}`,
+  dashboard_id: `dash-${id}`,
+  user_id: `user-${id}`,
+  user_email: `${id}@example.org`,
+  aoi_type: "admin",
+  aoi_id: "BRA.1.2_1",
+  dataset: "integrated_alerts",
+  ...overrides,
+});
+
+export const subscription = (
+  id: string,
+  overrides: Partial<AdminSubscription> = {}
+): AlertSubscription => toAlertSubscription(wireRow(id, overrides));

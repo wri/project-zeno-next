@@ -116,6 +116,10 @@ export const routes: RouteObject[] = [
             ...page(() => import("@/app/manage-users/page")),
           },
           {
+            path: "alert-subscribers",
+            ...page(() => import("@/app/alert-subscribers/page")),
+          },
+          {
             // The old sign-up form; /app sends anyone without accepted terms
             // to /welcome, keeping the query string.
             path: "onboarding",

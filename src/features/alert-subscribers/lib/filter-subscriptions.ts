@@ -1,0 +1,49 @@
+import type { Audience } from "@/src/entities/user";
+import type { Option } from "@/src/shared/lib/data-table";
+import type { AlertSubscription } from "./alert-subscription";
+
+/** Every filter is off at its empty value: "" or null. */
+export interface SubscriptionFilters {
+  query: string;
+  audience: Audience | null;
+  /** A backend area type value, such as "admin". */
+  aoiType: string | null;
+  /** A backend dataset value, such as "integrated_alerts". */
+  dataset: string | null;
+}
+
+export const NO_FILTERS: SubscriptionFilters = {
+  query: "",
+  audience: null,
+  aoiType: null,
+  dataset: null,
+};
+
+export const hasFilters = (f: SubscriptionFilters) =>
+  f.query.trim() !== "" ||
+  f.audience !== null ||
+  f.aoiType !== null ||
+  f.dataset !== null;
+
+/** One option per value, sorted by label: the choices the rows offer. */
+export function optionsOf(values: readonly Option[]): Option[] {
+  const byValue = new Map(values.map((o) => [o.value, o]));
+  return [...byValue.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Search matches email, area ID or dashboard ID, case-insensitively. */
+export function filterSubscriptions(
+  subscriptions: readonly AlertSubscription[],
+  f: SubscriptionFilters
+): AlertSubscription[] {
+  const needle = f.query.trim().toLowerCase();
+  return subscriptions.filter(
+    (s) =>
+      (f.audience === null || s.audience === f.audience) &&
+      (f.aoiType === null || s.aoiType.value === f.aoiType) &&
+      (f.dataset === null || s.dataset.value === f.dataset) &&
+      [s.email, s.aoiId, s.dashboardId].some((text) =>
+        text.toLowerCase().includes(needle)
+      )
+  );
+}

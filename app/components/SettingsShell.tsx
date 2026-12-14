@@ -9,6 +9,7 @@ import {
   Link as ChakraLink,
 } from "@chakra-ui/react";
 import {
+  BellRingingIcon,
   ChartBarIcon,
   ExamIcon,
   LifebuoyIcon,
@@ -28,6 +29,7 @@ import BackToMapLink from "./BackToMapLink";
 type SettingsPath =
   | "/dashboard"
   | "/manage-users"
+  | "/alert-subscribers"
   | "/trace-analytics"
   | "/evals";
 
@@ -97,6 +99,17 @@ export default function SettingsShell({
               <Link href="/manage-users">
                 <UsersThreeIcon />
                 Manage Users
+              </Link>
+            </Button>
+          )}
+          {userType === "superuser" && (
+            <Button
+              asChild
+              bg={activePath === "/alert-subscribers" ? "bg.muted" : undefined}
+            >
+              <Link href="/alert-subscribers">
+                <BellRingingIcon />
+                Alert Subscribers
               </Link>
             </Button>
           )}
