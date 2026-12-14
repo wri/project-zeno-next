@@ -1,7 +1,6 @@
-export type DatasetMetadata = {
-  summary?: string;
-  description: string;
-  methodology?: string;
-  cautions?: string;
-  citation?: string;
-};
+import type { DatasetCardConfig } from "@/app/constants/datasets";
+
+export type DatasetMetadata = Pick<
+  DatasetCardConfig,
+  "summary" | "description" | "methodology" | "cautions" | "citation"
+>;

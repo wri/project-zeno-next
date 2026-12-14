@@ -10,13 +10,9 @@
  */
 
 import { bullets, link, numbered, paragraphs } from "@/src/shared/lib/markdown";
+import type { DatasetMetadata } from "./types";
 
-export type LgmsLayerMetadata = {
-  summary: string;
-  description: string;
-  cautions: string;
-  citation: string;
-};
+export type LgmsLayerMetadata = Required<Omit<DatasetMetadata, "methodology">>;
 
 const LGMS_PREPRINT = "https://www.researchsquare.com/article/rs-10244608/v1";
 
