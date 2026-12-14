@@ -7,7 +7,7 @@ import {
   PROTECTED_AREAS_METADATA,
   RSPO_OIL_PALM_CONCESSIONS_METADATA,
   WOOD_FIBER_CONCESSIONS_METADATA,
-} from "@/app/constants/dataset-metadata";
+} from "@/app/constants/dataset-metadata/boundaries";
 import type { BoundaryLayerMetadata } from "@/app/constants/dataset-metadata/types";
 import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { type LayerId, selectLayerOptions } from "@/src/entities/map";

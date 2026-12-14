@@ -105,7 +105,7 @@ const RENDERED_FIELDS = [
 ] as const satisfies readonly (keyof DatasetMetadata)[];
 
 const cases: [string, string][] = [];
-for (const [name, value] of Object.entries(metadata)) {
+for (const [name, value] of Object.entries({ ...metadata, ...boundaries })) {
   if (typeof value === "string") {
     cases.push([name, value]);
   } else if (value && typeof value === "object") {
@@ -120,12 +120,6 @@ describe("dataset metadata text", () => {
   it("covers the exports", () => {
     expect(cases.length).toBeGreaterThan(20);
     expect(cases.some(([n]) => n.startsWith("LGMS_"))).toBe(true);
-  });
-
-  // The boundary layers' text sits in a subfolder; a layer missing from the
-  // main barrel would go unchecked.
-  it.each(Object.keys(boundaries))("covers the boundary text %s", (name) => {
-    expect(cases.some(([n]) => n.startsWith(`${name}.`))).toBe(true);
   });
 
   it.each(cases)("%s renders cleanly", (_name, text) => {

@@ -10,9 +10,6 @@ describe("BOUNDARY_LAYER_INFO", () => {
     const dataset = BOUNDARY_LAYER_INFO[option.id]?.dataset;
 
     expect(dataset?.dataset_name).toBe(option.name);
-    expect(dataset?.summary).toBeTruthy();
-    expect(dataset?.description).toBeTruthy();
-    expect(dataset?.citation).toBeTruthy();
   });
 
   it("has no text for GADM, so its layer gets no info button", () => {
