@@ -696,9 +696,10 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     // Contextual-only layer: IFL has no analytics endpoint, so the card is
-    // flagged `viewOnly` and the catalogue badges it VIEW ONLY. Name, colors
-    // and description are reused from the context-layer metadata above so the
-    // standalone layer and the sub-layer under Tree Cover Loss stay identical.
+    // flagged `viewOnly` and the catalogue badges it VIEW ONLY. Name and colors
+    // are reused from the context-layer metadata above, and the description
+    // comes from INTACT_FOREST_METADATA, so the standalone layer and the
+    // sub-layer under Tree Cover Loss stay identical.
     dataset_id: CONTEXT_LAYER_METADATA.intact_forest.dataset_id,
     dataset_name: CONTEXT_LAYER_METADATA.intact_forest.dataset_name,
     shortName: "Intact forests",
