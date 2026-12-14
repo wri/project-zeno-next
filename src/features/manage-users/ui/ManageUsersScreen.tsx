@@ -36,7 +36,8 @@ import {
   type SortKey,
 } from "../lib/sort-users";
 import { usersCsvFilename, usersToCsv } from "../lib/users-csv";
-import { BulkTypeDialog } from "./BulkTypeDialog";
+import { BulkTypeForm } from "./BulkTypeForm";
+import { FormDialog } from "./FormDialog";
 import { EmailListSummary } from "./EmailListSummary";
 import { SuperuserConfirmDialog } from "./SuperuserConfirmDialog";
 import { UserFiltersBar } from "./UserFiltersBar";
@@ -286,15 +287,19 @@ export function ManageUsersScreen() {
         onConfirm={typeChange.confirm}
         onCancel={typeChange.cancel}
       />
-      <BulkTypeDialog
+      <FormDialog
         open={bulkOpen}
-        users={matches}
-        onConfirm={(changes) => {
-          setBulkOpen(false);
-          typeChange.requestBulk(changes);
-        }}
+        title={`Change type for ${usersLabel(matches.length)}`}
         onClose={() => setBulkOpen(false)}
-      />
+      >
+        <BulkTypeForm
+          users={matches}
+          onConfirm={(changes) => {
+            setBulkOpen(false);
+            typeChange.requestBulk(changes);
+          }}
+        />
+      </FormDialog>
     </Container>
   );
 }

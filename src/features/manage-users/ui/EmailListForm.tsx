@@ -1,17 +1,10 @@
 import { useState } from "react";
-import {
-  Button,
-  Dialog,
-  Field,
-  Portal,
-  Text,
-  Textarea,
-} from "@chakra-ui/react";
-import { emailsLabel, formatCount } from "../lib/format";
+import { Button, Dialog, Field, Text, Textarea } from "@chakra-ui/react";
+import { countLabel } from "../lib/format";
 import { parseEmailList } from "../lib/email-list";
 
-/** The dialog's body; it mounts on each open, so the text starts fresh. */
-function EmailListForm({
+/** The body of the paste-emails dialog; it mounts on each open, so the text starts fresh. */
+export function EmailListForm({
   emails,
   onApply,
 }: {
@@ -41,13 +34,11 @@ function EmailListForm({
           </Field.HelperText>
         </Field.Root>
         <Text fontSize="sm" aria-live="polite">
-          {emailsLabel(count)} found
+          {countLabel(count, "email")} found
         </Text>
         {parsed.glued.length > 0 && (
           <Text fontSize="sm" color="fg.warning">
-            {parsed.glued.length === 1
-              ? "1 piece has"
-              : `${formatCount(parsed.glued.length)} pieces have`}{" "}
+            {countLabel(parsed.glued.length, "piece has", "pieces have")}{" "}
             several emails run together. Put each email on its own line:{" "}
             <Text as="span" fontFamily="mono" wordBreak="break-all">
               {parsed.glued[0]}
@@ -69,45 +60,9 @@ function EmailListForm({
           disabled={count === 0}
           onClick={() => onApply(parsed.emails)}
         >
-          Filter by {emailsLabel(count)}
+          Filter by {countLabel(count, "email")}
         </Button>
       </Dialog.Footer>
     </>
-  );
-}
-
-/** Paste a list of emails; the table then shows only those users. */
-export function EmailListDialog({
-  open,
-  emails,
-  onApply,
-  onClose,
-}: {
-  open: boolean;
-  emails: string[];
-  onApply: (emails: string[]) => void;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={({ open }) => {
-        if (!open) onClose();
-      }}
-      lazyMount
-      unmountOnExit
-    >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>Find users by email</Dialog.Title>
-            </Dialog.Header>
-            <EmailListForm emails={emails} onApply={onApply} />
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
   );
 }

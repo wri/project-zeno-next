@@ -19,8 +19,9 @@ import {
   type Option,
   type UserFilters,
 } from "../lib/filter-users";
-import { emailsLabel } from "../lib/format";
-import { EmailListDialog } from "./EmailListDialog";
+import { countLabel } from "../lib/format";
+import { EmailListForm } from "./EmailListForm";
+import { FormDialog } from "./FormDialog";
 
 const userTypes = createListCollection({ items: USER_TYPE_OPTIONS });
 
@@ -105,7 +106,7 @@ export function UserFiltersBar({
             onClick={() => setListOpen(true)}
           >
             <ListChecksIcon />
-            {listed > 0 ? emailsLabel(listed) : "Paste emails"}
+            {listed > 0 ? countLabel(listed, "email") : "Paste emails"}
           </Button>
         </Field.Root>
         <Select.Root
@@ -216,15 +217,19 @@ export function UserFiltersBar({
           </Text>
         )}
       </Flex>
-      <EmailListDialog
+      <FormDialog
         open={listOpen}
-        emails={filters.emails}
-        onApply={(emails) => {
-          onChange({ emails });
-          setListOpen(false);
-        }}
+        title="Find users by email"
         onClose={() => setListOpen(false)}
-      />
+      >
+        <EmailListForm
+          emails={filters.emails}
+          onApply={(emails) => {
+            onChange({ emails });
+            setListOpen(false);
+          }}
+        />
+      </FormDialog>
     </Flex>
   );
 }

@@ -12,6 +12,9 @@ interface EmailList {
   glued: string[];
 }
 
+/** The form of an email that two emails are compared by. */
+export const emailKey = (email: string) => email.toLowerCase();
+
 // Spaces, new lines, commas and semicolons separate emails. Angle brackets,
 // brackets and quotes do too, so "Ana Lima <ana@wri.org>" from a mail
 // client gives the address; the name has no "@" and drops out.
@@ -25,7 +28,7 @@ export function parseEmailList(text: string): EmailList {
   const emails = new Set<string>();
   const glued: string[] = [];
   for (const raw of text.split(SEPARATORS)) {
-    const piece = raw.replace(/[.:]+$/, "").toLowerCase();
+    const piece = emailKey(raw.replace(/[.:]+$/, ""));
     const ats = piece.split("@").length - 1;
     if (ats === 1) emails.add(piece);
     else if (ats > 1) glued.push(raw);
@@ -38,6 +41,6 @@ export function emailsWithoutAccount(
   users: readonly ManagedUser[],
   emails: readonly string[]
 ): string[] {
-  const known = new Set(users.map((u) => u.email.toLowerCase()));
+  const known = new Set(users.map((u) => emailKey(u.email)));
   return emails.filter((e) => !known.has(e));
 }

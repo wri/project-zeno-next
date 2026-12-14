@@ -5,11 +5,10 @@ import {
   Field,
   Flex,
   NativeSelect,
-  Portal,
   Text,
 } from "@chakra-ui/react";
 import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
-import { formatCount, usersLabel } from "../lib/format";
+import { countLabel, formatCount, usersLabel } from "../lib/format";
 import type { ManagedUser } from "../lib/managed-user";
 import {
   BULK_USER_TYPES,
@@ -19,22 +18,8 @@ import {
   type TypeChange,
 } from "../lib/type-changes";
 
-/** "2 superusers and 1 machine account" */
-function leftOutText(users: readonly ManagedUser[]) {
-  const superusers = users.filter((u) => u.userType === "superuser").length;
-  const machines = users.length - superusers;
-  return [
-    superusers > 0 &&
-      `${formatCount(superusers)} ${superusers === 1 ? "superuser" : "superusers"}`,
-    machines > 0 &&
-      `${formatCount(machines)} ${machines === 1 ? "machine account" : "machine accounts"}`,
-  ]
-    .filter(Boolean)
-    .join(" and ");
-}
-
-/** The dialog's body; it mounts on each open, so no type starts chosen. */
-function BulkTypeForm({
+/** The body of the change-type dialog; it mounts on each open, so no type starts chosen. */
+export function BulkTypeForm({
   users,
   onConfirm,
 }: {
@@ -43,6 +28,7 @@ function BulkTypeForm({
 }) {
   const [to, setTo] = useState<BulkUserType | null>(null);
   const plan = to ? planBulkChange(users, to) : null;
+  const n = plan?.changes.length ?? 0;
 
   return (
     <>
@@ -68,28 +54,32 @@ function BulkTypeForm({
             <NativeSelect.Indicator />
           </NativeSelect.Root>
         </Field.Root>
-        {plan && to && (
+        {plan && (
           <Flex direction="column" gap={1} fontSize="sm" aria-live="polite">
-            {changeGroups(plan, to).map(({ from, count, demotes }) => (
+            {changeGroups(plan).map(({ from, count, demotes }) => (
               <Text key={from} color={demotes ? "fg.warning" : undefined}>
                 {formatCount(count)} {toSentenceCase(from)} →{" "}
-                {toSentenceCase(to)}
+                {toSentenceCase(plan.to)}
                 {demotes && ` (loses ${from} access)`}
               </Text>
             ))}
-            {plan.changes.length === 0 && (
-              <Text>Nobody here needs this change.</Text>
-            )}
+            {n === 0 && <Text>Nobody here needs this change.</Text>}
             {plan.unchanged > 0 && (
               <Text color="fg.muted">
-                {formatCount(plan.unchanged)} already {toSentenceCase(to)}, left
-                as they are.
+                {formatCount(plan.unchanged)} already {toSentenceCase(plan.to)},
+                left as they are.
               </Text>
             )}
-            {plan.leftOut.length > 0 && (
+            {plan.leftOut.superuser > 0 && (
               <Text color="fg.muted">
-                {leftOutText(plan.leftOut)} left out: change those one at a
-                time.
+                {countLabel(plan.leftOut.superuser, "superuser")} left out:
+                change superusers one at a time.
+              </Text>
+            )}
+            {plan.leftOut.machine > 0 && (
+              <Text color="fg.muted">
+                {countLabel(plan.leftOut.machine, "machine account")} left out:
+                they can&apos;t be changed here.
               </Text>
             )}
           </Flex>
@@ -101,52 +91,12 @@ function BulkTypeForm({
         </Dialog.ActionTrigger>
         <Button
           colorPalette="primary"
-          disabled={!plan || plan.changes.length === 0}
+          disabled={n === 0}
           onClick={() => plan && onConfirm(plan.changes)}
         >
-          {plan && plan.changes.length > 0
-            ? `Change ${usersLabel(plan.changes.length)}`
-            : "Change users"}
+          {n > 0 ? `Change ${usersLabel(n)}` : "Change users"}
         </Button>
       </Dialog.Footer>
     </>
-  );
-}
-
-/** Gives every user the filters match one new type, after a summary. */
-export function BulkTypeDialog({
-  open,
-  users,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
-  users: readonly ManagedUser[];
-  onConfirm: (changes: TypeChange[]) => void;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={({ open }) => {
-        if (!open) onClose();
-      }}
-      lazyMount
-      unmountOnExit
-    >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>
-                Change type for {usersLabel(users.length)}
-              </Dialog.Title>
-            </Dialog.Header>
-            <BulkTypeForm users={users} onConfirm={onConfirm} />
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
   );
 }

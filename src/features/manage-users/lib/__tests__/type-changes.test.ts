@@ -3,10 +3,12 @@ import type { UserType } from "@/app/schemas/api/admin/users/get";
 import { toManagedUser } from "../managed-user";
 import {
   BULK_USER_TYPES,
+  bulkResultToast,
   changeGroups,
   planBulkChange,
-  reversed,
+  reverse,
   saveEach,
+  type BatchResult,
   type TypeChange,
 } from "../type-changes";
 
@@ -41,23 +43,27 @@ describe("planBulkChange", () => {
     expect(plan.unchanged).toBe(1);
   });
 
-  it("leaves out superusers and machine accounts for any type", () => {
+  it("keeps the type it plans for", () => {
+    expect(planBulkChange(users, "admin").to).toBe("admin");
+  });
+
+  it("counts the superusers and machine accounts it leaves out, for any type", () => {
     for (const to of BULK_USER_TYPES) {
-      expect(planBulkChange(users, to).leftOut.map((u) => u.id)).toEqual([
-        "s1",
-        "m1",
-      ]);
+      expect(planBulkChange(users, to).leftOut).toEqual({
+        superuser: 1,
+        machine: 1,
+      });
     }
   });
 });
 
 describe("changeGroups", () => {
   it("counts by current type, least access first, flagging demotions", () => {
-    expect(changeGroups(planBulkChange(users, "pro"), "pro")).toEqual([
+    expect(changeGroups(planBulkChange(users, "pro"))).toEqual([
       { from: "regular", count: 2, demotes: false },
       { from: "admin", count: 1, demotes: true },
     ]);
-    expect(changeGroups(planBulkChange(users, "regular"), "regular")).toEqual([
+    expect(changeGroups(planBulkChange(users, "regular"))).toEqual([
       { from: "pro", count: 1, demotes: true },
       { from: "admin", count: 1, demotes: true },
     ]);
@@ -65,18 +71,100 @@ describe("changeGroups", () => {
 
   it("is empty when nobody changes", () => {
     const plan = planBulkChange([user("p1", "pro")], "pro");
-    expect(changeGroups(plan, "pro")).toEqual([]);
+    expect(changeGroups(plan)).toEqual([]);
   });
 });
 
-describe("reversed", () => {
-  it("puts each user back to the type they had", () => {
-    const { changes } = planBulkChange(users, "pro");
-    expect(reversed(changes)).toEqual([
-      { user: users[0], from: "pro", to: "regular" },
-      { user: users[1], from: "pro", to: "admin" },
-      { user: users[3], from: "pro", to: "regular" },
-    ]);
+describe("reverse", () => {
+  it("puts the user back to the type they had", () => {
+    const [change] = planBulkChange(users, "pro").changes;
+    expect(reverse(change)).toEqual({
+      user: users[0],
+      from: "pro",
+      to: "regular",
+    });
+  });
+});
+
+describe("bulkResultToast", () => {
+  const change = (id: string, from: UserType, to: UserType): TypeChange => ({
+    user: user(id, from),
+    from: from as TypeChange["from"],
+    to: to as TypeChange["to"],
+  });
+  const failure = (id: string, message = "User not found") => ({
+    change: change(id, "regular", "pro"),
+    error: new Error(message),
+  });
+  const toPro = (...saved: string[]) =>
+    saved.map((id) => change(id, "regular", "pro"));
+
+  it.each<[string, BatchResult, ReturnType<typeof bulkResultToast>]>([
+    [
+      "all saved to one type",
+      { saved: toPro("a", "b"), failed: [] },
+      {
+        type: "success",
+        title: "Users updated",
+        description: "2 users are now Pro.",
+      },
+    ],
+    [
+      "one saved",
+      { saved: toPro("a"), failed: [] },
+      {
+        type: "success",
+        title: "Users updated",
+        description: "1 user is now Pro.",
+      },
+    ],
+    [
+      "all saved to different types, as after a bulk Undo",
+      {
+        saved: [change("a", "pro", "regular"), change("b", "admin", "pro")],
+        failed: [],
+      },
+      {
+        type: "success",
+        title: "Users updated",
+        description: "2 users updated.",
+      },
+    ],
+    [
+      "some failed, few enough to name",
+      { saved: toPro("a", "b"), failed: [failure("c")] },
+      {
+        type: "warning",
+        title: "1 of 3 updates failed",
+        description:
+          "2 users are now Pro. Not changed: c@example.org. User not found",
+      },
+    ],
+    [
+      "more failed than it names",
+      {
+        saved: toPro("a"),
+        failed: ["b", "c", "d", "e", "f"].map((id) => failure(id, "Offline")),
+      },
+      {
+        type: "warning",
+        title: "5 of 6 updates failed",
+        description:
+          "1 user is now Pro. Not changed: b@example.org, c@example.org, d@example.org and 2 more. Offline",
+      },
+    ],
+    [
+      "all failed",
+      { saved: [], failed: [failure("a"), failure("b")] },
+      {
+        type: "error",
+        title: "Update failed",
+        description:
+          "Not changed: a@example.org, b@example.org. User not found",
+      },
+    ],
+  ])("%s", (_, result, expected) => {
+    expect(bulkResultToast(result)).toEqual(expected);
   });
 });
 

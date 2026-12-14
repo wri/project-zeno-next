@@ -6,6 +6,7 @@ import {
   type ManagedUser,
   type SignupSource,
 } from "./managed-user";
+import { emailKey } from "./email-list";
 import { USER_TYPES } from "./user-types";
 
 type ProfileState = "completed" | "not-completed";
@@ -104,7 +105,7 @@ export function filterUsers(
   const byJoinDate = f.joinedFrom !== null || f.joinedTo !== null;
   return users.filter(
     (u) =>
-      (listed.size === 0 || listed.has(u.email.toLowerCase())) &&
+      (listed.size === 0 || listed.has(emailKey(u.email))) &&
       (f.userTypes.length === 0 || f.userTypes.includes(u.userType)) &&
       (f.audience === null || u.audience === f.audience) &&
       (f.country === null || u.countryCode === f.country) &&

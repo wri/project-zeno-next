@@ -9,46 +9,11 @@ import {
 import { formatCount, usersLabel } from "../lib/format";
 import type { ManagedUser } from "../lib/managed-user";
 import {
-  reversed,
+  bulkResultToast,
+  reverse,
   saveEach,
-  type BatchResult,
   type TypeChange,
 } from "../lib/type-changes";
-
-// How many failed emails the toast names before "and N more".
-const FAILED_NAMED = 3;
-
-interface ResultToast {
-  type: "success" | "warning" | "error";
-  title: string;
-  description: string;
-}
-
-/** The toast that reports a finished bulk change. */
-function bulkResultToast({ saved, failed }: BatchResult): ResultToast {
-  const total = saved.length + failed.length;
-  const types = new Set(saved.map((c) => c.to));
-  const savedText =
-    saved.length === 0
-      ? ""
-      : types.size === 1
-        ? `${usersLabel(saved.length)} ${saved.length === 1 ? "is" : "are"} now ${toSentenceCase(saved[0].to)}.`
-        : `${usersLabel(saved.length)} updated.`;
-  if (failed.length === 0) {
-    return { type: "success", title: "Users updated", description: savedText };
-  }
-  const named = failed.slice(0, FAILED_NAMED).map((f) => f.change.user.email);
-  const more = failed.length - named.length;
-  const notChanged = `Not changed: ${named.join(", ")}${more > 0 ? ` and ${formatCount(more)} more` : ""}. ${failed[0].error.message || "Could not update user type."}`;
-  return {
-    type: saved.length === 0 ? "error" : "warning",
-    title:
-      saved.length === 0
-        ? "Update failed"
-        : `${formatCount(failed.length)} of ${formatCount(total)} updates failed`,
-    description: [savedText, notChanged].filter(Boolean).join(" "),
-  };
-}
 
 /**
  * A change to or from superuser waits for a confirm. Any other change saves
@@ -100,7 +65,7 @@ export function useUserTypeChange() {
       action: undoable
         ? {
             label: "Undo",
-            onClick: () => save(reversed([change])[0], false),
+            onClick: () => save(reverse(change), false),
           }
         : undefined,
     });
@@ -145,20 +110,23 @@ export function useUserTypeChange() {
       action: canUndo
         ? {
             label: "Undo",
-            onClick: () => saveBulk(reversed(result.saved), false),
+            onClick: () => saveBulk(result.saved.map(reverse), false),
           }
         : undefined,
     });
     if (canUndo) trackUndo(result.saved, id);
   };
 
+  // The type each user with a save under way is getting.
+  const pending = new Map([...saving, ...bulk]);
+
   return {
     /** The type a row shows: the one being confirmed or saved, else its own. */
     shownType: (user: ManagedUser) =>
       confirming?.user.id === user.id
         ? confirming.to
-        : (bulk.get(user.id) ?? saving.get(user.id) ?? user.userType),
-    isSaving: (user: ManagedUser) => bulk.has(user.id) || saving.has(user.id),
+        : (pending.get(user.id) ?? user.userType),
+    isSaving: (user: ManagedUser) => pending.has(user.id),
     /** A bulk change is saving; another waits until it ends. */
     bulkRunning: bulk.size > 0,
     request: (change: TypeChange) => {
