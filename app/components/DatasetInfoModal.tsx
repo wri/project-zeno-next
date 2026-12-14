@@ -229,7 +229,7 @@ function CopyCitationButton({ citation }: { citation: string }) {
   const clipboard = useClipboard({
     value: citation
       .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (_, text: string, url: string) =>
-        !url || text === url ? text : `${text} (${url})`
+        text === url ? text : `${text} (${url})`
       )
       .replace(/\*/g, ""),
   });
