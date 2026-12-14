@@ -1,4 +1,5 @@
 import { Badge, Flex, Link as ChakraLink, Table, Text } from "@chakra-ui/react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { AUDIENCE_LABELS } from "@/src/entities/user";
 import type { Sort } from "@/src/shared/lib/data-table";
 import { Link } from "@/src/shared/lib/router";
@@ -27,6 +28,7 @@ export function SubscriptionsTable({
   return (
     <Table.ScrollArea borderWidth="1px" borderColor="border" rounded="md">
       <Table.Root
+        aria-label="Alert subscriptions"
         size="sm"
         interactive
         minW="3xl"
@@ -84,6 +86,11 @@ export function SubscriptionsTable({
                       aria-label={`Dashboard ${shortId} (opens in a new tab)`}
                     >
                       {shortId}
+                      <ArrowSquareOutIcon
+                        size={12}
+                        aria-hidden
+                        style={{ display: "inline", marginLeft: 4 }}
+                      />
                     </Link>
                   </ChakraLink>
                 </Table.Cell>

@@ -10,6 +10,8 @@ export interface SubscriptionFilters {
   aoiType: string | null;
   /** A backend dataset value, such as "integrated_alerts". */
   dataset: string | null;
+  /** An ISO3 country code, such as "BRA". Rows without a country never match. */
+  country: string | null;
 }
 
 export const NO_FILTERS: SubscriptionFilters = {
@@ -17,13 +19,15 @@ export const NO_FILTERS: SubscriptionFilters = {
   audience: null,
   aoiType: null,
   dataset: null,
+  country: null,
 };
 
 export const hasFilters = (f: SubscriptionFilters) =>
   f.query.trim() !== "" ||
   f.audience !== null ||
   f.aoiType !== null ||
-  f.dataset !== null;
+  f.dataset !== null ||
+  f.country !== null;
 
 /** One option per value, sorted by label: the choices the rows offer. */
 export function optionsOf(values: readonly Option[]): Option[] {
@@ -31,7 +35,7 @@ export function optionsOf(values: readonly Option[]): Option[] {
   return [...byValue.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** Search matches email, area ID or dashboard ID, case-insensitively. */
+/** Search matches email, user ID, area ID or dashboard ID, case-insensitively. */
 export function filterSubscriptions(
   subscriptions: readonly AlertSubscription[],
   f: SubscriptionFilters
@@ -42,7 +46,8 @@ export function filterSubscriptions(
       (f.audience === null || s.audience === f.audience) &&
       (f.aoiType === null || s.aoiType.value === f.aoiType) &&
       (f.dataset === null || s.dataset.value === f.dataset) &&
-      [s.email, s.aoiId, s.dashboardId].some((text) =>
+      (f.country === null || s.country === f.country) &&
+      [s.email, s.userId, s.aoiId, s.dashboardId].some((text) =>
         text.toLowerCase().includes(needle)
       )
   );

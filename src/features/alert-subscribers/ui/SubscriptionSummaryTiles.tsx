@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { Box, Flex, SimpleGrid, Text, chakra } from "@chakra-ui/react";
 import { formatCount } from "@/src/shared/lib/number-format";
-import type { SubscriptionSummary, Tally } from "../lib/summary";
+import {
+  TOP_COUNTRIES,
+  type SubscriptionSummary,
+  type Tally,
+} from "../lib/summary";
 
 const formatAverage = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -86,17 +90,22 @@ export function SubscriptionSummaryTiles({
         <StatTile
           label="Subscriptions"
           value={formatCount(summary.subscriptions)}
+          detail="One per dashboard and alert type"
         />
         <StatTile
           label="Subscribers"
           value={formatCount(summary.subscribers)}
           detail={`${formatCount(summary.internalSubscribers)} internal · ${formatCount(summary.externalSubscribers)} external`}
         />
-        <StatTile label="Dashboards" value={formatCount(summary.dashboards)} />
+        <StatTile
+          label="Subscribed dashboards"
+          value={formatCount(summary.dashboards)}
+          detail="Dashboards with at least one subscription"
+        />
         <StatTile
           label="Subscriptions per subscriber"
           value={formatAverage(summary.averagePerSubscriber)}
-          detail={`Average; at most ${formatCount(summary.maxPerSubscriber)}`}
+          detail={`Average · max ${formatCount(summary.maxPerSubscriber)}`}
         />
       </SimpleGrid>
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={3}>
@@ -109,7 +118,7 @@ export function SubscriptionSummaryTiles({
           tallies={summary.byAoiType}
         />
         <TallyTile
-          label="Top countries of administrative areas"
+          label={`Top ${TOP_COUNTRIES} countries (administrative areas only)`}
           tallies={summary.topCountries}
           empty="No administrative areas"
         />

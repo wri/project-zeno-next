@@ -75,6 +75,15 @@ export function AlertSubscribersScreen() {
     () => optionsOf(subscriptions?.map((s) => s.dataset) ?? []),
     [subscriptions]
   );
+  const countryOptions = useMemo(
+    () =>
+      optionsOf(
+        subscriptions?.flatMap((s) =>
+          s.country === null ? [] : [{ value: s.country, label: s.country }]
+        ) ?? []
+      ),
+    [subscriptions]
+  );
   const shown = pageOf(matches, page, pageSize);
   const filtered = hasFilters(filters);
 
@@ -153,6 +162,7 @@ export function AlertSubscribersScreen() {
         onChange={updateFilters}
         aoiTypeOptions={aoiTypeOptions}
         datasetOptions={datasetOptions}
+        countryOptions={countryOptions}
       />
 
       {list.isPending || (list.isError && list.isFetching) ? (
@@ -169,6 +179,17 @@ export function AlertSubscribersScreen() {
         </Flex>
       ) : (
         <Flex direction="column" gap={3}>
+          {/* No figures to show for an empty list or no matches. */}
+          {matches.length > 0 && (
+            <>
+              {filtered && (
+                <Text fontSize="xs" color="fg.muted">
+                  The figures below count the filtered subscriptions only.
+                </Text>
+              )}
+              <SubscriptionSummaryTiles summary={summary} />
+            </>
+          )}
           <ListStatusBar
             count={
               filtered
@@ -191,12 +212,6 @@ export function AlertSubscribersScreen() {
             />
           ) : (
             <>
-              {filtered && (
-                <Text fontSize="xs" color="fg.muted">
-                  The figures below count the filtered subscriptions only.
-                </Text>
-              )}
-              <SubscriptionSummaryTiles summary={summary} />
               <SubscriptionsTable
                 subscriptions={shown.rows}
                 sort={sort}

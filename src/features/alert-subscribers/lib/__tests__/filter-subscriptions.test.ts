@@ -14,6 +14,7 @@ const subscriptions = [
     aoi_type: "admin",
     aoi_id: "BRA.1.2_1",
     dashboard_id: "4d2e9a10-0000-4000-8000-000000000001",
+    user_id: "u-ana-1f3a",
   }),
   subscription("2", {
     user_email: "bo@gmail.com",
@@ -38,6 +39,7 @@ describe("filterSubscriptions", () => {
     ["no filter keeps every row", {}, ["sub-1", "sub-2", "sub-3"]],
     ["search by email", { query: "BO@gmail" }, ["sub-2"]],
     ["search by area ID", { query: "bra.1" }, ["sub-1"]],
+    ["search by user ID", { query: "U-ANA-1F" }, ["sub-1"]],
     ["search by dashboard ID", { query: "9c8d7e6f" }, ["sub-3"]],
     ["search ignores surrounding spaces", { query: "  ana  " }, ["sub-1"]],
     ["search matching nothing", { query: "zzz" }, []],
@@ -45,6 +47,8 @@ describe("filterSubscriptions", () => {
     ["external", { audience: "external" }, ["sub-2", "sub-3"]],
     ["area type", { aoiType: "protected_area" }, ["sub-2"]],
     ["dataset", { dataset: "viirs_fire_alerts" }, ["sub-3"]],
+    ["country", { country: "BRA" }, ["sub-1"]],
+    ["country excludes rows without one", { country: "IDN" }, []],
     [
       "filters combine",
       { audience: "external", dataset: "integrated_alerts" },
@@ -63,6 +67,7 @@ describe("hasFilters", () => {
     [{ audience: "internal" }, true],
     [{ aoiType: "admin" }, true],
     [{ dataset: "integrated_alerts" }, true],
+    [{ country: "BRA" }, true],
   ])("%j is %s", (f, expected) => {
     expect(hasFilters({ ...NO_FILTERS, ...f })).toBe(expected);
   });

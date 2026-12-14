@@ -1,7 +1,7 @@
 import type { Option } from "@/src/shared/lib/data-table";
 import type { AlertSubscription } from "./alert-subscription";
 
-const TOP_COUNTRIES = 5;
+export const TOP_COUNTRIES = 5;
 
 /** How many subscriptions have one value of a field. */
 export interface Tally extends Option {

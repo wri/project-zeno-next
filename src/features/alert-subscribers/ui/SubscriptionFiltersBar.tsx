@@ -9,11 +9,13 @@ export function SubscriptionFiltersBar({
   onChange,
   aoiTypeOptions,
   datasetOptions,
+  countryOptions,
 }: {
   filters: SubscriptionFilters;
   onChange: (patch: Partial<SubscriptionFilters>) => void;
   aoiTypeOptions: Option[];
   datasetOptions: Option[];
+  countryOptions: Option[];
 }) {
   return (
     <Flex gap={3} wrap="wrap" alignItems="flex-end" role="search">
@@ -22,7 +24,7 @@ export function SubscriptionFiltersBar({
         <Input
           size="sm"
           type="search"
-          placeholder="Email, area ID or dashboard ID"
+          placeholder="Email, user ID, area ID or dashboard ID"
           value={filters.query}
           onChange={(e) => onChange({ query: e.target.value })}
         />
@@ -42,6 +44,14 @@ export function SubscriptionFiltersBar({
         options={aoiTypeOptions}
         value={filters.aoiType}
         onChange={(aoiType) => onChange({ aoiType })}
+      />
+      <FilterSelect
+        id="subscription-country"
+        label="Country"
+        anyLabel="All countries"
+        options={countryOptions}
+        value={filters.country}
+        onChange={(country) => onChange({ country })}
       />
       <FilterSelect
         id="subscription-dataset"
