@@ -169,11 +169,11 @@ const NEW_WEEK_FOOTER = "5 alert days · 35.7 ha in this period";
 const LAGGING_FOOTER = "1 alert day · 3 ha in this period";
 
 function renderWidget(
-  overrides: Partial<React.ComponentProps<typeof DashboardAlertsWidget>> = {}
-) {
-  const queryClient = new QueryClient({
+  overrides: Partial<React.ComponentProps<typeof DashboardAlertsWidget>> = {},
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
+  })
+) {
   return render(
     <QueryClientProvider client={queryClient}>
       <ChakraProvider value={defaultSystem}>
@@ -266,6 +266,23 @@ describe("DashboardAlertsWidget", () => {
     expect(mapPane().dataset.start).toBe("2026-10-10");
     expect(mapPane().dataset.end).toBe("2026-10-16");
     expect(mapPane().dataset.context).toBe("");
+  });
+
+  it("never retries a failed list and keeps a list fresh for three hours", async () => {
+    mockedFetch.mockResolvedValue(toAlertsList(ALERTS_LIST_WIRE));
+    // Retries are on by default here, so only the widget's own option can
+    // turn them off: a blind retry would repeat a slow analytics job.
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: 3 } },
+    });
+    renderWidget({}, queryClient);
+    await screen.findByText(NEW_WEEK_FOOTER);
+
+    const [query] = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: ["dashboard-alerts"] });
+    expect(query.options.retry).toBe(false);
+    expect(query.observers[0].options.staleTime).toBe(3 * 60 * 60 * 1000);
   });
 
   it("keeps the params chips behind the card's What was analyzed toggle, as an analysis card's", async () => {

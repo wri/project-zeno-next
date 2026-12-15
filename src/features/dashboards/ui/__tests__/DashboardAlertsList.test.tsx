@@ -270,6 +270,46 @@ describe("DashboardAlertsList", () => {
     expect(rowsOf()).toHaveLength(1 + 10);
   });
 
+  // Each choice that changes the rows a page indexes starts them over at
+  // page 1, even when the rows it receives happen to be the same ones.
+  it.each<[string, (props: ListProps) => ListProps]>([
+    ["the land filter", (props) => ({ ...props, landFilter: "natural_lands" })],
+    [
+      "the chip",
+      (props) => ({
+        ...props,
+        chip: "custom",
+        custom: props.view.kind === "ready" ? props.view.range : undefined,
+      }),
+    ],
+    ["the tier", (props) => ({ ...props, confidence: "high" })],
+  ])("goes back to page 1 when %s changes", (_choice, change) => {
+    const props = propsFor("last-30-days");
+    const { rerender } = render(
+      <ChakraProvider value={defaultSystem}>
+        <DashboardAlertsList {...props} />
+      </ChakraProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Page 2" })
+        .getAttribute("aria-current")
+    ).toBe("page");
+
+    rerender(
+      <ChakraProvider value={defaultSystem}>
+        <DashboardAlertsList {...change(props)} />
+      </ChakraProvider>
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Page 1" })
+        .getAttribute("aria-current")
+    ).toBe("page");
+    expect(cellsOf(rowsOf()[1])[1]).toBe("16 Oct 2026");
+  });
+
   it("opens the Start and End dates from the Custom pill, bounded to the 30 days and to each other, and reports a changed bound", async () => {
     const props = renderList(
       propsFor("custom", "all", { start: "2026-10-10", end: "2026-10-16" })
