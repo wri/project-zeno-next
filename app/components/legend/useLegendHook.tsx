@@ -6,6 +6,7 @@ import {
   LayerActionHandler,
   LegendContextLayer,
   LegendEntry,
+  LegendInfo,
   LegendLayer,
 } from "@/app/components/legend/types";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
@@ -50,6 +51,7 @@ import {
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { useLocale } from "@/src/shared/lib/i18n";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
@@ -93,17 +95,19 @@ export const BOUNDARY_LEGEND_ID = "boundary-layer";
 
 /**
  * A concession boundary layer as a legend layer, as on the GNW concessions
- * map: a swatch row, and a note naming the countries the source covers.
+ * map: a swatch row, and a note naming the countries the source covers. Its
+ * info button opens the layer's text (`info`).
  */
 export function concessionLegendEntry(
   style: ConcessionStyle,
-  opacity: number
+  opacity: number,
+  info?: LegendInfo
 ): LegendLayer {
   return {
     id: BOUNDARY_LEGEND_ID,
     title: style.title,
     opacity: opacity * 100,
-    info: { kind: "text", text: style.info },
+    info,
     // Drawn like a dataset layer's symbol legend (Grasslands), so the entry
     // matches the other layers in the legend.
     symbology: (
@@ -168,9 +172,13 @@ export interface LegendAoi {
   name: string;
 }
 
-/** The visible boundary layer, shown as an AREA pill named after the dataset. */
+/**
+ * The visible boundary layer, shown as an AREA pill titled after the dataset,
+ * with an info button when the layer has text (`info`).
+ */
 export interface LegendBoundary {
-  name: string;
+  title: string;
+  info?: LegendInfo;
 }
 
 export function useLegendHook() {
@@ -190,6 +198,12 @@ export function useLegendHook() {
   } = useMapStore();
   const concessionStyle = selectAreaLayer
     ? CONCESSION_STYLES[selectAreaLayer]
+    : undefined;
+  // What the boundary layer's info button opens, on its concession row or its
+  // AREA pill. One object per layer, so the effect below reruns only when the
+  // layer changes.
+  const boundaryInfo = selectAreaLayer
+    ? BOUNDARY_LAYER_INFO[selectAreaLayer]
     : undefined;
   const isImageryUpdating = useChatStore((s) => s.isImageryUpdating);
 
@@ -228,7 +242,13 @@ export function useLegendHook() {
 
       // A concession boundary layer is a legend layer, not an AREA pill.
       const entries: LegendEntry[] = concessionStyle
-        ? [concessionLegendEntry(concessionStyle, boundaryOpacity)]
+        ? [
+            concessionLegendEntry(
+              concessionStyle,
+              boundaryOpacity,
+              boundaryInfo
+            ),
+          ]
         : [];
       for (const layer of managedLayers) {
         if (layer.parentLayerId) continue;
@@ -266,10 +286,7 @@ export function useLegendHook() {
           id: layer.id,
           title,
           opacity: (layer.opacity ?? 1) * 80,
-          info: {
-            kind: "dataset",
-            card: datasetCardInfo(relatedDataset, layer.name),
-          },
+          info: datasetCardInfo(relatedDataset, layer.name),
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),
@@ -293,6 +310,7 @@ export function useLegendHook() {
     palettesByDatasetId,
     concessionStyle,
     boundaryOpacity,
+    boundaryInfo,
     locale,
   ]);
 
@@ -308,7 +326,7 @@ export function useLegendHook() {
     ? undefined
     : selectLayerOptions.find((o) => o.id === selectAreaLayer)?.name;
   const boundary: LegendBoundary | null = boundaryName
-    ? { name: boundaryName }
+    ? { title: boundaryName, info: boundaryInfo }
     : null;
 
   // Closing the boundary pill turns the layer off (and its Boundaries card).

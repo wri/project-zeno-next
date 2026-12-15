@@ -21,7 +21,7 @@ describe("LegendInfoButton", () => {
       <LegendInfoButton
         entry={{
           title: "Tree cover loss",
-          info: { kind: "dataset", card: datasetCardInfo(card) },
+          info: datasetCardInfo(card),
         }}
       />
     );
@@ -44,8 +44,7 @@ describe("LegendInfoButton", () => {
         entry={{
           title: "SBTN Natural forest (2020)",
           info: {
-            kind: "dataset",
-            card: datasetCardInfo(DATASET_CARD_BY_ID[3]),
+            ...datasetCardInfo(DATASET_CARD_BY_ID[3]),
             note: "Tree cover loss is restricted to natural forest.",
           },
         }}
@@ -60,24 +59,6 @@ describe("LegendInfoButton", () => {
     expect(
       screen.getByText("Tree cover loss is restricted to natural forest.")
     ).toBeTruthy();
-  });
-
-  it("keeps the popover for a row with no dataset card", async () => {
-    renderInChakra(
-      <LegendInfoButton
-        entry={{
-          title: "Logging concessions",
-          info: { kind: "text", text: "Concessions granted for logging." },
-        }}
-      />
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "About Logging concessions" })
-    );
-
-    expect(await screen.findByText("Layer information")).toBeTruthy();
-    expect(screen.getByText("Concessions granted for logging.")).toBeTruthy();
   });
 
   it("renders nothing for a row with no info", () => {
@@ -95,7 +76,7 @@ describe("LayerEntry", () => {
         title="Tree cover loss (2001-2025)"
         opacity={80}
         symbology={null}
-        info={{ kind: "dataset", card: datasetCardInfo(card) }}
+        info={datasetCardInfo(card)}
         onLayerAction={() => {}}
       />
     );

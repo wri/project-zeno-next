@@ -63,7 +63,7 @@ export function mapLegendFor(layer: MapWidgetLayer): MapLegend | null {
 
   return {
     title,
-    info: { kind: "dataset", card: datasetCardInfo(card) },
+    info: datasetCardInfo(card),
     note,
     symbology,
     params,

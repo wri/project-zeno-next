@@ -80,9 +80,7 @@ export function contextLegendFor(name: string): ContextLegend {
   return {
     title: legend?.title ?? name,
     color: legend?.items?.[0]?.color ?? legend?.color ?? "#888",
-    info: card
-      ? { kind: "dataset", card: datasetCardInfo(card), note: legend?.info }
-      : undefined,
+    info: card ? { ...datasetCardInfo(card), note: legend?.info } : undefined,
   };
 }
 

@@ -19,6 +19,7 @@ import { isImageryGroup, LayerActionHandler, LegendEntry } from "./types";
 import type { LegendAoi, LegendBoundary } from "./useLegendHook";
 import { LayerEntry } from "./LayerEntry";
 import { ImageryLegendEntry } from "./ImageryLegendEntry";
+import { LegendInfoButton } from "./LegendInfoButton";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 
 const ChReorderGroup = chakra(Reorder.Group);
@@ -32,7 +33,7 @@ interface LegendProps {
   onLayerAction?: LayerActionHandler;
   aois?: LegendAoi[];
   onRemoveAoi?: (layerId: string) => void;
-  /** Visible boundary layer — rendered as the first AREA pill. */
+  /** Visible boundary layer: the first AREA pill, with its info button. */
   boundary?: LegendBoundary | null;
   onRemoveBoundary?: () => void;
   /** Rendered in the header beside the collapse caret (e.g. a Datasets button). */
@@ -227,15 +228,24 @@ export function Legend(props: LegendProps) {
                 pl="24px"
               >
                 {boundary && (
-                  <ParamChip
-                    label="AREA"
-                    value={boundary.name}
-                    colorScheme="blue"
-                    bg="white"
-                    maxValueWidth="22ch"
-                    onRemove={onRemoveBoundary}
-                    removeLabel={`Hide ${boundary.name}`}
-                  />
+                  <Flex align="center" gap="1">
+                    <ParamChip
+                      label="AREA"
+                      value={boundary.title}
+                      colorScheme="blue"
+                      bg="white"
+                      maxValueWidth="22ch"
+                      onRemove={onRemoveBoundary}
+                      removeLabel={`Hide ${boundary.title}`}
+                    />
+                    <LegendInfoButton
+                      entry={boundary}
+                      variant="ghost"
+                      size="xs"
+                      h="5"
+                      minW="5"
+                    />
+                  </Flex>
                 )}
                 {aois?.map((aoi) => (
                   <ParamChip

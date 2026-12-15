@@ -58,15 +58,16 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   by the net-flux and flux-tree charts; each chart supplies a `lib/flux-tooltip` model. Import from
   `@/src/shared/ui/FluxTooltip`.
 - `ui/LayerInfoButton.tsx` — a map legend info button with the "Layer information" text popover it
-  opens, for rows with no dataset card (concession boundaries, imagery without metadata); a row with a
-  card opens the dataset info modal instead (`app/components/legend/LegendInfoButton`). `label` names
-  the button. Import from `@/src/shared/ui/LayerInfoButton`.
+  opens, for imagery without metadata; a dataset or boundary layer row opens the dataset info modal
+  instead (`app/components/legend/LegendInfoButton`). `label` names the button. Import from
+  `@/src/shared/ui/LayerInfoButton`.
 - `ui/Swatch.tsx` — the legend/tooltip colour swatch shared by the net-flux and flux-tree charts; renders
   SVG hatch-pattern fills too. Import from `@/src/shared/ui/Swatch`.
 - `ui/entity-card/` — `EntityCard`, the compact row behind every card in the app (chat, catalogue
   panels, picker): thumbnail, optional kind or verification eyebrow, title, meta, badge, actions, (i)
   and a `static` / `toggle` / `link` interaction. With `ENTITY_KINDS` (label, colour, glyph per kind),
-  `toggleAriaLabel` (the switch's accessible name, which analytics keys on). Import
+  `KIND_INFO_LABEL` (the (i) label per kind), `toggleAriaLabel` (the switch's accessible name, which
+  analytics keys on). Import
   from `@/src/shared/ui/entity-card`.
 - `lib/notify/error-handler.ts` — `showError`, `showApiError`, `showServiceUnavailableError` and the `useErrorHandler` hook: error toasts any layer can raise. Import from `@/src/shared/lib/notify/error-handler`.
 - `api/response-error.ts` — `responseError(res)`, the `Error` for a failed request, with the server's `detail` (or `error`) when it sent one. Import from `@/src/shared/api/response-error`.
