@@ -4,7 +4,6 @@ import { InfoIcon } from "@phosphor-icons/react";
 
 import { DatasetInfoModal } from "@/app/components/DatasetInfoModal";
 import type { LegendInfo } from "@/app/components/legend/types";
-import { LayerInfoButton } from "@/src/shared/ui/LayerInfoButton";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
@@ -24,9 +23,7 @@ export function LegendInfoButton({
   const label = t("infoTooltip.about", { about: title });
 
   if (!info) return null;
-  if (info.kind === "text") {
-    return <LayerInfoButton info={info.text} label={label} {...buttonProps} />;
-  }
+  const { note, ...card } = info;
 
   return (
     <>
@@ -36,8 +33,8 @@ export function LegendInfoButton({
       <DatasetInfoModal
         isOpen={open}
         onClose={onClose}
-        {...info.card}
-        onMap={{ note: info.note }}
+        {...card}
+        onMap={{ note }}
       />
     </>
   );

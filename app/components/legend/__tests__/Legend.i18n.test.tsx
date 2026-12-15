@@ -47,7 +47,12 @@ function legendLayers(): LegendEntry[] {
     id: "dataset-4",
     title: "Tree cover loss",
     opacity: 100,
-    info: { kind: "text", text: "Loss of tree cover." },
+    info: {
+      dataset: {
+        dataset_name: "Tree cover loss",
+        summary: "Loss of tree cover.",
+      },
+    },
     params: buildParams(
       {},
       {

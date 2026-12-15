@@ -119,6 +119,6 @@ describe("mapLegendFor", () => {
     const card = DATASET_CARD_BY_ID[DATASET_IDS.treeCoverLoss];
     expect(
       mapLegendFor(layer({ datasetId: DATASET_IDS.treeCoverLoss }))?.info
-    ).toEqual({ kind: "dataset", card: { dataset: card, img: card.img } });
+    ).toEqual({ dataset: card, img: card.img });
   });
 });
