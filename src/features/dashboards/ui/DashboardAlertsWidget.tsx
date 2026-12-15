@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Box } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -48,17 +48,10 @@ import DashboardAlertsMapPane from "./DashboardAlertsMapPane";
 import DashboardWidgetCard from "./DashboardWidgetCard";
 import DashboardWidgetDocument from "./DashboardWidgetDocument";
 import { useAlertLocationsDownload } from "./useAlertLocationsDownload";
+import { useSettledValue } from "./useSettledValue";
 
 /** A list stays fresh for a few hours: the data moves once a day. */
 const ALERTS_STALE_MS = 3 * 60 * 60 * 1000;
-
-/**
- * How long a custom range must stand before the map redraws for it. A date
- * input commits on every keystroke, and the dates on the way to
- * "01/08/2026" ("01/09/2026", with last month's digits still in place) are
- * complete dates of their own; each would be a tile reload.
- */
-const CUSTOM_SETTLE_MS = 400;
 
 interface CardProps {
   areaAoi?: Dashboard["aois"][number];
@@ -154,7 +147,7 @@ function AlertsCard({
   const [custom, setCustom] = useState<DateRange>();
   // The custom range once the typing has paused: the list filters off
   // `custom` at once, the map follows this one.
-  const [settledCustom, setSettledCustom] = useState<DateRange>();
+  const [settledCustom, settleCustom] = useSettledValue(custom);
   // The window asked of the backend: none at first (its default), then only
   // ever wider, to reach 30 days before the latest alert date.
   const [requestWindow, setRequestWindow] = useState<DateRange>();
@@ -213,7 +206,7 @@ function AlertsCard({
     if (next === "custom" && !custom) {
       const opening = chipRange(chip, list);
       setCustom(opening);
-      setSettledCustom(opening);
+      settleCustom(opening);
     }
     setChip(next);
   };
@@ -224,13 +217,6 @@ function AlertsCard({
     setCustom(next);
     setChip("custom");
   };
-
-  // Once the typing has paused, the map follows the custom range.
-  useEffect(() => {
-    if (custom === settledCustom) return;
-    const timer = setTimeout(() => setSettledCustom(custom), CUSTOM_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [custom, settledCustom]);
 
   // A list whose window stops short of 30 days before its anchor (the
   // backend counted from today, and the area's alerts lag it) is asked for
