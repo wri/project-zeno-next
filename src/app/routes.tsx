@@ -117,7 +117,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "alert-subscribers",
-            ...page(() => import("@/app/alert-subscribers/page")),
+            ...page(() => import("@/src/pages/alert-subscribers")),
           },
           {
             // The old sign-up form; /app sends anyone without accepted terms
