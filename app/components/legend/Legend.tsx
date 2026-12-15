@@ -21,6 +21,7 @@ import { LayerEntry } from "./LayerEntry";
 import { ImageryLegendEntry } from "./ImageryLegendEntry";
 import { LegendInfoButton } from "./LegendInfoButton";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 const ChReorderGroup = chakra(Reorder.Group);
 const ChReorderItem = chakra(Reorder.Item);
@@ -56,6 +57,7 @@ export function Legend(props: LegendProps) {
     onRemoveBoundary,
     headerAction,
   } = props;
+  const { t } = useTranslation();
 
   // Controls whether the whole legend body is collapsed to just the header.
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -151,7 +153,7 @@ export function Legend(props: LegendProps) {
             textTransform="uppercase"
             color="#656E7B"
           >
-            Map layers
+            {t("legend.title")}
           </Text>
         </Flex>
         <Flex alignItems="center" gap="8px">
@@ -164,7 +166,7 @@ export function Legend(props: LegendProps) {
             h="16px"
             w="16px"
             color="#656E7B"
-            aria-label={isCollapsed ? "Expand legend" : "Collapse legend"}
+            aria-label={t(isCollapsed ? "legend.expand" : "legend.collapse")}
             onClick={() => setIsCollapsed((prev) => !prev)}
           >
             {isCollapsed ? (
@@ -230,13 +232,15 @@ export function Legend(props: LegendProps) {
                 {boundary && (
                   <Flex align="center" gap="1">
                     <ParamChip
-                      label="AREA"
+                      label={t("paramChip.area")}
                       value={boundary.title}
                       colorScheme="blue"
                       bg="white"
                       maxValueWidth="22ch"
                       onRemove={onRemoveBoundary}
-                      removeLabel={`Hide ${boundary.title}`}
+                      removeLabel={t("legend.area.hide", {
+                        name: boundary.title,
+                      })}
                     />
                     <LegendInfoButton
                       entry={boundary}
@@ -250,14 +254,14 @@ export function Legend(props: LegendProps) {
                 {aois?.map((aoi) => (
                   <ParamChip
                     key={`${aoi.layerId}-${aoi.name}`}
-                    label="AREA"
+                    label={t("paramChip.area")}
                     value={aoi.name}
                     colorScheme="blue"
                     bg="white"
                     onRemove={
                       onRemoveAoi ? () => onRemoveAoi(aoi.layerId) : undefined
                     }
-                    removeLabel={`Remove ${aoi.name}`}
+                    removeLabel={t("legend.area.remove", { name: aoi.name })}
                   />
                 ))}
               </Flex>

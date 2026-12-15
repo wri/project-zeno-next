@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { Flex, Spinner, Text } from "@chakra-ui/react";
 import { ImageBrokenIcon } from "@phosphor-icons/react";
 import type { CaptureStatus } from "../model/scenes";
+import { useMessageText } from "@/src/shared/lib/i18n";
 import { CAPTURE_STATUS_COPY } from "../model/status-copy";
 
 /**
@@ -13,6 +14,7 @@ export function ImageryStatusLabel({
   status,
   ...props
 }: { status: Exclude<CaptureStatus, "ok"> } & ComponentProps<typeof Flex>) {
+  const text = useMessageText();
   return (
     <Flex
       alignItems="center"
@@ -34,7 +36,7 @@ export function ImageryStatusLabel({
         <ImageBrokenIcon size={14} color="#3A4048" />
       )}
       <Text fontSize="xs" color="#3A4048">
-        {CAPTURE_STATUS_COPY[status].map}
+        {text(CAPTURE_STATUS_COPY[status].map)}
       </Text>
     </Flex>
   );

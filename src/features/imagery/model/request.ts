@@ -5,6 +5,7 @@
  * payload, the imagery focus editor, and later the agent's client payload).
  */
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
+import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /** An area by its backend reference, as the geometry endpoint takes it. */
 export interface AoiRef {
@@ -39,10 +40,10 @@ export interface Sentinel2Request {
 
 export type SceneSort = "cloud" | "date";
 export const DEFAULT_SORT: SceneSort = "cloud";
-/** How each scene ranking reads in the legend. */
-export const SORT_LABELS: Record<SceneSort, string> = {
-  cloud: "Least cloudy",
-  date: "Nearest date",
+/** The catalog key of how each scene ranking reads in the legend. */
+export const SORT_LABEL_KEYS: Record<SceneSort, MessageKey> = {
+  cloud: "legend.imagery.edit.sort.cloud",
+  date: "legend.imagery.edit.sort.date",
 };
 /** Sort choices offered in the legend's Edit popover. */
 export const SORT_OPTIONS: readonly SceneSort[] = ["cloud", "date"];

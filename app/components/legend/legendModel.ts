@@ -15,7 +15,7 @@ import type {
   DatasetLegendConfig,
   LegendLabel,
 } from "@/app/constants/datasets";
-import { i18n } from "@/src/shared/lib/i18n";
+import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
 
 export interface LegendClass {
   label: string;
@@ -84,9 +84,10 @@ export function contextLegendFor(name: string): ContextLegend {
   };
 }
 
-// Maps internal parameter keys to the badge label shown in the legend.
-const PARAMETER_LABELS: Record<string, string> = {
-  canopy_cover: "CANOPY",
+// Maps internal parameter keys to the badge label shown in the legend. A key
+// with no label shows upper-cased as it is.
+const PARAMETER_LABELS: Record<string, MessageKey> = {
+  canopy_cover: "paramChip.canopy",
 };
 
 // Maps internal parameter keys to a formatting function that produces the value
@@ -134,7 +135,8 @@ export function buildParams(
 
   for (const [k, v] of Object.entries(layer.parameters ?? {})) {
     if (v === null || v === undefined || v === "") continue;
-    const label = PARAMETER_LABELS[k] ?? k.toUpperCase();
+    const labelKey = PARAMETER_LABELS[k];
+    const label = labelKey ? i18n.t(labelKey) : k.toUpperCase();
     const format = PARAMETER_FORMATTERS[k];
     result.push({ label, value: format ? format(v) : String(v) });
   }

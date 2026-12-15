@@ -2,6 +2,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 
 import { LgmsClassInfo } from "@/src/shared/ui/LgmsClassInfo";
 import { Swatch } from "@/src/shared/ui/Swatch";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 import type {
   NetFluxLegend as NetFluxLegendSpec,
@@ -97,6 +98,7 @@ function LegendEntry({ item }: { item: NetFluxLegendItem }) {
 
 /** The "Net flux" line entry — a 16×2 rule rather than a filled swatch. */
 function NetFluxLineEntry() {
+  const { t } = useTranslation();
   return (
     <Flex align="center" gap="5px">
       <Box w="16px" h="2px" bg={NET_FLUX_LINE_COLOR} flexShrink={0} />
@@ -106,7 +108,7 @@ function NetFluxLineEntry() {
         fontWeight="normal"
         color="#3A4048"
       >
-        Net flux
+        {t("legend.netFlux.line")}
       </Text>
     </Flex>
   );

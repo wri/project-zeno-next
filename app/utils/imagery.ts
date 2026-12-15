@@ -6,6 +6,7 @@ import {
 } from "@/src/shared/lib/format-year-range/format-year-range";
 
 import type { ImageryInfo, ImageryProvider } from "@/src/entities/map";
+import { i18n, messageText } from "@/src/shared/lib/i18n";
 import type {
   ImageryLegendGroup,
   LegendParam,
@@ -15,7 +16,7 @@ import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
   decodeRecipe,
-  SORT_LABELS,
+  SORT_LABEL_KEYS,
   type CaptureStatus,
   type Scene,
   type SceneSummary,
@@ -249,10 +250,11 @@ function formatCaptureDateRange(startIso: string, endIso: string): string {
 
 /**
  * A cloud limit as the legend and the chat card write it, e.g. "<50%". 100%
- * filters no scene out (buildSearchBody), so it reads "any".
+ * filters no scene out (buildSearchBody), so it reads `any`: "any" on the
+ * English chat card, the language on show in the legend.
  */
-function cloudLimit(maxCloudCover: number): string {
-  return maxCloudCover >= 100 ? "any" : `<${maxCloudCover}%`;
+function cloudLimit(maxCloudCover: number, any = "any"): string {
+  return maxCloudCover >= 100 ? any : `<${maxCloudCover}%`;
 }
 
 /** Legend/layer title, e.g. "Satellite Imagery (Jun 15, 2026)". */
@@ -262,8 +264,9 @@ export function imageryLayerTitle(targetDate?: string): string {
 }
 
 /**
- * The read-only chips under an imagery legend title. Each chip is omitted
- * when its metadata is missing (pre-#758 cache hits, old payloads).
+ * The read-only chips under an imagery legend title, labelled in the language
+ * on show. Each chip is omitted when its metadata is missing (pre-#758 cache
+ * hits, old payloads).
  */
 export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
   const params: LegendParam[] = [];
@@ -273,10 +276,16 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
     );
   }
   if (meta.maxCloudCover !== undefined) {
-    params.push({ label: "CLOUD", value: cloudLimit(meta.maxCloudCover) });
+    params.push({
+      label: i18n.t("legend.imagery.cloud"),
+      value: cloudLimit(meta.maxCloudCover, i18n.t("legend.imagery.cloudAny")),
+    });
   }
   if (meta.aoiNames.length > 0) {
-    params.push({ label: "AREA", value: meta.aoiNames.join(", ") });
+    params.push({
+      label: i18n.t("paramChip.area"),
+      value: meta.aoiNames.join(", "),
+    });
   }
   return params;
 }
@@ -456,7 +465,9 @@ export function imageryCardDescription(
 ): string {
   const parts: string[] = [];
   const statusText =
-    status && status !== "ok" ? CAPTURE_STATUS_COPY[status].card : undefined;
+    status && status !== "ok"
+      ? messageText(CAPTURE_STATUS_COPY[status].card)
+      : undefined;
   if (statusText) {
     parts.push(statusText);
   } else if (meta.startDate && meta.endDate) {
@@ -472,16 +483,26 @@ export function imageryCardDescription(
 }
 
 /**
- * Capture-row meta line: the provider, then the cloud limit and scene count
- * when known, e.g. "Sentinel-2 · cloud <50% · 9 scenes", or "Planet".
+ * Capture-row meta line in the language on show: the provider, then the cloud
+ * limit and scene count when known, e.g. "Sentinel-2 · cloud <50% · 9 scenes",
+ * or "Planet".
  */
 export function captureMetaLabel(meta: ImageryMeta): string {
   const parts = [providerDisplay(meta.provider).name];
   if (meta.maxCloudCover !== undefined) {
-    parts.push(`cloud ${cloudLimit(meta.maxCloudCover)}`);
+    parts.push(
+      i18n.t("legend.imagery.captures.cloud", {
+        limit: cloudLimit(
+          meta.maxCloudCover,
+          i18n.t("legend.imagery.cloudAny")
+        ),
+      })
+    );
   }
   if (meta.itemCount !== undefined) {
-    parts.push(`${meta.itemCount} scene${meta.itemCount === 1 ? "" : "s"}`);
+    parts.push(
+      i18n.t("legend.imagery.captures.scenes", { count: meta.itemCount })
+    );
   }
   return parts.join(" · ");
 }
@@ -541,8 +562,10 @@ export function buildImageryGroup(
       ...(liveSentinel2
         ? [
             {
-              label: "ON TOP",
-              value: SORT_LABELS[liveSentinel2.request.sort].toLowerCase(),
+              label: i18n.t("legend.imagery.edit.onTopOption"),
+              value: i18n
+                .t(SORT_LABEL_KEYS[liveSentinel2.request.sort])
+                .toLocaleLowerCase(i18n.language),
             },
           ]
         : []),
@@ -584,7 +607,7 @@ export function sentinel2Scenes(state: Sentinel2Search): Scene[] {
 function sentinel2StatusNote(status: CaptureStatus): string | undefined {
   return status === "searching" || status === "ok"
     ? undefined
-    : CAPTURE_STATUS_COPY[status].panel;
+    : messageText(CAPTURE_STATUS_COPY[status].panel);
 }
 
 /**

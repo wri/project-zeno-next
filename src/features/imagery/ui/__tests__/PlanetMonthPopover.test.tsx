@@ -15,7 +15,7 @@ import {
   PLANET_STATUS_COPY,
   type PlanetServiceStatus,
 } from "../../model/planet";
-import { EDIT_ADDS_CAPTURE_NOTE } from "../../model/status-copy";
+import { englishT } from "@/src/shared/lib/i18n";
 
 vi.mock("../../api/planet-status", () => ({ fetchPlanetStatus: vi.fn() }));
 
@@ -78,7 +78,9 @@ describe("PlanetMonthPopover", () => {
     expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /2026/ })).toHaveLength(12);
     expect(button("March 2026").textContent).toBe("Mar");
-    expect(screen.getByText(EDIT_ADDS_CAPTURE_NOTE)).toBeDefined();
+    expect(
+      screen.getByText(englishT("legend.imagery.edit.note"))
+    ).toBeDefined();
     expect(button("Cancel")).toBeDefined();
   });
 
@@ -137,7 +139,7 @@ describe("PlanetMonthPopover", () => {
 
       await waitFor(() =>
         expect(screen.getByRole("alert").textContent).toBe(
-          PLANET_STATUS_COPY[answer]
+          englishT(PLANET_STATUS_COPY[answer])
         )
       );
       expect(applied).toEqual([]);
