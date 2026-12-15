@@ -9,8 +9,8 @@ import DashboardMapFullscreenDialog from "./DashboardMapFullscreenDialog";
 import DashboardMapWidget from "./DashboardMapWidget";
 
 /**
- * The map pane of the alerts widget: the alerts layer, already dated to the
- * period the list pane shows. It fills the column the list gives it (beside
+ * The map pane of the alert list widgets (integrated alerts and fire
+ * alerts): the list's layer, already dated to the period the list pane shows. It fills the column the list gives it (beside
  * the table, or stacked under it), has no header of its own, and carries the
  * full-screen control inside the map, top right, as on the map page.
  */
