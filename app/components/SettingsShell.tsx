@@ -30,7 +30,7 @@ const SUPERUSER_LINKS = [
   { path: "/manage-users", label: "Manage Users", Icon: UsersThreeIcon },
   {
     path: "/alert-subscribers",
-    label: "Alert Subscribers",
+    label: "Active Subscribers",
     Icon: BellRingingIcon,
   },
   { path: "/trace-analytics", label: "Trace Analytics", Icon: ChartBarIcon },
