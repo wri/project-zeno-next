@@ -2,8 +2,11 @@ import { format, isSameDay, parseISO } from "date-fns";
 
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
-export const usersLabel = (n: number) =>
-  `${formatCount(n)} ${n === 1 ? "user" : "users"}`;
+/** "1 user", "2 users"; pass `many` when adding an "s" is not the plural. */
+export const countLabel = (n: number, one: string, many = `${one}s`) =>
+  `${formatCount(n)} ${n === 1 ? one : many}`;
+
+export const usersLabel = (n: number) => countLabel(n, "user");
 
 /** A `yyyy-MM-dd` day as "Nov 5, 2026". */
 export const formatDay = (day: string) => format(parseISO(day), "MMM d, yyyy");

@@ -6,6 +6,7 @@ import {
   type ManagedUser,
   type SignupSource,
 } from "./managed-user";
+import { emailKey } from "./email-list";
 import { USER_TYPES } from "./user-types";
 
 type ProfileState = "completed" | "not-completed";
@@ -13,6 +14,8 @@ type ProfileState = "completed" | "not-completed";
 /** Every filter is off at its empty value: "", [] or null. */
 export interface UserFilters {
   query: string;
+  /** Only these emails, lower-cased; empty means any email. */
+  emails: string[];
   /** Any of these types; empty means every type. */
   userTypes: UserType[];
   audience: Audience | null;
@@ -27,6 +30,7 @@ export interface UserFilters {
 
 export const NO_FILTERS: UserFilters = {
   query: "",
+  emails: [],
   userTypes: [],
   audience: null,
   country: null,
@@ -88,17 +92,20 @@ export const hasFilters = (filters: UserFilters) =>
   );
 
 /**
- * Search matches email, name or organization, case-insensitively. A join
- * date bound leaves out users with no join date.
+ * Search matches email, name or organization, case-insensitively. An email
+ * list keeps only the users whose email is on it. A join date bound leaves
+ * out users with no join date.
  */
 export function filterUsers(
   users: readonly ManagedUser[],
   f: UserFilters
 ): ManagedUser[] {
   const needle = f.query.trim().toLowerCase();
+  const listed = new Set(f.emails);
   const byJoinDate = f.joinedFrom !== null || f.joinedTo !== null;
   return users.filter(
     (u) =>
+      (listed.size === 0 || listed.has(emailKey(u.email))) &&
       (f.userTypes.length === 0 || f.userTypes.includes(u.userType)) &&
       (f.audience === null || u.audience === f.audience) &&
       (f.country === null || u.countryCode === f.country) &&

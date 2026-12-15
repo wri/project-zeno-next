@@ -11,6 +11,7 @@ import {
 import {
   ArrowClockwiseIcon,
   DownloadSimpleIcon,
+  UserSwitchIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import useAuthStore from "@/app/store/authStore";
@@ -34,6 +35,9 @@ import {
   type SortKey,
 } from "../lib/sort-users";
 import { usersCsvFilename, usersToCsv } from "../lib/users-csv";
+import { BulkTypeForm } from "./BulkTypeForm";
+import { FormDialog } from "./FormDialog";
+import { EmailListSummary } from "./EmailListSummary";
 import { SuperuserConfirmDialog } from "./SuperuserConfirmDialog";
 import { UserFiltersBar } from "./UserFiltersBar";
 import { UserTypeCell } from "./UserTypeCell";
@@ -84,6 +88,8 @@ export function ManageUsersScreen() {
   };
 
   const typeChange = useUserTypeChange();
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const changeTypeLabel = `Change type for ${usersLabel(matches.length)}`;
 
   // Every matching row, in the table's order, not only the current page.
   const handleDownload = () => {
@@ -163,6 +169,13 @@ export function ManageUsersScreen() {
         </Flex>
       ) : (
         <Flex direction="column" gap={3}>
+          {filters.emails.length > 0 && (
+            <EmailListSummary
+              emails={filters.emails}
+              users={list.data}
+              onClear={() => updateFilters({ emails: [] })}
+            />
+          )}
           <Flex alignItems="center" gap={3} wrap="wrap" fontSize="sm">
             <Text aria-live="polite">
               {filtered
@@ -177,6 +190,18 @@ export function ManageUsersScreen() {
                 onClick={clearFilters}
               >
                 Clear filters
+              </Button>
+            )}
+            {/* Only once filtered: one click must never change every user. */}
+            {filtered && matches.length > 0 && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => setBulkOpen(true)}
+                disabled={typeChange.bulkRunning}
+              >
+                <UserSwitchIcon />
+                {changeTypeLabel}
               </Button>
             )}
             <Box ml="auto" color="fg.muted">
@@ -258,6 +283,19 @@ export function ManageUsersScreen() {
         onConfirm={typeChange.confirm}
         onCancel={typeChange.cancel}
       />
+      <FormDialog
+        open={bulkOpen}
+        title={changeTypeLabel}
+        onClose={() => setBulkOpen(false)}
+      >
+        <BulkTypeForm
+          users={matches}
+          onConfirm={(changes) => {
+            setBulkOpen(false);
+            typeChange.requestBulk(changes);
+          }}
+        />
+      </FormDialog>
     </Container>
   );
 }
