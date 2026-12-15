@@ -14,17 +14,18 @@ pnpm typecheck        # tsc --noEmit
 pnpm test             # Vitest (single run)
 pnpm test:watch       # Vitest (watch mode)
 pnpm test:coverage    # Vitest with coverage report
+pnpm test:arch        # Architecture tests: FSD layer, slice, segment and cycle rules (ADR 0012)
 ```
 
 Run a single test file:
 
 ```bash
-pnpm test app/utils/__tests__/formatText.test.ts
+pnpm test src/shared/lib/format-text/__tests__/format-text.test.ts
 ```
 
 CI runs `format:check → lint → test:arch`, `typecheck` in parallel, then `build`. All must pass before merge. `pnpm test` is not run in CI, so run it locally.
 
-The pre-commit hook (Husky + lint-staged) runs ESLint and Prettier automatically on staged files. The pre-push hook runs `pnpm format:check` on the full repo (same as CI). **Do not bypass hooks with `--no-verify`.**
+The pre-commit hook (Husky + lint-staged) runs ESLint and Prettier automatically on staged files. The pre-push hook runs `pnpm format:check` and `pnpm typecheck` on the full repo. **Do not bypass hooks with `--no-verify`.**
 
 ## Environment
 
@@ -37,13 +38,26 @@ NEXT_PUBLIC_LANDING_PAGE_VERSION=    # "closed" | "limited" | "public"
 NEXT_PUBLIC_ENABLE_DEBUG_TOOLS=      # Set to true to enable /chart-debug
 ```
 
-Env vars keep the `NEXT_PUBLIC_` prefix: Vite only exposes variables matching `envPrefix` in `vite.config.ts`, and reads them via `import.meta.env`. `.env.example` also lists optional overrides, e.g. `NEXT_PUBLIC_API_HOST` for the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `app/config/api.ts`), useful when running the backend locally.
+Env vars keep the `NEXT_PUBLIC_` prefix: Vite only exposes variables matching `envPrefix` in `vite.config.ts`, and reads them via `import.meta.env`. `.env.example` also lists optional overrides, e.g. `NEXT_PUBLIC_API_HOST` for the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `src/shared/config/api.ts`), useful when running the backend locally.
 
 ## Chart Debug Page
 
 `/chart-debug` renders all chart/table widget fixtures with fake data. Use it to QA chart rendering, axis labels, tooltips, export, fullscreen, and the provenance drawer without needing the AI backend. Requires `NEXT_PUBLIC_ENABLE_DEBUG_TOOLS=true`.
 
 ## Architecture
+
+### Code structure (Feature-Sliced Design)
+
+The code is moving from the legacy `app/` tree into Feature-Sliced Design (FSD) layers under `src/` (Jira epic PZB-1698, one task per step). The rules are in [ADR 0012](docs/architecture/decisions/0012-fsd-layer-and-same-layer-rules.md) and `tests/architecture/README.md`; each layer's `README.md` lists what it holds.
+
+- Layers, low to high: `src/shared`, `src/entities`, `src/features`, `src/widgets`, `src/pages`, `src/app`. A file never imports a higher layer.
+- Entities, features, widgets and pages are split into slices (`src/features/<slice>/`), each with an `index.ts` public API. A slice imports another slice only through that `index.ts`. An entity imports a sibling entity at runtime only through the sibling's `@x/<consumer>.ts`; for types it uses `import type` from the sibling's `index.ts`. No import cycles, between slices or between files.
+- Segments in a slice: `model` imports only `model`; `lib` imports `model`; `api` imports `model` and `lib`; `ui` imports all three (`hooks` counts as `ui`). `model` holds types, ports and zustand stores. `model` and `lib` import no React, router, map, Chakra, TanStack or HTTP code, nothing from `@/app/store/*` or `@/src/shared/config/api`, and call no `fetch`. A store's network call goes in the slice's `api` as a function that writes with `setState`.
+- `src/shared` has no slices and no root barrel. Import each module by its own path (`@/src/shared/lib/<module>`), so the prerendered pages load only what they use. Shared never imports a slice: when it needs slice behaviour, the slice registers it (as with `registerQueryErrorHandler`).
+- Where new code goes: a business noun's types, stores, helpers and queries in its entity; a user action in a feature; a generic helper or UI primitive in `src/shared` (add it to `src/shared/README.md`). When the code's family still lives in legacy `app/` (for example a dataset's text beside `app/constants/datasets.ts`, an app-wide store, a chat-tool handler), put it in the family's planned home (the target of its PZB-1698 ticket) if it can live there without importing `app/`. Otherwise put it beside its family in `app/`, move generic helpers to `src/shared`, and name in the PR body the ticket that will move it.
+- File names under `src/`: modules are kebab-case (`src/shared/lib/format-text/format-text.ts`, `src/entities/insight/model/insight-widget.ts`); React component files stay PascalCase.
+- `pnpm test:arch` checks these rules (CI runs it). Today's violations are listed in `tests/architecture/fsd-allowlist.ts`, each tagged with the ticket that removes it (`TODO(fsd) PZB-17xx`). The test fails on a violation that is not listed and on a listed one that no longer fires. When an allow-listed cycle changes, its member list must change to match: say so in the PR body. The test does not check imports from `src/` into the legacy `app/` tree (until PZB-1713) or type-only imports, so check those by hand. A slice that must read app state does it through one adapter file, as `src/features/onboarding/api/app-adapter.ts` does (checked by `tests/architecture/onboarding-seam.test.ts`).
+- To move a file: `git mv` it with its `__tests__/`, leave no re-export shim at the old path, and rewrite every import, `vi.mock`, `vi.importActual` and dynamic `import()` string (`rg` the old path). In the same PR, update `tests/architecture/dependency-cruiser.config.ts` if a rule names the old path, the layer `README.md`, this file and `AGENTS.md`. A move changes no behaviour; name any deviation from the ticket in the PR body.
 
 ### Routing
 
@@ -63,7 +77,7 @@ On mobile, the map is full-screen and the chat panel is a draggable bottom sheet
 
 ### State Management
 
-All state lives in Zustand stores under `app/store/`:
+App-wide state lives in Zustand stores under `app/store/` (PZB-1704 to PZB-1710 move them into `src/`). A store that one slice owns lives in that slice's `model/` segment, for example `src/features/analysis/model/selection-store.ts`. The app-wide stores:
 
 | Store          | Owns                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
@@ -72,13 +86,13 @@ All state lives in Zustand stores under `app/store/`:
 | `mapStore`     | MapLibre ref, layers (via `layerManagerSlice`), TerraDraw, flyTo — the AOI + dataset query context     |
 | `authStore`    | Auth status, token, prompt usage quota (read from `X-Prompts-Used`/`X-Prompts-Quota` response headers) |
 | `sidebarStore` | Sidebar open/closed, thread list                                                                       |
-| `promptStore`  | Welcome prompt suggestions (read from `app/constants/welcome-prompts.json`)                            |
+| `promptStore`  | Landing prompt suggestions (English `chat.samplePrompt.*` catalog keys)                                |
 
 **Key pattern:** tool handlers write to stores imperatively via `.getState()` (outside React); components read reactively via hooks. See `pickAoi.ts` as the canonical example.
 
 ### API Client
 
-`app/lib/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly. The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
+`src/shared/api/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly. The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
 
 ### Chat Stream Pipeline
 
