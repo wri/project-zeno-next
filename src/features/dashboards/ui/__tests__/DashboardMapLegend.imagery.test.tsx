@@ -79,7 +79,7 @@ function renderLegend(
 describe("DashboardMapLegend for imagery", () => {
   it("shows the explorer's imagery chips, with no window or scene count", () => {
     renderLegend(sentinel2, found([scene], 40));
-    for (const label of ["DATES", "CLOUD", "AREA", "ON TOP"]) {
+    for (const label of ["DATES", "CLOUD", "AREA", "On top"]) {
       expect(screen.getByText(label)).toBeDefined();
     }
     expect(screen.queryByText("WINDOW")).toBeNull();
@@ -101,7 +101,7 @@ describe("DashboardMapLegend for imagery", () => {
 
   it("prints the parameters without buttons", () => {
     renderLegend(sentinel2, found([scene]), true);
-    expect(screen.getByText("ON TOP")).toBeDefined();
+    expect(screen.getByText("On top")).toBeDefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -119,7 +119,7 @@ describe("DashboardMapLegend for imagery", () => {
       },
     });
     expect(screen.getByText("DATES")).toBeDefined();
-    expect(screen.queryByText("ON TOP")).toBeNull();
+    expect(screen.queryByText("On top")).toBeNull();
   });
 });
 
@@ -132,7 +132,7 @@ describe("DashboardMapLegend for imagery in Spanish", () => {
       const info = screen.getByRole("button", {
         name: "Acerca de Satellite Imagery",
       });
-      for (const label of ["FECHAS", "NUBES", "ÁREA", "PRIORIDAD"]) {
+      for (const label of ["FECHAS", "NUBES", "ÁREA", "Prioridad"]) {
         expect(screen.getByText(label)).toBeDefined();
       }
 

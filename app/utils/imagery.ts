@@ -562,7 +562,7 @@ export function buildImageryGroup(
       ...(liveSentinel2
         ? [
             {
-              label: i18n.t("legend.imagery.onTop"),
+              label: i18n.t("legend.imagery.edit.onTopOption"),
               value: i18n
                 .t(SORT_LABEL_KEYS[liveSentinel2.request.sort])
                 .toLocaleLowerCase(i18n.language),

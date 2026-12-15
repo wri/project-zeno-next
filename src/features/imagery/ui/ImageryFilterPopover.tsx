@@ -176,7 +176,7 @@ export function ImageryFilterPopover(props: {
         )}
       </div>
       <div>
-        <FieldLabel>{t("legend.imagery.edit.window")}</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.windowOption")}</FieldLabel>
         <Segmented
           label={t("legend.imagery.edit.windowOption")}
           options={WINDOW_OPTIONS}
@@ -186,7 +186,7 @@ export function ImageryFilterPopover(props: {
         />
       </div>
       <div>
-        <FieldLabel>{t("legend.imagery.edit.cloud")}</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.cloudOption")}</FieldLabel>
         <Segmented
           label={t("legend.imagery.edit.cloudOption")}
           options={CLOUD_OPTIONS}
@@ -196,7 +196,7 @@ export function ImageryFilterPopover(props: {
         />
       </div>
       <div>
-        <FieldLabel>{t("legend.imagery.onTop")}</FieldLabel>
+        <FieldLabel>{t("legend.imagery.edit.onTopOption")}</FieldLabel>
         <Segmented
           label={t("legend.imagery.edit.onTopOption")}
           options={SORT_OPTIONS}

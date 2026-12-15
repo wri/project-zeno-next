@@ -114,7 +114,9 @@ export function LayerEntry(
               }
             >
               <IconButton
-                aria-label={t("legend.layer.opacity", { layer: title })}
+                aria-label={t("dashboards.map.contextOpacity", {
+                  layer: title,
+                })}
               >
                 <CircleHalfIcon />
               </IconButton>
@@ -218,7 +220,7 @@ function ContextLayerRow(props: {
             }
           >
             <IconButton
-              aria-label={t("legend.layer.opacity", {
+              aria-label={t("dashboards.map.contextOpacity", {
                 layer: contextLayer.title,
               })}
             >

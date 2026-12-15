@@ -8,6 +8,7 @@ export const FIELD_LABEL_PROPS = {
   fontSize: "10px",
   color: "#737C94",
   mb: "6px",
+  textTransform: "uppercase" as const,
 };
 
 /** The pressed look of an option button in the Edit popovers. */

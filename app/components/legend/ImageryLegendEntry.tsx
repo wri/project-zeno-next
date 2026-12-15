@@ -206,7 +206,7 @@ export function ImageryLegendEntry(
             }
           >
             <IconButton
-              aria-label={t("legend.layer.opacity", { layer: title })}
+              aria-label={t("dashboards.map.contextOpacity", { layer: title })}
             >
               <CircleHalfIcon />
             </IconButton>

@@ -597,7 +597,7 @@ describe("buildImageryGroup with a client-rendered capture", () => {
     // The live capture's Edit and chips, not Planet's.
     expect(group.sentinel2).toEqual({ request, status: "ok" });
     expect(group.params).toContainEqual({
-      label: "ON TOP",
+      label: "On top",
       value: "least cloudy",
     });
   });
@@ -621,7 +621,7 @@ describe("buildImageryGroup with a client-rendered capture", () => {
   it("shows which scenes are on top as a chip", () => {
     const group = buildImageryGroup([clientLayer("ok")], false)!;
     expect(group.params).toContainEqual({
-      label: "ON TOP",
+      label: "On top",
       value: "least cloudy",
     });
   });
@@ -664,7 +664,7 @@ describe("buildImageryGroup with a client-rendered capture", () => {
       "DATES",
       "CLOUD",
       "AREA",
-      "ON TOP",
+      "On top",
     ]);
     // The scene count stays in the capture row.
     expect(group.captures[0].metaLabel).toBe(

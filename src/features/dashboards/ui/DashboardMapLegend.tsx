@@ -464,10 +464,11 @@ function ScaleLegend({ scale }: { scale: MapLegendScale }) {
 }
 
 function Within({ context }: { context: ContextLegend }) {
+  const { t } = useTranslation();
   return (
     <Flex align="center" gap="6px" minW={0} color="fg.muted">
       <Text as="span" fontStyle="italic" flexShrink={0}>
-        within
+        {t("legend.layer.within")}
       </Text>
       <Swatch color={context.color} />
       <Label text={context.title} />
