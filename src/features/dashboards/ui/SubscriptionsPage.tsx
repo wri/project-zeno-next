@@ -13,9 +13,10 @@ import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
-import { useWithFlags } from "@/src/shared/lib/feature-flags";
+import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link, useRouter } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
+import type { DatasetDashboardIds } from "../api/schemas";
 import { hasEmailOn, toSubscriptionRows } from "../model/subscription-rows";
 import BetaTag from "./BetaTag";
 import {
@@ -26,6 +27,10 @@ import {
 } from "./dashboardQueries";
 
 const INELIGIBLE_REASON = "Needs an integrated alerts chart or map";
+const FIRES_INELIGIBLE_REASON = "Needs a fires chart or map";
+
+const anyChanged = (changed: DatasetDashboardIds) =>
+  Object.values(changed).some((ids) => ids.length > 0);
 
 const toastError = (title: string, error: unknown) =>
   toaster.create({
@@ -43,11 +48,15 @@ const toastError = (title: string, error: unknown) =>
 export default function SubscriptionsPage() {
   const router = useRouter();
   const withFlags = useWithFlags();
+  // Fires has its own column, copy and note; without the flag the page is
+  // the Integrated alerts one.
+  const fires = useFeatureFlag("viirs");
   const email = useAuthStore((s) => s.userEmail);
   const { data: dashboards, isLoading, isError } = useDashboards();
   const rows = toSubscriptionRows(dashboards ?? []);
-  // The dashboards the last "turn off all" changed; set while the banner shows.
-  const [undoIds, setUndoIds] = useState<string[] | null>(null);
+  // The dashboards the last "turn off all" changed, per dataset; set while the
+  // banner shows.
+  const [undoIds, setUndoIds] = useState<DatasetDashboardIds | null>(null);
 
   const setEmail = useSetEmailSubscription((error) =>
     toastError("Couldn't update alert emails", error)
@@ -55,7 +64,7 @@ export default function SubscriptionsPage() {
   const turnOffAll = useTurnOffAllEmails({
     // A second click that changes nothing keeps the banner and its Undo.
     onSuccess: (changed) => {
-      if (changed.length > 0) setUndoIds(changed);
+      if (anyChanged(changed)) setUndoIds(changed);
     },
     onError: (error) => toastError("Couldn't turn off alert emails", error),
   });
@@ -133,8 +142,9 @@ export default function SubscriptionsPage() {
               Alert subscriptions
             </Heading>
             <Text color="neutral.600" fontSize="14px" mt="4px">
-              Choose which dashboards notify you about new integrated alerts.
-              Counts update weekly, after each data update.
+              {fires
+                ? "Choose which alert emails you get for each dashboard."
+                : "Choose which dashboards notify you about new integrated alerts. Counts update weekly, after each data update."}
             </Text>
           </Box>
 
@@ -150,13 +160,14 @@ export default function SubscriptionsPage() {
             <Box>
               <Flex align="center" gap="8px">
                 <Text fontWeight="medium" fontSize="14px">
-                  Weekly alert email
+                  {fires ? "Alert emails" : "Weekly alert email"}
                 </Text>
                 <BetaTag />
               </Flex>
               <Text color="neutral.600" fontSize="12px" mt="4px">
-                One email a week{email ? ` to ${email}` : ""}, only when your
-                email-on dashboards have new alerts.
+                {fires
+                  ? `Two emails${email ? ` to ${email}` : ""}, each only when there's something new: Integrated alerts once a week (Mondays) and Fires once a day.`
+                  : `One email a week${email ? ` to ${email}` : ""}, only when your email-on dashboards have new alerts.`}
               </Text>
             </Box>
             <Button
@@ -184,15 +195,24 @@ export default function SubscriptionsPage() {
             </Box>
           ) : (
             <Box bg="white" rounded="lg" overflow="hidden">
-              <Row header>
+              <Row header fires={fires}>
                 <Text>Dashboard</Text>
                 <Text>Area</Text>
-                <Flex align="center" gap="8px">
-                  Email <BetaTag />
-                </Flex>
+                {fires ? (
+                  <>
+                    <ColumnHead title="Integrated alerts">
+                      Weekly email · Mondays
+                    </ColumnHead>
+                    <ColumnHead title="Fires">Daily email</ColumnHead>
+                  </>
+                ) : (
+                  <Flex align="center" gap="8px">
+                    Email <BetaTag />
+                  </Flex>
+                )}
               </Row>
               {rows.map((row) => (
-                <Row key={row.id}>
+                <Row key={row.id} fires={fires}>
                   <Box minW={0}>
                     <ChakraLink
                       asChild
@@ -204,32 +224,46 @@ export default function SubscriptionsPage() {
                         {row.name}
                       </Link>
                     </ChakraLink>
-                    {!row.eligible && (
+                    {!fires && !row.eligible && (
                       <Text fontSize="12px" color="neutral.500">
                         {INELIGIBLE_REASON}
                       </Text>
                     )}
                   </Box>
                   <Text color="neutral.600">{row.area}</Text>
-                  <Switch.Root
-                    size="sm"
-                    checked={row.emailOn}
-                    onCheckedChange={(e) => {
-                      // The banner says every email is off, which a switch
-                      // just made untrue (or, turned off, made Undo stale).
-                      setUndoIds(null);
-                      setEmail.mutate({ id: row.id, enabled: e.checked });
-                    }}
-                    disabled={!row.eligible || busy}
-                    colorPalette="primary"
-                  >
-                    <Switch.HiddenInput
-                      aria-label={`Email alerts for ${row.name}`}
+                  {fires && !row.eligible ? (
+                    <NotAvailable reason={INELIGIBLE_REASON} />
+                  ) : (
+                    <EmailSwitch
+                      label={`Email alerts for ${row.name}`}
+                      checked={row.emailOn}
+                      disabled={!row.eligible || busy}
+                      onChange={(enabled) => {
+                        // The banner says every email is off, which a switch
+                        // just made untrue (or, turned off, made Undo stale).
+                        setUndoIds(null);
+                        setEmail.mutate({ id: row.id, enabled });
+                      }}
                     />
-                    <Switch.Control>
-                      <Switch.Thumb bg="white" />
-                    </Switch.Control>
-                  </Switch.Root>
+                  )}
+                  {fires &&
+                    (row.firesEligible ? (
+                      <EmailSwitch
+                        label={`Fires email alerts for ${row.name}`}
+                        checked={row.firesOn}
+                        disabled={busy}
+                        onChange={(enabled) => {
+                          setUndoIds(null);
+                          setEmail.mutate({
+                            id: row.id,
+                            enabled,
+                            dataset: "viirs",
+                          });
+                        }}
+                      />
+                    ) : (
+                      <NotAvailable reason={FIRES_INELIGIBLE_REASON} />
+                    ))}
                 </Row>
               ))}
             </Box>
@@ -240,9 +274,9 @@ export default function SubscriptionsPage() {
               <InfoIcon size={16} />
             </Box>
             <Text fontSize="12px" lineHeight="17px">
-              Also following an area on myGFW? You may get two emails about the
-              same alerts. Deleted dashboards are removed from this list and
-              stop sending emails.
+              {fires
+                ? "Integrated alerts emails are weekly and Fires emails are daily; you can't change these yet. Also following an area on myGFW? You may get two emails about the same alerts. Deleted dashboards stop sending emails."
+                : "Also following an area on myGFW? You may get two emails about the same alerts. Deleted dashboards are removed from this list and stop sending emails."}
             </Text>
           </Flex>
         </Flex>
@@ -253,15 +287,22 @@ export default function SubscriptionsPage() {
 
 function Row({
   header = false,
+  fires = false,
   children,
 }: {
   header?: boolean;
+  /** One more switch column, for Fires. */
+  fires?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <Box
       display="grid"
-      gridTemplateColumns="minmax(0, 3fr) minmax(0, 1.4fr) 150px"
+      gridTemplateColumns={
+        fires
+          ? "minmax(0, 1fr) 190px 200px 200px"
+          : "minmax(0, 3fr) minmax(0, 1.4fr) 150px"
+      }
       alignItems="center"
       gap="16px"
       px="20px"
@@ -272,6 +313,63 @@ function Row({
       borderColor="neutral.200"
     >
       {children}
+    </Box>
+  );
+}
+
+function ColumnHead({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Box>
+      <Text fontWeight="medium">{title}</Text>
+      <Text fontSize="11px" fontWeight="normal">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+function EmailSwitch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Switch.Root
+      size="sm"
+      checked={checked}
+      onCheckedChange={(e) => onChange(e.checked)}
+      disabled={disabled}
+      colorPalette="primary"
+    >
+      <Switch.HiddenInput aria-label={label} />
+      <Switch.Control>
+        <Switch.Thumb bg="white" />
+      </Switch.Control>
+    </Switch.Root>
+  );
+}
+
+function NotAvailable({ reason }: { reason: string }) {
+  return (
+    <Box color="neutral.700">
+      <Text fontSize="12px" fontWeight="medium">
+        Not available
+      </Text>
+      <Text fontSize="10px" lineHeight="17px">
+        {reason}
+      </Text>
     </Box>
   );
 }
