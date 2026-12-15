@@ -1,13 +1,8 @@
 import type { UserModel, UserType } from "@/app/schemas/api/admin/users/get";
+import { audienceOf, type Audience } from "@/src/entities/user";
 
-// Staff, consultants and the backend contractor. Subdomains count too.
-const INTERNAL_EMAIL_DOMAINS = [
-  "wri.org",
-  "wriconsultant.org",
-  "developmentseed.org",
-];
-
-export type Audience = "internal" | "external";
+// The filters read the type from here.
+export type { Audience };
 
 /** Where the person's account came from, read from their RW apps. */
 export type SignupSource = "gfw" | "horizon" | "other" | "unknown";
@@ -40,14 +35,6 @@ export interface ManagedUser {
   signupSource: SignupSource;
   /** The user as the API sent it, for the CSV download. */
   wire: UserModel;
-}
-
-function audienceOf(email: string): Audience {
-  const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
-  const internal = INTERNAL_EMAIL_DOMAINS.some(
-    (d) => domain === d || domain.endsWith(`.${d}`)
-  );
-  return internal ? "internal" : "external";
 }
 
 // A GFW account counts as GFW even when it also lists GNW.

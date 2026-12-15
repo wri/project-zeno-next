@@ -11,4 +11,5 @@ Each slice exposes a public API through its `index.ts`; import only from there.
 | `dataset`     | Dataset, layer and parameter types (types only for now)                                |
 | `insight`     | `InsightWidget`, chart colour fields, analysis inputs and insight helpers              |
 | `map`         | Boundary layers (`selectLayerOptions`, concession styles) and the imagery payload type |
+| `user`        | Account rules features share: internal or external audience (`audienceOf`)             |
 | `user-aoi`    | Areas a user has picked or saved                                                       |

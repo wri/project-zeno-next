@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AoiSearchResultSchema } from "../../model/aoi-search";
-import { placeMeta, placeToAoi } from "../place";
+import { gadmCountryCode, placeMeta, placeToAoi } from "../place";
 
 const hit = (over: Partial<Parameters<typeof placeMeta>[0]>) => ({
   source: "gadm",
@@ -9,6 +9,16 @@ const hit = (over: Partial<Parameters<typeof placeMeta>[0]>) => ({
   name: "Santa Cruz",
   subtype: "state-province",
   ...over,
+});
+
+describe("gadmCountryCode", () => {
+  it.each([
+    ["BRA.12_1", "BRA"],
+    ["BRA", "BRA"],
+    ["", undefined],
+  ])("reads %j as %s", (srcId, code) => {
+    expect(gadmCountryCode(srcId)).toBe(code);
+  });
 });
 
 describe("placeMeta", () => {

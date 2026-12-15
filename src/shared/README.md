@@ -13,7 +13,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/chart-ticks/` — `niceStep`, `niceTicks`, `formatTick`, round-number y-axis ticks for the
   curated LGMS charts. Import from `@/src/shared/lib/chart-ticks`.
 - `lib/number-format/` — `signed`, the design's always-signed, two-significant-digit number format shared
-  by the net-flux and flux-tree charts. Import from `@/src/shared/lib/number-format`.
+  by the net-flux and flux-tree charts; `formatCount` ("1,400") and `countLabel` ("1 user", "1,400 users").
+  Import from `@/src/shared/lib/number-format`.
 - `lib/flux-tooltip/` — the hover-tooltip model (`FluxTooltipRow`/`Total`/`Model`, `NET_FLUX_TOTAL_LABEL`)
   the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Import from
   `@/src/shared/lib/flux-tooltip`.
@@ -25,6 +26,12 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/iso-date/` — `shiftIsoDate`, `todayIso`: timezone-free day arithmetic on ISO `YYYY-MM-DD` strings,
   shared by the dashboards alerts widget and the trace-analytics date presets. Import from
   `@/src/shared/lib/iso-date`.
+- `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and
+  `formatLoadedAt` ("2:41 PM", or "Nov 22, 2:41 PM" on another day: when a list loaded). Import from
+  `@/src/shared/lib/format-date`.
+- `lib/data-table/` — the logic of a table paged and sorted in the browser: `pageOf` with `PAGE_SIZES`,
+  `nextSort` with the `Sort<K>` type, and the `Option` type of a filter choice. Import from
+  `@/src/shared/lib/data-table`.
 - `lib/csv/` — `rowsToCsv` (rows to a CSV string) and `downloadCsv` (save it through the browser), shared
   by the chart card's and the alerts widget's downloads. Import from `@/src/shared/lib/csv`.
 - `lib/download/` — `saveUrl`, saving the file at a URL through the browser (an anchor click), used by
@@ -63,9 +70,11 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   analytics keys on). Import
   from `@/src/shared/ui/entity-card`.
 - `lib/notify/error-handler.ts` — `showError`, `showApiError`, `showServiceUnavailableError` and the `useErrorHandler` hook: error toasts any layer can raise. Import from `@/src/shared/lib/notify/error-handler`.
+- `api/response-error.ts` — `responseError(res)`, the `Error` for a failed request, with the server's `detail` (or `error`) when it sent one. Import from `@/src/shared/api/response-error`.
 - `api/query-client.ts` — the app's React Query `queryClient`, plus `registerQueryErrorHandler(queryKey0, fn)`: a slice registers the toast for its own query key at module load, so the client imports no slice. Import from `@/src/shared/api/query-client`.
 - `ui/toaster.tsx` — the Chakra toaster and `toaster.create`. `ui/tooltip.tsx` is the app tooltip; pass `variant="dark"` for the dark style.
 - `ui/theme/` — the Chakra system (`index.tsx`, default export), `globalCss.tsx` and `popup.css`. Import from `@/src/shared/ui/theme`.
+- `ui/data-table/` — the parts of an admin list page: `ListStatusBar` ("12 of 340 users", Clear filters, Loaded at, Refresh), `FilterSelect` (a labelled single-choice filter), `SortHeader` (a sortable column header), `TablePager` (rows per page, Previous, Next) and `EmptyState` (a bordered "nothing to show" message with an optional Clear filters button). Import from `@/src/shared/ui/data-table`.
 - `ui/legend-primitives/` — `ColorBar`, `OpacityControl`, `makeColorRamp` and the `SymbolColor`/`SymbolColorValue` types they share with the legends.
 - `ui/` also holds generic presentational components with no business dependencies: `ParamChip`, `carousel`, `AIProviderIcons`, `LclLogo`, `InfoCard`, `BottomSheet`, `DatePicker`, `TopicPills`, `ContextButton`, `ContextTag`, `ChatDisclaimer`, `ViewOnlyBadge`, `VisualizationDisclaimer`, `CopySelectionTooltip`, `ChatStatusInfo`, `PanelSearchInput`, `AreaCardMenu`, `ChartCardSkeleton`, `ScrollableTableWrapper`, `WidgetErrorBoundary` and `DownloadMenu`. Import each from `@/src/shared/ui/<name>`; there is no barrel, so prerendered pages pull in only what they use.
 - `lib/bbox/`, `lib/calculate-area-km2/`, `lib/format-area/`, `lib/format-text/`, `lib/format-year-range/`, `lib/format-canopy-threshold/`, `lib/generate-random-name/`, `lib/date-axis/`, `lib/selection-polygons/` — pure, domain-free helpers (bbox maths, area, text/year/threshold formatting, random area names, daily date axes, selection polygons). Import each from `@/src/shared/lib/<folder>/<file>`.
