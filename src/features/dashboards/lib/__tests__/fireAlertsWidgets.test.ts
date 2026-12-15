@@ -16,6 +16,7 @@ import {
   FIRE_ALERTS_PRESETS,
   FIRE_ALERTS_SELECTABLE_DAYS,
   FIRE_TIERS,
+  fireAlertsCsv,
   fireAlertsMapLayer,
   fireAlertsPeriod,
   fireAlertsWidgetSpec,
@@ -205,5 +206,31 @@ describe("fireAlertsMapLayer", () => {
     expect(fireAlertsMapLayer(spec, "all", range).tileUrl).not.toContain(
       "high_confidence_only"
     );
+  });
+});
+
+describe("fireAlertsCsv", () => {
+  const week = rowsInRange(list.rows, {
+    start: "2026-12-11",
+    end: "2026-12-13",
+  });
+
+  it("holds the day and the columns each choice shows, the quiet days at zero", () => {
+    expect(fireAlertsCsv(week, "all").split("\n")).toEqual([
+      "alert_date,low,nominal,high,total",
+      "2026-12-13,3,10,2,15",
+      "2026-12-12,0,0,0,0",
+      "2026-12-11,1,4,0,5",
+    ]);
+    expect(fireAlertsCsv(week, "high").split("\n")).toEqual([
+      "alert_date,high",
+      "2026-12-13,2",
+      "2026-12-12,0",
+      "2026-12-11,0",
+    ]);
+  });
+
+  it("is the header alone without rows", () => {
+    expect(fireAlertsCsv([], "all")).toBe("alert_date,low,nominal,high,total");
   });
 });

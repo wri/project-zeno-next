@@ -393,6 +393,7 @@
   "dashboards.fireAlertsList.summary": "{days, plural, other {# hari dengan deteksi}} · {count, plural, other {# deteksi}} dalam periode ini",
   "dashboards.fireAlertsList.showing": "Menampilkan {start}–{end} dari {total} hari",
   "dashboards.fireAlertsList.empty": "Tidak ada hari peringatan kebakaran dalam periode ini.",
+  "dashboards.fireAlertsList.days": "{count, plural, other {# hari}}",
   "dashboards.nudges.build.heading": "Mulai bangun dasbor ini",
   "dashboards.nudges.build.body": "Saya dapat membantu Anda menambahkan analisis, peta, dan konteks ke dasbor ini.",
   "dashboards.nudges.refine.heading": "Sempurnakan dasbor ini",

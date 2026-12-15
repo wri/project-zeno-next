@@ -44,6 +44,7 @@ function propsFor(
     onChip: vi.fn<ListProps["onChip"]>(),
     onConfidence: vi.fn<ListProps["onConfidence"]>(),
     onCustomChange: vi.fn<ListProps["onCustomChange"]>(),
+    onDownloadCsv: vi.fn<ListProps["onDownloadCsv"]>(),
     onRetry: vi.fn<ListProps["onRetry"]>(),
   };
 }
@@ -73,6 +74,10 @@ const headersOf = () =>
     .map((header) => header.textContent);
 
 const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
+
+const descriptionOf = (item: HTMLElement) =>
+  document.getElementById(item.getAttribute("aria-describedby") ?? "")
+    ?.textContent;
 
 describe("DashboardFireAlertsList", () => {
   it("captions the list with its source dataset", () => {
@@ -137,16 +142,35 @@ describe("DashboardFireAlertsList", () => {
     expect(rowsOf()).toHaveLength(1 + 10);
   });
 
-  it("offers All and High in the Confidence dropdown, and no land filter or download", async () => {
+  it("offers All and High in the Confidence dropdown, and no land filter", async () => {
     const props = renderList();
     expect(screen.queryByRole("button", { name: /Intersects/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
     await chooseFromMenu(
       screen.getByRole("button", { name: "Confidence: All" }),
       "High"
     );
     expect(props.onConfidence).toHaveBeenCalledWith("high");
     expect(screen.queryByRole("menuitem", { name: "Highest" })).toBeNull();
+  });
+
+  it("offers the daily totals on show as a CSV download, and no alert locations", async () => {
+    const props = renderList();
+    await chooseFromMenu(
+      screen.getByRole("button", { name: "Download" }),
+      "Daily totals (CSV)"
+    );
+    expect(props.onDownloadCsv).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    const totals = await screen.findByRole("menuitem", {
+      name: "Daily totals (CSV)",
+    });
+    expect(descriptionOf(totals)).toBe("The 14 days on show.");
+    // The fire data has no points endpoint: no other file, not even disabled.
+    expect(screen.getAllByRole("menuitem")).toEqual([totals]);
+    expect(screen.queryByRole("group", { name: "Prepared on request" })).toBe(
+      null
+    );
   });
 
   it("opens the custom dates bounded to the data the backend keeps, and reports a changed bound", async () => {
@@ -195,6 +219,7 @@ describe("DashboardFireAlertsList", () => {
   it("holds the chips until the first list arrives, with a loading state", () => {
     renderList({ view: { kind: "loading" }, rows: [] });
     expect(screen.getByLabelText("Loading alerts")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     expect(
       (screen.getByRole("button", { name: "Last week" }) as HTMLButtonElement)
         .disabled

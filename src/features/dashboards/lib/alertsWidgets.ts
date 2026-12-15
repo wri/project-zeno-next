@@ -521,15 +521,23 @@ export function alertsCsv(
   );
 }
 
-/** `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to ASCII. */
-export function alertsCsvFilename(areaName: string, range: DateRange): string {
+/**
+ * `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to
+ * ASCII; the fire alerts list names its file the same way, after its own
+ * data.
+ */
+export function alertsCsvFilename(
+  areaName: string,
+  range: DateRange,
+  data: "integrated-alerts" | "fire-alerts" = "integrated-alerts"
+): string {
   const area = areaName
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `integrated-alerts-${area || "area"}-${range.start}-${range.end}.csv`;
+  return `${data}-${area || "area"}-${range.start}-${range.end}.csv`;
 }
 
 /**

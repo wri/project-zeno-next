@@ -8,13 +8,14 @@ import {
   useTranslation,
   type Locale,
   type Message,
-  type MessageKey,
 } from "@/src/shared/lib/i18n";
 import type { DateRange } from "@/src/shared/lib/iso-date";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { Pill } from "@/src/shared/ui/Pill";
 import { formatAlertDate, formatRangeCaps } from "../lib/alertsWidgets";
 import {
   FIRE_ALERTS_PRESETS,
+  FIRE_COUNT_COLUMNS,
   FIRE_TIERS,
   fireAlertsPeriod,
   fireRowsSummary,
@@ -37,20 +38,6 @@ import { ListPager, usePageFor } from "./ListPager";
 const PAGE_SIZE = 10;
 
 const CONFIDENCES = Object.keys(FIRE_TIERS) as FireAlertsConfidence[];
-
-/** The count columns each choice shows: every level and the total, or High alone. */
-const COUNT_COLUMNS: Record<
-  FireAlertsConfidence,
-  { field: keyof Omit<FireAlertDay, "date">; labelKey: MessageKey }[]
-> = {
-  all: [
-    { field: "low", labelKey: "dashboards.fireAlertsList.column.low" },
-    { field: "nominal", labelKey: "dashboards.fireAlertsList.column.nominal" },
-    { field: "high", labelKey: "dashboards.fireAlertsList.column.high" },
-    { field: "total", labelKey: "dashboards.fireAlertsList.column.total" },
-  ],
-  high: [{ field: "high", labelKey: "dashboards.fireAlertsList.column.high" }],
-};
 
 /** The line under the toolbar: the period on show, and what a detection is. */
 function explainer(range: DateRange, locale: Locale): Message {
@@ -136,8 +123,9 @@ function Headline({
  * alerts list draws: the curated caption, the headline figures, the period
  * chips with the Custom popover and the Confidence dropdown, an explainer,
  * then the table of every day in the period (a day without detections is a
- * result, so it is listed at zero) with its footer, and the map pane beside
- * it. No download and no land filter: the fire data has neither.
+ * result, so it is listed at zero) with its footer, the map pane beside it,
+ * and the Download menu with the daily totals on show. No alert locations
+ * in the menu and no land filter: the fire data has neither.
  * Presentational: the rows arrive filtered to the period, every choice goes
  * back up through a callback, and nothing here fetches.
  */
@@ -154,6 +142,7 @@ export default function DashboardFireAlertsList({
   onChip,
   onConfidence,
   onCustomChange,
+  onDownloadCsv,
   onRetry,
 }: {
   view: FireAlertsListView;
@@ -174,6 +163,8 @@ export default function DashboardFireAlertsList({
   onChip: (chip: FireAlertsChip) => void;
   onConfidence: (confidence: FireAlertsConfidence) => void;
   onCustomChange: (range: DateRange) => void;
+  /** Saves the rows on show, in the columns on show, as CSV. */
+  onDownloadCsv: () => void;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
@@ -191,7 +182,7 @@ export default function DashboardFireAlertsList({
     days: summary.daysWithDetections,
     count: summary.detections,
   });
-  const columns = COUNT_COLUMNS[confidence];
+  const columns = FIRE_COUNT_COLUMNS[confidence];
   const unit = t("dashboards.fireAlertsList.column.unit");
 
   return (
@@ -285,6 +276,16 @@ export default function DashboardFireAlertsList({
       }}
       mapPane={mapPane}
       sideBySide={sideBySide}
+      actions={
+        <DownloadMenu
+          onCsv={onDownloadCsv}
+          csvLabel={t("dashboards.alertsList.download.csv")}
+          csvDescription={t("dashboards.alertsList.download.csv.about", {
+            days: t("dashboards.fireAlertsList.days", { count: summary.days }),
+          })}
+          disabled={rows.length === 0}
+        />
+      }
       onRetry={onRetry}
     />
   );

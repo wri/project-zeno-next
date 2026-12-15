@@ -393,6 +393,7 @@
   "dashboards.fireAlertsList.summary": "{days, plural, other {# 天有探测}} · 此时间段内 {count, plural, other {# 次探测}}",
   "dashboards.fireAlertsList.showing": "显示第 {start}–{end} 天，共 {total} 天",
   "dashboards.fireAlertsList.empty": "此时间段内没有火灾预警日。",
+  "dashboards.fireAlertsList.days": "{count, plural, other {# 天}}",
   "dashboards.nudges.build.heading": "开始构建此仪表板",
   "dashboards.nudges.build.body": "我可以帮助你为此仪表板添加分析、地图和背景信息。",
   "dashboards.nudges.refine.heading": "完善此仪表板",

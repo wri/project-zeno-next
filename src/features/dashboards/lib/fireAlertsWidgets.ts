@@ -1,3 +1,4 @@
+import { rowsToCsv } from "@/src/shared/lib/csv";
 import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import {
@@ -144,6 +145,23 @@ export const FIRE_TIERS: Record<
   high: { field: "high", labelKey: "dashboards.alertsList.tier.high" },
 };
 
+/**
+ * The count columns each choice shows, in the table and in the CSV alike:
+ * every level and the total, or High alone.
+ */
+export const FIRE_COUNT_COLUMNS: Record<
+  FireAlertsConfidence,
+  readonly { field: keyof Omit<FireAlertDay, "date">; labelKey: MessageKey }[]
+> = {
+  all: [
+    { field: "low", labelKey: "dashboards.fireAlertsList.column.low" },
+    { field: "nominal", labelKey: "dashboards.fireAlertsList.column.nominal" },
+    { field: "high", labelKey: "dashboards.fireAlertsList.column.high" },
+    { field: "total", labelKey: "dashboards.fireAlertsList.column.total" },
+  ],
+  high: [{ field: "high", labelKey: "dashboards.fireAlertsList.column.high" }],
+};
+
 /** The detections a day counts under the choice on show. */
 export function rowDetections(
   row: FireAlertDay,
@@ -172,6 +190,23 @@ export function fireRowsSummary(
 /** A count of detections in the app's language: "1,234". */
 export function formatDetections(count: number, locale: Locale): string {
   return new Intl.NumberFormat(locale).format(count);
+}
+
+// ── Download ───────────────────────────────────────────────────────────────
+
+/**
+ * The rows on show as CSV, headed with the API's field names as the
+ * integrated alerts CSV is: the day and the columns the table shows for the
+ * choice on show. A day without detections stays a row of zeros.
+ */
+export function fireAlertsCsv(
+  rows: readonly FireAlertDay[],
+  confidence: FireAlertsConfidence
+): string {
+  return rowsToCsv(
+    rows.map(({ date, ...counts }) => ({ alert_date: date, ...counts })),
+    ["alert_date", ...FIRE_COUNT_COLUMNS[confidence].map(({ field }) => field)]
+  );
 }
 
 // ── Map ────────────────────────────────────────────────────────────────────

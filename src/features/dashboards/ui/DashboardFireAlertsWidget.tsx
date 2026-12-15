@@ -13,16 +13,22 @@ import {
   useMessageText,
   useTranslation,
 } from "@/src/shared/lib/i18n";
+import { downloadCsv } from "@/src/shared/lib/csv";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { AlertsListError } from "../api/alerts";
 import { fetchFireAlertsList } from "../api/fire-alerts";
 import { dashboardKeys } from "../api/query-keys";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import { formatFreshness } from "../lib/alerts-summary";
-import { rowsInRange, widenedWindow } from "../lib/alertsWidgets";
+import {
+  alertsCsvFilename,
+  rowsInRange,
+  widenedWindow,
+} from "../lib/alertsWidgets";
 import {
   FIRE_ALERTS_DEFAULT_CHIP,
   FIRE_TIERS,
+  fireAlertsCsv,
   fireAlertsMapLayer,
   fireAlertsWidgetSpec,
   fireChipRange,
@@ -72,6 +78,10 @@ interface CardProps {
  * again for a window covering it, once the typing has paused; the rows on
  * show stay while it loads. Chips, confidence and the custom range are view
  * state, never persisted.
+ *
+ * The Download menu saves the daily totals on show, as the integrated alerts
+ * card does; there are no alert locations to offer, as no VIIRS points
+ * endpoint exists.
  *
  * The export (`print`) has no static version of the list and map: it prints
  * the title and a pointer to the dashboard, and fetches nothing.
@@ -232,6 +242,16 @@ function FireAlertsCard({
     [aoi.name, spec.datasetName, confidence, t]
   );
 
+  // The rows as the table shows them: every day of the chip's period, in the
+  // columns of the confidence choice.
+  const saveCsv = () => {
+    if (!range) return;
+    downloadCsv(
+      fireAlertsCsv(rows, confidence),
+      alertsCsvFilename(aoi.name, range, "fire-alerts")
+    );
+  };
+
   const dataset = useMemo<AnalyzedDataset>(
     () => ({ id: spec.layer.datasetId, name: spec.datasetName }),
     [spec.layer.datasetId, spec.datasetName]
@@ -274,6 +294,7 @@ function FireAlertsCard({
             onChip={selectChip}
             onConfidence={setConfidence}
             onCustomChange={changeCustom}
+            onDownloadCsv={saveCsv}
             onRetry={() => query.refetch()}
           />
         </Box>

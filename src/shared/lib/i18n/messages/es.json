@@ -393,6 +393,7 @@
   "dashboards.fireAlertsList.summary": "{days, plural, one {# día con detecciones} other {# días con detecciones}} · {count, plural, one {# detección} other {# detecciones}} en este periodo",
   "dashboards.fireAlertsList.showing": "Mostrando {start}–{end} de {total} días",
   "dashboards.fireAlertsList.empty": "No hay días con alertas de incendios en este periodo.",
+  "dashboards.fireAlertsList.days": "{count, plural, one {# día} other {# días}}",
   "dashboards.nudges.build.heading": "Empieza a construir este tablero",
   "dashboards.nudges.build.body": "Puedo ayudarte a añadir análisis, mapas y contexto a este tablero.",
   "dashboards.nudges.refine.heading": "Mejora este tablero",

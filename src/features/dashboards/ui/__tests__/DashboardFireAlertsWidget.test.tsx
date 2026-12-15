@@ -15,6 +15,12 @@ vi.mock("../../api/fire-alerts", async (importOriginal) => ({
   fetchFireAlertsList: vi.fn(),
 }));
 
+// The browser save is DOM glue; the test reads what would be saved.
+vi.mock("@/src/shared/lib/csv", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/src/shared/lib/csv")>()),
+  downloadCsv: vi.fn(),
+}));
+
 // The integrated alerts' release date belongs to that card only.
 vi.mock("../../api/analytics", () => ({
   fetchIntegratedAlertsFreshness: vi.fn(),
@@ -50,12 +56,14 @@ import {
 } from "../../api/__tests__/fixtures";
 import type { DashboardWidget } from "../../api/schemas";
 import type { FireAlertsList } from "../../lib/fireAlertsWidgets";
+import { downloadCsv } from "@/src/shared/lib/csv";
 import DashboardFireAlertsWidget from "../DashboardFireAlertsWidget";
 import { CUSTOM_SETTLE_MS } from "../useSettledValue";
 import { chooseFromMenu } from "./chakraMenu";
 
 const mockedFetch = vi.mocked(fetchFireAlertsList);
 const mockedFreshness = vi.mocked(fetchIntegratedAlertsFreshness);
+const mockedDownload = vi.mocked(downloadCsv);
 
 const listFor = (overrides: Partial<typeof FIRE_ALERTS_LIST_WIRE> = {}) =>
   toFireAlertsList(
@@ -141,6 +149,7 @@ describe("DashboardFireAlertsWidget", () => {
   beforeEach(() => {
     mockedFetch.mockReset();
     mockedFreshness.mockReset();
+    mockedDownload.mockReset();
   });
 
   it("fetches the backend's period once and shows the last 2 weeks in both panes", async () => {
@@ -230,6 +239,59 @@ describe("DashboardFireAlertsWidget", () => {
     );
     expect(mapPane().dataset.tiles).not.toContain("high_confidence_only");
     expect(mockedFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("downloads every day on show, quiet days at zero, with every level and the total under All", async () => {
+    mockedFetch.mockResolvedValue(LIST);
+    renderWidget();
+    await screen.findByText(TWO_WEEKS_FOOTER);
+
+    await chooseFromMenu(
+      screen.getByRole("button", { name: "Download" }),
+      "Daily totals (CSV)"
+    );
+
+    expect(mockedDownload).toHaveBeenCalledTimes(1);
+    const [csv, filename] = mockedDownload.mock.calls[0];
+    expect(filename).toBe("fire-alerts-guarapuava-2026-11-30-2026-12-13.csv");
+    const lines = csv.split("\n");
+    // The header and all 14 days, past the table's first page.
+    expect(lines).toHaveLength(1 + 14);
+    expect(lines.slice(0, 3)).toEqual([
+      "alert_date,low,nominal,high,total",
+      "2026-12-13,3,10,2,15",
+      "2026-12-12,0,0,0,0",
+    ]);
+    expect(lines[14]).toBe("2026-11-30,2,5,4,11");
+  });
+
+  it("downloads only the High column under High, the days without any still listed", async () => {
+    mockedFetch.mockResolvedValue(LIST);
+    renderWidget();
+    await screen.findByText(TWO_WEEKS_FOOTER);
+
+    fireEvent.click(screen.getByRole("button", { name: "Last week" }));
+    await chooseFromMenu(
+      screen.getByRole("button", { name: "Confidence: All" }),
+      "High"
+    );
+    await chooseFromMenu(
+      screen.getByRole("button", { name: "Download" }),
+      "Daily totals (CSV)"
+    );
+
+    const [csv, filename] = mockedDownload.mock.calls[0];
+    expect(filename).toBe("fire-alerts-guarapuava-2026-12-07-2026-12-13.csv");
+    expect(csv.split("\n")).toEqual([
+      "alert_date,high",
+      "2026-12-13,2",
+      "2026-12-12,0",
+      "2026-12-11,0",
+      "2026-12-10,1",
+      "2026-12-09,0",
+      "2026-12-08,6",
+      "2026-12-07,0",
+    ]);
   });
 
   it("asks once for a window covering a settled custom range that starts before the rows, keeping them on show", async () => {
@@ -344,6 +406,7 @@ describe("DashboardFireAlertsWidget", () => {
       )
     ).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     expect(mockedFetch).not.toHaveBeenCalled();
   });
 

@@ -393,6 +393,7 @@
   "dashboards.fireAlertsList.summary": "{days, plural, =0 {# dias com detecções} one {# dia com detecções} other {# dias com detecções}} · {count, plural, =0 {# detecções} one {# detecção} other {# detecções}} neste período",
   "dashboards.fireAlertsList.showing": "Mostrando {start}–{end} de {total} dias",
   "dashboards.fireAlertsList.empty": "Nenhum dia com alertas de incêndio neste período.",
+  "dashboards.fireAlertsList.days": "{count, plural, =0 {# dias} one {# dia} other {# dias}}",
   "dashboards.nudges.build.heading": "Comece a montar este painel",
   "dashboards.nudges.build.body": "Posso ajudar você a adicionar análises, mapas e contexto a este painel.",
   "dashboards.nudges.refine.heading": "Aprimore este painel",
