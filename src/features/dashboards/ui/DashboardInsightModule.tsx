@@ -17,8 +17,8 @@ import type { InsightWidget } from "@/src/entities/insight";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { DashboardWidget } from "../api/schemas";
 import {
-  ALERTS_CHART_PRESETS,
   alertsChartPeriod,
+  alertsChartPresets,
   alertsChartRange,
   hasAlertsChartPills,
   rowsInPeriod,
@@ -58,9 +58,10 @@ import RemoveAnalysisDialog from "./RemoveAnalysisDialog";
  * nothing to customize, so it has no menu.
  *
  * The alerts chart of a Near real-time monitoring section carries period
- * pills (PZB-1566): the card shows the stored rows of the pill's range, so
- * a pill never fetches. The pill is view state, never persisted, and the
- * export prints the whole period.
+ * pills (PZB-1566), and the fire alerts chart of a fires section its own
+ * (PZB-1756): the card shows the stored rows of the pill's range, so a pill
+ * never fetches. The pill is view state, never persisted, and the export
+ * prints the whole period.
  *
  * In the export (`print`) there is no pager to page, so every shown chart
  * prints, one after another, with the narrative above the first.
@@ -120,8 +121,13 @@ export default function DashboardInsightModule({
   const card = cards[index];
   const chartId = card?.id;
 
-  // The alerts chart's period pill, and the custom range once picked.
-  const [pill, setPill] = useState<AlertsChartPill>("last-30-days");
+  // The alerts chart's period pill, the first of its template's presets
+  // until one is picked, and the custom range once picked. Without presets
+  // the chart gets no pills, so the pill is never read.
+  const presets = alertsChartPresets(sectionTemplate);
+  const [pill, setPill] = useState<AlertsChartPill>(
+    presets?.[0].value ?? "custom"
+  );
   const [custom, setCustom] = useState<DateRange>();
   const alertsPeriod =
     !print && card && hasAlertsChartPills(card, sectionTemplate)
@@ -148,10 +154,10 @@ export default function DashboardInsightModule({
     [card, rangeStart, rangeEnd]
   );
   const periodPills =
-    alertsPeriod && alertsRange ? (
+    presets && alertsPeriod && alertsRange ? (
       <AlertsChartPills
         pill={pill}
-        presets={ALERTS_CHART_PRESETS}
+        presets={presets}
         period={alertsPeriod}
         custom={custom}
         onPill={setPill}

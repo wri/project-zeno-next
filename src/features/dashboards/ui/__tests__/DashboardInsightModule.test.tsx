@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The card's toaster import reaches a .tsx module boundary — stub it.
@@ -572,6 +579,85 @@ describe("DashboardInsightModule", () => {
         print: true,
       });
       expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
+    });
+  });
+
+  describe("the fires chart's period pills", () => {
+    /** The fires-nrt-monitoring chart: a row for each of the 14 days to 13 December. */
+    const firesWidget = () =>
+      widget({
+        insight: {
+          id: "ins-1",
+          insight_text: "",
+          codeact_parts: [],
+          charts: [
+            chart({
+              title: "VIIRS fire alerts",
+              chart_type: "stacked-bar",
+              x_axis: "alert_date",
+              y_axis: "alert_count",
+              dataset_id: 13,
+              chart_data: Array.from({ length: 14 }, (_, i) => ({
+                alert_date: new Date(Date.UTC(2026, 10, 30 + i))
+                  .toISOString()
+                  .slice(0, 10),
+              })),
+            }),
+          ],
+        },
+      });
+    const shownPeriod = () => {
+      const body = screen.getByTestId("widget-message");
+      return [Number(body.dataset.rows), body.dataset.first, body.dataset.last];
+    };
+    const pill = (name: string) => screen.getByRole("button", { name });
+
+    it("offers Last 2 weeks, on by default, Last week and Custom, and trims to a pill's days", () => {
+      renderModule({
+        widget: firesWidget(),
+        sectionTemplate: "fires-nrt-monitoring",
+      });
+      const pills = within(screen.getByRole("group", { name: "Chart period" }))
+        .getAllByRole("button")
+        .map((button) => [
+          button.textContent,
+          button.getAttribute("aria-pressed"),
+        ]);
+      expect(pills).toEqual([
+        ["Last 2 weeks", "true"],
+        ["Last week", "false"],
+        ["Custom", "false"],
+      ]);
+      expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+
+      fireEvent.click(pill("Last week"));
+      expect(pill("Last week").getAttribute("aria-pressed")).toBe("true");
+      expect(shownPeriod()).toEqual([7, "2026-12-07", "2026-12-13"]);
+
+      fireEvent.click(pill("Last 2 weeks"));
+      expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+    });
+
+    it("has no pills outside a fires section", () => {
+      renderModule({ widget: firesWidget() });
+      expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
+      expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+
+      cleanup();
+      renderModule({
+        widget: firesWidget(),
+        sectionTemplate: "post-2020-forest-loss",
+      });
+      expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
+    });
+
+    it("prints the whole period with no pills", () => {
+      renderModule({
+        widget: firesWidget(),
+        sectionTemplate: "fires-nrt-monitoring",
+        print: true,
+      });
+      expect(screen.queryByRole("button", { name: "Last 2 weeks" })).toBe(null);
     });
   });
 });

@@ -2,7 +2,7 @@ import type { InsightWidget } from "@/src/entities/insight";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 
-import { NRT_MONITORING } from "./analysis-templates";
+import { FIRES_NRT_MONITORING, NRT_MONITORING } from "./analysis-templates";
 
 /**
  * The period pills of the curated integrated alerts chart in a Near
@@ -11,7 +11,8 @@ import { NRT_MONITORING } from "./analysis-templates";
  * period. The backend stores a row for every day of the section's period
  * (the 30 days to the latest alert date, the quiet days with no values), so
  * the chart's first and last rows are that period, and a pill trims the
- * stored rows without a new request.
+ * stored rows without a new request. The fire alerts chart of a fires
+ * section gets the same pills, those that fit its 14 days (PZB-1756).
  *
  * Every date is an ISO `YYYY-MM-DD` string, compared lexicographically, as
  * in `alertsWidgets`.
@@ -23,12 +24,15 @@ export type AlertsChartPill =
   | "last-week"
   | "custom";
 
-/** The preset pills in the toolbar's order, each the days it covers to the latest alert date, both ends counted. Custom follows them. */
-export const ALERTS_CHART_PRESETS: {
+/** A preset pill: the days it covers to the latest alert date, both ends counted. */
+interface AlertsChartPreset {
   value: Exclude<AlertsChartPill, "custom">;
   labelKey: MessageKey;
   days: number;
-}[] = [
+}
+
+/** The preset pills in the toolbar's order. Custom follows them. */
+export const ALERTS_CHART_PRESETS: AlertsChartPreset[] = [
   {
     value: "last-30-days",
     labelKey: "dashboards.alertsChart.last30Days",
@@ -42,20 +46,45 @@ export const ALERTS_CHART_PRESETS: {
   { value: "last-week", labelKey: "dashboards.alertsChart.lastWeek", days: 7 },
 ];
 
+/** The days the fires template stores in its chart. */
+const FIRES_CHART_DAYS = 14;
+
+/**
+ * The templates whose daily alerts chart gets pills, each with the presets
+ * that fit the days it stores, the default first.
+ */
+const PRESETS_BY_TEMPLATE: ReadonlyMap<string, readonly AlertsChartPreset[]> =
+  new Map([
+    [NRT_MONITORING, ALERTS_CHART_PRESETS],
+    [
+      FIRES_NRT_MONITORING,
+      ALERTS_CHART_PRESETS.filter(({ days }) => days <= FIRES_CHART_DAYS),
+    ],
+  ]);
+
+/** The presets a template's alerts chart gets, the default first; undefined when it gets none. */
+export function alertsChartPresets(
+  sectionTemplate: string | undefined
+): readonly AlertsChartPreset[] | undefined {
+  return sectionTemplate === undefined
+    ? undefined
+    : PRESETS_BY_TEMPLATE.get(sectionTemplate);
+}
+
 const ALERT_DATE = "alert_date";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Whether `chart` gets the pills: the daily alerts stacked bar, in a section
- * the Near real-time monitoring template built. An alerts chart from before
- * the stacked bars (a line) keeps its stored period as it is.
+ * a template with presets built. An alerts chart from before the stacked
+ * bars (a line) keeps its stored period as it is.
  */
 export function hasAlertsChartPills(
   chart: InsightWidget,
   sectionTemplate: string | undefined
 ): boolean {
   return (
-    sectionTemplate === NRT_MONITORING &&
+    alertsChartPresets(sectionTemplate) !== undefined &&
     chart.type === "stacked-bar" &&
     chart.xAxis === ALERT_DATE &&
     alertsChartPeriod(chart) !== null

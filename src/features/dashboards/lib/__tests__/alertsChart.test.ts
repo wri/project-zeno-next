@@ -4,6 +4,7 @@ import type { InsightWidget } from "@/src/entities/insight";
 import {
   ALERTS_CHART_PRESETS,
   alertsChartPeriod,
+  alertsChartPresets,
   alertsChartRange,
   hasAlertsChartPills,
   periodRangeProblem,
@@ -61,6 +62,44 @@ describe("hasAlertsChartPills", () => {
     expect(hasAlertsChartPills(chart({ data: [] }), "nrt-monitoring")).toBe(
       false
     );
+  });
+});
+
+describe("the fires chart's pills", () => {
+  /** The fires-nrt-monitoring chart: a row for each of the 14 days to 13 December. */
+  const fires = chart({
+    title: "VIIRS fire alerts",
+    data: days("2026-11-30", 14),
+    yAxis: "alert_count",
+    seriesFields: ["high", "nominal", "low"],
+  });
+
+  it("are the presets that fit its 14 days, Last 2 weeks first, in a fires section", () => {
+    expect(hasAlertsChartPills(fires, "fires-nrt-monitoring")).toBe(true);
+    expect(
+      alertsChartPresets("fires-nrt-monitoring")?.map(({ value }) => value)
+    ).toEqual(["last-2-weeks", "last-week"]);
+  });
+
+  it("leave the integrated alerts chart's presets as they are", () => {
+    expect(alertsChartPresets("nrt-monitoring")).toBe(ALERTS_CHART_PRESETS);
+  });
+
+  it("are not given outside a section whose template has presets", () => {
+    expect(hasAlertsChartPills(fires, undefined)).toBe(false);
+    expect(hasAlertsChartPills(fires, "post-2020-forest-loss")).toBe(false);
+    expect(alertsChartPresets(undefined)).toBeUndefined();
+    expect(alertsChartPresets("post-2020-forest-loss")).toBeUndefined();
+  });
+
+  it("trim the stored rows to a preset's days", () => {
+    const period = alertsChartPeriod(fires)!;
+    expect(period).toEqual({ start: "2026-11-30", end: "2026-12-13" });
+    expect(alertsChartRange("last-2-weeks", period)).toEqual(period);
+    expect(alertsChartRange("last-week", period)).toEqual({
+      start: "2026-12-07",
+      end: "2026-12-13",
+    });
   });
 });
 
