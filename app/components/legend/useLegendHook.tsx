@@ -42,6 +42,7 @@ import {
   legendSymbology,
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
+import { DefaultDateRangeChip } from "@/app/components/legend/DefaultDateRangeChip";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { useLocale } from "@/src/shared/lib/i18n";
 
@@ -231,6 +232,9 @@ export function useLegendHook() {
         const { title, note } = legend;
 
         const params = buildParams(relatedDataset, layer);
+        const defaultDateRangeUrl = layer.startDate
+          ? undefined
+          : relatedDataset.defaultDateRangeUrl;
 
         entries.push({
           id: layer.id,
@@ -243,7 +247,15 @@ export function useLegendHook() {
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),
-          children: note ? <Text fontSize="xs">{note}</Text> : undefined,
+          children:
+            defaultDateRangeUrl || note ? (
+              <>
+                {defaultDateRangeUrl && (
+                  <DefaultDateRangeChip url={defaultDateRangeUrl} />
+                )}
+                {note && <Text fontSize="xs">{note}</Text>}
+              </>
+            ) : undefined,
         });
       }
 

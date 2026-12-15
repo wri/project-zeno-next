@@ -146,6 +146,7 @@ describe("the VIIRS fire alerts card", () => {
   it("draws only high-confidence alerts, over the tiles' own date range", () => {
     expect(viirs.tile_url).toContain("high_confidence_only=true");
     expect(viirs.tile_url).not.toContain("start_date");
+    expect(viirs.defaultDateRangeUrl).toContain("default_date_range");
   });
 
   it("labels the legend with its confidence, alert density and source", () => {

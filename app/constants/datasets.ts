@@ -139,6 +139,12 @@ export type DatasetCardConfig = {
    */
   legendPeriod?: "days";
   /**
+   * Endpoint returning the date range the card's tiles draw when given no
+   * dates, for near-real-time tiles whose range moves daily. The legend shows
+   * it when the layer has no dates of its own.
+   */
+  defaultDateRangeUrl?: string;
+  /**
    * Thematic categories used by the Data Catalog panel filter chips.
    * A dataset may belong to multiple categories (e.g. fire-driven loss is
    * both `disturbance` and `wildfires`).
@@ -905,6 +911,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     citation:
       "NASA FIRMS. VIIRS NOAA-20 375 m Active Fire product (VJ114IMGTDL_NRT). https://earthdata.nasa.gov/firms",
     tile_url: `${VIIRS_TILES}/dynamic/{z}/{x}/{y}.png?high_confidence_only=true`,
+    defaultDateRangeUrl: `${VIIRS_TILES}/default_date_range`,
     legend: {
       title: "VIIRS fire alerts (high confidence)",
       color: "#FFCC00",
