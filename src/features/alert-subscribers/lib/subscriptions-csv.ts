@@ -1,6 +1,6 @@
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import { todayIso } from "@/src/shared/lib/iso-date";
-import type { AlertSubscription } from "./alert-subscription";
+import type { AlertSubscription } from "../model/alert-subscription";
 
 // The API's field names and codes, with audience and country added, so the
 // file reads like the endpoint's JSON.

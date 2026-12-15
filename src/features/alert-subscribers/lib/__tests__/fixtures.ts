@@ -1,8 +1,6 @@
 import type { AdminSubscription } from "../../api/schemas";
-import {
-  toAlertSubscription,
-  type AlertSubscription,
-} from "../alert-subscription";
+import { toAlertSubscription } from "../../api/to-alert-subscription";
+import type { AlertSubscription } from "../../model/alert-subscription";
 
 /** A wire row; `id` seeds the IDs, the rest can be overridden. */
 export const wireRow = (

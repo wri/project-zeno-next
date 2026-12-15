@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toAlertSubscription } from "../alert-subscription";
-import { wireRow } from "./fixtures";
+import { toAlertSubscription } from "../to-alert-subscription";
+import { wireRow } from "../../lib/__tests__/fixtures";
 
 describe("toAlertSubscription", () => {
   it("maps every field to the page's names", () => {

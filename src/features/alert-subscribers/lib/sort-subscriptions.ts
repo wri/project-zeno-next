@@ -1,5 +1,5 @@
 import type { Sort } from "@/src/shared/lib/data-table";
-import type { AlertSubscription } from "./alert-subscription";
+import type { AlertSubscription } from "../model/alert-subscription";
 
 export type SortKey = "email" | "aoiType" | "dataset";
 

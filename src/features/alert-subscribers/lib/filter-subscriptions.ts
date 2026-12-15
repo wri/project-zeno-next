@@ -1,6 +1,6 @@
 import type { Audience } from "@/src/entities/user";
 import type { Option } from "@/src/shared/lib/data-table";
-import type { AlertSubscription } from "./alert-subscription";
+import type { AlertSubscription } from "../model/alert-subscription";
 
 /** Every filter is off at its empty value: "" or null. */
 export interface SubscriptionFilters {

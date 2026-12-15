@@ -4,7 +4,7 @@ import { AUDIENCE_LABELS } from "@/src/entities/user";
 import type { Sort } from "@/src/shared/lib/data-table";
 import { Link } from "@/src/shared/lib/router";
 import { SortHeader } from "@/src/shared/ui/data-table";
-import type { AlertSubscription } from "../lib/alert-subscription";
+import type { AlertSubscription } from "../model/alert-subscription";
 import type { SortKey } from "../lib/sort-subscriptions";
 
 const NONE = (

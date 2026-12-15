@@ -1,5 +1,5 @@
 import type { Option } from "@/src/shared/lib/data-table";
-import type { AlertSubscription } from "./alert-subscription";
+import type { AlertSubscription } from "../model/alert-subscription";
 
 export const TOP_COUNTRIES = 5;
 

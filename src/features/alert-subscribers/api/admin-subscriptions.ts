@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { responseError } from "@/src/shared/api/response-error";
-import { toAlertSubscription } from "../lib/alert-subscription";
+import { toAlertSubscription } from "./to-alert-subscription";
 import {
   AdminSubscriptionsResponseSchema,
   type AdminSubscription,
