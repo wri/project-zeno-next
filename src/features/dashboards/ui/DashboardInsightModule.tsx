@@ -17,6 +17,7 @@ import type { InsightWidget } from "@/src/entities/insight";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { DashboardWidget } from "../api/schemas";
 import {
+  ALERTS_CHART_PRESETS,
   alertsChartPeriod,
   alertsChartRange,
   hasAlertsChartPills,
@@ -150,6 +151,7 @@ export default function DashboardInsightModule({
     alertsPeriod && alertsRange ? (
       <AlertsChartPills
         pill={pill}
+        presets={ALERTS_CHART_PRESETS}
         period={alertsPeriod}
         custom={custom}
         onPill={setPill}
