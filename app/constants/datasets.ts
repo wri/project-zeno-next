@@ -263,6 +263,7 @@ export const DATASET_IDS = {
   treeCoverLossFires: 10,
   integratedAlerts: 11,
   lgms: 12,
+  viirsFireAlerts: 13,
   primaryForest: 100,
   intactForest: 101,
 } as const;
@@ -454,6 +455,12 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
  * reviewed (PZB-1247/1248). Opt in with `?ff=net-flux`.
  */
 export const NET_FLUX_FEATURE_FLAG = "net-flux";
+
+/** Feature flag gating the VIIRS fire alerts while they are built. Opt in with `?ff=viirs`. */
+export const VIIRS_FEATURE_FLAG = "viirs";
+
+const VIIRS_TILES =
+  "https://tiles.globalforestwatch.org/nasa_viirs_fire_alerts/datashader";
 
 /** Same URL the backend hands back as the `primary_forest` context layer. */
 const PRIMARY_FOREST_TILE_URL =
@@ -878,6 +885,43 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     },
   },
   {
+    dataset_id: DATASET_IDS.viirsFireAlerts,
+    dataset_name: "VIIRS fire alerts",
+    shortName: "VIIRS fire alerts",
+    featureFlag: VIIRS_FEATURE_FLAG,
+    viewOnly: true,
+    context_layer: null,
+    img: "/dataset_card_tree_cover_loss.webp",
+    cadence: "daily",
+    legendPeriod: "days",
+    resolution: "375 m",
+    geographic_coverage: "global",
+    provider: "NASA FIRMS",
+    categories: ["wildfires"],
+    description:
+      "VIIRS fire alerts are near-real-time active fire detections from the VIIRS sensor on the NOAA-20 satellite, distributed by NASA FIRMS. Each alert marks a 375-meter pixel where a fire or other thermal anomaly was burning when the satellite passed overhead. The map shows high-confidence alerts from the last 30 days.",
+    cautions:
+      "An alert shows heat at the time of a satellite pass, not burned area, and can come from other hot sources such as gas flares or industrial sites. Clouds and smoke can hide fires, and short-lived fires between passes are missed.",
+    citation:
+      "NASA FIRMS. VIIRS NOAA-20 375 m Active Fire product (VJ114IMGTDL_NRT). https://earthdata.nasa.gov/firms",
+    tile_url: `${VIIRS_TILES}/dynamic/{z}/{x}/{y}.png?high_confidence_only=true`,
+    legend: {
+      title: "VIIRS fire alerts (high confidence)",
+      color: "#FFCC00",
+      // The tiles' dot colours for 1, 2, 4, 8 and 16 or more alerts close together
+      items: [
+        { color: "#FFCC00", label: { text: "1" } },
+        { color: "#F76000" },
+        { color: "#FF0000" },
+        { color: "#B51212" },
+        { color: "#000000", label: { text: "16+" } },
+      ],
+      type: "sequential",
+      info: "Active fires detected by the VIIRS sensor on NOAA-20 in the last 30 days, high-confidence detections only.",
+      note: "Source: NASA FIRMS, VIIRS NOAA-20.",
+    },
+  },
+  {
     dataset_id: DATASET_IDS.forestGhgNetFlux,
     dataset_name: "Forest greenhouse gas net flux (2001-2025)",
     shortName: "GHG net flux",
@@ -1110,6 +1154,7 @@ const DATASET_CARD_DISPLAY_ORDER: number[] = [
   11, // Integrated alerts
   4, // Tree cover loss
   10, // TCL from fires
+  13, // VIIRS fire alerts
   8, // TCL by driver
   1, // Global land cover
   2, // Grasslands
