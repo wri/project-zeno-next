@@ -1,0 +1,202 @@
+import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
+import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
+import {
+  ALERTS_CHART_PRESETS,
+  alertsChartRange,
+  type AlertsChartPill,
+} from "./alertsChart";
+import { alertsWidgetBase, type AlertsAoi } from "./alertsWidgets";
+import {
+  str,
+  withTileDates,
+  withTileParam,
+  type MapWidgetLayer,
+} from "./mapWidgets";
+
+/**
+ * The `widget_type: "fire_alerts"` widget (PZB-1756): a live list of VIIRS
+ * fire alert days beside the fire alerts map, both driven by one date range.
+ * This module is the pure half: the config parser, the normalised list shape
+ * the API adapter produces, and the string-dated period arithmetic. Dates are
+ * ISO `YYYY-MM-DD` strings throughout, as in `alertsWidgets`.
+ */
+
+/** A `widget_type: "fire_alerts"` config, parsed and settled. */
+export interface FireAlertsWidgetSpec {
+  /** The owner's `config.title` override; the card words its own default. */
+  titleOverride?: string;
+  aoi: AlertsAoi;
+  /** The fire alerts tile layer of the map pane. */
+  layer: MapWidgetLayer;
+  /** The dataset as the snapshot names it, for the caption and the DATA chip. */
+  datasetName: string;
+}
+
+/** One day of fire alerts: detections per confidence level, and all of them. */
+export interface FireAlertDay {
+  date: string;
+  low: number;
+  nominal: number;
+  high: number;
+  total: number;
+}
+
+/** `POST /api/fire-alerts/list`, normalised by `api/fire-alerts.ts::toFireAlertsList`. */
+export interface FireAlertsList {
+  /**
+   * The last complete day in the data: what the chips count back from, the
+   * last day a custom range may reach and the "alerts to" date.
+   */
+  latestAlertDate: string;
+  /** The window the rows cover: the request's dates after the backend clamped them. */
+  window: DateRange;
+  /** Every day of the window, newest first; a day without detections is zero. */
+  rows: FireAlertDay[];
+}
+
+/**
+ * Parses a fire alerts widget's config into a renderable spec, or null when
+ * it cannot be rendered (see `alertsWidgetBase`, or a snapshot without its
+ * dataset's name).
+ */
+export function fireAlertsWidgetSpec(
+  config: Record<string, unknown>,
+  fallbackAreaName?: string
+): FireAlertsWidgetSpec | null {
+  const base = alertsWidgetBase(config, fallbackAreaName);
+  if (!base) return null;
+  const datasetName = str(base.snapshot.dataset_name);
+  if (!datasetName) return null;
+  return {
+    ...(base.titleOverride ? { titleOverride: base.titleOverride } : {}),
+    aoi: base.aoi,
+    layer: base.layer,
+    datasetName,
+  };
+}
+
+// ── Dates ──────────────────────────────────────────────────────────────────
+
+/**
+ * The days of fire alerts a list can show, to the last complete day. The data
+ * keeps 365 days to its newest day, which is still filling up and left out,
+ * and the backend raises an earlier start to the first of them (project-zeno
+ * `src/api/services/fire_alerts_list.py`, `first_kept`). The response's own
+ * dates stay the record of what the rows cover.
+ */
+export const FIRE_ALERTS_SELECTABLE_DAYS = 364;
+
+/** The first and last day a fire alerts period may cover. */
+export function fireAlertsPeriod(latestAlertDate: string): DateRange {
+  return {
+    start: shiftIsoDate(latestAlertDate, -(FIRE_ALERTS_SELECTABLE_DAYS - 1)),
+    end: latestAlertDate,
+  };
+}
+
+/** The period chips: the alerts chart's week and two weeks, and Custom. */
+export type FireAlertsChip = Extract<
+  AlertsChartPill,
+  "last-week" | "last-2-weeks" | "custom"
+>;
+
+/** The template's period, 14 days to the last complete day. */
+export const FIRE_ALERTS_DEFAULT_CHIP: FireAlertsChip = "last-2-weeks";
+
+/** The preset chips, shortest first as the alerts list orders its own; Custom follows. */
+export const FIRE_ALERTS_PRESETS: readonly {
+  value: Exclude<FireAlertsChip, "custom">;
+  labelKey: MessageKey;
+}[] = (["last-week", "last-2-weeks"] as const).map((value) => ({
+  value,
+  labelKey: ALERTS_CHART_PRESETS.find((preset) => preset.value === value)!
+    .labelKey,
+}));
+
+/**
+ * The inclusive range a chip stands for, counted back from the last complete
+ * day; a custom range is clamped at both ends into `fireAlertsPeriod` and
+ * ordered.
+ */
+export function fireChipRange(
+  chip: FireAlertsChip,
+  latestAlertDate: string,
+  custom?: DateRange
+): DateRange {
+  return alertsChartRange(chip, fireAlertsPeriod(latestAlertDate), custom);
+}
+
+// ── Confidence ─────────────────────────────────────────────────────────────
+
+/**
+ * The confidence choices: every detection, or the high confidence ones only.
+ * These are the two the tiles can draw (`high_confidence_only`), so the list
+ * and the map always agree.
+ */
+export type FireAlertsConfidence = "all" | "high";
+
+/** What each choice counts (the row field) and its name, in the toggle's order. */
+export const FIRE_TIERS: Record<
+  FireAlertsConfidence,
+  { field: "total" | "high"; labelKey: MessageKey }
+> = {
+  all: { field: "total", labelKey: "dashboards.alertsList.tier.all" },
+  high: { field: "high", labelKey: "dashboards.alertsList.tier.high" },
+};
+
+/** The detections a day counts under the choice on show. */
+export function rowDetections(
+  row: FireAlertDay,
+  confidence: FireAlertsConfidence
+): number {
+  return row[FIRE_TIERS[confidence].field];
+}
+
+/**
+ * The figures of the rows on show, in the choice on show: the days, the days
+ * with detections and the detections. A day without detections is a result,
+ * so it stays a day; it is not a day with detections.
+ */
+export function fireRowsSummary(
+  rows: readonly FireAlertDay[],
+  confidence: FireAlertsConfidence
+): { days: number; daysWithDetections: number; detections: number } {
+  const counts = rows.map((row) => rowDetections(row, confidence));
+  return {
+    days: rows.length,
+    daysWithDetections: counts.filter((count) => count > 0).length,
+    detections: counts.reduce((sum, count) => sum + count, 0),
+  };
+}
+
+/** A count of detections in the app's language: "1,234". */
+export function formatDetections(count: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale).format(count);
+}
+
+// ── Map ────────────────────────────────────────────────────────────────────
+
+/**
+ * The map pane's layer: the fire alerts dated to the period on show, else to
+ * the snapshot's own period (its tile URL carries no dates), and under High
+ * only the high confidence detections, as the list counts them.
+ */
+export function fireAlertsMapLayer(
+  spec: FireAlertsWidgetSpec,
+  confidence: FireAlertsConfidence,
+  range?: DateRange
+): MapWidgetLayer {
+  const { layer } = spec;
+  const period =
+    range ??
+    (layer.startDate && layer.endDate
+      ? { start: layer.startDate, end: layer.endDate }
+      : undefined);
+  const dated = period ? withTileDates(layer, period) : layer;
+  return confidence === "high"
+    ? {
+        ...dated,
+        tileUrl: withTileParam(dated.tileUrl, "high_confidence_only", "true"),
+      }
+    : dated;
+}

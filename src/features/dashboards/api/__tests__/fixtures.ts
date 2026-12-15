@@ -160,3 +160,66 @@ export const ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
     end_date: "2026-10-16",
   },
 };
+
+/**
+ * A `POST /api/fire-alerts/list` response shaped exactly as project-zeno
+ * sends it (PZB-1756, #954) for a request without dates: the 14 days to the
+ * last complete day (13 Dec) for Guarapuava, every day newest first, the
+ * quiet days at zero. All confidence levels: 90 detections on 9 days; the
+ * last week, 59 on 5. High only: 17 on 6 days; the last week, 9 on 3.
+ */
+export const FIRE_ALERTS_LIST_WIRE = {
+  data_to: "2026-12-13",
+  latest_alert_date: "2026-12-13",
+  start_date: "2026-11-30",
+  end_date: "2026-12-13",
+  total_alert_count: 90,
+  rows: [
+    { alert_date: "2026-12-13", low: 3, nominal: 10, high: 2, total: 15 },
+    { alert_date: "2026-12-12", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-12-11", low: 1, nominal: 4, high: 0, total: 5 },
+    { alert_date: "2026-12-10", low: 0, nominal: 2, high: 1, total: 3 },
+    { alert_date: "2026-12-09", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-12-08", low: 5, nominal: 20, high: 6, total: 31 },
+    { alert_date: "2026-12-07", low: 2, nominal: 3, high: 0, total: 5 },
+    { alert_date: "2026-12-06", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-12-05", low: 0, nominal: 1, high: 0, total: 1 },
+    { alert_date: "2026-12-04", low: 4, nominal: 9, high: 3, total: 16 },
+    { alert_date: "2026-12-03", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-12-02", low: 1, nominal: 1, high: 1, total: 3 },
+    { alert_date: "2026-12-01", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-30", low: 2, nominal: 5, high: 4, total: 11 },
+  ],
+};
+
+export const FIRE_ALERTS_TILE_URL =
+  "https://tiles.globalforestwatch.org/nasa_viirs_fire_alerts/datashader/dynamic/{z}/{x}/{y}.png";
+
+/**
+ * A `widget_type: "fire_alerts"` config as the `fires-nrt-monitoring`
+ * template writes it: the alerts config shape with the VIIRS layer snapshot,
+ * whose tile URL carries no dates and which has no land layers.
+ */
+export const FIRE_ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
+  alerts: {
+    aoi: {
+      source: "gadm",
+      src_id: "BRA.16.137_2",
+      subtype: "district-county",
+      name: "Guarapuava",
+    },
+    days: 14,
+  },
+  dataset: {
+    dataset_id: 13,
+    dataset_name: "VIIRS fire alerts",
+    tile_url: FIRE_ALERTS_TILE_URL,
+    context_layer: null,
+    selected_layer: null,
+    context_layers: [],
+    parameters: null,
+    layers: null,
+    start_date: "2026-11-30",
+    end_date: "2026-12-13",
+  },
+};

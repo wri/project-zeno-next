@@ -4,6 +4,7 @@ import {
   mapWidgetLayer,
   mapWidgetViewportBbox,
   withTileDates,
+  withTileParam,
   type MapWidgetLayer,
 } from "../mapWidgets";
 
@@ -260,6 +261,33 @@ describe("mapWidgetViewportBbox", () => {
     expect(
       mapWidgetViewportBbox({ viewport: { bbox: [-54, -27, -48, "x"] } })
     ).toBeUndefined();
+  });
+});
+
+describe("withTileParam", () => {
+  const TILES = "https://tiles.example.org/fires/{z}/{x}/{y}.png";
+
+  it("appends a parameter, after any query the URL has, keeping the placeholders", () => {
+    expect(withTileParam(TILES, "high_confidence_only", "true")).toBe(
+      `${TILES}?high_confidence_only=true`
+    );
+    expect(
+      withTileParam(
+        `${TILES}?start_date=2026-12-01`,
+        "high_confidence_only",
+        "true"
+      )
+    ).toBe(`${TILES}?start_date=2026-12-01&high_confidence_only=true`);
+  });
+
+  it("replaces a parameter in place", () => {
+    expect(
+      withTileParam(
+        `${TILES}?high_confidence_only=false&end_date=2026-12-13`,
+        "high_confidence_only",
+        "true"
+      )
+    ).toBe(`${TILES}?high_confidence_only=true&end_date=2026-12-13`);
   });
 });
 
