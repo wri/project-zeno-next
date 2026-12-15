@@ -405,6 +405,7 @@
   "dashboards.nudges.chip.landCover": "Analiza el cambio de cobertura del suelo en esta área y añádelo al tablero",
   "dashboards.templates.blurb": "Estas plantillas se basan en datos reales y están seleccionadas por el WRI para ayudarte a empezar con flujos de análisis habituales.",
   "dashboards.templates.nrtMonitoring": "Monitoreo casi en tiempo real",
+  "dashboards.templates.firesNrtMonitoring": "Monitoreo de incendios casi en tiempo real",
   "dashboards.templates.post2020ForestLoss": "Pérdida de bosques después de 2020",
   "dashboards.templates.forestLossDrivers": "Pérdida de bosques y sus causas",
   "dashboards.templates.error.title": "No se pudo aplicar esta plantilla",

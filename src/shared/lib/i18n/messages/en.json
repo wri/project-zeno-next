@@ -405,6 +405,7 @@
   "dashboards.nudges.chip.landCover": "Analyze land cover change in this area and add it to the dashboard",
   "dashboards.templates.blurb": "These templates are built from real data and curated by WRI to help you get started with common analysis workflows.",
   "dashboards.templates.nrtMonitoring": "Near real-time monitoring",
+  "dashboards.templates.firesNrtMonitoring": "Fires near real-time monitoring",
   "dashboards.templates.post2020ForestLoss": "Post-2020 forest loss",
   "dashboards.templates.forestLossDrivers": "Forest loss and its drivers",
   "dashboards.templates.error.title": "Couldn''t apply this template",

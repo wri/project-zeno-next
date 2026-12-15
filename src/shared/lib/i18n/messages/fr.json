@@ -405,6 +405,7 @@
   "dashboards.nudges.chip.landCover": "Analysez l’évolution de l’occupation du sol dans cette zone et ajoutez-la au tableau de bord",
   "dashboards.templates.blurb": "Ces modèles reposent sur des données réelles et sont sélectionnés par le WRI pour vous aider à démarrer avec des analyses courantes.",
   "dashboards.templates.nrtMonitoring": "Suivi en temps quasi réel",
+  "dashboards.templates.firesNrtMonitoring": "Suivi des incendies en temps quasi réel",
   "dashboards.templates.post2020ForestLoss": "Perte de forêts après 2020",
   "dashboards.templates.forestLossDrivers": "Perte de forêts et ses causes",
   "dashboards.templates.error.title": "Impossible d’appliquer ce modèle",

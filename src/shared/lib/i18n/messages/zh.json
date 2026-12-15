@@ -405,6 +405,7 @@
   "dashboards.nudges.chip.landCover": "分析此区域的土地覆盖变化，并将其添加到仪表板",
   "dashboards.templates.blurb": "这些模板基于真实数据构建，并由 WRI 精心挑选，帮助你快速开始常见的分析流程。",
   "dashboards.templates.nrtMonitoring": "近实时监测",
+  "dashboards.templates.firesNrtMonitoring": "火灾近实时监测",
   "dashboards.templates.post2020ForestLoss": "2020 年后的森林损失",
   "dashboards.templates.forestLossDrivers": "森林损失及其驱动因素",
   "dashboards.templates.error.title": "无法应用此模板",

@@ -2,7 +2,7 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
@@ -110,6 +110,31 @@ const renderTemplates = ({ seed = dashboard }: { seed?: Dashboard } = {}) => {
 
 const nrtCard = () =>
   screen.findByRole("button", { name: "Near real-time monitoring" });
+
+const FIRES: AnalysisTemplate = {
+  name: "fires-nrt-monitoring",
+  label: "Fires near-real-time monitoring",
+  args_schema: {},
+  widgets: ["chart", "fire_alerts", "imagery"],
+};
+
+const FIRES_LABEL = "Fires near real-time monitoring";
+
+/** Point `useEnabledFlags` (which reads the URL) at a set of flags. */
+const setFlags = (...flags: string[]) =>
+  window.history.replaceState(
+    {},
+    "",
+    flags.length ? `/?ff=${flags.join(",")}` : "/"
+  );
+
+/** The dashboard with its one area swapped. */
+const onArea = (
+  area: Pick<Dashboard["aois"][number], "source" | "src_id" | "subtype">
+): Dashboard => ({
+  ...dashboard,
+  aois: [{ ...dashboard.aois[0], ...area }],
+});
 
 describe("DashboardAnalysisTemplates", () => {
   beforeEach(() => {
@@ -265,5 +290,70 @@ describe("DashboardAnalysisTemplates", () => {
     expect(card.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(card);
     expect(applyAnalysisTemplate).not.toHaveBeenCalled();
+  });
+});
+
+describe("DashboardAnalysisTemplates: the fires template", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(listAnalysisTemplates).mockResolvedValue([NRT, FIRES]);
+  });
+  afterEach(() => setFlags());
+
+  it("is hidden without ?ff=viirs, even while the registry loads", async () => {
+    setFlags();
+    vi.mocked(listAnalysisTemplates).mockReturnValue(new Promise(() => {}));
+    renderTemplates();
+    expect(
+      screen.getByRole("button", { name: "Near real-time monitoring" })
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: FIRES_LABEL })).toBeNull();
+  });
+
+  it("is hidden without ?ff=viirs once the registry lists it", async () => {
+    setFlags();
+    renderTemplates();
+    await nrtCard();
+    expect(screen.queryByRole("button", { name: FIRES_LABEL })).toBeNull();
+  });
+
+  it("is offered with ?ff=viirs on a GADM state, while the registry loads too, and applies its template", async () => {
+    setFlags("viirs");
+    vi.mocked(applyAnalysisTemplate).mockResolvedValue(built);
+    renderTemplates();
+    // Before the registry answers, as every offered card does.
+    const card = screen.getByRole("button", { name: FIRES_LABEL });
+    // No design yet: the near real-time monitoring thumbnail.
+    expect(card.querySelector("img")?.getAttribute("src")).toBe(
+      "/analysis_template_nrt_monitoring.jpg"
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: FIRES_LABEL }));
+    await waitFor(() =>
+      expect(applyAnalysisTemplate).toHaveBeenCalledWith(
+        "d1",
+        "fires-nrt-monitoring"
+      )
+    );
+  });
+
+  it.each([
+    [
+      "a protected area",
+      { source: "wdpa", src_id: "555", subtype: "protected-area" },
+    ],
+    [
+      "a custom area",
+      { source: "custom", src_id: "c1", subtype: "custom-area" },
+    ],
+    [
+      "a GADM municipality",
+      { source: "gadm", src_id: "BRA.18.1.2_1", subtype: "municipality" },
+    ],
+  ])("is hidden with ?ff=viirs on %s", async (_area, area) => {
+    setFlags("viirs");
+    renderTemplates({ seed: onArea(area) });
+    await nrtCard();
+    expect(screen.queryByRole("button", { name: FIRES_LABEL })).toBeNull();
   });
 });

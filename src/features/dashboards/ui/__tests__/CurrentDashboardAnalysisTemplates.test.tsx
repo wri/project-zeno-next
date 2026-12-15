@@ -2,7 +2,7 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
@@ -131,5 +131,48 @@ describe("CurrentDashboardAnalysisTemplates", () => {
     renderPane({ seed: false });
 
     expect(screen.getByText("Loading this dashboard...")).toBeTruthy();
+  });
+});
+
+describe("CurrentDashboardAnalysisTemplates: the fires template", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(listAnalysisTemplates).mockResolvedValue([
+      {
+        name: "nrt-monitoring",
+        label: "Near-real-time monitoring",
+        args_schema: {},
+        widgets: ["chart", "layer", "imagery"],
+      },
+      {
+        name: "fires-nrt-monitoring",
+        label: "Fires near-real-time monitoring",
+        args_schema: {},
+        widgets: ["chart", "fire_alerts", "imagery"],
+      },
+    ]);
+    useAuthStore.setState({ userId: "u1" });
+    useViewContextStore
+      .getState()
+      .setViewContext({ page: "dashboard", dashboard_id: "d1" });
+  });
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("offers it on the current GADM dashboard only with ?ff=viirs", async () => {
+    window.history.replaceState({}, "", "/?ff=viirs");
+    renderPane();
+    expect(
+      await screen.findByRole("button", {
+        name: "Fires near real-time monitoring",
+      })
+    ).toBeTruthy();
+  });
+
+  it("leaves it out without ?ff=viirs", async () => {
+    renderPane();
+    await screen.findByRole("button", { name: LABEL });
+    expect(
+      screen.queryByRole("button", { name: "Fires near real-time monitoring" })
+    ).toBeNull();
   });
 });

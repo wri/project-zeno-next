@@ -2,11 +2,13 @@ import { Fragment } from "react";
 import { Box, Flex, Grid, Image, Text, type GridProps } from "@chakra-ui/react";
 import { ShapesIcon } from "@phosphor-icons/react";
 
+import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import {
   ANALYSIS_TEMPLATE_CARDS,
   ANALYSIS_TEMPLATES_BLURB,
+  isTemplateCardOffered,
   templateStatus,
   type AnalysisTemplateCard,
   type TemplateStatus,
@@ -138,19 +140,27 @@ function TemplateCard({
 }
 
 /**
- * The cards to show: those whose template the registry lists. While the
- * registry loads, or if it fails, every card shows, since the apply call does
- * not need the registry. The label is the design's copy, like the rest of the
+ * The cards to show on `dashboard`: those offered there (their `?ff=` flag
+ * on, its area one their data covers, `isTemplateCardOffered`), and of those
+ * the ones whose template the registry lists. While the registry loads, or
+ * if it fails, every offered card shows, since the apply call does not need
+ * the registry. The label is the design's copy, like the rest of the
  * dashboard's card copy, not the registry's ("Near-real-time monitoring").
  * `enabled: false` skips the registry fetch for a viewer who will not see the
  * cards.
  */
-export function useTemplateCards(enabled = true): AnalysisTemplateCard[] {
+export function useTemplateCards(
+  dashboard: Dashboard | null,
+  enabled = true
+): AnalysisTemplateCard[] {
   const { data: registry } = useAnalysisTemplates(enabled);
-  if (!registry) return [...ANALYSIS_TEMPLATE_CARDS];
-  return ANALYSIS_TEMPLATE_CARDS.filter((card) =>
-    registry.some((t) => t.name === card.name)
+  const enabledFlags = useEnabledFlags();
+  const aoi = dashboard?.aois[0];
+  const offered = ANALYSIS_TEMPLATE_CARDS.filter((card) =>
+    isTemplateCardOffered(card, { enabledFlags, aoi })
   );
+  if (!registry) return offered;
+  return offered.filter((card) => registry.some((t) => t.name === card.name));
 }
 
 /**
@@ -208,7 +218,7 @@ export default function DashboardAnalysisTemplates({
   dashboard: Dashboard;
 }) {
   const { t } = useTranslation();
-  const cards = useTemplateCards();
+  const cards = useTemplateCards(dashboard);
 
   if (cards.length === 0) return null;
 

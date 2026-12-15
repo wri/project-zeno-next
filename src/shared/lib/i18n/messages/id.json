@@ -405,6 +405,7 @@
   "dashboards.nudges.chip.landCover": "Analisis perubahan tutupan lahan di area ini dan tambahkan ke dasbor",
   "dashboards.templates.blurb": "Templat ini dibuat dari data nyata dan dikurasi oleh WRI untuk membantu Anda memulai alur kerja analisis umum.",
   "dashboards.templates.nrtMonitoring": "Pemantauan hampir waktu nyata",
+  "dashboards.templates.firesNrtMonitoring": "Pemantauan kebakaran hampir waktu nyata",
   "dashboards.templates.post2020ForestLoss": "Kehilangan hutan pasca-2020",
   "dashboards.templates.forestLossDrivers": "Kehilangan hutan dan pendorongnya",
   "dashboards.templates.error.title": "Tidak dapat menerapkan templat ini",
