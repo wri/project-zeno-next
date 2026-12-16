@@ -1,11 +1,10 @@
 import useMapStore from "@/app/store/mapStore";
 import {
-  DATASET_CARDS,
+  DATASET_CARD_BY_ID,
   NET_FLUX_FEATURE_FLAG,
   TREE_COVER_LOSS_DATASET_ID,
 } from "@/app/constants/datasets";
-import { getLayerContextFromDatasetCard } from "@/app/utils/datasetCardLayerContext";
-import { buildDatasetLayers } from "@/app/utils/datasetLayerContext";
+import { datasetCardLayers } from "@/app/utils/datasetCardLayerContext";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags/use-feature-flag";
 
 const LGMS_NET_FLUX_DATASET_ID = 12;
@@ -26,12 +25,8 @@ export function addDefaultLayerIfEmpty(datasetId: number): void {
   const { layers, addLayer } = useMapStore.getState();
   if (layers.length > 0) return;
 
-  const defaultCard = DATASET_CARDS.find(
-    (card) => card.dataset_id === datasetId
-  );
+  const defaultCard = DATASET_CARD_BY_ID[datasetId];
   if (!defaultCard) return;
 
-  buildDatasetLayers(getLayerContextFromDatasetCard(defaultCard)).forEach(
-    addLayer
-  );
+  datasetCardLayers(defaultCard).forEach(addLayer);
 }

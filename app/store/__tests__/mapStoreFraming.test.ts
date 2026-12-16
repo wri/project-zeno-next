@@ -151,3 +151,21 @@ describe("mapStore framing", () => {
     expect(fitBounds).not.toHaveBeenCalled();
   });
 });
+
+describe("setViewport", () => {
+  it("keeps the same object when the camera has not moved", () => {
+    const { setViewport } = useMapStore.getState();
+    setViewport({ longitude: 1, latitude: 2, zoom: 3 });
+    const first = useMapStore.getState().viewport;
+
+    setViewport({ longitude: 1, latitude: 2, zoom: 3 });
+    expect(useMapStore.getState().viewport).toBe(first);
+
+    setViewport({ longitude: 1, latitude: 2, zoom: 4 });
+    expect(useMapStore.getState().viewport).toEqual({
+      longitude: 1,
+      latitude: 2,
+      zoom: 4,
+    });
+  });
+});

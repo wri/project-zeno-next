@@ -40,7 +40,8 @@ describe("pickDatasetTool", () => {
           tile_url: "https://example.com/tiles",
         },
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
 
     expect(addMessage).toHaveBeenCalledOnce();
@@ -58,7 +59,8 @@ describe("pickDatasetTool", () => {
           reason: "Best fit for trend questions.",
         },
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
 
     expect(addMessage).toHaveBeenCalledTimes(2);
@@ -78,7 +80,8 @@ describe("pickDatasetTool", () => {
           options: ["TCL Fires", "DIST Alerts"],
         },
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     expect(addMessage).not.toHaveBeenCalled();
   });

@@ -21,7 +21,12 @@ import useMapStore from "@/app/store/mapStore";
 
 describe("SingleThread (/app/threads/:id)", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useChatStore.getState().reset();
   });
 

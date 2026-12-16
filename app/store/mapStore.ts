@@ -49,7 +49,6 @@ interface MapSlice {
    */
   boundaryOpacity: number;
   setBoundaryOpacity: (opacity: number) => void;
-  reset: () => void;
   setMapRef: (mapRef: MapRef | null) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
@@ -167,30 +166,17 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   boundaryOpacity: 1,
   selectionMode: undefined,
 
-  setViewport: (viewport) => set({ viewport }),
+  setViewport: (viewport) =>
+    set((state) => {
+      const { viewport: current } = state;
+      // A resize ends a move too; a new object would re-render every reader.
+      const unchanged =
+        current?.longitude === viewport.longitude &&
+        current.latitude === viewport.latitude &&
+        current.zoom === viewport.zoom;
+      return unchanged ? state : { viewport };
+    }),
   setBasemapTiles: (basemapTiles) => set({ basemapTiles }),
-
-  reset: () => {
-    set({
-      selectAreaLayer: "GADM",
-      boundaryOpacity: 1,
-      layers: [],
-      geoJsonRegistry: [],
-      // Clear the analysis selection so a new thread (which reseeds the
-      // default dataset) doesn't resurrect a nudge from the previous one.
-      analysisSelection: null,
-    });
-    get().clearSelectionMode();
-
-    const { mapRef } = get();
-    if (mapRef) {
-      const map = mapRef.getMap();
-      map.flyTo({
-        center: [15, -10],
-        zoom: 2,
-      });
-    }
-  },
 
   setMapRef: (mapRef) => {
     set({ mapRef });

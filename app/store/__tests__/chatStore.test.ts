@@ -160,7 +160,7 @@ describe("chatStore view_context", () => {
   afterEach(() => {
     useViewContextStore.setState({ viewContext: null });
     // Runs even when an assertion fails, so a fake map never leaks into later
-    // describes (mapStore.reset() would call flyTo on it).
+    // describes.
     useMapStore.setState({ mapRef: null });
     vi.clearAllMocks();
   });
@@ -924,7 +924,12 @@ function pickDatasetLine(dataset: Record<string, unknown>): string {
 describe("pick_dataset stream signal → lastSentContext.dataset fold", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
@@ -1029,7 +1034,12 @@ const sentUiContext = (n: number) => {
 describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
@@ -1100,7 +1110,12 @@ describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", (
 describe("chat on a dashboard leaves the map unchanged", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     vi.mocked(apiFetch).mockReset();
     useViewContextStore.getState().setViewContext({
       page: "dashboard",
@@ -1260,7 +1275,12 @@ describe("fetchThread leaves the map unchanged", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     useChatStore.setState({ dateRange: null });
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     vi.mocked(apiFetch).mockReset();
     useViewContextStore.getState().setViewContext({ page: "map" });
   });

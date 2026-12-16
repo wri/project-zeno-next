@@ -109,7 +109,7 @@ export async function fetchAndRegisterAoi(
 export async function pickAoiTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  { applyToMap }: MapEffectOptions
 ): Promise<AOISelection | undefined> {
   console.log(
     "[pickAoi] called with:",
@@ -219,25 +219,17 @@ export async function pickAoiTool(
     // The visible layer IS the scope — no separate context item. The layer id
     // is the selection name, so re-picking the same selection replaces it
     // rather than stacking a duplicate; differently-named selections stack.
-    if (installed && applyToMap) {
+    // When the map is not this turn's surface, it and its camera stay as
+    // they are. `installed` is set exactly when some geometry succeeded.
+    if (applyToMap && installed) {
       addLayer(areaSelectionLayer(installed));
-    }
 
-    console.log(
-      "[pickAoi] successfulAois bbox check:",
-      successfulAois.map((a) => ({ name: a.name, bbox: a.bbox }))
-    );
-
-    // Fly to the combined bounds using backend-provided bbox values.
-    // Using aoi.bbox directly preserves dateline-crossing extents (west > east),
-    // which fitBounds handles natively. Turf bbox would wrap around the world instead.
-    const bounds = aoiFlyBounds(successfulAois);
-    if (!applyToMap) {
-      // The map is not this turn's surface: leave the camera alone.
-    } else if (bounds) {
-      flyToBounds(bounds);
-    } else if (allGeoData.length > 0) {
-      flyToGeoJsonWithRetry(allGeoData[0]);
+      // Fly to the combined bounds using backend-provided bbox values.
+      // Using aoi.bbox directly preserves dateline-crossing extents (west > east),
+      // which fitBounds handles natively. Turf bbox would wrap around the world instead.
+      const bounds = aoiFlyBounds(successfulAois);
+      if (bounds) flyToBounds(bounds);
+      else flyToGeoJsonWithRetry(allGeoData[0]);
     }
 
     // Only show the area card if at least one AOI rendered successfully,

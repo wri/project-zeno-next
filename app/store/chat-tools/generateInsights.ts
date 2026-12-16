@@ -30,7 +30,7 @@ function getSeriesFields(chart: ChartData): string[] | undefined {
 export function generateInsightsTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  { applyToMap }: MapEffectOptions
 ) {
   try {
     if (streamMessage.charts_data && Array.isArray(streamMessage.charts_data)) {

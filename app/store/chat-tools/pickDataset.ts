@@ -11,7 +11,7 @@ import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 export function pickDatasetTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  { applyToMap }: MapEffectOptions
 ) {
   try {
     // Check if we have dataset information with a tile_url. A pick_dataset

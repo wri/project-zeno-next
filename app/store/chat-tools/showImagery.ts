@@ -70,8 +70,8 @@ async function fetchTileJson(
  */
 export async function showImageryTool(
   streamMessage: StreamMessage,
-  addMessage?: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  addMessage: ((message: Omit<ChatMessage, "id">) => void) | undefined,
+  { applyToMap }: MapEffectOptions
 ) {
   const imagery = streamMessage.imagery;
   if (!imagery) return;

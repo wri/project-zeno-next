@@ -49,7 +49,12 @@ describe("data catalog show-on-map wiring (mapStore layers)", () => {
     );
 
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
   });
 
   it("adds a dataset layer to the map when a card is toggled on", () => {

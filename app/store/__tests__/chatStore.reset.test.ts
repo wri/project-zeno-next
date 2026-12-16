@@ -19,7 +19,12 @@ const widget: InsightWidget = {
 
 /** An empty map and a new conversation. */
 function clearMapWorkspace() {
-  useMapStore.getState().reset();
+  useMapStore.setState({
+    layers: [],
+    geoJsonRegistry: [],
+    analysisSelection: null,
+    selectionMode: undefined,
+  });
   useInsightStore.getState().clearInsights();
   useChatStore.setState({ dateRange: null, excludedContextLayerIds: [] });
 }
