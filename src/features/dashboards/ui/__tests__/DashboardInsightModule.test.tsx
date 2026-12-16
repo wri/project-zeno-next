@@ -583,7 +583,7 @@ describe("DashboardInsightModule", () => {
   });
 
   describe("the fires chart's period pills", () => {
-    /** The fires-nrt-monitoring chart: a row for each of the 14 days to 13 December. */
+    /** The fires-nrt-monitoring chart: a row for each of the 30 days to 13 December. */
     const firesWidget = () =>
       widget({
         insight: {
@@ -597,8 +597,8 @@ describe("DashboardInsightModule", () => {
               x_axis: "alert_date",
               y_axis: "alert_count",
               dataset_id: 13,
-              chart_data: Array.from({ length: 14 }, (_, i) => ({
-                alert_date: new Date(Date.UTC(2026, 10, 30 + i))
+              chart_data: Array.from({ length: 30 }, (_, i) => ({
+                alert_date: new Date(Date.UTC(2026, 10, 14 + i))
                   .toISOString()
                   .slice(0, 10),
               })),
@@ -612,7 +612,7 @@ describe("DashboardInsightModule", () => {
     };
     const pill = (name: string) => screen.getByRole("button", { name });
 
-    it("offers Last 2 weeks, on by default, Last week and Custom, and trims to a pill's days", () => {
+    it("offers the integrated chart's pills, Last 30 days on by default, and trims to a pill's days", () => {
       renderModule({
         widget: firesWidget(),
         sectionTemplate: "fires-nrt-monitoring",
@@ -624,11 +624,12 @@ describe("DashboardInsightModule", () => {
           button.getAttribute("aria-pressed"),
         ]);
       expect(pills).toEqual([
-        ["Last 2 weeks", "true"],
+        ["Last 30 days", "true"],
+        ["Last 2 weeks", "false"],
         ["Last week", "false"],
         ["Custom", "false"],
       ]);
-      expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+      expect(shownPeriod()).toEqual([30, "2026-11-14", "2026-12-13"]);
 
       fireEvent.click(pill("Last week"));
       expect(pill("Last week").getAttribute("aria-pressed")).toBe("true");
@@ -636,12 +637,15 @@ describe("DashboardInsightModule", () => {
 
       fireEvent.click(pill("Last 2 weeks"));
       expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+
+      fireEvent.click(pill("Last 30 days"));
+      expect(shownPeriod()).toEqual([30, "2026-11-14", "2026-12-13"]);
     });
 
     it("has no pills outside a fires section", () => {
       renderModule({ widget: firesWidget() });
       expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
-      expect(shownPeriod()).toEqual([14, "2026-11-30", "2026-12-13"]);
+      expect(shownPeriod()).toEqual([30, "2026-11-14", "2026-12-13"]);
 
       cleanup();
       renderModule({
@@ -657,7 +661,8 @@ describe("DashboardInsightModule", () => {
         sectionTemplate: "fires-nrt-monitoring",
         print: true,
       });
-      expect(screen.queryByRole("button", { name: "Last 2 weeks" })).toBe(null);
+      expect(screen.queryByRole("button", { name: "Last 30 days" })).toBe(null);
+      expect(shownPeriod()).toEqual([30, "2026-11-14", "2026-12-13"]);
     });
   });
 });

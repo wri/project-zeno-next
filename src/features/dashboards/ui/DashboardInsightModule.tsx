@@ -18,7 +18,6 @@ import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { DashboardWidget } from "../api/schemas";
 import {
   alertsChartPeriod,
-  alertsChartPresets,
   alertsChartRange,
   hasAlertsChartPills,
   rowsInPeriod,
@@ -58,7 +57,7 @@ import RemoveAnalysisDialog from "./RemoveAnalysisDialog";
  * nothing to customize, so it has no menu.
  *
  * The alerts chart of a Near real-time monitoring section carries period
- * pills (PZB-1566), and the fire alerts chart of a fires section its own
+ * pills (PZB-1566), and the fire alerts chart of a fires section the same
  * (PZB-1756): the card shows the stored rows of the pill's range, so a pill
  * never fetches. The pill is view state, never persisted, and the export
  * prints the whole period.
@@ -121,13 +120,8 @@ export default function DashboardInsightModule({
   const card = cards[index];
   const chartId = card?.id;
 
-  // The alerts chart's period pill, the first of its template's presets
-  // until one is picked, and the custom range once picked. Without presets
-  // the chart gets no pills, so the pill is never read.
-  const presets = alertsChartPresets(sectionTemplate);
-  const [pill, setPill] = useState<AlertsChartPill>(
-    presets?.[0].value ?? "custom"
-  );
+  // The alerts chart's period pill, and the custom range once picked.
+  const [pill, setPill] = useState<AlertsChartPill>("last-30-days");
   const [custom, setCustom] = useState<DateRange>();
   const alertsPeriod =
     !print && card && hasAlertsChartPills(card, sectionTemplate)
@@ -154,10 +148,9 @@ export default function DashboardInsightModule({
     [card, rangeStart, rangeEnd]
   );
   const periodPills =
-    presets && alertsPeriod && alertsRange ? (
+    alertsPeriod && alertsRange ? (
       <AlertsChartPills
         pill={pill}
-        presets={presets}
         period={alertsPeriod}
         custom={custom}
         onPill={setPill}
