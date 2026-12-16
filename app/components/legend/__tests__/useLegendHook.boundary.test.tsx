@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -18,6 +20,15 @@ vi.mock("@/app/hooks/useDatasetsCatalog", () => {
   return { useDatasetsCatalog: () => catalog };
 });
 
+// The legend reads tile services' default date ranges through React Query.
+function withQueryClient({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      {children}
+    </QueryClientProvider>
+  );
+}
+
 const pickedArea: Layer = {
   id: "Pará, Brazil",
   name: "Pará, Brazil",
@@ -33,20 +44,26 @@ describe("useLegendHook boundary pill", () => {
 
   it("names the pill after the visible boundary dataset", () => {
     useMapStore.setState({ selectAreaLayer: "KBA" });
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     expect(result.current.boundary).toEqual({ name: "Key Biodiversity Areas" });
   });
 
   it("has no pill when no boundary layer is shown", () => {
     useMapStore.setState({ selectAreaLayer: null });
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     expect(result.current.boundary).toBeNull();
   });
 
   it("closing the pill turns the boundary layer off", () => {
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     act(() => result.current.handleRemoveBoundary());
 
@@ -56,7 +73,9 @@ describe("useLegendHook boundary pill", () => {
 
   it("keeps the boundary pill separate from picked-area pills", () => {
     useMapStore.setState({ layers: [pickedArea] });
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     expect(result.current.boundary?.name).toBe("Administrative Areas");
     expect(result.current.aois).toEqual([
@@ -75,7 +94,9 @@ describe("useLegendHook concession layer", () => {
   });
 
   it("is a legend layer, not an AREA pill", () => {
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     expect(result.current.boundary).toBeNull();
     expect(result.current.layers.map((l) => l.id)).toEqual([
@@ -99,7 +120,9 @@ describe("useLegendHook concession layer", () => {
   });
 
   it("sets the boundary opacity from the legend", () => {
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     act(() =>
       result.current.handleLayerAction({
@@ -113,7 +136,9 @@ describe("useLegendHook concession layer", () => {
   });
 
   it("turns the layer off when its entry is removed", () => {
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     act(() =>
       result.current.handleLayerAction({

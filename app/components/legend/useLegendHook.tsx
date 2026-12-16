@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { type QueryObserverResult, useQueries } from "@tanstack/react-query";
 import { Box, Text } from "@chakra-ui/react";
 
 import {
@@ -30,7 +31,7 @@ import {
   selectLayerOptions,
 } from "@/src/entities/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { isAreaLayer } from "@/app/store/layerManagerSlice";
+import { isAreaLayer, type Layer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
@@ -39,10 +40,12 @@ import { useDatasetsCatalog } from "@/app/hooks/useDatasetsCatalog";
 import {
   buildParams,
   contextLegendFor,
+  type DateRange,
+  defaultDateRangeUrlFor,
   legendSymbology,
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
-import { DefaultDateRangeChip } from "@/app/components/legend/DefaultDateRangeChip";
+import { defaultDateRangeQuery } from "@/app/components/legend/defaultDateRangeQuery";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { useLocale } from "@/src/shared/lib/i18n";
 
@@ -144,6 +147,27 @@ export interface LegendBoundary {
   name: string;
 }
 
+/**
+ * List the tile-service URLs of the default date ranges the layers on the map
+ * are drawn with, once each.
+ */
+function listDefaultDateRangeUrls(layers: Layer[]): string[] {
+  const urls = layers.flatMap((layer) => {
+    const card = DATASET_CARDS.find((d) => d.dataset_id === layer.datasetId);
+    const url = card && defaultDateRangeUrlFor(card, layer);
+    return url ? [url] : [];
+  });
+  return [...new Set(urls)];
+}
+
+// At module level so useQueries returns the same array until an answer
+// changes: the legend's effect depends on it.
+function selectDateRanges(
+  results: QueryObserverResult<DateRange>[]
+): (DateRange | undefined)[] {
+  return results.map((result) => result.data);
+}
+
 export function useLegendHook() {
   const [layers, setLayers] = useState<LegendEntry[]>([]);
   const locale = useLocale();
@@ -163,6 +187,22 @@ export function useLegendHook() {
     ? CONCESSION_STYLES[selectAreaLayer]
     : undefined;
   const isImageryUpdating = useChatStore((s) => s.isImageryUpdating);
+
+  const defaultDateRangeUrls = useMemo(
+    () => listDefaultDateRangeUrls(managedLayers),
+    [managedLayers]
+  );
+  const defaultDateRanges = useQueries({
+    queries: defaultDateRangeUrls.map(defaultDateRangeQuery),
+    combine: selectDateRanges,
+  });
+  const defaultDateRangeByUrl = useMemo(
+    () =>
+      new Map(
+        defaultDateRangeUrls.map((url, i) => [url, defaultDateRanges[i]])
+      ),
+    [defaultDateRangeUrls, defaultDateRanges]
+  );
 
   useEffect(() => {
     const buildEntries = (): LegendEntry[] => {
@@ -231,10 +271,17 @@ export function useLegendHook() {
         );
         const { title, note } = legend;
 
-        const params = buildParams(relatedDataset, layer);
-        const defaultDateRangeUrl = layer.startDate
-          ? undefined
-          : relatedDataset.defaultDateRangeUrl;
+        const defaultDateRangeUrl = defaultDateRangeUrlFor(
+          relatedDataset,
+          layer
+        );
+        const params = buildParams(
+          relatedDataset,
+          layer,
+          defaultDateRangeUrl
+            ? defaultDateRangeByUrl.get(defaultDateRangeUrl)
+            : undefined
+        );
 
         entries.push({
           id: layer.id,
@@ -247,15 +294,7 @@ export function useLegendHook() {
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),
-          children:
-            defaultDateRangeUrl || note ? (
-              <>
-                {defaultDateRangeUrl && (
-                  <DefaultDateRangeChip url={defaultDateRangeUrl} />
-                )}
-                {note && <Text fontSize="xs">{note}</Text>}
-              </>
-            ) : undefined,
+          children: note ? <Text fontSize="xs">{note}</Text> : undefined,
         });
       }
 
@@ -276,6 +315,7 @@ export function useLegendHook() {
     concessionStyle,
     boundaryOpacity,
     locale,
+    defaultDateRangeByUrl,
   ]);
 
   // One chip per visible area layer, using the selection name as the label.

@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLegendHook } from "../useLegendHook";
@@ -18,6 +20,15 @@ vi.mock("@/app/hooks/useDatasetsCatalog", () => {
   const catalog = { palettesByDatasetId: {}, isLoading: false, error: null };
   return { useDatasetsCatalog: () => catalog };
 });
+
+// The legend reads tile services' default date ranges through React Query.
+function withQueryClient({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      {children}
+    </QueryClientProvider>
+  );
+}
 
 const treeCoverLoss: Layer = {
   id: "dataset-4",
@@ -50,7 +61,9 @@ const contextSubLayer = (name: string, parent: Layer): Layer => ({
 
 function contextLayerFor(name: string, parent: Layer = treeCoverLoss) {
   useMapStore.setState({ layers: [parent, contextSubLayer(name, parent)] });
-  const { result } = renderHook(() => useLegendHook());
+  const { result } = renderHook(() => useLegendHook(), {
+    wrapper: withQueryClient,
+  });
   const entry = result.current.layers.find((l) => l.id === parent.id);
   return entry && "contextLayer" in entry ? entry.contextLayer : undefined;
 }
@@ -75,7 +88,9 @@ describe("useLegendHook context sub-layers", () => {
   it("rebuilds the legend when the locale changes and leaves the map alone", async () => {
     useMapStore.setState({ layers: [integratedAlerts] });
     const mapLayers = useMapStore.getState().layers;
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
     const entry = () =>
       result.current.layers.find((layer) => layer.id === integratedAlerts.id);
     const english = entry();
@@ -156,7 +171,9 @@ describe("useLegendHook canopy chip from a pick_dataset turn", () => {
       },
       vi.fn()
     );
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
     return result.current.layers.find((l) => l.id === "dataset-4");
   }
 
