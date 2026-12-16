@@ -2,7 +2,12 @@ import { rowsToCsv } from "@/src/shared/lib/csv";
 import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { alertsChartRange } from "./alertsChart";
-import { alertsWidgetBase, sinceRange, type AlertsAoi } from "./alertsWidgets";
+import {
+  alertsWidgetBase,
+  rowsInRange,
+  sinceRange,
+  type AlertsAoi,
+} from "./alertsWidgets";
 import {
   str,
   withTileDates,
@@ -196,6 +201,35 @@ export function fireRowsSummary(
     days: rows.length,
     daysWithDetections: counts.filter((count) => count > 0).length,
     detections: counts.reduce((sum, count) => sum + count, 0),
+  };
+}
+
+/**
+ * The headline over the list, as the integrated alerts list's: the new
+ * day's detections, and the detections of the 30 days to it. Both in the
+ * choice on show, and fixed whatever the chip.
+ */
+export interface FireAlertsHeadline {
+  newDay: { detections: number; range: DateRange };
+  since: { detections: number; range: DateRange };
+}
+
+export function fireAlertsHeadline(
+  list: FireAlertsList,
+  confidence: FireAlertsConfidence
+): FireAlertsHeadline {
+  const since = sinceRange(list.latestAlertDate);
+  const detections = (rows: readonly FireAlertDay[]) =>
+    fireRowsSummary(rows, confidence).detections;
+  return {
+    newDay: {
+      detections: detections(list.rows.filter((row) => row.isNew)),
+      range: list.newDay,
+    },
+    since: {
+      detections: detections(rowsInRange(list.rows, since)),
+      range: since,
+    },
   };
 }
 

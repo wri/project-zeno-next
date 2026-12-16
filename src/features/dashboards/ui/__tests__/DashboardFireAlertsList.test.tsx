@@ -16,6 +16,7 @@ import {
 import { FIRE_ALERTS_LIST_WIRE } from "../../api/__tests__/fixtures";
 import { rowsInRange } from "../../lib/alertsWidgets";
 import {
+  fireAlertsHeadline,
   fireChipRange,
   type FireAlertsChip,
   type FireAlertsConfidence,
@@ -41,6 +42,7 @@ function propsFor(
     view: { kind: "ready", range, latestAlertDate: list.latestAlertDate },
     isFetching: false,
     rows: rowsInRange(list.rows, range),
+    headline: fireAlertsHeadline(list, confidence),
     dataset: { id: 13, name: "VIIRS fire alerts" },
     chip,
     confidence,
@@ -91,11 +93,21 @@ describe("DashboardFireAlertsList", () => {
     expect(screen.getByText("VIIRS fire alerts")).toBeTruthy();
   });
 
-  it("heads the list with the detections and the days that had any, in the period on show", () => {
+  it("heads the list with the new day's detections and those of the 30 days to it, whatever the chip", () => {
+    renderList();
+    expect(kpi("New detections")).toBe("15new detectionsDETECTED 13 DEC 2026");
+    expect(kpi("Detections since")).toBe(
+      "150detections since 14 Nov14 NOV – 13 DEC 2026"
+    );
+    expect(screen.queryByRole("group", { name: "Days with detections" })).toBe(
+      null
+    );
+
+    cleanup();
     renderList(propsFor("last-30-days"));
-    expect(kpi("Detections")).toBe("150detections14 NOV – 13 DEC 2026");
-    expect(kpi("Days with detections")).toBe(
-      "17days with detectionsOF 30 DAYS"
+    expect(kpi("New detections")).toBe("15new detectionsDETECTED 13 DEC 2026");
+    expect(kpi("Detections since")).toBe(
+      "150detections since 14 Nov14 NOV – 13 DEC 2026"
     );
   });
 
@@ -143,8 +155,8 @@ describe("DashboardFireAlertsList", () => {
       ["", "8 Dec 2026", "6"],
       ["", "7 Dec 2026", "0"],
     ]);
-    expect(kpi("Detections")).toContain("9detections");
-    expect(kpi("Days with detections")).toContain("3days with detections");
+    expect(kpi("New detections")).toContain("2new detections");
+    expect(kpi("Detections since")).toContain("30detections since");
     expect(
       screen.getByText("3 days with detections · 9 detections in this period")
     ).toBeTruthy();
@@ -250,8 +262,9 @@ describe("DashboardFireAlertsList", () => {
   });
 
   it("holds the chips until the first list arrives, with a loading state", () => {
-    renderList({ view: { kind: "loading" }, rows: [] });
+    renderList({ view: { kind: "loading" }, rows: [], headline: undefined });
     expect(screen.getByLabelText("Loading alerts")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "New detections" })).toBe(null);
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     expect(
       (

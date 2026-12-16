@@ -133,6 +133,8 @@ function renderWidget(
 
 const mapPane = () => screen.getByTestId("map-widget");
 
+const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
+
 /** Waits past the custom range's settle time, with a margin. */
 const pastSettle = () =>
   act(
@@ -213,10 +215,15 @@ describe("DashboardFireAlertsWidget", () => {
     renderWidget();
     await screen.findByText(NEW_DAY_FOOTER);
 
+    const headline = [kpi("New detections"), kpi("Detections since")];
+    expect(headline[0]).toContain("15new detections");
+
     fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
     expect(screen.getByText(THIRTY_DAYS_FOOTER)).toBeTruthy();
     expect(mapPane().dataset.start).toBe("2026-11-14");
     expect(mockedFetch).toHaveBeenCalledTimes(1);
+    // The headline is fixed whatever the chip.
+    expect([kpi("New detections"), kpi("Detections since")]).toEqual(headline);
   });
 
   it("draws only the high confidence detections under High, and all of them again under All", async () => {

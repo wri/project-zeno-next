@@ -16,6 +16,7 @@ import {
   FIRE_ALERTS_SELECTABLE_DAYS,
   FIRE_TIERS,
   fireAlertsCsv,
+  fireAlertsHeadline,
   fireAlertsMapLayer,
   fireAlertsPeriod,
   fireAlertsWidgetSpec,
@@ -160,6 +161,36 @@ describe("confidence and figures", () => {
       daysWithDetections: 0,
       detections: 0,
     });
+  });
+
+  it("heads the list with the new day and the 30 days to it, in the choice on show", () => {
+    expect(fireAlertsHeadline(list, "all")).toEqual({
+      newDay: {
+        detections: 15,
+        range: { start: "2026-12-13", end: "2026-12-13" },
+      },
+      since: {
+        detections: 150,
+        range: { start: "2026-11-14", end: "2026-12-13" },
+      },
+    });
+    const high = fireAlertsHeadline(list, "high");
+    expect(high.newDay.detections).toBe(2);
+    expect(high.since.detections).toBe(30);
+  });
+
+  it("counts only the 30 days in the headline when a custom range fetched more", () => {
+    const wider = toFireAlertsList(
+      FireAlertsListResponseSchema.parse({
+        ...FIRE_ALERTS_LIST_WIRE,
+        start_date: "2026-11-13",
+        rows: [
+          ...FIRE_ALERTS_LIST_WIRE.rows,
+          { alert_date: "2026-11-13", low: 9, nominal: 9, high: 9, total: 27 },
+        ],
+      })
+    );
+    expect(fireAlertsHeadline(wider, "all").since.detections).toBe(150);
   });
 
   it("formats a count in the app's language", () => {

@@ -28,6 +28,7 @@ import {
 import {
   FIRE_TIERS,
   fireAlertsCsv,
+  fireAlertsHeadline,
   fireAlertsMapLayer,
   fireAlertsWidgetSpec,
   fireChipRange,
@@ -277,6 +278,7 @@ function FireAlertsCard({
             view={view}
             isFetching={query.isFetching && !!list}
             rows={rows}
+            headline={list ? fireAlertsHeadline(list, confidence) : undefined}
             dataset={dataset}
             chip={chip}
             confidence={confidence}

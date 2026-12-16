@@ -12,7 +12,11 @@ import {
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { Pill } from "@/src/shared/ui/Pill";
-import { formatAlertDate, formatRangeCaps } from "../lib/alertsWidgets";
+import {
+  formatAlertDate,
+  formatRangeCaps,
+  formatSinceDay,
+} from "../lib/alertsWidgets";
 import {
   FIRE_ALERTS_CHIP_KEYS,
   FIRE_COUNT_COLUMNS,
@@ -23,6 +27,7 @@ import {
   type FireAlertDay,
   type FireAlertsChip,
   type FireAlertsConfidence,
+  type FireAlertsHeadline,
 } from "../lib/fireAlertsWidgets";
 import { paginate } from "../lib/pagination";
 import AlertsListFrame from "./AlertsListFrame";
@@ -73,45 +78,34 @@ export type FireAlertsListView =
       failure?: AlertsFailure;
     };
 
-/**
- * The headline over the list: the detections in the period on show and the
- * days that had any, in the choice on show (the facts the template's
- * description gives).
- */
-function Headline({
-  rows,
-  confidence,
-  range,
-}: {
-  rows: readonly FireAlertDay[];
-  confidence: FireAlertsConfidence;
-  range: DateRange;
-}) {
+/** The headline over the list: the new day and the 30 days to it. */
+function Headline({ headline }: { headline: FireAlertsHeadline }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const summary = fireRowsSummary(rows, confidence);
+  const { newDay, since } = headline;
   return (
     <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
       <Kpi
-        name={t("dashboards.fireAlertsList.kpi.detections")}
-        value={formatDetections(summary.detections, locale)}
-        label={t("dashboards.fireAlertsList.kpi.detections.unit", {
-          count: summary.detections,
+        name={t("dashboards.fireAlertsList.kpi.new")}
+        value={formatDetections(newDay.detections, locale)}
+        label={t("dashboards.fireAlertsList.kpi.new.unit", {
+          count: newDay.detections,
         })}
-        period={formatRangeCaps(range, locale)}
-        tone="since"
+        period={t("dashboards.fireAlertsList.kpi.detected", {
+          date: formatRangeCaps(newDay.range, locale),
+        })}
+        tone="new"
         pr="24px"
       />
       <Box w="1px" bg="#DDE2F5" aria-hidden />
       <Kpi
-        name={t("dashboards.fireAlertsList.kpi.days")}
-        value={formatDetections(summary.daysWithDetections, locale)}
-        label={t("dashboards.fireAlertsList.kpi.days.unit", {
-          count: summary.daysWithDetections,
+        name={t("dashboards.fireAlertsList.kpi.since")}
+        value={formatDetections(since.detections, locale)}
+        label={t("dashboards.fireAlertsList.kpi.since.unit", {
+          count: since.detections,
+          date: formatSinceDay(since.range.start, locale),
         })}
-        period={t("dashboards.fireAlertsList.kpi.days.of", {
-          total: summary.days,
-        })}
+        period={formatRangeCaps(since.range, locale)}
         tone="since"
         px="24px"
       />
@@ -135,6 +129,7 @@ export default function DashboardFireAlertsList({
   view,
   isFetching,
   rows,
+  headline,
   dataset,
   chip,
   confidence,
@@ -152,6 +147,8 @@ export default function DashboardFireAlertsList({
   isFetching: boolean;
   /** Every day of the chosen period, newest first. */
   rows: readonly FireAlertDay[];
+  /** The figures over the list, once a list has arrived. */
+  headline?: FireAlertsHeadline;
   /** The dataset the caption names. */
   dataset: AnalyzedDataset;
   chip: FireAlertsChip;
@@ -191,9 +188,7 @@ export default function DashboardFireAlertsList({
     <AlertsListFrame
       state={view}
       caption={<InsightCaption curated dataset={dataset} />}
-      headline={
-        range && <Headline rows={rows} confidence={confidence} range={range} />
-      }
+      headline={headline && <Headline headline={headline} />}
       toolbar={
         <>
           <PeriodChips
