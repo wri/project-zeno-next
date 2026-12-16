@@ -190,16 +190,7 @@ describe("zap trail store", () => {
 describe("stateAfter", () => {
   const AREA = { name: "Pará, Brazil", source: "gadm", src_id: "BRA.14_1" };
 
-  it("uses the state that the backend sends", () => {
-    const state = {
-      dataset_id: 4,
-      area: AREA,
-      context_layer: "primary_forest",
-    };
-    expect(stateAfter({}, { ...EMPTY_PLAN, state })).toBe(state);
-  });
-
-  it("makes the state from the steps when the backend sends none", () => {
+  it("makes the state from the steps", () => {
     const plan: ZapPlan = {
       ...EMPTY_PLAN,
       steps: [

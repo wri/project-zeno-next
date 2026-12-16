@@ -116,8 +116,9 @@ export async function showZapRow(index: number): Promise<void> {
   if (view) await showMapView(view);
 }
 
-/** Goes back one row, or to the map before the first row. */
+/**
+ * Undo on the map: puts the map back in the state before the selected row.
+ * The map needs no server call, because each row holds the full map. A new
+ * request after an undo drops the rows after the selected row.
+ */
 export const undoZap = () => showZapRow(useZapStore.getState().index - 1);
-
-/** Goes forward one row. */
-export const redoZap = () => showZapRow(useZapStore.getState().index + 1);

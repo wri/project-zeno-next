@@ -34,6 +34,7 @@ import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-
 import { speechLangForLocale } from "../utils/speechLang";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import {
+  ZapBarActions,
   submitZap,
   useZapBusy,
   useZapMode,
@@ -376,6 +377,7 @@ export default function ChatInput({
             _focus={{ outline: "none", boxShadow: "none" }}
             _placeholder={{ color: disabled ? "gray.400" : "gray.600" }}
           />
+          <ZapBarActions dashboardId={zapDashboardId} />
           {sendButton}
         </Flex>
       ) : voiceInputEnabled && speech && speech.phase === "listening" ? (

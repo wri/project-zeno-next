@@ -17,10 +17,18 @@ import { usePromptQuota } from "./hooks/usePromptQuota";
 import useSidebarStore from "./store/sidebarStore";
 import { isAppRoute, isDashboardDetailRoute } from "./utils/threadNavigation";
 import { usePathname } from "@/src/shared/lib/router";
-import { ZapPanel, useZapMode } from "@/src/features/zap";
+import { ZapPanel, useZapMode, useZapPanelStore } from "@/src/features/zap";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // Intentionally narrower than the full-size panel (see FULLSIZE_CHAT_PANEL_WIDTH_PX).
+
+// The zap plan card opens and closes above the prompt bar.
+const zapCardMotion = {
+  initial: { opacity: 0, height: 0 },
+  animate: { opacity: 1, height: "auto" },
+  exit: { opacity: 0, height: 0 },
+  transition: { duration: 0.22, ease: "easeInOut" },
+} as const;
 
 // Cap the scrollable message list at ~50vh per design (~440px on a 900px-tall
 // viewport). The compact panel is bottom-anchored and grows upward, so when the
@@ -60,7 +68,9 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       : isDashboardDetailRoute(pathname) && insightsPanelOpen
   );
 
+  // Zap mode is a prompt bar only. The plan card shows while zap works.
   const { active: zapMode } = useZapMode();
+  const zapCardOpen = useZapPanelStore((s) => s.open);
 
   const topCardRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -130,9 +140,19 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
         pointerEvents="auto"
       >
         {zapMode ? (
-          <Flex flexDir="column" {...cardStyle}>
-            <ZapPanel />
-          </Flex>
+          <AnimatePresence initial={false}>
+            {zapCardOpen && (
+              <motion.div
+                key="zap"
+                {...zapCardMotion}
+                style={{ overflow: "hidden" }}
+              >
+                <Flex flexDir="column" {...cardStyle}>
+                  <ZapPanel />
+                </Flex>
+              </motion.div>
+            )}
+          </AnimatePresence>
         ) : (
           <>
             {/* Top card: header + content. Base (bottom sheet): shrinkable so the

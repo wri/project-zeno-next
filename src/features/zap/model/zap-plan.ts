@@ -61,17 +61,12 @@ export interface ZapAddTemplateArgs {
   args: Record<string, unknown>;
 }
 
-/** `add_imagery`: build the mosaic, then add `widget` with its statistics. */
+/**
+ * `add_imagery`: add `widget`. `widget.config.imagery.mosaic_id` is the
+ * Sentinel-2 recipe token; the browser draws the scenes from it.
+ */
 export interface ZapAddImageryArgs {
   dashboard_id: string;
-  mosaic: {
-    source: string;
-    src_id: string;
-    target_date: string;
-    window_days: number;
-    max_cloud_cover: number;
-    max_items: number;
-  };
   widget: ZapWidgetBody;
 }
 
@@ -91,6 +86,8 @@ export interface ZapMoveArgs {
   widget_label: string;
   destination_label: string;
   patch: { section_id: string | null } & Record<string, unknown>;
+  /** The old section and position. Undo sends it to the same endpoint. */
+  undo_patch: { section_id: string | null } & Record<string, unknown>;
 }
 
 /** `resize`: send `patch` (the full config with the new `size`) to the widget. */
@@ -100,6 +97,8 @@ export interface ZapResizeArgs {
   widget_label: string;
   size: "single" | "double";
   patch: { config: Record<string, unknown> } & Record<string, unknown>;
+  /** The old config. Undo sends it to the same endpoint. */
+  undo_patch: { config: Record<string, unknown> } & Record<string, unknown>;
 }
 
 /** `rename`: send `patch` to the dashboard or to the section `section_id`. */
@@ -110,17 +109,19 @@ export interface ZapRenameArgs {
   old_title: string;
   title: string;
   patch: Record<string, unknown>;
+  /** The old name. Undo sends it to the same endpoint. */
+  undo_patch: Record<string, unknown>;
 }
 
-/** The body of a new widget at the position and in the section of an old one. */
+/** The body of a new widget in the section of an old one. */
 export interface ZapPlacedWidgetBody extends ZapWidgetBody {
   position?: number | null;
   section_id?: string | null;
 }
 
 /**
- * `change_period`: run `analyze` (a chart; null for a map), add `widget` at
- * the place of the old widget, then remove the old widget if `replace`.
+ * `change_period`: run `analyze` (a chart; null for a map), then add
+ * `widget` in the section of the old widget. The old widget stays.
  */
 export interface ZapChangePeriodArgs {
   dashboard_id: string;
@@ -129,20 +130,8 @@ export interface ZapChangePeriodArgs {
   dataset_name: string;
   old_start_date?: string | null;
   old_end_date?: string | null;
-  replace?: boolean;
   analyze?: ZapAddChartArgs["analyze"] | null;
   widget: ZapPlacedWidgetBody;
-}
-
-/** `remove`: a widget, or a section with or without its widgets. */
-export interface ZapRemoveArgs {
-  dashboard_id: string;
-  target_type: "widget" | "section";
-  widget_id?: string | null;
-  section_id?: string | null;
-  label: string;
-  delete_widgets?: boolean;
-  widget_labels?: string[];
 }
 
 type Step<K extends string, A> = {
@@ -162,12 +151,7 @@ export type ZapDashboardStep =
   | Step<"move", ZapMoveArgs>
   | Step<"resize", ZapResizeArgs>
   | Step<"rename", ZapRenameArgs>
-  | Step<"change_period", ZapChangePeriodArgs>
-  | Step<"remove", ZapRemoveArgs>;
-
-/** The step kinds that cannot be taken back, so they always wait for a confirmation. */
-export const isDestructiveStep = (step: ZapStep): boolean =>
-  step.kind === "remove" || step.kind === "change_period";
+  | Step<"change_period", ZapChangePeriodArgs>;
 
 /** One step of a plan. The client runs the steps in order. */
 export type ZapStep = ZapMapStep | ZapDashboardStep;
@@ -175,44 +159,20 @@ export type ZapStep = ZapMapStep | ZapDashboardStep;
 export const isMapStep = (step: ZapStep): step is ZapMapStep =>
   step.kind === "dataset" || step.kind === "area" || step.kind === "analysis";
 
-/** The path that gave the value of a decision. */
-export type ZapDecisionSource = "jev" | "clairic" | "code" | "user";
+/** The path that gave the value of a decision: the decider or a code rule. */
+export type ZapDecisionSource = "decider" | "code";
 
-/**
- * An other option of a decision. With a `value` (a dashboard edit), selecting
- * it sends the same prompt again with `choose: { [decision.key]: value }`.
- * Without a `value`, selecting it sends `label` as a new request.
- */
-export interface ZapDecisionOption {
-  label: string;
-  probability: number;
-  /** The option id, e.g. "widget:<id>". Absent before phase 5. */
-  value?: string | null;
-}
-
-/** One answer of the planner, shown under the plan. */
+/** One answer of the planner, shown in the details of the plan. */
 export interface ZapDecision {
   question: string;
   label: string;
   probability: number;
-  /** Sent by the phase 2 backend; absent on older backends. */
   source?: ZapDecisionSource | null;
-  /** The other top options, best first. Absent on older backends. */
-  options?: ZapDecisionOption[] | null;
-  /** False when the planner is not sure of the value. Absent on older backends. */
-  clear?: boolean | null;
-  /** The decision key for `choose`, e.g. "target". Absent before phase 5. */
-  key?: string | null;
-  /** The id of the selected option. Absent before phase 5. */
-  value?: string | null;
 }
 
-/** The options that the user selected, as `{ decision key: option value }`. */
-export type ZapChoose = Record<string, string>;
-
 /**
- * The state that the planner starts from. The older backend reads only
- * `dataset_id` and `area` and ignores the other fields. `page` selects the
+ * The state that the planner starts from. The backend keeps no state: the
+ * frontend sets these fields from the steps that it ran. `page` selects the
  * planner: absent or "map" for the map, "dashboard" for `dashboard_id`.
  */
 export interface ZapCurrent {
@@ -230,16 +190,11 @@ export interface ZapCurrent {
   last_section_ids?: string[] | null;
 }
 
+/** The steps to run at once, in order, and the answers of the decider. */
 export interface ZapPlan {
   steps: ZapStep[];
   decisions: ZapDecision[];
   notes: string[];
-  /** The state after the steps. Absent on older backends. */
-  state?: ZapCurrent | null;
-  /** 0: map, 1: dashboard addition, 2: needs a confirmation. Absent on older backends. */
-  tier?: number | null;
-  /** True when the steps must run only after the user confirms the plan. */
-  needs_confirmation?: boolean | null;
 }
 
 export type ZapStepStatus =
@@ -281,12 +236,8 @@ function canopyOf(dataset: DatasetInfo): number | null {
   return typeof value === "number" ? value : null;
 }
 
-/**
- * The map state after a plan. The phase 2 backend sends it as `plan.state`.
- * An older backend does not, so it is made from `current` and the steps.
- */
+/** The map state after a plan, made from `current` and the steps. */
 export function stateAfter(current: ZapCurrent, plan: ZapPlan): ZapCurrent {
-  if (plan.state) return plan.state;
   let next: ZapCurrent = { ...current };
   for (const step of plan.steps) {
     if (!isMapStep(step)) continue;

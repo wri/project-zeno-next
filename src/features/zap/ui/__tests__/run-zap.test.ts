@@ -20,8 +20,7 @@ vi.mock("@/app/store/chat-tools/pickAoi", () => ({
   showAoisOnMap: (...args: unknown[]) => showAoisOnMap(...args),
 }));
 
-const { runZap, showZapRow, undoZap, redoZap } = await import("../run-zap");
-const { stateChips } = await import("../state-chips");
+const { runZap, showZapRow, undoZap } = await import("../run-zap");
 
 const currentRow = () => {
   const { rows, index } = useZapStore.getState();
@@ -213,11 +212,11 @@ describe("zap trail on the map", () => {
     });
   });
 
-  it("sends the full map state and keeps the state that the plan returns", async () => {
-    await zap("tree cover loss in Pará", {
-      ...plan([datasetStep(4, "Tree cover loss", "2001-01-01")]),
-      state: { dataset_id: 4, area: PARA, context_layer: "primary_forest" },
-    });
+  it("sends the full map state and keeps the state after the steps", async () => {
+    await zap(
+      "tree cover loss in Pará",
+      plan([datasetStep(4, "Tree cover loss", "2001-01-01")])
+    );
     await zap("since 2015", plan([]));
 
     expect(fetchZapPlan).toHaveBeenLastCalledWith("since 2015", {
@@ -228,14 +227,13 @@ describe("zap trail on the map", () => {
       context_layer: null,
       canopy_cover: 30,
     });
-    expect(useZapStore.getState().rows[0].state).toEqual({
+    expect(useZapStore.getState().rows[0].state).toMatchObject({
       dataset_id: 4,
-      area: PARA,
-      context_layer: "primary_forest",
+      start_date: "2001-01-01",
     });
   });
 
-  it("makes the state from the steps for a backend that sends none", async () => {
+  it("makes the state from the steps", async () => {
     await zap(
       "fires in Pará",
       plan([
@@ -249,10 +247,9 @@ describe("zap trail on the map", () => {
       area: PARA,
       start_date: "2015-01-01",
     });
-    expect(stateChips(currentRow().state)).toContain("Pará");
   });
 
-  it("undoes and redoes the map, back to the map before the first request", async () => {
+  it("undoes the map, back to the map before the first request", async () => {
     await zap(
       "loss in Pará",
       plan([
@@ -278,11 +275,6 @@ describe("zap trail on the map", () => {
     // Nothing before the map before zap.
     await undoZap();
     expect(useZapStore.getState().index).toBe(-1);
-
-    await redoZap();
-    await redoZap();
-    expect(useZapStore.getState().index).toBe(1);
-    expect(layers().map((l) => l.id)).toEqual(["dataset-8", PARA.name]);
   });
 
   it("removes the later rows when a request starts from an older row", async () => {

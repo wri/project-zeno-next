@@ -23,17 +23,15 @@ interface ZapDashboardState extends ZapDashboardTrail {
   open: (dashboardId: string) => void;
   start: (prompt: string) => void;
   addRow: (row: ZapDashboardRow) => void;
+  /** Removes a row, e.g. after undo. The dashboard does not change. */
+  removeRow: (rowId: string) => void;
   setStep: (rowId: string, step: number, status: ZapStepStatus) => void;
   updateRow: (
     rowId: string,
     change: (row: ZapDashboardRow) => Partial<ZapDashboardRow>
   ) => void;
-  /** Shows the plan of a row. It does not change the dashboard. */
-  select: (index: number) => void;
   setStatus: (status: ZapStatus) => void;
   fail: (error: string) => void;
-  /** Removes the trail of the open dashboard. The dashboard does not change. */
-  reset: () => void;
 }
 
 const idle = { prompt: "", status: "idle" as ZapStatus, error: null };
@@ -50,6 +48,8 @@ const useZapDashboardStore = create<ZapDashboardState>((set, get) => ({
   start: (prompt) => set({ prompt, status: "planning", error: null }),
   addRow: (row) =>
     set((state) => ({ ...addDashboardRow(state, row), prompt: "" })),
+  removeRow: (rowId) =>
+    set((state) => ({ rows: state.rows.filter((row) => row.id !== rowId) })),
   setStep: (rowId, step, status) =>
     get().updateRow(rowId, (row) => ({
       stepStatus: row.stepStatus.map((s, i) => (i === step ? status : s)),
@@ -60,13 +60,8 @@ const useZapDashboardStore = create<ZapDashboardState>((set, get) => ({
         row.id === rowId ? { ...row, ...change(row) } : row
       ),
     })),
-  select: (index) =>
-    set((state) =>
-      index >= 0 && index < state.rows.length ? { index } : state
-    ),
   setStatus: (status) => set({ status }),
   fail: (error) => set({ status: "error", error, prompt: "" }),
-  reset: () => set({ ...idle, ...EMPTY_DASHBOARD_TRAIL }),
 }));
 
 // Keep each dashboard trail in session storage, apart from the map trail.
