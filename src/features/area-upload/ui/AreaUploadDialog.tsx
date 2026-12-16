@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Box,
   Button,
@@ -10,6 +8,8 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
+
+import { Trans, useTranslation } from "@/src/shared/lib/i18n";
 
 import type { UploadedAreas } from "../model/uploaded-areas";
 import { AreaUploadDropzone } from "./AreaUploadDropzone";
@@ -30,6 +30,7 @@ export function AreaUploadDialog({
   onOpenChange: (open: boolean) => void;
   onUploaded: (result: UploadedAreas) => void;
 }) {
+  const { t } = useTranslation();
   const upload = useAreaUpload();
   const { file, isUploading, clear } = upload;
 
@@ -59,11 +60,16 @@ export function AreaUploadDialog({
       onOpenChange={(e) => requestOpenChange(e.open)}
     >
       <Portal>
+        {/* Dims the exploration panels, so the dialog doesn't read as part
+            of the column it opens beside. Matches the composer's picker. */}
+        <Dialog.Backdrop backdropFilter="blur(2px)" />
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
               <Dialog.Title>
-                {isUploading ? "Uploading Area..." : "Upload Area"}
+                {isUploading
+                  ? t("areaUpload.title.uploading")
+                  : t("areaUpload.title")}
               </Dialog.Title>
             </Dialog.Header>
             <Dialog.Body
@@ -76,15 +82,18 @@ export function AreaUploadDialog({
               <AreaUploadDropzone upload={upload} />
               <Box color="fg.muted" fontSize="xs">
                 <Text>
-                  By uploading data you agree to the{" "}
-                  <Link
-                    href="https://www.wri.org/about/legal/general-terms-use"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    terms of use
-                  </Link>
-                  .
+                  <Trans
+                    i18nKey="areaUpload.terms"
+                    components={{
+                      a: (
+                        <Link
+                          href="https://www.wri.org/about/legal/general-terms-use"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        />
+                      ),
+                    }}
+                  />
                 </Text>
               </Box>
             </Dialog.Body>
@@ -95,17 +104,17 @@ export function AreaUploadDialog({
                   colorPalette="gray"
                   disabled={isUploading}
                 >
-                  Cancel
+                  {t("areaUpload.cancel")}
                 </Button>
               </Dialog.ActionTrigger>
               <Button
                 onClick={() => void handleUpload()}
                 disabled={!file || isUploading}
                 loading={isUploading}
-                loadingText="Uploading..."
+                loadingText={t("areaUpload.uploading")}
                 colorPalette="primary"
               >
-                <UploadSimpleIcon /> Upload
+                <UploadSimpleIcon /> {t("areaUpload.upload")}
               </Button>
             </Dialog.Footer>
             <Dialog.CloseTrigger asChild>

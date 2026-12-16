@@ -5,31 +5,17 @@ import {
   InsightWidget,
 } from "@/app/types/chat";
 import useMapStore from "../mapStore";
-import {
-  getDatasetLayerContextProps,
-  buildDatasetLayers,
-  toLayerEntries,
-} from "@/app/utils/datasetLayerContext";
+import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 
 /**
- * Show a dataset on the map. The visible layer IS the scope: replaces any
+ * Shows a dataset on the map. The visible layer IS the scope: replaces any
  * existing dataset layers and adds this dataset's main + context sub-layers.
  * Shared by pick_dataset and zap mode.
  */
 export function addDatasetToMap(dataset: DatasetInfo) {
-  const layerContextProps = getDatasetLayerContextProps(dataset);
-  const { addLayer, removeLayer, layers } = useMapStore.getState();
-  layers
-    .filter((l) => typeof l.datasetId === "number")
-    .forEach((l) => removeLayer(l.id));
-  buildDatasetLayers({
-    datasetId: dataset.dataset_id,
-    layerName: dataset.dataset_name,
-    tileUrl: dataset.tile_url,
-    layers: toLayerEntries(dataset.layers, dataset.dataset_id),
-    selectedLayerName: dataset.selected_layer,
-    ...layerContextProps, // contextLayer / parameters / start+end dates
-  }).forEach(addLayer);
+  const { addLayer, removeDatasetLayers } = useMapStore.getState();
+  removeDatasetLayers();
+  datasetMapLayers(dataset).forEach(addLayer);
 }
 
 export function pickDatasetTool(

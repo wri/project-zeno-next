@@ -1,5 +1,3 @@
-"use client";
-
 import { StackPlusIcon } from "@phosphor-icons/react";
 import {
   Box,
@@ -12,12 +10,12 @@ import {
   Badge,
   Flex,
 } from "@chakra-ui/react";
-import { Link } from "@/app/lib/router";
+import { Link } from "@/src/shared/lib/router";
 
 import PageHeader from "@/app/components/PageHeader";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
 import Map from "@/app/components/Map";
-import ChatStatusInfo from "@/app/components/ChatStatusInfo";
+import ChatStatusInfo from "@/src/shared/ui/ChatStatusInfo";
 import { LayerMenu } from "@/app/components/ContextMenu";
 
 import { Legend } from "@/app/components/legend/Legend";

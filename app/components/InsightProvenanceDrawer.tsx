@@ -1,4 +1,3 @@
-"use client";
 import {
   Box,
   Drawer,
@@ -27,7 +26,7 @@ import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vs } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   buildProvenanceMarkdown,
   provenanceFilename,
@@ -44,13 +43,9 @@ interface InsightProvenanceDrawerProps {
 // Helper to safely decode base64 strings (utf-8)
 function safeBase64Decode(str: string): string {
   try {
-    if (typeof window === "undefined") {
-      return Buffer.from(str, "base64").toString("utf8");
-    } else {
-      const binary = atob(str);
-      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
-    }
+    const binary = atob(str);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
   } catch {
     // Return original string if decoding fails
     return str;
@@ -124,8 +119,18 @@ function extractDataUrls(code: string): string[] {
 
 // --- Components ---
 
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const { copy, copied } = useClipboard({ value });
+  return (
+    <Tooltip content="Copy">
+      <IconButton size="xs" variant="outline" onClick={copy} aria-label={label}>
+        {copied ? <Check /> : <Copy />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 function CodeBlockViewer({ code, step }: { code: string; step?: number }) {
-  const { copy, copied } = useClipboard({ value: code });
   const [downloading, setDownloading] = useState(false);
 
   const dataUrls = useMemo(() => extractDataUrls(code), [code]);
@@ -202,16 +207,7 @@ function CodeBlockViewer({ code, step }: { code: string; step?: number }) {
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip content="Copy">
-            <IconButton
-              size="xs"
-              variant="outline"
-              onClick={copy}
-              aria-label="Copy code"
-            >
-              {copied ? <Check /> : <Copy />}
-            </IconButton>
-          </Tooltip>
+          <CopyButton value={code} label="Copy code" />
         </Flex>
       </Flex>
       <Box m={0} p={0} bg="white" overflowX="auto">
@@ -433,18 +429,10 @@ export default function InsightProvenanceDrawer({
                                   </Text>
                                 </Flex>
                                 <Flex gap={2}>
-                                  <Tooltip content="Copy">
-                                    <IconButton
-                                      size="xs"
-                                      variant="outline"
-                                      onClick={() =>
-                                        navigator.clipboard.writeText(content)
-                                      }
-                                      aria-label="Copy output"
-                                    >
-                                      <Copy />
-                                    </IconButton>
-                                  </Tooltip>
+                                  <CopyButton
+                                    value={content}
+                                    label="Copy output"
+                                  />
                                 </Flex>
                               </Flex>
                               <Box

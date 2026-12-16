@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 pnpm dev              # Start dev server at localhost:3000
-pnpm build            # Production build (Turbopack)
+pnpm build            # Production build (Vite)
 pnpm lint             # ESLint
 pnpm format           # Prettier write
 pnpm format:check     # Prettier check (used in CI)
@@ -22,7 +22,7 @@ Run a single test file:
 pnpm test app/utils/__tests__/formatText.test.ts
 ```
 
-CI runs `format:check → lint → typecheck → build` in that order. All four must pass before merge.
+CI runs `format:check → lint → test:arch`, `typecheck` in parallel, then `build`. All must pass before merge. `pnpm test` is not run in CI, so run it locally.
 
 The pre-commit hook (Husky + lint-staged) runs ESLint and Prettier automatically on staged files. The pre-push hook runs `pnpm format:check` on the full repo (same as CI). **Do not bypass hooks with `--no-verify`.**
 
@@ -37,13 +37,19 @@ NEXT_PUBLIC_LANDING_PAGE_VERSION=    # "closed" | "limited" | "public"
 NEXT_PUBLIC_ENABLE_DEBUG_TOOLS=      # Set to true to enable /chart-debug
 ```
 
-`NEXT_PUBLIC_API_HOST` is not in `.env.example` but can be set to override the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `app/config/api.ts`). Useful when running the backend locally.
+Env vars keep the `NEXT_PUBLIC_` prefix: Vite only exposes variables matching `envPrefix` in `vite.config.ts`, and reads them via `import.meta.env`. `.env.example` also lists optional overrides, e.g. `NEXT_PUBLIC_API_HOST` for the backend URL (defaults to `https://api.staging.globalnaturewatch.org` in `src/shared/config/api.ts`), useful when running the backend locally.
 
 ## Chart Debug Page
 
 `/chart-debug` renders all chart/table widget fixtures with fake data. Use it to QA chart rendering, axis labels, tooltips, export, fullscreen, and the provenance drawer without needing the AI backend. Requires `NEXT_PUBLIC_ENABLE_DEBUG_TOOLS=true`.
 
 ## Architecture
+
+### Routing
+
+Vite + React Router v7 (data mode). `src/app/routes.tsx` holds the route table (each page under `app/` is a lazy route) and `src/app/main.tsx` mounts it. `src/shared/lib/router` is the only routing API (`Link`, `useRouter`, `useSearchParams`, `usePathname`, `useParams`, with Next-style signatures); importing `react-router` directly anywhere else is a lint error.
+
+`/` and `/amazonia` are prerendered to static HTML at build time (`src/app/entry-server.tsx` + `scripts/prerender.mjs`) and hydrated in the browser; every other route gets the empty shell (`dist/_spa.html`). Code on those two pages must not touch `window`, `document` or storage while rendering (use effects); `src/app/__tests__/prerender.test.tsx` fails if it does.
 
 ### Layout
 
@@ -66,13 +72,13 @@ All state lives in Zustand stores under `app/store/`:
 | `mapStore`     | MapLibre ref, layers (via `layerManagerSlice`), TerraDraw, flyTo — the AOI + dataset query context     |
 | `authStore`    | Auth status, token, prompt usage quota (read from `X-Prompts-Used`/`X-Prompts-Quota` response headers) |
 | `sidebarStore` | Sidebar open/closed, thread list                                                                       |
-| `promptStore`  | Welcome prompt suggestions (read from `public/welcome-prompts.json`)                                   |
+| `promptStore`  | Landing prompt suggestions (English `chat.samplePrompt.*` catalog keys)                                |
 
 **Key pattern:** tool handlers write to stores imperatively via `.getState()` (outside React); components read reactively via hooks. See `pickAoi.ts` as the canonical example.
 
 ### API Client
 
-`app/lib/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly (not through a Next.js route handler). The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
+`src/shared/api/api-client.ts` exports `apiFetch(path, init)`, which calls the FastAPI backend directly. The base URL is `NEXT_PUBLIC_API_HOST`. Auth token is stored in `localStorage` under the key `auth_token` and attached as `Authorization: Bearer <token>`.
 
 ### Chat Stream Pipeline
 
@@ -103,7 +109,7 @@ Each NDJSON line is a `LangChainResponse` with shape `{ node, timestamp, update 
 | `generate_insights`              | `generateInsightsTool` | Pushes `InsightWidget[]` into `insightStore`; adds static assistant message to chat                               |
 | `pick_aoi`                       | `pickAoiTool`          | Fetches geometry via `/api/geometry/:source/:srcId`, registers in `mapStore.geoJsonRegistry`, flies map to bounds |
 | `pick_dataset`                   | `pickDatasetTool`      | Creates a `dataset-card` widget; adds the dataset's layer(s) to `mapStore` (replacing any prior dataset layer)    |
-| `pull_data`                      | `pullDataTool`         | No-op — reasoning component in the UI handles display                                                             |
+| `pull_data`                      | `pullDataTool`         | When it analysed another date range, moves the dataset layer's tiles and dates on the map to it, in place         |
 
 Adding a new tool requires: (1) a handler in `app/store/chat-tools/`, (2) a `dispatch` branch in `processStreamMessage` in `chatStore.ts`, and (3) an entry in `app/lib/tool-display.ts` (active label + error message).
 
@@ -154,6 +160,15 @@ The client aborts the fetch after 310 seconds (5 min 10 sec) — slightly longer
 - Environment is `node` (no DOM/jsdom). Zustand stores are fully testable via `.getState()` directly — no React needed.
 - Zustand stores are module-level singletons. When testing stores, call their reset/clear action in `beforeEach` to prevent state bleeding between tests.
 - The `@/` path alias is configured in `vitest.config.ts` to match `tsconfig.json`.
+
+### PR Titles
+
+A PR title links the work to Jira; it is not a commit message. Start it with the ticket key:
+`PZB-1234: <summary>`. For several tickets use `PZB-1234, PZB-1240: <summary>`;
+for work with no ticket use `NO-TICKET: <summary>`. A CI check fails the PR otherwise.
+The Commit Convention below applies to commits only. When squash-merging a PR with several
+commits, replace the pre-filled commit message in the squash-merge dialog (not the PR title)
+with a Conventional Commits message.
 
 ### Commit Convention
 

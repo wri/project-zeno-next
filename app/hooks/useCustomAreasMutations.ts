@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import {
   CustomAreaSchema,
   type CustomArea,
 } from "@/app/schemas/api/custom_areas/get";
+import { renameCustomArea } from "@/app/utils/renameCustomArea";
+import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 
 async function updateCustomAreaName(
   areaId: string,
@@ -37,8 +39,11 @@ export function useCustomAreasUpdate() {
   const mutation = useMutation({
     mutationFn: ({ areaId, name }: { areaId: string; name: string }) =>
       updateCustomAreaName(areaId, name),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customAreas"] });
+    onSuccess: (area) => {
+      // The query refetch updates the areas list; the map, the analysis
+      // selection and chat area cards hold their own copies of the name.
+      renameCustomArea(area);
+      queryClient.invalidateQueries({ queryKey: USER_AOIS_QUERY_KEY });
     },
   });
 
@@ -55,7 +60,7 @@ export function useCustomAreasDelete() {
   const mutation = useMutation({
     mutationFn: (areaId: string) => deleteCustomArea(areaId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customAreas"] });
+      queryClient.invalidateQueries({ queryKey: USER_AOIS_QUERY_KEY });
     },
   });
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Box, CloseButton, Flex, Icon, Link, Text } from "@chakra-ui/react";
 import { ArrowSquareOutIcon, TreeIcon } from "@phosphor-icons/react";
@@ -11,7 +9,7 @@ import {
   SYSTEM_BANNER_LINK_URL,
   SYSTEM_BANNER_PREVIEW_NOTE,
   SYSTEM_BANNER_STORAGE_KEY,
-} from "@/app/constants/system-banner";
+} from "@/src/shared/config/system-banner";
 
 interface SystemBannerProps {
   /**

@@ -32,12 +32,6 @@ const defaultSink: InsightSink = {
  * TCLChartGenerator`), identified by its y-axis, which is titled as
  * "GHG Emissions from Tree Cover Loss" instead.
  */
-/** Year from a "yyyy-MM-dd" selection bound, for the YEARS parameter chip. */
-function isoYear(date: string | undefined): number | undefined {
-  const year = Number(date?.slice(0, 4));
-  return Number.isInteger(year) ? year : undefined;
-}
-
 function chartDatasetName(
   widget: { yAxis?: string },
   datasetName: string
@@ -121,24 +115,23 @@ export function useAnalysis(
       // Drive the shared insight-workspace skeleton (the direct flow doesn't go
       // through chatStore, which owns this flag for the generative flow).
       useChatStore.getState().setGeneratingInsight(true);
+      // File the result under the open conversation, if there is one. Before
+      // the first chat message there is no thread, and it stays the user's.
+      const request = {
+        ...selection,
+        threadId: useChatStore.getState().currentThreadId ?? undefined,
+      };
 
-      service.run(selection, controller.signal).then(
+      service.run(request, controller.signal).then(
         (analysisResult) => {
           setResult(analysisResult);
           setStatus("done");
-          // Carry the dataset and date range through as well as the area, so
-          // the workspace renders the full AREA / DATA / YEARS chip row rather
-          // than an area-only one.
+          // The chips show what the stored insight records it was run on,
+          // not the selection that asked for it.
           const rawWidgets = chartsToWidgets(
             analysisResult.charts,
-            analysisResult.params
-              ? {
-                  areas: [analysisResult.params.name],
-                  dataset: selection.dataset.name,
-                  startYear: isoYear(selection.startDate),
-                  endYear: isoYear(selection.endDate),
-                }
-              : undefined
+            analysisResult.id,
+            analysisResult.analysisInputs
           );
           // A curated chart takes the title the design names it. Everything
           // else gets "{dataset} in {location}", when the dataset's name is

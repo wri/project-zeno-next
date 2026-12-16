@@ -2,13 +2,13 @@
 import { renderHook, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
 const push = vi.fn();
-vi.mock("@/app/lib/router", async (importOriginal) => ({
+vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useRouter: () => ({ push }),
 }));
@@ -24,9 +24,12 @@ vi.mock("@/src/features/analysis", async (importOriginal) => ({
   useAnalysis: () => ({ run: runDirectAnalysis, status: analysisStatus }),
 }));
 
-const createAreaAsync = vi.fn().mockResolvedValue({});
-vi.mock("@/app/hooks/useCustomAreasCreate", () => ({
-  useCustomAreasCreate: () => ({ createAreaAsync, isCreating: false }),
+const saveAoiAsync = vi.fn().mockResolvedValue({});
+let userAois: { source: string; src_id: string }[] = [];
+vi.mock("@/src/entities/user-aoi", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSaveUserAoi: () => ({ saveUserAoiAsync: saveAoiAsync, isSaving: false }),
+  useUserAois: () => ({ data: userAois }),
 }));
 
 const createDashboardForArea = vi.fn();
@@ -44,8 +47,8 @@ vi.mock("@/src/features/dashboards", () => ({
   },
 }));
 
-import { toaster } from "@/app/components/ui/toaster";
-import { isViewOnlyDataset } from "@/app/constants/datasets";
+import { toaster } from "@/src/shared/ui/toaster";
+import { DATASET_CARDS } from "@/app/constants/datasets";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
@@ -95,6 +98,7 @@ const render = (override: Partial<typeof target> | null = {}) =>
 describe("useAoiActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    userAois = [];
     analysisStatus = "idle";
     dashboardHookState = {
       existing: null,
@@ -138,6 +142,17 @@ describe("useAoiActions", () => {
 
   it("cannot save an area the user already owns", () => {
     expect(render({ source: "custom" }).result.current?.canSaveArea).toBe(
+      false
+    );
+  });
+
+  it("cannot save an area already in the user's areas", () => {
+    userAois = [{ source: "gadm", src_id: "BRA.16_1" }];
+    expect(render().result.current?.canSaveArea).toBe(false);
+  });
+
+  it("cannot save an area without a src id", () => {
+    expect(render({ srcId: undefined }).result.current?.canSaveArea).toBe(
       false
     );
   });
@@ -293,15 +308,19 @@ describe("useAoiActions", () => {
   });
 
   it("withholds View Analysis for a view-only dataset", () => {
-    expect(isViewOnlyDataset(13)).toBe(true);
+    // Taken from the catalogue rather than hard-coded: an id can stop being
+    // view-only (dataset 13 did when it became an LGMS supporting layer).
+    const viewOnly = DATASET_CARDS.find((c) => c.viewOnly);
+    expect(viewOnly).toBeDefined();
+    const datasetId = viewOnly!.dataset_id;
     useMapStore.setState({
       layers: [
         {
-          id: "dataset-13",
+          id: `dataset-${datasetId}`,
           name: "View-only layer",
           type: "raster",
           visible: true,
-          datasetId: 13,
+          datasetId,
         },
       ],
     });
@@ -354,34 +373,40 @@ describe("useAoiActions", () => {
     expect(runDirectAnalysis).not.toHaveBeenCalled();
   });
 
-  it("saves the area from its registered geometry", async () => {
-    useMapStore.setState({
-      geoJsonRegistry: [
-        {
-          // Registered with the map's layer id casing, not the selection's.
-          ref: { name: "Paraná, Brazil", source: "GADM" },
-          data: { type: "Feature", properties: {}, geometry: polygon },
-        },
-      ],
-    });
+  it("saves the area by reference to its source area, not as geometry", async () => {
     const { result } = render();
 
     await act(() => result.current!.saveArea());
 
-    expect(createAreaAsync).toHaveBeenCalledWith({
-      name: "Paraná, Brazil",
-      geometries: [polygon],
+    expect(saveAoiAsync).toHaveBeenCalledWith({
+      source: "gadm",
+      src_id: "BRA.16_1",
     });
   });
 
-  it("warns instead of saving when no geometry is registered", async () => {
+  it("explains rather than saves an area without a backend id", async () => {
+    const { result } = render({ srcId: undefined });
+
+    await act(() => result.current!.saveArea());
+
+    expect(saveAoiAsync).not.toHaveBeenCalled();
+    expect(toaster.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "error" })
+    );
+  });
+
+  it("says so when the area was already saved", async () => {
+    saveAoiAsync.mockRejectedValueOnce(
+      Object.assign(new Error("Area is already in your areas"), {
+        status: 409,
+      })
+    );
     const { result } = render();
 
     await act(() => result.current!.saveArea());
 
-    expect(createAreaAsync).not.toHaveBeenCalled();
     expect(toaster.create).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "error" })
+      expect.objectContaining({ title: "Already in your areas" })
     );
   });
 
@@ -417,6 +442,11 @@ describe("useAoiActions", () => {
           name: "Paraná, Brazil",
           type: "geojson",
           visible: true,
+          // As VectorAreasLayer builds it: the layer's ref is its entry's, so
+          // removing the layer drops the entry.
+          featureRefs: [
+            { name: "Paraná, Brazil", source: "GADM", srcId: "BRA.16_1" },
+          ],
         },
       ],
       geoJsonRegistry: [
@@ -424,8 +454,9 @@ describe("useAoiActions", () => {
           // "GADM", the map layer id, is what VectorAreasLayer actually
           // registers; the selection carries the lowercased "gadm". Using the
           // production casing here is the point of this fixture.
-          ref: { name: "Paraná, Brazil", source: "GADM" },
+          ref: { name: "Paraná, Brazil", source: "GADM", srcId: "BRA.16_1" },
           data: { type: "Feature", properties: {}, geometry: polygon },
+          srcId: "BRA.16_1",
         },
       ],
     });

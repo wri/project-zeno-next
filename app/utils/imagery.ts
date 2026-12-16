@@ -1,11 +1,30 @@
 import { format, parseISO } from "date-fns";
+import {
+  buildDatesParam,
+  formatDateRange,
+} from "@/src/shared/lib/format-year-range/format-year-range";
 
 import type { ImageryInfo, ImageryProvider } from "@/app/types/chat";
 import type {
   ImageryLegendGroup,
   LegendParam,
 } from "@/app/components/legend/types";
-import type { Layer } from "@/app/store/layerManagerSlice";
+import type { Layer, Sentinel2Search } from "@/app/store/layerManagerSlice";
+import {
+  CAPTURE_STATUS_COPY,
+  DEFAULT_MAX_CLOUD_COVER,
+  decodeRecipe,
+  droppedByLimits,
+  SORT_LABELS,
+  type CaptureStatus,
+  type Scene,
+  type SceneSummary,
+  type Sentinel2Request,
+} from "@/src/features/imagery";
+import {
+  PLANET_METADATA,
+  type ImageryMetadata,
+} from "@/app/constants/planet-metadata";
 
 /**
  * Metadata driving an imagery legend entry — the ImageryState payload the
@@ -84,6 +103,54 @@ export function toImageryMeta(meta: ImageryLegendMeta): ImageryMeta {
   };
 }
 
+/**
+ * What a map layer keeps of its imagery payload: the parsed metadata plus the
+ * mosaic id the legend and `view_context` identify it by. Built once where a
+ * payload enters (`toLayerImagery`, `sentinel2Imagery`).
+ */
+export type LayerImagery = ImageryMeta & { mosaicId: string };
+
+/** The layer's imagery from a wire payload (the agent's, or a saved widget's). */
+export function toLayerImagery(
+  info: ImageryLegendMeta & { mosaic_id: string }
+): LayerImagery {
+  return { ...toImageryMeta(info), mosaicId: info.mosaic_id };
+}
+
+/** The imagery with the acquired dates and counts of a scene search. */
+export function withSceneSummary(
+  imagery: LayerImagery,
+  summary: SceneSummary
+): LayerImagery {
+  return {
+    ...imagery,
+    itemCount: summary.itemCount,
+    startDate: summary.startDate,
+    endDate: summary.endDate,
+    meanCloudCover: summary.meanCloudCover,
+  };
+}
+
+/**
+ * The imagery of a client-rendered Sentinel-2 capture: the request's values,
+ * and the search's dates and counts once it has run.
+ */
+export function sentinel2Imagery(
+  request: Sentinel2Request,
+  token: string,
+  summary?: SceneSummary
+): LayerImagery {
+  const imagery: LayerImagery = {
+    provider: "sentinel-2",
+    mosaicId: token,
+    targetDate: request.targetDate,
+    windowDays: request.windowDays,
+    maxCloudCover: request.maxCloudCover,
+    aoiNames: request.aoiNames,
+  };
+  return summary ? withSceneSummary(imagery, summary) : imagery;
+}
+
 const IMAGERY_TOOL_NAMES: readonly string[] = [
   "show_imagery",
   "show_planet_imagery",
@@ -98,22 +165,37 @@ export const IMAGERY_LEGEND_GROUP_ID = "imagery-group";
 export const IMAGERY_LAYER_NAME = "Satellite Imagery";
 
 /** Per-provider display strings: legend subtitle, the mosaic noun that opens
- * the info-popover sentence, and the imagery attribution. */
+ * the info-popover sentence, and the imagery attribution. A provider with
+ * `metadata` gets the full info dialog instead of the popover. */
 const PROVIDER_DISPLAY: Record<
   ImageryProvider,
-  { subtitle: string; mosaicNoun: string; attribution: string }
+  {
+    name: string;
+    subtitle: string;
+    mosaicNoun: string;
+    attribution: string;
+    metadata?: ImageryMetadata;
+  }
 > = {
   "sentinel-2": {
+    name: "Sentinel-2",
     subtitle: "Sentinel-2 · True-colour",
     mosaicNoun: "Sentinel-2 true-colour mosaic",
     attribution: "Contains modified Copernicus Sentinel data",
   },
   planet: {
+    name: "Planet",
     subtitle: "Planet · Monthly mosaic",
     mosaicNoun: "Planet monthly true-colour mosaic",
     attribution: "Imagery © Planet Labs PBC",
+    metadata: PLANET_METADATA,
   },
 };
+
+/** The search window as shown to the user, e.g. "±30 days". */
+function windowLabel(windowDays: number): string {
+  return `±${windowDays} days`;
+}
 
 function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
@@ -128,10 +210,6 @@ export function imagerySubtitle(provider: ImageryProvider): string {
 export function imageryAttribution(provider: ImageryProvider): string {
   return providerDisplay(provider).attribution;
 }
-
-// Backend default for show_imagery's max_cloud_cover; anything above it
-// means the agent loosened the search and clouds are expected.
-export const IMAGERY_DEFAULT_MAX_CLOUD_COVER = 20;
 
 export function imageryLayerId(mosaicId: string): string {
   return `${IMAGERY_LAYER_ID_PREFIX}${mosaicId}`;
@@ -149,21 +227,13 @@ function formatImageryDate(isoDate: string): string {
   }
 }
 
-// Compact acquired-date range, e.g. "May 28 – Jun 3, 2026": the start date's
-// year is elided within a single year so the chip survives the dashboard
-// legend's 300px width without truncating away the end date.
+// Compact acquired-date range, e.g. "May 28 – Jun 3, 2026", shared with the
+// dataset legend's DATES chip.
 function formatImageryDateRange(startIso: string, endIso: string): string {
-  try {
-    const start = parseISO(startIso);
-    const end = parseISO(endIso);
-    const startLabel =
-      format(start, "yyyy") === format(end, "yyyy")
-        ? format(start, "MMM d")
-        : format(start, "MMM d, yyyy");
-    return `${startLabel} – ${format(end, "MMM d, yyyy")}`;
-  } catch {
-    return `${formatImageryDate(startIso)} – ${formatImageryDate(endIso)}`;
-  }
+  return (
+    formatDateRange(startIso, endIso) ??
+    `${formatImageryDate(startIso)} – ${formatImageryDate(endIso)}`
+  );
 }
 
 /** Capture-row date per the Figma spec, e.g. "15 Jun 2026". */
@@ -188,16 +258,12 @@ export function imageryLayerTitle(targetDate?: string): string {
 export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
   const params: LegendParam[] = [];
   if (meta.startDate && meta.endDate) {
-    params.push({
-      label: "DATES",
-      value: formatImageryDateRange(meta.startDate, meta.endDate),
-      // Wide enough for a cross-year range ("Dec 28, 2025 – Jan 4, 2026");
-      // the default 15ch would hide the end date behind an ellipsis.
-      maxValueWidth: "26ch",
-    });
+    params.push(
+      buildDatesParam(formatImageryDateRange(meta.startDate, meta.endDate))
+    );
   }
   if (meta.windowDays !== undefined) {
-    params.push({ label: "WINDOW", value: `±${meta.windowDays} days` });
+    params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
   }
   if (meta.maxCloudCover !== undefined) {
     params.push({ label: "CLOUD", value: `< ${meta.maxCloudCover}%` });
@@ -233,16 +299,179 @@ export function imageryLegendInfo(meta: ImageryMeta): string {
 export function imageryCloudNote(meta: ImageryMeta): string | undefined {
   if (
     meta.maxCloudCover === undefined ||
-    meta.maxCloudCover <= IMAGERY_DEFAULT_MAX_CLOUD_COVER
+    meta.maxCloudCover <= DEFAULT_MAX_CLOUD_COVER
   ) {
     return undefined;
   }
   return `Searched with a loosened cloud-cover limit (${meta.maxCloudCover}%) — imagery may contain clouds.`;
 }
 
-/** Capture-row meta line, e.g. "cloud <50% · 9 scenes". */
+/**
+ * Capture-row date, e.g. "15 Jun 2026". A Planet capture is a whole-month
+ * mosaic, so it is labelled by its month ("Aug 2026") from the start date:
+ * its target date is only the day the agent asked for, and is null when the
+ * agent asked for the latest mosaic.
+ */
+export function captureDateLabel(meta: ImageryMeta): string {
+  if (meta.provider === "planet" && meta.startDate) {
+    try {
+      return format(parseISO(meta.startDate), "MMM yyyy");
+    } catch {
+      return meta.startDate;
+    }
+  }
+  return meta.targetDate ? formatCaptureDate(meta.targetDate) : "";
+}
+
+export interface ImageryZoomTarget {
+  zoom: number;
+  /** Centre of the newest visible capture's AOI bounds, [lng, lat]. */
+  center?: [number, number];
+}
+
+/**
+ * Where to zoom so the visible imagery renders, while the map is zoomed out
+ * past it. MapLibre draws nothing for a raster below its minzoom (Planet's is
+ * 10), so the capture otherwise looks like it never loaded. Takes the highest
+ * floor so every visible capture renders, centred on the newest capture's
+ * bounds: the AOI the imagery was requested for. Undefined when all visible
+ * imagery already renders, or before the map has a zoom.
+ */
+export function imageryZoomTarget(
+  layers: Layer[],
+  zoom: number | undefined
+): ImageryZoomTarget | undefined {
+  if (zoom === undefined) return undefined;
+  // Newest first: showImageryTool orders the latest capture to the top.
+  const visible = layers.filter(
+    (l) => l.imagery && l.visible && l.minzoom !== undefined
+  );
+  if (visible.length === 0) return undefined;
+  const target = Math.max(...visible.map((l) => l.minzoom as number));
+  if (zoom >= target) return undefined;
+  const bounds = visible.find((l) => l.bounds)?.bounds;
+  return {
+    zoom: target,
+    center: bounds ? boundsExtent(bounds).center : undefined,
+  };
+}
+
+/**
+ * Longitude span and [lng, lat] centre of [west, south, east, north] bounds.
+ * Bounds crossing the antimeridian have west > east, so the span wraps
+ * through 180 rather than running the other way round the globe.
+ */
+function boundsExtent([west, south, east, north]: [
+  number,
+  number,
+  number,
+  number,
+]): { lonSpan: number; center: [number, number] } {
+  const lonSpan = west > east ? 360 - west + east : east - west;
+  let lonCenter = west + lonSpan / 2;
+  if (lonCenter > 180) lonCenter -= 360;
+  return { lonSpan, center: [lonCenter, (south + north) / 2] };
+}
+
+/**
+ * Fills a metadata citation's "[year of image]" (from the capture's date) and
+ * "[DATE]" (the access date) placeholders. A placeholder with no value to fill
+ * is left for the reader.
+ */
+export function imageryCitation(
+  template: string,
+  imageDate: string | undefined,
+  accessedOn: Date
+): string {
+  let year: string | undefined;
+  try {
+    year = imageDate ? format(parseISO(imageDate), "yyyy") : undefined;
+  } catch {
+    year = undefined;
+  }
+  return template
+    .replace("[year of image]", year ?? "[year of image]")
+    .replace("[DATE]", format(accessedOn, "d MMMM yyyy"));
+}
+
+/**
+ * Payload of an imagery-card chat widget: the streamed ImageryInfo plus,
+ * for tiler imagery, a single-tile preview. A client-rendered capture's
+ * card reads its live state (scenes, dates, thumbnail) from the map layer.
+ */
+export type ImageryCardData = ImageryInfo & { thumbnail_url?: string };
+
+// Tight acquired-date range for the chat card, e.g. "Jun 12–16" within one
+// month, "May 28 – Jun 3" across months, full dates across years.
+function formatCardDateRange(startIso: string, endIso: string): string {
+  try {
+    const start = parseISO(startIso);
+    const end = parseISO(endIso);
+    if (format(start, "yyyy-MM") === format(end, "yyyy-MM")) {
+      return format(start, "d") === format(end, "d")
+        ? format(start, "MMM d")
+        : `${format(start, "MMM d")}–${format(end, "d")}`;
+    }
+    if (format(start, "yyyy") === format(end, "yyyy")) {
+      return `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
+    }
+    return `${format(start, "MMM d, yyyy")} – ${format(end, "MMM d, yyyy")}`;
+  } catch {
+    return `${startIso} – ${endIso}`;
+  }
+}
+
+/**
+ * The Sentinel-2 request that an imagery payload's recipe token encodes, or
+ * null for tiler imagery (Planet, or a Sentinel-2 id that is not a recipe).
+ * A missing provider means Sentinel-2 (payloads from before project-zeno #800).
+ */
+export function clientImageryRequest(
+  info: Pick<ImageryInfo, "provider" | "mosaic_id" | "aoi_names">
+): Sentinel2Request | null {
+  if ((info.provider ?? "sentinel-2") !== "sentinel-2") return null;
+  return decodeRecipe(info.mosaic_id, info.aoi_names);
+}
+
+/**
+ * The chat card's caption, e.g. "Jun 12–16 · cloud <50% · Sentinel-2".
+ * Falls back to the target date when the acquired range is unknown; a
+ * client capture's search state replaces the dates while it has none.
+ */
+export function imageryCardDescription(
+  meta: ImageryMeta,
+  status?: CaptureStatus
+): string {
+  const parts: string[] = [];
+  const statusText =
+    status && status !== "ok" ? CAPTURE_STATUS_COPY[status].card : undefined;
+  if (statusText) {
+    parts.push(statusText);
+  } else if (meta.startDate && meta.endDate) {
+    parts.push(formatCardDateRange(meta.startDate, meta.endDate));
+  } else if (meta.targetDate) {
+    parts.push(formatImageryDate(meta.targetDate));
+  }
+  if (meta.maxCloudCover !== undefined) {
+    parts.push(`cloud <${meta.maxCloudCover}%`);
+  }
+  parts.push(providerDisplay(meta.provider).name);
+  return parts.join(" · ");
+}
+
+/**
+ * Capture-row meta line, e.g. "±30 days · cloud <50% · 9 scenes", or "Planet"
+ * for a Planet capture. The window tells apart two Sentinel-2 captures that
+ * an Edit made for the same date.
+ */
 export function captureMetaLabel(meta: ImageryMeta): string {
   const parts: string[] = [];
+  if (meta.provider === "planet") {
+    parts.push(providerDisplay(meta.provider).name);
+  }
+  if (meta.windowDays !== undefined) {
+    parts.push(windowLabel(meta.windowDays));
+  }
   if (meta.maxCloudCover !== undefined) {
     parts.push(`cloud <${meta.maxCloudCover}%`);
   }
@@ -255,7 +484,8 @@ export function captureMetaLabel(meta: ImageryMeta): string {
 /**
  * Builds the single "Satellite Imagery" legend group from the imagery map
  * layers (one per show_imagery capture, newest first in the layer array).
- * Summary fields come from the newest (live) capture. Returns null when
+ * Summary fields come from the live capture: the one on the map (one shows
+ * at a time, see selectImageryCapture), else the newest. Returns null when
  * there is nothing to show. Shared by the explorer legend hook and the
  * dashboard map-widget legend.
  */
@@ -265,27 +495,33 @@ export function buildImageryGroup(
 ): ImageryLegendGroup | null {
   if (imageryLayers.length === 0 && !updating) return null;
 
-  const live = imageryLayers[0];
-  const liveMeta = live?.imagery ? toImageryMeta(live.imagery) : undefined;
+  // -1 when nothing shows: the summary then follows the newest capture.
+  const shownIndex = imageryLayers.findIndex((l) => l.visible);
+  const liveIndex = Math.max(shownIndex, 0);
+  const live = imageryLayers[liveIndex];
+  const liveMeta = live?.imagery;
+  const liveSentinel2 = live?.sentinel2;
   const captures = imageryLayers.map((layer, index) => {
-    const meta = toImageryMeta(layer.imagery!);
+    const meta = layer.imagery!;
     return {
       layerId: layer.id,
       areaLabel: meta.aoiNames.join(", ") || layer.name,
-      dateLabel: meta.targetDate ? formatCaptureDate(meta.targetDate) : "",
+      dateLabel: captureDateLabel(meta),
       metaLabel: captureMetaLabel(meta),
-      visible: layer.visible,
-      live: index === 0,
-      thumbnailUrl: layer.tileUrl
-        ? imageryThumbnailUrl(
-            layer.tileUrl,
-            layer.bounds,
-            layer.minzoom,
-            layer.maxzoom
-          )
-        : undefined,
+      live: index === shownIndex,
+      thumbnailUrl: captureThumbnailUrl(layer),
+      ...(layer.sentinel2
+        ? {
+            thumbnail: {
+              scenes: sentinel2Scenes(layer.sentinel2),
+              bounds: layer.bounds,
+            },
+          }
+        : {}),
     };
   });
+
+  const liveCapture = captures[liveIndex];
 
   return {
     kind: "imagery",
@@ -293,14 +529,88 @@ export function buildImageryGroup(
     title: IMAGERY_LAYER_NAME,
     subtitle: imagerySubtitle(liveMeta?.provider ?? "sentinel-2"),
     opacity: (live?.opacity ?? 1) * 100,
-    params: liveMeta ? imageryLegendParams(liveMeta) : [],
+    params: [
+      ...(liveMeta ? imageryLegendParams(liveMeta) : []),
+      // Which scenes win, then the scene count, for imagery searched in the
+      // browser.
+      ...(liveSentinel2
+        ? [
+            {
+              label: "ON TOP",
+              value: SORT_LABELS[liveSentinel2.request.sort].toLowerCase(),
+            },
+            ...sceneCountParam(liveSentinel2),
+          ]
+        : []),
+    ],
     info: liveMeta ? imageryLegendInfo(liveMeta) : undefined,
-    note: liveMeta ? imageryCloudNote(liveMeta) : undefined,
+    note:
+      (liveSentinel2 && sentinel2StatusNote(liveSentinel2.status)) ??
+      (liveMeta ? imageryCloudNote(liveMeta) : undefined),
+    metadata: liveMeta
+      ? providerDisplay(liveMeta.provider).metadata
+      : undefined,
+    imageDate: liveMeta?.startDate,
     captures,
     areaCount: new Set(captures.map((c) => c.areaLabel)).size,
-    updating,
-    thumbnailUrl: captures[0]?.thumbnailUrl,
+    // A client-rendered capture shows the updating state while its scene
+    // search runs, as a tiler capture does while the agent builds it.
+    updating: updating || liveSentinel2?.status === "searching",
+    sentinel2: liveSentinel2
+      ? { request: liveSentinel2.request, status: liveSentinel2.status }
+      : undefined,
+    thumbnailUrl: liveCapture?.thumbnailUrl,
+    thumbnail: liveCapture?.thumbnail,
   };
+}
+
+/**
+ * The SCENES chip of a client-rendered capture: how many scenes the map
+ * draws, and how many the search found when the scene limits dropped some
+ * ("24 of 130"). A low count tells the user that few scenes matched. None
+ * while searching, or when the search did not run or failed.
+ */
+export function sceneCountParam(state: Sentinel2Search): LegendParam[] {
+  if (state.status !== "ok" && state.status !== "no_scenes") return [];
+  const shown = state.scenes.length;
+  return [
+    {
+      label: "SCENES",
+      value: droppedByLimits(state)
+        ? `${shown} of ${state.found}`
+        : String(shown),
+    },
+  ];
+}
+
+/** The scenes a capture draws: none while its search runs. */
+export function sentinel2Scenes(state: Sentinel2Search): Scene[] {
+  return state.status === "searching" ? [] : state.scenes;
+}
+
+/**
+ * The legend note for a client-rendered capture whose search showed nothing.
+ * Undefined while searching or when there are scenes.
+ */
+function sentinel2StatusNote(status: CaptureStatus): string | undefined {
+  return status === "searching" || status === "ok"
+    ? undefined
+    : CAPTURE_STATUS_COPY[status].panel;
+}
+
+/**
+ * A tiler capture's thumbnail: one tile of its mosaic. A client capture's
+ * thumbnail is its `thumbnail` (scenes and bounds), not a URL.
+ */
+function captureThumbnailUrl(layer: Layer): string | undefined {
+  return layer.tileUrl
+    ? imageryThumbnailUrl(
+        layer.tileUrl,
+        layer.bounds,
+        layer.minzoom,
+        layer.maxzoom
+      )
+    : undefined;
 }
 
 /**
@@ -316,9 +626,11 @@ export function imageryThumbnailUrl(
   maxzoom = 22
 ): string | undefined {
   if (!bounds) return undefined;
-  const [west, south, east, north] = bounds;
-  const crossesDateline = west > east;
-  const lonSpan = crossesDateline ? 360 - west + east : east - west;
+  const [, south, , north] = bounds;
+  const {
+    lonSpan,
+    center: [lonCenter, latCenter],
+  } = boundsExtent(bounds);
   const latSpan = north - south;
   const maxSpan = Math.max(lonSpan, latSpan);
   if (!(maxSpan > 0)) return undefined;
@@ -327,10 +639,6 @@ export function imageryThumbnailUrl(
     Math.max(Math.ceil(Math.log2(360 / maxSpan)), minzoom),
     maxzoom
   );
-
-  let lonCenter = west + lonSpan / 2;
-  if (lonCenter > 180) lonCenter -= 360;
-  const latCenter = (south + north) / 2;
 
   const n = 2 ** zoom;
   const x = Math.min(Math.floor(((lonCenter + 180) / 360) * n), n - 1);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "@/app/lib/router";
+import { useRouter } from "@/src/shared/lib/router";
 import {
   Box,
   Button,
@@ -16,7 +16,7 @@ import {
   CaretRightIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import GlobalHeader from "../../../components/GlobalHeader";
 import SystemBanner from "../../../components/SystemBanner";
 
@@ -88,7 +88,7 @@ export default function LandingHero({
   ]);
   // Measure the width of one set of prompts after render
 
-  const LANDING_PAGE_VERSION = process.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
+  const LANDING_PAGE_VERSION = import.meta.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Submit on Enter (without Shift) or Command+Enter

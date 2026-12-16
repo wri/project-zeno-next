@@ -2,17 +2,17 @@ import { TerraDraw, TerraDrawPolygonMode } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
 import { StateCreator } from "zustand";
 import type { Map } from "maplibre-gl";
-import { generateRandomName } from "../utils/generateRandomName";
+import { generateRandomName } from "@/src/shared/lib/generate-random-name/generate-random-name";
 import bbox from "@turf/bbox";
 import type { MapState } from "./mapStore";
-import { calculateAreaKm2 } from "../utils/calculateAreaKm2";
-import { MIN_AREA_KM2, MAX_AREA_KM2 } from "@/src/entities/custom-area";
+import { calculateAreaKm2 } from "@/src/shared/lib/calculate-area-km2/calculate-area-km2";
+import { MAX_AREA_KM2 } from "@/src/entities/custom-area";
 import type {
   CreateCustomAreaRequest,
   CreateCustomAreaResponse,
 } from "../schemas/api/custom_areas/post";
 import { Polygon } from "geojson";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 
 // Type for polygon features from TerraDraw
 type PolygonFeature = {
@@ -41,7 +41,7 @@ export interface DrawAreaSlice {
   isDrawingMode: boolean;
   pendingDrawnArea: PendingDrawnArea | null;
   validationError: {
-    code: "too-small" | "too-large";
+    code: "too-large";
     area: number;
   } | null;
   createAreaFn:
@@ -211,13 +211,8 @@ export const createDrawAreaSlice: StateCreator<
 
     const areaSizeKm2 = calculateAreaKm2(featureCollection);
 
-    if (areaSizeKm2 < MIN_AREA_KM2 || areaSizeKm2 > MAX_AREA_KM2) {
-      set({
-        validationError: {
-          code: areaSizeKm2 < MIN_AREA_KM2 ? "too-small" : "too-large",
-          area: areaSizeKm2,
-        },
-      });
+    if (areaSizeKm2 > MAX_AREA_KM2) {
+      set({ validationError: { code: "too-large", area: areaSizeKm2 } });
       get().endDrawing();
       return;
     }
@@ -272,7 +267,9 @@ export const createDrawAreaSlice: StateCreator<
       result = await createAreaFn(requestData);
     }
 
-    get().endDrawing();
+    // Only end the session this save belongs to: a Redraw or Cancel while the
+    // request was in flight has already moved on.
+    if (get().pendingDrawnArea === pending) get().endDrawing();
     return result;
   },
 

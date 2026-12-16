@@ -11,7 +11,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -37,13 +37,13 @@ import {
   addInsightWidget,
   getDashboard,
 } from "@/src/features/dashboards/api/dashboards";
-import { toaster } from "@/app/components/ui/toaster";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { toaster } from "@/src/shared/ui/toaster";
+import { dashboardKeys } from "@/src/features/dashboards";
 import type {
   Dashboard,
   DashboardWidget,
 } from "@/src/features/dashboards/api/schemas";
-import type { CurrentDashboardArea } from "@/src/features/dashboards/ui/useCurrentDashboardArea";
+import type { CurrentDashboardArea } from "@/src/features/dashboards";
 import {
   AnalysisJobFailedError,
   type AnalysisResult,
@@ -69,6 +69,7 @@ const dashboard: Dashboard = {
   name: "Pará forest watch",
   description: null,
   is_public: false,
+  eligible_for_subscription: false,
   created_at: "2026-07-01T00:00:00Z",
   updated_at: "2026-07-01T00:00:00Z",
   aois: [
@@ -126,7 +127,12 @@ const chart: Chart = {
   data: [{ year: 2020, loss_ha: 5 }],
 };
 
-const RESULT: AnalysisResult = { id: "ins-1", charts: [chart] };
+const RESULT: AnalysisResult = {
+  id: "ins-1",
+  createdAt: "",
+  charts: [chart],
+  analysisInputs: { recorded: false },
+};
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -177,6 +183,8 @@ const setFlags = (...flags: string[]) =>
 /** An LGMS run: the four charts `charts/lgms.py` returns, in its order. */
 const LGMS_RESULT: AnalysisResult = {
   id: "ins-lgms",
+  createdAt: "",
+  analysisInputs: { recorded: false },
   charts: [
     {
       ...chart,
@@ -252,7 +260,7 @@ describe("CuratedInsightsList", () => {
     const service = fakeService(() => Promise.resolve(RESULT));
     renderList(service);
 
-    expect(screen.getAllByText("CURATED")).toHaveLength(10);
+    expect(screen.getAllByText("SOURCE DATA")).toHaveLength(10);
     expect(screen.getByText(TCL_TITLE)).toBeTruthy();
     expect(screen.getByText("Integrated alerts in Pará")).toBeTruthy();
     expect(
@@ -283,7 +291,7 @@ describe("CuratedInsightsList", () => {
       expect(screen.queryByText(LGMS_TITLE)).toBeNull();
       // Tree cover gain is withheld from a KBA too; the other nine stay.
       expect(screen.queryByText(/^Tree cover gain in /)).toBeNull();
-      expect(screen.getAllByText("CURATED")).toHaveLength(9);
+      expect(screen.getAllByText("SOURCE DATA")).toHaveLength(9);
     });
 
     it("appears for an administrative area once the flag is set", () => {
@@ -291,7 +299,7 @@ describe("CuratedInsightsList", () => {
       renderList(fakeService(() => Promise.resolve(RESULT)));
       expect(screen.getByText(LGMS_TITLE)).toBeTruthy();
       expect(screen.getByText(/^Tree cover gain in /)).toBeTruthy();
-      expect(screen.getAllByText("CURATED")).toHaveLength(11);
+      expect(screen.getAllByText("SOURCE DATA")).toHaveLength(11);
     });
 
     it("pages its detail through two charts, the three roll-ups folded into one", async () => {
@@ -307,7 +315,9 @@ describe("CuratedInsightsList", () => {
         "Net GHG Flux — Annual Average"
       );
       // The tree card's own control, rendered on the pane's shell.
-      expect(screen.getByRole("button", { name: "MEASURE: Net" })).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "MEASURE: Gross" })
+      ).toBeTruthy();
 
       fireEvent.click(screen.getByLabelText("Next chart"));
       // Category leads the roll-ups, so it is what the fold shows.
@@ -385,7 +395,12 @@ describe("CuratedInsightsList", () => {
 
   it("shows a completed job with no charts as no data and adds nothing", async () => {
     const service = fakeService(() =>
-      Promise.resolve({ id: "ins-empty", charts: [] })
+      Promise.resolve({
+        id: "ins-empty",
+        createdAt: "",
+        charts: [],
+        analysisInputs: { recorded: false },
+      })
     );
     renderList(service);
 
@@ -468,7 +483,12 @@ describe("CuratedInsightsList", () => {
 
   it("never opens the chart pager for a run with no charts", async () => {
     const service = fakeService(() =>
-      Promise.resolve({ id: "ins-empty", charts: [] })
+      Promise.resolve({
+        id: "ins-empty",
+        createdAt: "",
+        charts: [],
+        analysisInputs: { recorded: false },
+      })
     );
     renderList(service);
 
@@ -481,6 +501,6 @@ describe("CuratedInsightsList", () => {
     // The quiet retry is still there, and Back returns to the cards.
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Back to analyses/ }));
-    expect(screen.getAllByText("CURATED")).toHaveLength(10);
+    expect(screen.getAllByText("SOURCE DATA")).toHaveLength(10);
   });
 });

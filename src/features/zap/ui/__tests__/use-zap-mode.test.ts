@@ -8,7 +8,7 @@ import useZapStore from "../../model/zap-store";
 import { useZapMode } from "../use-zap-mode";
 
 let pathname = "/app";
-vi.mock("@/app/lib/router", () => ({ usePathname: () => pathname }));
+vi.mock("@/src/shared/lib/router", () => ({ usePathname: () => pathname }));
 
 /** The dashboards by id, as the detail query returns them. */
 let dashboards: Record<string, { user_id: string }> = {};

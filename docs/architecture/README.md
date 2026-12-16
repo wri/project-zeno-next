@@ -8,7 +8,7 @@ This folder is the source of truth for that design, kept in-repo so both the tea
 
 ## The one invariant
 
-> **The core (`model`) never imports React, Next, or HTTP.** `api`/`lib` depend on `model`'s ports — never the reverse; cross-slice imports go only through the slice's public API (`index.ts`).
+> **The core (`model`) never imports React, the router, or HTTP.** `api`/`lib` depend on `model`'s ports — never the reverse; cross-slice imports go only through the slice's public API (`index.ts`).
 
 This is enforced as a build-time fitness function, not a guideline. If you only remember one thing, remember this.
 
@@ -38,6 +38,15 @@ Read top to bottom for the narrative; each is one screen.
 | [0008](decisions/0008-converge-at-insightwidget.md)                 | Converge at the view model             | Two backends meet at `InsightWidget`, never at the transport.                          |
 | [0009](decisions/0009-insight-dedup-deferred.md)                    | Insight dedup deferred                 | Append for now; identity-based dedup is a later, optional refinement.                  |
 | [0010](decisions/0010-c4-adrs-and-a-fitness-function.md)            | C4 + ADRs + fitness function           | Communicable, agent-readable, and enforced — not just documented.                      |
+
+## Other decisions
+
+Cross-cutting ADRs that are not part of the boundary-analysis design but live here because this folder is the repo's tracked ADR home.
+
+| ADR                                                      | Decision                                                                  | Status                                                                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0011](decisions/0011-map-workspace-state-in-url.md)     | Map workspace state lives in the URL, independent of the conversation     | Proposed 2026-10-23; spans project-zeno too (chat contract, insight parameters, layer registry). Supersedes ADR-003 in `.claude/docs/ADRs/`. |
+| [0012](decisions/0012-fsd-layer-and-same-layer-rules.md) | The architecture test guards every FSD layer, with a shrinking allow-list | Accepted 2026-11-25; PZB-1699, step 0 of the FSD migration (PZB-1698).                                                                       |
 
 ## Status
 

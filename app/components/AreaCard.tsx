@@ -1,11 +1,14 @@
-"use client";
 import { Image } from "@chakra-ui/react";
 import { CrosshairIcon, PolygonIcon } from "@phosphor-icons/react";
 import { AOISelection } from "@/app/types/chat";
-import { Tooltip } from "./ui/tooltip";
-import { InfoCard } from "./InfoCard";
+import { Tooltip } from "@/src/shared/ui/tooltip";
+import { InfoCard } from "@/src/shared/ui/InfoCard";
 import useMapStore from "@/app/store/mapStore";
-import { unionAoiBboxes } from "@/app/utils/bboxUtils";
+import {
+  aoiFeatureRef,
+  findRegistryEntry,
+} from "@/app/store/layerManagerSlice";
+import { unionAoiBboxes } from "@/src/shared/lib/bbox/bbox-utils";
 import { buildStaticMapUrl } from "@/app/utils/areaStaticMapUrl";
 import { useState } from "react";
 
@@ -22,6 +25,16 @@ function getAreaTypeLabel(aoiSelection: AOISelection): string {
       return "Protected Areas";
     case "landmark":
       return "Indigenous Territories";
+    case "oil_palm":
+      return "Oil Palm Concessions";
+    case "rspo_oil_palm":
+      return "RSPO Oil Palm Concessions";
+    case "logging":
+      return "Logging Concessions";
+    case "mining":
+      return "Mining Concessions";
+    case "wood_fiber":
+      return "Wood Fiber Concessions";
     default:
       return aoi.source
         ? aoi.source.charAt(0).toUpperCase() + aoi.source.slice(1)
@@ -38,11 +51,7 @@ export function AreaCard({ aoiSelection }: AreaCardProps) {
   const [imgError, setImgError] = useState(false);
 
   const registryEntry = aoiSelection.aois
-    .map((aoi) =>
-      geoJsonRegistry.find(
-        (e) => e.ref.name === aoi.name && e.ref.source === aoi.source
-      )
-    )
+    .map((aoi) => findRegistryEntry(geoJsonRegistry, aoiFeatureRef(aoi)))
     .find(Boolean);
   const geometry =
     registryEntry?.data ?? aoiSelection.aois[0]?.geometry ?? null;

@@ -1,4 +1,3 @@
-"use client";
 import { useState, useEffect, useMemo } from "react";
 import {
   Box,
@@ -25,12 +24,11 @@ import WidgetMessage from "./WidgetMessage";
 import {
   ChartCardSkeleton,
   skeletonToneCss,
-} from "./widgets/ChartCardSkeleton";
-import { Tooltip } from "./ui/tooltip";
+} from "@/src/shared/ui/ChartCardSkeleton";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import AnalysisParametersToggle, {
-  AnalysisParamsChips,
+  AnalysisInputsChips,
 } from "./widgets/AnalysisParameters";
-import { buildChips } from "./widgets/analysis-params-utils";
 import {
   NetFluxChartInfo,
   collapseNetFluxSiblings,
@@ -120,12 +118,34 @@ export default function InsightWorkspace() {
     (state) => state.isGeneratingInsight
   );
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // In the store, not local state, so a chat request can tell the agent
+  // which chart is on screen (view_context.focused_insight).
+  const isCollapsed = useInsightStore((state) => state.isWorkspaceCollapsed);
+  const setWorkspaceCollapsed = useInsightStore(
+    (state) => state.setWorkspaceCollapsed
+  );
+  const setFocusedWidgetId = useInsightStore(
+    (state) => state.setFocusedWidgetId
+  );
   const [paramsExpanded, setParamsExpanded] = useState(false);
 
   useEffect(() => {
     setCurrentIndex(0);
   }, [insights.length]);
+
+  // Only this component knows the pager order, so it publishes the chart on
+  // show. Unmounting shows nothing and resets the card, as local state did.
+  const focusedWidgetId = insights[currentIndex]?.id ?? null;
+  useEffect(() => {
+    setFocusedWidgetId(focusedWidgetId);
+  }, [focusedWidgetId, setFocusedWidgetId]);
+  useEffect(
+    () => () => {
+      setFocusedWidgetId(null);
+      setWorkspaceCollapsed(false);
+    },
+    [setFocusedWidgetId, setWorkspaceCollapsed]
+  );
 
   const total = insights.length;
   // First analysis still generating: no chart to show yet, so present a
@@ -143,8 +163,7 @@ export default function InsightWorkspace() {
   const widget = insights[currentIndex];
   const isNetFlux = isNetFluxWidget(widget);
   const isFluxTree = isFluxTreeWidget(widget);
-  const chips = widget.analysisParams ? buildChips(widget.analysisParams) : [];
-  const hasChips = chips.length > 0;
+  const inputs = widget.analysisInputs;
   // currentIndex 0 = newest (shown as "1 of N"). The Left/Prev arrow
   // disables at 1/N; Right/Next advances through the stack to older entries.
   const canGoPrev = currentIndex > 0;
@@ -263,7 +282,7 @@ export default function InsightWorkspace() {
             color="#656E7B"
             aria-label={isCollapsed ? "Expand insight" : "Collapse insight"}
             flexShrink={0}
-            onClick={() => setIsCollapsed((v) => !v)}
+            onClick={() => setWorkspaceCollapsed(!isCollapsed)}
           >
             {isCollapsed ? (
               <CaretDownIcon size={12} weight="bold" />
@@ -305,7 +324,7 @@ export default function InsightWorkspace() {
                 {isNetFlux && <NetFluxChartInfo />}
                 {isFluxTree && <GhgFluxTreeChartInfo />}
               </Flex>
-              {hasChips && (
+              {inputs && (
                 <AnalysisParametersToggle
                   expanded={paramsExpanded}
                   onToggle={() => setParamsExpanded((v) => !v)}
@@ -313,10 +332,10 @@ export default function InsightWorkspace() {
               )}
             </Flex>
 
-            {/* Params chips section */}
-            {hasChips && paramsExpanded && (
+            {/* What was analyzed: the recorded inputs, or a note */}
+            {inputs && paramsExpanded && (
               <Box px={4} py={2}>
-                <AnalysisParamsChips chips={chips} />
+                <AnalysisInputsChips inputs={inputs} />
               </Box>
             )}
 

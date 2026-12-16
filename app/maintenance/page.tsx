@@ -1,6 +1,5 @@
-"use client";
 import { Box, Container, Heading, Text, Flex, Image } from "@chakra-ui/react";
-import LclLogo from "../components/LclLogo";
+import LclLogo from "@/src/shared/ui/LclLogo";
 
 export default function NotFound() {
   return (

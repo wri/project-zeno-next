@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -16,24 +15,35 @@ import {
   createListCollection,
   Container,
 } from "@chakra-ui/react";
-import { FloppyDiskIcon, GearIcon } from "@phosphor-icons/react";
+import {
+  ArrowSquareOutIcon,
+  FloppyDiskIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
 import { PatchProfileRequestSchema } from "@/app/schemas/api/auth/profile/patch";
-import { toaster } from "@/app/components/ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
+import { toaster } from "@/src/shared/ui/toaster";
+import { apiFetch } from "@/src/shared/api/api-client";
+import {
+  orttoTopicLabels,
+  submitOrttoProfile,
+} from "@/src/shared/lib/analytics/ortto";
+import { parseAuthMe } from "@/app/lib/auth-me";
+import type { ProfileConfig } from "@/app/schemas/api/profile/config";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
+import useAuthStore from "@/app/store/authStore";
 import SettingsShell from "@/app/components/SettingsShell";
-import { isOnboardingFieldRequired } from "@/app/config/onboarding";
+import { isProfileFieldRequired } from "@/app/config/profile-fields";
 import { getSettingsFormSchema } from "@/app/dashboard/schema";
-import RequirementHint from "@/app/onboarding/RequirementHint";
+import RequirementHint from "@/app/components/RequirementHint";
+import { TopicPills, toggleTopic } from "@/src/shared/ui/TopicPills";
+import { ACCOUNT_DELETION_URL } from "@/app/dashboard/account-deletion";
+import { followPreferredLocale, useTranslation } from "@/src/shared/lib/i18n";
 
-type ProfileConfig = {
-  sectors: Record<string, string>;
-  sector_roles: Record<string, Record<string, string>>;
-  countries: Record<string, string>;
-  languages: Record<string, string>;
-  gis_expertise_levels: Record<string, string>;
-  topics?: Record<string, string>;
-};
+/**
+ * Every sector's "Other:" role. Choosing it relabels Job title as "Your role",
+ * so the free text lands in job_title (the profile has no field of its own).
+ */
+const OTHER_ROLE = "other";
 
 type ProfileFormState = {
   firstName: string;
@@ -53,9 +63,10 @@ type ProfileFormState = {
 
 type ValueChangeDetails = { value: string[] };
 
-export default function UserSettingsPage() {
+export default function UserProfilePage() {
+  const { t } = useTranslation();
   const isReady = useAuthGuard();
-  const fieldRequired = isOnboardingFieldRequired;
+  const fieldRequired = isProfileFieldRequired;
   const schema = useMemo(() => getSettingsFormSchema(), []);
   const [config, setConfig] = useState<ProfileConfig | null>(null);
   const [form, setForm] = useState<ProfileFormState>({
@@ -181,7 +192,7 @@ export default function UserSettingsPage() {
     if (!isValid || isSaving) return;
     setIsSaving(true);
     try {
-      // Same required-field contract as onboarding, minus the terms checkbox
+      // Validated against REQUIRED_PROFILE_FIELDS
       const validated = schema.parse(form);
       const payload = PatchProfileRequestSchema.parse({
         first_name: validated.firstName,
@@ -201,58 +212,47 @@ export default function UserSettingsPage() {
         has_profile: true,
       });
 
+      const previousLanguage = useAuthStore.getState().preferredLanguageCode;
       const res = await apiFetch(`/api/auth/profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        throw new Error("Failed to save profile");
+        throw new Error(`Failed to save profile (${res.status})`);
+      }
+      // This page is where "Complete your profile" leads, so the reminder
+      // (menu item, in-chat asks) must stop without a reload.
+      const { status } = parseAuthMe(await res.json());
+      if (status) {
+        useAuthStore.getState().setAuthStatus(status);
+        followPreferredLocale(previousLanguage, status.preferredLanguageCode);
       }
 
       // Submit to Ortto directly from client (no secrets needed)
-      const topicLabels = form.topics.map(
-        (code) => config?.topics?.[code] || code
-      );
-      try {
-        const orttoRes = await fetch(
-          "https://ortto.wri.org/custom-forms/gnw/",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: form.email,
-              firstName: form.firstName,
-              lastName: form.lastName,
-              sector: form.sector,
-              jobTitle: form.jobTitle,
-              companyOrganization: form.company,
-              countryCode: form.country,
-              Topics: topicLabels,
-              receiveNewsEmails: form.receiveNewsEmails,
-            }),
-          }
-        );
-        console.log(
-          "[Client] Ortto submission status:",
-          orttoRes.status,
-          orttoRes.ok ? "OK" : "FAILED"
-        );
-      } catch (e) {
-        console.error("[Client] Ortto submission error:", e);
-      }
+      await submitOrttoProfile({
+        email: form.email,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        sector: form.sector,
+        jobTitle: form.jobTitle,
+        companyOrganization: form.company,
+        countryCode: form.country,
+        Topics: orttoTopicLabels(form.topics, config?.topics),
+        receiveNewsEmails: form.receiveNewsEmails,
+      });
 
       toaster.create({
-        title: "Profile saved",
-        description: "Your changes have been saved successfully.",
+        title: t("profile.saved.title"),
+        description: t("profile.saved.description"),
         type: "success",
         duration: 3000,
       });
     } catch (err) {
       console.error(err);
       toaster.create({
-        title: "Save failed",
-        description: (err as Error)?.message || "Unable to save profile.",
+        title: t("profile.saveFailed.title"),
+        description: t("profile.saveFailed.description"),
         type: "error",
         duration: 4000,
       });
@@ -274,9 +274,9 @@ export default function UserSettingsPage() {
           flexWrap="wrap"
         >
           <Flex alignItems="center" gap={2} color="fg.muted">
-            <GearIcon size={24} />
+            <UserCircleIcon size={24} />
             <Heading as="h1" size="2xl" fontWeight="normal">
-              User Settings
+              {t("account.profile")}
             </Heading>
           </Flex>
           <Button
@@ -288,7 +288,7 @@ export default function UserSettingsPage() {
             disabled={!isValid || isSaving}
           >
             <FloppyDiskIcon />
-            Save changes
+            {t("profile.save")}
           </Button>
         </Flex>
 
@@ -296,7 +296,7 @@ export default function UserSettingsPage() {
           <Text as="span" color="red.500">
             *
           </Text>{" "}
-          required fields
+          {t("profile.required")}
         </Text>
 
         {/* Form Grid Layout */}
@@ -305,7 +305,7 @@ export default function UserSettingsPage() {
           <GridItem>
             <Field.Root id="first-name" required={fieldRequired("firstName")}>
               <Field.Label>
-                First name
+                {t("profile.firstName")}
                 <RequirementHint field="firstName" />
               </Field.Label>
               <Input
@@ -323,7 +323,7 @@ export default function UserSettingsPage() {
           <GridItem>
             <Field.Root id="last-name" required={fieldRequired("lastName")}>
               <Field.Label>
-                Last name
+                {t("profile.lastName")}
                 <RequirementHint field="lastName" />
               </Field.Label>
               <Input
@@ -341,7 +341,7 @@ export default function UserSettingsPage() {
           <GridItem>
             <Field.Root id="email" required={fieldRequired("email")}>
               <Field.Label>
-                Email address
+                {t("profile.email")}
                 <RequirementHint field="email" />
               </Field.Label>
               <Input
@@ -363,7 +363,7 @@ export default function UserSettingsPage() {
 
         {/* Second Section of the Form */}
         <Heading size="xs" color="fg.subtle" fontWeight="normal">
-          Additional Details
+          {t("profile.additional")}
         </Heading>
         <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={6}>
           {/* Sector */}
@@ -380,12 +380,14 @@ export default function UserSettingsPage() {
               >
                 <Select.HiddenSelect />
                 <Select.Label>
-                  Sector
+                  {t("profile.sector")}
                   <RequirementHint field="sector" />
                 </Select.Label>
                 <Select.Control>
                   <Select.Trigger>
-                    <Select.ValueText placeholder="Select Sector" />
+                    <Select.ValueText
+                      placeholder={t("profile.sector.placeholder")}
+                    />
                   </Select.Trigger>
                   <Select.IndicatorGroup>
                     <Select.Indicator />
@@ -422,7 +424,7 @@ export default function UserSettingsPage() {
               >
                 <Select.HiddenSelect />
                 <Select.Label>
-                  Role
+                  {t("profile.role")}
                   <RequirementHint field="role" />
                 </Select.Label>
                 <Select.Control
@@ -431,7 +433,9 @@ export default function UserSettingsPage() {
                   }}
                 >
                   <Select.Trigger>
-                    <Select.ValueText placeholder="Select Role" />
+                    <Select.ValueText
+                      placeholder={t("profile.role.placeholder")}
+                    />
                   </Select.Trigger>
                   <Select.IndicatorGroup>
                     <Select.Indicator />
@@ -453,16 +457,23 @@ export default function UserSettingsPage() {
             </Field.Root>
           </GridItem>
 
-          {/* Job Title */}
+          {/* Job Title: asked as "Your role" when the role is Other */}
           <GridItem>
             <Field.Root id="job-title" required={fieldRequired("jobTitle")}>
               <Field.Label>
-                Job title
+                {form.role === OTHER_ROLE
+                  ? t("profile.yourRole")
+                  : t("profile.jobTitle")}
                 <RequirementHint field="jobTitle" />
               </Field.Label>
               <Input
                 type="text"
                 width="320px"
+                placeholder={
+                  form.role === OTHER_ROLE
+                    ? t("profile.yourRole.placeholder")
+                    : undefined
+                }
                 value={form.jobTitle}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, jobTitle: e.target.value }))
@@ -475,7 +486,7 @@ export default function UserSettingsPage() {
           <GridItem>
             <Field.Root id="company" required={fieldRequired("company")}>
               <Field.Label>
-                Company / Organization
+                {t("profile.company")}
                 <RequirementHint field="company" />
               </Field.Label>
               <Input
@@ -503,12 +514,14 @@ export default function UserSettingsPage() {
               >
                 <Select.HiddenSelect />
                 <Select.Label>
-                  Country
+                  {t("profile.country")}
                   <RequirementHint field="country" />
                 </Select.Label>
                 <Select.Control>
                   <Select.Trigger>
-                    <Select.ValueText placeholder="Select Country" />
+                    <Select.ValueText
+                      placeholder={t("profile.country.placeholder")}
+                    />
                   </Select.Trigger>
                   <Select.IndicatorGroup>
                     <Select.Indicator />
@@ -544,12 +557,14 @@ export default function UserSettingsPage() {
               >
                 <Select.HiddenSelect />
                 <Select.Label>
-                  Level of technical expertise
+                  {t("profile.expertise")}
                   <RequirementHint field="expertise" />
                 </Select.Label>
                 <Select.Control>
                   <Select.Trigger>
-                    <Select.ValueText placeholder="Select Level of technical expertise" />
+                    <Select.ValueText
+                      placeholder={t("profile.expertise.placeholder")}
+                    />
                   </Select.Trigger>
                   <Select.IndicatorGroup>
                     <Select.Indicator />
@@ -591,12 +606,14 @@ export default function UserSettingsPage() {
               >
                 <Select.HiddenSelect />
                 <Select.Label>
-                  Preferred language
+                  {t("profile.language")}
                   <RequirementHint field="preferredLanguage" />
                 </Select.Label>
                 <Select.Control>
                   <Select.Trigger>
-                    <Select.ValueText placeholder="Select Language" />
+                    <Select.ValueText
+                      placeholder={t("profile.language.placeholder")}
+                    />
                   </Select.Trigger>
                   <Select.IndicatorGroup>
                     <Select.Indicator />
@@ -616,7 +633,7 @@ export default function UserSettingsPage() {
                 </Portal>
               </Select.Root>
               <Field.HelperText color="fg.muted" fontSize="xs" mt={1}>
-                Please note most of our communications are in English.
+                {t("profile.language.note")}
               </Field.HelperText>
             </Field.Root>
           </GridItem>
@@ -625,34 +642,20 @@ export default function UserSettingsPage() {
           <GridItem colSpan={{ base: 1, md: 2 }}>
             <Field.Root id="topics" required={fieldRequired("topics")}>
               <Field.Label>
-                What topic(s) are you most interested in?
+                {t("profile.topics")}
                 <RequirementHint field="topics" />
               </Field.Label>
-              <Flex gap={2} flexWrap="wrap" pt={2}>
-                {Object.entries(config?.topics || {}).map(([code, label]) => {
-                  const selected = form.topics.includes(code);
-                  return (
-                    <Button
-                      key={code}
-                      size="xs"
-                      h={6}
-                      borderRadius="full"
-                      colorPalette={selected ? "primary" : undefined}
-                      variant={selected ? undefined : "outline"}
-                      onClick={() =>
-                        setForm((p) => ({
-                          ...p,
-                          topics: selected
-                            ? p.topics.filter((i) => i !== code)
-                            : [...p.topics, code],
-                        }))
-                      }
-                    >
-                      {label}
-                    </Button>
-                  );
-                })}
-              </Flex>
+              <TopicPills
+                pt={2}
+                topics={config?.topics}
+                selected={form.topics}
+                onToggle={(code) =>
+                  setForm((p) => ({
+                    ...p,
+                    topics: toggleTopic(p.topics, code),
+                  }))
+                }
+              />
             </Field.Root>
           </GridItem>
           {/* Opt-in Checkboxes */}
@@ -669,9 +672,7 @@ export default function UserSettingsPage() {
               >
                 <Checkbox.HiddenInput />
                 <Checkbox.Control />
-                <Checkbox.Label>
-                  Send me news and events from Global Nature Watch.
-                </Checkbox.Label>
+                <Checkbox.Label>{t("profile.news")}</Checkbox.Label>
               </Checkbox.Root>
               <Checkbox.Root
                 checked={form.helpTestFeatures}
@@ -684,13 +685,33 @@ export default function UserSettingsPage() {
               >
                 <Checkbox.HiddenInput />
                 <Checkbox.Control />
-                <Checkbox.Label>
-                  Contact me about testing new features.
-                </Checkbox.Label>
+                <Checkbox.Label>{t("profile.testing")}</Checkbox.Label>
               </Checkbox.Root>
             </Flex>
           </GridItem>
         </Grid>
+
+        <Separator borderColor="border" my={8} />
+
+        {/* Account deletion: a help-centre request, handled by the team */}
+        <Flex direction="column" gap={3} alignItems="flex-start">
+          <Heading as="h2" size="md">
+            {t("profile.delete.title")}
+          </Heading>
+          <Text color="fg.muted" fontSize="sm" maxW="60ch">
+            {t("profile.delete.body")}
+          </Text>
+          <Button asChild size="sm" variant="outline" colorPalette="red">
+            <a
+              href={ACCOUNT_DELETION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ArrowSquareOutIcon />
+              {t("profile.delete.action")}
+            </a>
+          </Button>
+        </Flex>
       </Container>
     </SettingsShell>
   );

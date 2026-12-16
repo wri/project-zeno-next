@@ -1,8 +1,14 @@
-"use client";
-
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Tag } from "@chakra-ui/react";
+import "@/src/shared/lib/maplibre/maplibre-worker";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Box, Flex, Tag } from "@chakra-ui/react";
 import { PolygonIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import turfBbox from "@turf/bbox";
@@ -21,20 +27,41 @@ import {
   aoiCasingPaint,
   aoiLinePaint,
 } from "@/app/components/map/layers/aoiStyle";
-import { buildBasemapTileUrl } from "@/app/utils/basemapTileUrl";
-import { createBboxPolygon } from "@/app/utils/bboxUtils";
+import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { fetchGeometry } from "@/app/utils/geometryClient";
-import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
-import type { MapWidgetLayer } from "../lib/mapWidgets";
+import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
+import type { MapAreaAoi, MapWidgetLayer } from "../lib/mapWidgets";
+import {
+  ImageryAnchor,
+  Sentinel2Layers,
+  useSentinel2Scenes,
+  type AoiGeometryLoader,
+} from "@/src/features/imagery";
 import DashboardMapLegend, {
   type MapWidgetOpacity,
 } from "./DashboardMapLegend";
 
-const MAPBOX_ACCESS_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+const MAPBOX_ACCESS_TOKEN = import.meta.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 // The explorer's default light basemap style.
 const BASEMAP_STYLE = "devseed/cmazl5ws500bz01scaa27dqi4";
 // The widget basemap is always light, and dashboards are single-area.
 const AOI_COLORS = aoiBoundaryColors("light");
+// An empty layer above the basemap and below the area outline: deck.gl draws
+// client-rendered imagery just under it.
+const IMAGERY_ANCHOR_ID = "widget-imagery-anchor";
+
+// Geometries are immutable, so the query cache key is enough (shared with
+// the area outline's query below).
+const loadAoiGeometry: AoiGeometryLoader = async ({ source, srcId }) =>
+  (await fetchGeometry(source, srcId)).geometry;
+
+/**
+ * Set on an export map's container: "false" while it is still fitting its area
+ * or loading tiles, "true" once it has drawn everything it will draw. The
+ * report page waits on it before opening the print dialog.
+ */
+export const PRINT_READY_ATTR = "data-print-ready";
 
 /**
  * The map body of a `widget_type: "map"` dashboard card. Self-contained per
@@ -42,6 +69,9 @@ const AOI_COLORS = aoiBoundaryColors("light");
  * sub-layer beneath it), outlines the dashboard's area, and fits the
  * viewport to that area — or to the reserved `config.viewport` bbox
  * override, which wins when present.
+ *
+ * A layer whose `tileUrl` changes (the alerts widget re-dates its tiles per
+ * period) gets a fresh raster source: see the tiles `<Source key>` below.
  */
 export default function DashboardMapWidget({
   layer,
@@ -49,15 +79,26 @@ export default function DashboardMapWidget({
   bboxOverride,
   tall,
   fill,
+  stretch,
+  print = false,
 }: {
   layer: MapWidgetLayer;
   /** The dashboard's (single) area — outline, label + default viewport fit. */
-  aoi: { source: string; src_id: string; name: string } | undefined;
-  bboxOverride: [number, number, number, number] | null;
+  aoi: MapAreaAoi | undefined;
+  /** The reserved `config.viewport` bbox, which wins over the area fit when present. */
+  bboxOverride?: [number, number, number, number];
   /** Full-width cards get a taller map. */
   tall?: boolean;
   /** Fills its container (the full-screen dialog) and allows scroll-zoom. */
   fill?: boolean;
+  /**
+   * Fills its container's height, never under 280px, without the dialog's
+   * scroll-zoom: the alerts widget's map column, whose height the list
+   * beside it sets.
+   */
+  stretch?: boolean;
+  /** The export rendering (see `DashboardWidgetsGrid`). */
+  print?: boolean;
 }) {
   const mapRef = useRef<MapRef>(null);
 
@@ -76,7 +117,7 @@ export default function DashboardMapWidget({
 
   // The area geometry — shared across the dashboard's map widgets via the
   // query cache; geometries are immutable, so never refetch.
-  const { data: geometry } = useQuery({
+  const { data: geometry, isFetched: geometryFetched } = useQuery({
     queryKey: ["aoi-geometry", aoi?.source, aoi?.src_id],
     queryFn: () => fetchGeometry(aoi!.source, aoi!.src_id),
     enabled: !!aoi,
@@ -112,6 +153,50 @@ export default function DashboardMapWidget({
   // completes last (the effect covers late bounds, onLoad covers late maps).
   useEffect(fitToBounds, [bounds]);
 
+  // Client-rendered Sentinel-2 imagery: search the scenes of the saved
+  // request; deck.gl draws them (Sentinel2Layers below).
+  const scenes = useSentinel2Scenes(layer.sentinel2, loadAoiGeometry);
+  const imageryCaptures = useMemo(
+    () =>
+      layer.sentinel2 && scenes
+        ? [
+            {
+              id: "widget-imagery",
+              scenes: scenes.scenes,
+              visible: true,
+              opacity: opacity.main / 100,
+            },
+          ]
+        : [],
+    [layer.sentinel2, scenes, opacity.main]
+  );
+  // The export also waits for the imagery: its search, then the scenes in
+  // view (MapLibre's idle event does not cover deck.gl's tiles).
+  const [imageryDrawn, setImageryDrawn] = useState(false);
+  const onImageryLoad = useCallback(() => setImageryDrawn(true), []);
+  const imagerySettled =
+    !layer.sentinel2 ||
+    (!!scenes && (scenes.scenes.length === 0 || imageryDrawn));
+
+  // An export map is drawn once it knows its bounds (or that it has none) and
+  // then goes idle: every tile loaded or failed. Printing any earlier saves
+  // the world view, or blank tiles.
+  const [loaded, setLoaded] = useState(false);
+  const [mapDrawn, setDrawn] = useState(false);
+  const drawn = mapDrawn && imagerySettled;
+  const boundsSettled = !aoi || geometryFetched;
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!print || !loaded || !boundsSettled || !map) return;
+    const done = () => setDrawn(true);
+    map.once("idle", done);
+    // An already idle map fires no further idle event until it repaints.
+    map.triggerRepaint();
+    return () => {
+      map.off("idle", done);
+    };
+  }, [print, loaded, boundsSettled]);
+
   // Re-centre the area whenever the card resizes (size toggle, grid reflow,
   // window resize). The observer only sees the container; the latest fit
   // callback rides in a ref so we never re-observe.
@@ -130,10 +215,28 @@ export default function DashboardMapWidget({
     return () => observer.disconnect();
   }, []);
 
-  return (
+  const fills = fill || stretch;
+
+  const legend = (
+    <DashboardMapLegend
+      layer={layer}
+      opacity={opacity}
+      onOpacityChange={(target, value) =>
+        setOpacity((prev) => ({ ...prev, [target]: value }))
+      }
+      imageryScenes={scenes}
+      print={print}
+    />
+  );
+
+  const map = (
     <Box
       ref={containerRef}
-      h={fill ? "100%" : { base: "280px", md: tall ? "520px" : "360px" }}
+      {...{ [PRINT_READY_ATTR]: print ? String(drawn) : undefined }}
+      // A filling map takes the height its legend leaves free.
+      flex={fills ? "1" : undefined}
+      h={fills ? undefined : { base: "280px", md: tall ? "520px" : "360px" }}
+      minH={stretch ? "280px" : 0}
       rounded="md"
       overflow="hidden"
       borderWidth="1px"
@@ -143,16 +246,29 @@ export default function DashboardMapWidget({
         ref={mapRef}
         style={{ width: "100%", height: "100%" }}
         initialViewState={{ longitude: 0, latitude: 0, zoom: 1 }}
-        onLoad={fitToBounds}
+        onLoad={() => {
+          setLoaded(true);
+          fitToBounds();
+        }}
         // No scroll-zoom in the page: the widget must not trap the wheel.
         // Pan/double-click zoom remain available; full screen allows it.
         scrollZoom={!!fill}
+        // A report map is a picture of the area: moving it after it is drawn
+        // would load new tiles that Save as PDF no longer waits for.
+        interactive={!print}
         dragRotate={false}
         attributionControl={false}
+        // Printing snapshots the WebGL canvas, which is blank without a
+        // preserved drawing buffer. Only the export's maps pay its GPU cost;
+        // the option is read once, when the map is created.
+        canvasContextAttributes={
+          print ? { preserveDrawingBuffer: true } : undefined
+        }
       >
-        {/* Bottom-left so the legend can occupy the design's bottom-right
-            slot; the attribution stacks beneath the zoom buttons. */}
-        <NavigationControl position="bottom-left" showCompass={false} />
+        {/* The attribution stacks beneath the zoom buttons. */}
+        {!print && (
+          <NavigationControl position="bottom-left" showCompass={false} />
+        )}
         <AttributionControl compact position="bottom-left" />
         <Source
           id="widget-basemap"
@@ -161,18 +277,30 @@ export default function DashboardMapWidget({
             buildBasemapTileUrl(
               BASEMAP_STYLE,
               MAPBOX_ACCESS_TOKEN,
-              typeof window === "undefined" ? 1 : window.devicePixelRatio
+              window.devicePixelRatio
             ),
           ]}
         >
           <Layer id="widget-basemap" type="raster" />
         </Source>
+        {/* Anchor for client-rendered imagery: above the basemap, below
+            the context/main rasters and the outline. */}
+        <ImageryAnchor id={IMAGERY_ANCHOR_ID} />
+        {imageryCaptures.length > 0 && (
+          <Suspense fallback={null}>
+            <Sentinel2Layers
+              captures={imageryCaptures}
+              beforeId={IMAGERY_ANCHOR_ID}
+              onViewportLoad={onImageryLoad}
+            />
+          </Suspense>
+        )}
         {/* Declaration order is stacking order: context under main, outline on top. */}
-        {layer.contextTileUrl && (
+        {layer.context && (
           <Source
             id="widget-context"
             type="raster"
-            tiles={[layer.contextTileUrl]}
+            tiles={[layer.context.tileUrl]}
             tileSize={256}
           >
             <Layer
@@ -182,18 +310,24 @@ export default function DashboardMapWidget({
             />
           </Source>
         )}
-        <Source
-          id="widget-tiles"
-          type="raster"
-          tiles={[layer.tileUrl]}
-          tileSize={256}
-        >
-          <Layer
+        {/* Keyed on the URL: a re-dated layer (the alerts widget's date
+            range) is a fresh source, not a `setTiles` on the live one, which
+            MapLibre renders through in a broken state. */}
+        {layer.tileUrl && (
+          <Source
+            key={layer.tileUrl}
             id="widget-tiles"
             type="raster"
-            paint={{ "raster-opacity": opacity.main / 100 }}
-          />
-        </Source>
+            tiles={[layer.tileUrl]}
+            tileSize={256}
+          >
+            <Layer
+              id="widget-tiles"
+              type="raster"
+              paint={{ "raster-opacity": opacity.main / 100 }}
+            />
+          </Source>
+        )}
         {geometry?.geometry && (
           <Source id="widget-aoi" type="geojson" data={geometry.geometry}>
             {/* The explorer's boundary treatment: contrasting casing under
@@ -246,25 +380,16 @@ export default function DashboardMapWidget({
             </Tag.Root>
           </Marker>
         )}
-        {/* Non-map children render as DOM overlays inside the map container
-            (same pattern as the explorer's Map.tsx). */}
-        <Box
-          position="absolute"
-          bottom="8px"
-          right="8px"
-          zIndex={1}
-          w="300px"
-          maxW="calc(100% - 16px)"
-        >
-          <DashboardMapLegend
-            layer={layer}
-            opacity={opacity}
-            onOpacityChange={(target, value) =>
-              setOpacity((prev) => ({ ...prev, [target]: value }))
-            }
-          />
-        </Box>
       </MapGl>
     </Box>
+  );
+
+  // The legend goes under the map, on screen and on paper: a dashboard map
+  // is small, and nothing should cover it.
+  return (
+    <Flex direction="column" h={fills ? "100%" : undefined}>
+      {map}
+      {legend}
+    </Flex>
   );
 }

@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Box,
   Button,
@@ -11,9 +9,9 @@ import {
 } from "@chakra-ui/react";
 import { useEffect } from "react";
 import useAuthStore from "../store/authStore";
-import { useErrorHandler } from "../hooks/useErrorHandler";
+import { showApiError } from "@/src/shared/lib/notify/error-handler";
 
-const LANDING_PAGE_VERSION = process.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
+const LANDING_PAGE_VERSION = import.meta.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
 
 const commonStyles = {
   textShadow: "2px 2px 5px hsla(225, 52%, 11%, 0.75)",
@@ -22,7 +20,6 @@ const commonStyles = {
 
 export default function UnauthorizedPage() {
   const { isSignupOpen, fetchMetadata } = useAuthStore();
-  const { showApiError } = useErrorHandler();
 
   useEffect(() => {
     fetchMetadata().catch((error) => {
@@ -32,7 +29,7 @@ export default function UnauthorizedPage() {
           "Unable to check if signup is currently open. Please try again later.",
       });
     });
-  }, [fetchMetadata, showApiError]);
+  }, [fetchMetadata]);
 
   return (
     <Box

@@ -1,4 +1,4 @@
-import { queryClient } from "@/app/lib/query-client";
+import { queryClient } from "@/src/shared/api/query-client";
 import { analysisService } from "@/src/features/analysis";
 // Deep imports, not the dashboards barrel: the barrel exports the dashboard
 // page, which mounts the chat panel, which mounts the zap panel.
@@ -13,7 +13,7 @@ import {
   updateWidget,
 } from "@/src/features/dashboards/api/dashboards";
 import type { Dashboard } from "@/src/features/dashboards/api/schemas";
-import { dashboardKeys } from "@/src/features/dashboards/hooks/dashboardKeys";
+import { dashboardKeys } from "@/src/features/dashboards/api/query-keys";
 
 import { createMosaic } from "../api/mosaic-client";
 import { fetchZapPlan } from "../api/zap-client";

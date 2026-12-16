@@ -8,13 +8,13 @@ endpoint (the client gate is UX only).
 
 ## Layout (FSD segments, dependencies point "down")
 
-| Segment     | Role                                                                                                                           | May depend on            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| `model/`    | Pure core: domain types (`TraceRow`, `SessionRow`, …), constants, date helpers, the filters store and fetched-data stores.     | `model/` only            |
-| `lib/`      | Pure, unit-tested helpers: ALL metric/aggregation logic (`lib/analytics/*`), trace parsing, CSV, formatting, user-id filters.  | `model/`                 |
-| `api/`      | Zeno API adapters (zod-validated fetch, offset pagination): `zeno.ts`, `users.ts`, `http.ts`. Auth via `@/app/lib/api-client`. | `model/`, `lib/`         |
-| `ui/`       | React edge: `TraceAnalyticsScreen` (URL-synced tabs), the three views, chart primitives (`ui/charts`), section components.     | `model/`, `api/`, `lib/` |
-| `fixtures/` | Internal-user id list (exclusion toggle) and starter prompts.                                                                  | —                        |
+| Segment     | Role                                                                                                                                  | May depend on            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `model/`    | Pure core: domain types (`TraceRow`, `SessionRow`, …), constants, date helpers, the filters store and fetched-data stores.            | `model/` only            |
+| `lib/`      | Pure, unit-tested helpers: ALL metric/aggregation logic (`lib/analytics/*`), trace parsing, CSV, formatting, user-id filters.         | `model/`                 |
+| `api/`      | Zeno API adapters (zod-validated fetch, offset pagination): `zeno.ts`, `users.ts`, `http.ts`. Auth via `@/src/shared/api/api-client`. | `model/`, `lib/`         |
+| `ui/`       | React edge: `TraceAnalyticsScreen` (URL-synced tabs), the three views, chart primitives (`ui/charts`), section components.            | `model/`, `api/`, `lib/` |
+| `fixtures/` | Internal-user id list (exclusion toggle) and starter prompts.                                                                         | —                        |
 
 Consumers import the slice **only** through its public API barrel
 ([`index.ts`](./index.ts)). The dependency direction is enforced by

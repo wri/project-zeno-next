@@ -1,4 +1,4 @@
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import type {
   AnalysisGateway,
   JobRef,
@@ -7,7 +7,7 @@ import type {
 } from "../model/analysis-gateway";
 import type { AnalysisSelection } from "../model/analysis-selection";
 import type { AnalysisResult } from "../model/analysis-result";
-import type { Chart } from "@/src/entities/insight";
+import { chartId, toAnalysisInputs, type Chart } from "@/src/entities/insight";
 import type { DivergentColors } from "@/app/types/chartColors";
 import { AnalysisError } from "../model/analysis-error";
 
@@ -44,7 +44,10 @@ interface RawChart {
 
 interface RawInsightResponse {
   id: string;
+  created_at: string;
   charts: RawChart[];
+  /** Absent from a backend that predates it. Only `toAnalysisInputs` reads it. */
+  analysis_inputs?: unknown;
 }
 
 // ── Adapter ───────────────────────────────────────────────────────────────────
@@ -85,6 +88,7 @@ export class RestAnalysisGateway implements AnalysisGateway {
         end_date: selection.endDate,
         context_layer: selection.contextLayer,
         canopy_cover: selection.canopyCover,
+        thread_id: selection.threadId,
       }),
       signal,
     });
@@ -210,12 +214,12 @@ export class RestAnalysisGateway implements AnalysisGateway {
 
     return {
       id: body.id,
+      createdAt: body.created_at,
+      analysisInputs: toAnalysisInputs(body.analysis_inputs, body.id),
       charts: body.charts.map(
         (c, i): Chart => ({
-          // Deliberately not `c.id`: the insight-scoped `{id}-chart-{n}`
-          // form is what `netFluxGroupKey` and `orderInsightsForPager` parse
-          // to group an analysis's charts. Changing it needs both consumers.
-          id: `${body.id}-chart-${i}`,
+          // Not `c.id`: the id generate_insights streams (see `chartId`).
+          id: chartId(body.id, i),
           position: i,
           title: c.title,
           type: c.chart_type,

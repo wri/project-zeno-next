@@ -1,7 +1,10 @@
 import { z } from "zod";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { pickChartColors } from "@/app/utils/pickChartColors";
 import {
+  chartId,
   isCuratedInsight,
+  toAnalysisInputs,
   type Chart,
   type InsightRecord,
 } from "@/src/entities/insight";
@@ -12,7 +15,6 @@ import type { InsightQuery, InsightsGateway } from "../model/insights-gateway";
 // missing/!string `id` drops the row (it's unrenderable without one).
 
 const RawChartSchema = z.object({
-  id: z.string().optional(),
   title: z.string().default(""),
   chart_type: z.string().default("bar"),
   x_axis: z.string().default(""),
@@ -23,26 +25,37 @@ const RawChartSchema = z.object({
   series_fields: z.array(z.string()).default([]),
   chart_data: z.array(z.record(z.string(), z.unknown())).default([]),
   dataset_id: z.number().nullable().optional(),
+  color_map: z.record(z.string(), z.string()).nullable().optional(),
+  series_color: z.string().nullable().optional(),
+  divergent_colors: z
+    .object({ positive: z.string(), negative: z.string() })
+    .nullable()
+    .optional(),
 });
 
 // Mirrors the backend `InsightResponse`. Only `id` is required; the rest default
 // so a sparse row still parses. Unknown keys (user_id, thread_id, is_public,
 // follow_up_suggestions, statistics_ids) are ignored by Zod. `codeact_parts`
 // is read only to classify the insight (see `isCuratedInsight`), so its
-// entries stay opaque here.
+// entries stay opaque here. `analysis_inputs` is display-only and validated by
+// its own parser, so a bad one never drops the row.
 const RawInsightSchema = z.object({
   id: z.string(),
   insight_text: z.string().default(""),
   created_at: z.string().default(""),
   codeact_parts: z.array(z.unknown()).nullable().optional(),
   charts: z.array(RawChartSchema).default([]),
+  analysis_inputs: z.unknown().optional(),
 });
 
 type RawInsight = z.infer<typeof RawInsightSchema>;
 
 function toInsightRecord(raw: RawInsight): InsightRecord {
   const charts: Chart[] = raw.charts.map((c, i) => ({
-    id: c.id ?? `${raw.id}-chart-${i}`,
+    // Not the API's chart uuid: the id generate_insights streams (see
+    // `chartId`), or the Analyses pane lists the live copy and the stored copy
+    // as two cards.
+    id: chartId(raw.id, i),
     position: i,
     title: c.title,
     type: c.chart_type,
@@ -54,18 +67,26 @@ function toInsightRecord(raw: RawInsight): InsightRecord {
     seriesFields: c.series_fields,
     data: c.chart_data,
     ...(typeof c.dataset_id === "number" ? { datasetId: c.dataset_id } : {}),
+    // The backend's colours, as the live analysis carries them, so a stored
+    // chart reopened from the pane keeps them (the alerts tiers' pinks).
+    ...pickChartColors({
+      colorMap: c.color_map,
+      seriesColor: c.series_color,
+      divergentColors: c.divergent_colors,
+    }),
   }));
 
   return {
     id: raw.id,
     createdAt: raw.created_at,
     insightText: raw.insight_text,
-    // Curated (deterministic) insights carry no CodeAct provenance; the
-    // agent's always do. Same rule as the dashboard grid and the workspace.
+    // Curated (deterministic) insights carry no CodeAct provenance;
+    // CodeAct charts always do. Same rule as the dashboard grid and the workspace.
     verification: isCuratedInsight(raw.codeact_parts)
       ? "verified"
       : "ai-generated",
     charts,
+    analysisInputs: toAnalysisInputs(raw.analysis_inputs, raw.id),
   };
 }
 

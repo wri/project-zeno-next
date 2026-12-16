@@ -5,13 +5,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
 
 const push = vi.fn();
-vi.mock("@/app/lib/router", async (importOriginal) => ({
+vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useRouter: () => ({ push }),
 }));
@@ -52,6 +52,7 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     user_id: "u1",
     name: "Paraná, Brazil",
     is_public: false,
+    eligible_for_subscription: false,
     created_at: "2026-08-07T00:00:00Z",
     updated_at: "2026-08-07T00:00:00Z",
     aois: [
@@ -89,7 +90,9 @@ describe("CreateDashboardNudge", () => {
     vi.mocked(createDashboard).mockResolvedValue(dashboard());
     vi.mocked(analysisService.run).mockResolvedValue({
       id: "insight-1",
+      createdAt: "",
       charts: [],
+      analysisInputs: { recorded: false },
     });
   });
 

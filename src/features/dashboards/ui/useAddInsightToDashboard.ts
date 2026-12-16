@@ -1,8 +1,7 @@
-"use client";
-
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
 import useViewContextStore from "@/app/store/viewContextStore";
+import { httpStatus } from "../api/http";
 import { hasWidgetCustomization } from "../lib/widgets";
 import {
   useAddInsightWidget,
@@ -84,7 +83,7 @@ export function useAddInsightToDashboard(
       // a race). That is the state the caller wanted, so stay quiet; the
       // mutation's onSettled has already queued the detail refetch that will
       // flip `added`.
-      if ((err as { status?: number }).status === 409) return;
+      if (httpStatus(err) === 409) return;
       toaster.create({
         title: "Couldn't add to dashboard",
         description: "The analysis wasn't added. Please try again.",

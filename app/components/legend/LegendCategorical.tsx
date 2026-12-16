@@ -1,7 +1,7 @@
 import { Grid, GridItem, Text, Tooltip } from "@chakra-ui/react";
 
-import { SymbolColorValue } from "./types";
-import { ColorBar } from "./ColorBar";
+import { SymbolColorValue } from "@/src/shared/ui/legend-primitives/types";
+import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 
 /**
  * LegendCategorical component rendering a grid of categorical color blocks with

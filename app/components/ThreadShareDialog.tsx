@@ -12,7 +12,7 @@ import {
   Field,
   Link,
 } from "@chakra-ui/react";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
 import {
   GlobeIcon,
   LinkIcon,
@@ -20,7 +20,7 @@ import {
   CopyIcon,
   CheckIcon,
 } from "@phosphor-icons/react";
-import ChatDisclaimer from "./ChatDisclaimer";
+import ChatDisclaimer from "@/src/shared/ui/ChatDisclaimer";
 
 interface ThreadShareDialogProps {
   threadId: string;
@@ -35,8 +35,7 @@ type ValueChangeDetails = { value: string[] };
 function ThreadShareDialog(props: ThreadShareDialogProps) {
   const { threadId, isPublic, onShare, isOpen, onOpenChange } = props;
   const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "");
+    import.meta.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
   const shareUrl = `${baseUrl}/app/threads/${threadId}`;
   const clipboard = useClipboard({ value: shareUrl });
   const ref = useRef<HTMLInputElement>(null);

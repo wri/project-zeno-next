@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import { useSearchParams } from "@/app/lib/router";
-import { Link as NextLink } from "@/app/lib/router";
+import { useSearchParams } from "@/src/shared/lib/router";
+import { Link as NextLink } from "@/src/shared/lib/router";
 import { Box, Button, CloseButton, Link, Stack, Text } from "@chakra-ui/react";
 import {
   BugIcon,
@@ -15,8 +13,8 @@ import {
   showApiError,
   showError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
-import { toaster } from "@/app/components/ui/toaster";
+} from "@/src/shared/lib/notify/error-handler";
+import { toaster } from "@/src/shared/ui/toaster";
 import { pickAoiTool } from "@/app/store/chat-tools/pickAoi";
 import { pickDatasetTool } from "@/app/store/chat-tools/pickDataset";
 import type { DatasetInfo } from "@/app/types/chat";
@@ -96,11 +94,33 @@ const TOAST_TRIGGERS = [
   { label: "Info", type: "info" },
 ] as const;
 
+/** As a download does: the same toast turns into "Saved" in place. */
+function showLoadingToast() {
+  const id = toaster.create({
+    title: "Preparing a file",
+    description: "The file saves when it is ready.",
+    type: "loading",
+    // The action trigger closes the toast after its onClick.
+    action: { label: "Cancel", onClick: () => {} },
+  });
+  setTimeout(() => {
+    // update() creates the toast again if Cancel or Escape closed it.
+    if (!toaster.isVisible(id)) return;
+    toaster.update(id, {
+      type: "success",
+      title: "Saved the file",
+      description: undefined,
+      action: undefined,
+      duration: 3000,
+    });
+  }, 2000);
+}
+
 function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
   const params = useSearchParams();
   const active =
     enabled ??
-    (process.env.NEXT_PUBLIC_ENABLE_DEBUG_TOOLS === "true" ||
+    (import.meta.env.NEXT_PUBLIC_ENABLE_DEBUG_TOOLS === "true" ||
       params?.get("debug") === "1");
   const [dismissed, setDismissed] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
@@ -271,6 +291,9 @@ function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
                 {label}
               </Button>
             ))}
+            <Button size="2xs" onClick={showLoadingToast}>
+              Loading
+            </Button>
           </Stack>
         </Box>
 
@@ -302,7 +325,7 @@ function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
         mt="2"
         pt="2"
       >
-        {/* Offline mirror: real form with mock config, no API/auth. */}
+        {/* Offline gallery of the front door's components, no API/auth. */}
         <Link
           as={NextLink}
           href="/onboarding-debug"
@@ -314,7 +337,7 @@ function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
           gap="1"
         >
           <UserPlusIcon size={10} />
-          Go to Onboarding debugger →
+          User onboarding and profile →
         </Link>
         <Link
           as={NextLink}

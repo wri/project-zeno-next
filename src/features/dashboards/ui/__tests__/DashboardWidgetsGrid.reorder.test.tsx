@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The card's toaster import reaches a .tsx module boundary — stub it.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -71,6 +71,7 @@ const dashboard: Dashboard = {
   name: "Test",
   description: null,
   is_public: false,
+  eligible_for_subscription: false,
   created_at: "2026-07-01T00:00:00Z",
   updated_at: "2026-07-01T00:00:00Z",
   aois: [

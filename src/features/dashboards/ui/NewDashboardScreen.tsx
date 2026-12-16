@@ -1,7 +1,7 @@
-"use client";
-
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "@/app/lib/router";
+import { useMemo, useState } from "react";
+import { useRouter } from "@/src/shared/lib/router";
+import { useDebounced } from "@/src/shared/lib/use-debounced";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { Box, Button, Flex, Input, Text } from "@chakra-ui/react";
 import { MagnifyingGlassIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 
@@ -9,7 +9,11 @@ import {
   useCustomAreasDelete,
   useCustomAreasUpdate,
 } from "@/app/hooks/useCustomAreasMutations";
-import { toaster } from "@/app/components/ui/toaster";
+import { toaster } from "@/src/shared/ui/toaster";
+import {
+  AOI_SEARCH_DEBOUNCE_MS,
+  AOI_SEARCH_MIN_CHARS,
+} from "@/src/entities/aoi";
 import {
   AreaUploadDialog,
   uploadedAreaRefs,
@@ -25,16 +29,12 @@ import {
 import { customAreaToRow, type AreaPickerRow } from "../model/area-picker-rows";
 import { areaRowKey, buildAreaPickerTree } from "../model/area-tree";
 import { AreaPickerTable } from "./AreaPickerTable";
+import { CATEGORY_KEYS } from "./areaLabels";
 
-const CATEGORY_PILLS: { id: AreaPickerSectionId | "all"; label: string }[] = [
-  { id: "all", label: "All categories" },
+const CATEGORY_PILLS: (AreaPickerSectionId | "all")[] = [
+  "all",
   ...AREA_PICKER_SECTIONS,
 ];
-
-const SEARCH_DEBOUNCE_MS = 300;
-// Below this the term is too low-signal for the fuzzy AOI search — keep
-// showing the unfiltered browse list instead of firing requests.
-const MIN_SEARCH_CHARS = 3;
 
 function rowToDashboardAoi(row: AreaPickerRow) {
   return {
@@ -46,30 +46,26 @@ function rowToDashboardAoi(row: AreaPickerRow) {
 }
 
 export function NewDashboardScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<
     AreaPickerSectionId | "all"
   >("all");
   const [search, setSearch] = useState("");
   // Debounced so each keystroke doesn't fire a server-side AOI search.
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebounced(search, AOI_SEARCH_DEBOUNCE_MS);
   const [creatingRowKey, setCreatingRowKey] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setDebouncedSearch(search),
-      SEARCH_DEBOUNCE_MS
-    );
-    return () => clearTimeout(timer);
-  }, [search]);
-
   // Search kicks in as the user types (no Enter needed) once the term reaches
-  // MIN_SEARCH_CHARS; shorter terms fall back to the unfiltered browse list.
+  // AOI_SEARCH_MIN_CHARS (below it the fuzzy search is too low-signal);
+  // shorter terms fall back to the unfiltered browse list.
   const effectiveSearch =
-    debouncedSearch.trim().length >= MIN_SEARCH_CHARS ? debouncedSearch : "";
+    debouncedSearch.trim().length >= AOI_SEARCH_MIN_CHARS
+      ? debouncedSearch
+      : "";
 
   const {
     rows,
@@ -90,7 +86,7 @@ export function NewDashboardScreen() {
   const trimmedSearch = effectiveSearch.trim();
   const typedSearch = search.trim();
   const showMinSearchHint =
-    typedSearch.length > 0 && typedSearch.length < MIN_SEARCH_CHARS;
+    typedSearch.length > 0 && typedSearch.length < AOI_SEARCH_MIN_CHARS;
   // One flag for both load flavours: the initial fetch and an in-flight
   // search whose stale keepPreviousData rows shouldn't be shown as results.
   const showSkeletons = isLoading || isSearching;
@@ -103,15 +99,17 @@ export function NewDashboardScreen() {
         aois: [rowToDashboardAoi(row)],
       });
       toaster.create({
-        title: "Dashboard created",
-        description: `"${dashboard.name}" is ready.`,
+        title: t("dashboards.create.success.title"),
+        description: t("dashboards.create.success.description", {
+          name: dashboard.name,
+        }),
         type: "success",
         duration: 3000,
       });
       router.push(`/dashboards/${dashboard.id}`);
     } catch (err) {
       toaster.create({
-        title: "Could not create dashboard",
+        title: t("dashboards.create.failed"),
         description: (err as Error).message,
         type: "error",
         duration: 5000,
@@ -131,8 +129,8 @@ export function NewDashboardScreen() {
       return;
     }
     toaster.create({
-      title: `${areas.length} areas created`,
-      description: "Pick one below to create a dashboard.",
+      title: t("dashboards.picker.uploaded.title", { count: areas.length }),
+      description: t("dashboards.picker.uploaded.description"),
       type: "success",
       duration: 5000,
     });
@@ -145,13 +143,13 @@ export function NewDashboardScreen() {
       await renameAreaAsync({ areaId, name: trimmed });
       setRenamingId(null);
       toaster.create({
-        title: "Area renamed",
+        title: t("dashboards.picker.renamed"),
         type: "success",
         duration: 2500,
       });
     } catch (err) {
       toaster.create({
-        title: "Rename failed",
+        title: t("dashboards.picker.renameFailed"),
         description: (err as Error).message,
         type: "error",
         duration: 4000,
@@ -160,17 +158,20 @@ export function NewDashboardScreen() {
   };
 
   const handleDelete = async (row: AreaPickerRow) => {
-    if (!window.confirm(`Delete "${row.name}"? This cannot be undone.`)) return;
+    if (
+      !window.confirm(t("dashboards.picker.deleteConfirm", { name: row.name }))
+    )
+      return;
     try {
       await deleteAreaAsync(row.src_id);
       toaster.create({
-        title: "Area deleted",
+        title: t("dashboards.picker.deleted"),
         type: "success",
         duration: 2500,
       });
     } catch (err) {
       toaster.create({
-        title: "Delete failed",
+        title: t("dashboards.picker.deleteFailed"),
         description: (err as Error).message,
         type: "error",
         duration: 4000,
@@ -196,7 +197,8 @@ export function NewDashboardScreen() {
             fontWeight="400"
             lineHeight="150%"
             _placeholder={{ color: "#9AA3B2" }}
-            placeholder="Search areas by name..."
+            placeholder={t("dashboards.picker.search")}
+            aria-label={t("dashboards.picker.search.label")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -225,7 +227,7 @@ export function NewDashboardScreen() {
           onClick={() => setUploadOpen(true)}
         >
           <UploadSimpleIcon size={16} weight="bold" color="#0049AA" />
-          Upload area
+          {t("dashboards.picker.upload")}
         </Button>
       </Flex>
       <AreaUploadDialog
@@ -235,17 +237,17 @@ export function NewDashboardScreen() {
       />
       {showMinSearchHint && (
         <Text fontSize="xs" color="fg.muted" mt={-2} mb={4}>
-          Type at least {MIN_SEARCH_CHARS} characters to search.
+          {t("dashboards.picker.minChars", { count: AOI_SEARCH_MIN_CHARS })}
         </Text>
       )}
       <Flex gap={2} mb={6} flexWrap="wrap">
         {CATEGORY_PILLS.map((pill) => {
-          const isActive = activeCategory === pill.id;
+          const isActive = activeCategory === pill;
           return (
             <Button
-              key={pill.id}
+              key={pill}
               variant={isActive ? "solid" : "outline"}
-              onClick={() => setActiveCategory(pill.id)}
+              onClick={() => setActiveCategory(pill)}
               h="24px"
               minH="24px"
               px="8px"
@@ -261,7 +263,7 @@ export function NewDashboardScreen() {
               color={isActive ? "#FFFFFF" : undefined}
               borderColor={isActive ? "#0049AA" : undefined}
             >
-              {pill.label}
+              {t(CATEGORY_KEYS[pill])}
             </Button>
           );
         })}
@@ -296,8 +298,8 @@ export function NewDashboardScreen() {
           <Box py={8} textAlign="center">
             <Text color="fg.muted">
               {trimmedSearch
-                ? "No areas match your search."
-                : "No areas found in this category."}
+                ? t("dashboards.picker.noMatch")
+                : t("dashboards.picker.noAreas")}
             </Text>
           </Box>
         )}
@@ -310,7 +312,7 @@ export function NewDashboardScreen() {
               onClick={() => fetchNextPage()}
               loading={isFetchingNextPage}
             >
-              Load more
+              {t("dashboards.picker.loadMore")}
             </Button>
           </Flex>
         )}
@@ -325,16 +327,19 @@ export function NewDashboardScreen() {
           color="#9AA3B2"
           textTransform="uppercase"
         >
-          Showing
-          {hasNextPage ? "+" : ""} {rows.length === 1 ? "area" : "areas"}{" "}
-          matching &ldquo;{trimmedSearch}&rdquo;
-          {hasNestedAreas ? " · expand or select any level" : ""}
+          {t(
+            hasNextPage
+              ? "dashboards.picker.results.more"
+              : "dashboards.picker.results",
+            { count: rows.length, search: trimmedSearch }
+          )}
+          {hasNestedAreas ? ` · ${t("dashboards.picker.results.nested")}` : ""}
         </Text>
       )}
 
       {isRenaming && (
         <Text fontSize="xs" color="fg.muted" mt={2}>
-          Saving name…
+          {t("dashboards.picker.savingName")}
         </Text>
       )}
     </>

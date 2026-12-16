@@ -18,6 +18,7 @@ import {
 } from "@/app/types/chat";
 import useMapStore from "./mapStore";
 import {
+  aoiContextKey,
   datasetContextKey,
   deriveContext,
   diffUiContext,
@@ -25,25 +26,30 @@ import {
   isLayerActive,
   type ContextKeys,
 } from "@/app/utils/messageContext";
-import { readDataStream } from "@/app/lib/read-data-stream";
+import { enrichMapViewContext } from "@/app/utils/viewContext";
+import { readDataStream } from "@/src/shared/lib/ndjson/read-data-stream";
 import { parseStreamMessage } from "@/app/lib/parse-stream-message";
 import { buildInsightChatMessages } from "@/app/lib/insight-chat-messages";
 import { mergeCitedArticlesIntoMap } from "@/app/lib/blog-citations";
-import { apiFetch } from "@/app/lib/api-client";
+import { apiFetch } from "@/src/shared/api/api-client";
 import { getToolErrorMessage, isKnownTool } from "@/app/lib/tool-display";
 import { generateInsightsTool } from "./chat-tools/generateInsights";
 import { pickAoiTool } from "./chat-tools/pickAoi";
 import { pickDatasetTool } from "./chat-tools/pickDataset";
 import { pullDataTool } from "./chat-tools/pullData";
 import { showImageryTool } from "./chat-tools/showImagery";
+import { showBoundaryLayerTool } from "./chat-tools/showBoundaryLayer";
 import { isImageryTool } from "@/app/utils/imagery";
-import { queryClient } from "@/app/lib/query-client";
-import { dashboardKeys } from "@/src/features/dashboards/ui/dashboardQueries";
+import { queryClient } from "@/src/shared/api/query-client";
+import {
+  dashboardKeys,
+  invalidateAlertsSummaries,
+} from "@/src/features/dashboards/api/query-keys";
 import {
   showApiError,
   showError,
   showServiceUnavailableError,
-} from "@/app/hooks/useErrorHandler";
+} from "@/src/shared/lib/notify/error-handler";
 import useAuthStore from "./authStore";
 import useInsightStore from "./insightStore";
 import { chatFeatureFlag } from "@/app/config/feature-flags";
@@ -81,6 +87,12 @@ interface ChatState {
   // Layer ids the user dismissed from the chat-input context chips. Map layers
   // stay visible; only the next message's ui_context / chip snapshot omits them.
   excludedContextLayerIds: string[];
+  // Answers completed live on this thread: bumped by sendMessage when a turn
+  // ends in an assistant reply (not a clarification nudge, error or stop).
+  // fetchThread never touches it, so a replayed thread doesn't count. A
+  // signal for UI that reacts to a finished answer (the front door's profile
+  // ask); reset() zeroes it, so watch for increases.
+  completedAnswers: number;
 }
 
 interface ChatActions {
@@ -88,7 +100,10 @@ interface ChatActions {
   addMessage: (
     message: Omit<ChatMessage, "id" | "timestamp"> & { timestamp?: string }
   ) => void;
+  removeMessage: (messageId: string) => void;
+  upsertProfileAsk: (type: ProfileAskType) => void;
   upsertAnalyseNudge: (suggestion: AnalyseSuggestion) => void;
+  clearPendingAnalyseNudge: () => void;
   acceptAnalyseNudge: (messageId: string) => void;
   upsertViewAnalysisNudge: (suggestion: ViewAnalysisSuggestion) => void;
   acceptViewAnalysisNudge: (messageId: string) => void;
@@ -125,11 +140,9 @@ const initialState: ChatState = {
     {
       id: "1",
       type: "system",
-      message: `**Welcome to Global Nature Watch Horizon!**
-
-Hi, I'm your nature monitoring assistant, powered by AI and open data from [Global Nature Watch](https://globalnaturewatch.org) and [Land & Carbon Lab](https://landcarbonlab.org).
-
-You can ask me about land cover change, forest loss, or biodiversity risks in places you care about. For more details on how to get started, check out the [Help Center](https://help.horizon.globalnaturewatch.org/get-started).`,
+      // Rendered from the `chat.welcome` catalog message in the UI language
+      // (see MessageBubble); the seed only marks the greeting's place.
+      message: "",
       timestamp: new Date().toISOString(),
     },
   ],
@@ -145,6 +158,7 @@ You can ask me about land cover change, forest loss, or biodiversity risks in pl
   dateRange: null,
   lastSentContext: emptyContextKeys(),
   excludedContextLayerIds: [],
+  completedAnswers: 0,
 };
 
 /**
@@ -225,6 +239,53 @@ function dashboardCardExistsThisTurn(dashboardId: string): boolean {
   return false;
 }
 
+function withoutTransient(messages: ChatMessage[]): ChatMessage[] {
+  return messages.filter((m) => !m.transient);
+}
+
+const PROFILE_ASK_TYPES = ["profile-prompt", "profile-nudge"] as const;
+type ProfileAskType = (typeof PROFILE_ASK_TYPES)[number];
+
+function isProfileAsk(message: ChatMessage): boolean {
+  return (PROFILE_ASK_TYPES as readonly string[]).includes(message.type);
+}
+
+/** The messages with `type` as the one profile ask, at the end. */
+function withProfileAsk(
+  messages: ChatMessage[],
+  type: ProfileAskType
+): ChatMessage[] {
+  return [
+    ...messages.filter((m) => !isProfileAsk(m)),
+    {
+      id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 11),
+      type,
+      message: "",
+      transient: true,
+      timestamp: new Date().toISOString(),
+    },
+  ];
+}
+
+// Whether the messages a turn added amount to an answer. A turn that ends by
+// asking the user to choose (a nudge) is a clarification and doesn't count.
+// Error messages aren't judged here: tool handlers add client-side ones (a
+// geometry fetch that failed, say) to turns whose answer still arrived. Only
+// a stream-level failure stops a turn counting; sendMessage tracks that.
+function isAnsweredTurn(turnMessages: ChatMessage[]): boolean {
+  return (
+    turnMessages.some((m) => m.type === "assistant") &&
+    !turnMessages.some((m) => m.type === "nudge")
+  );
+}
+
+// The backend's `error` node: a stream update it couldn't process, or a
+// stream that failed to start. The chat doesn't render it (it carries no
+// messages), but the turn it interrupted isn't an answer.
+function isErrorNodeLine(rawLine: string): boolean {
+  return (JSON.parse(rawLine) as LangChainResponse).node === "error";
+}
+
 // Helper function to process stream messages and add them to chat
 async function processStreamMessage(
   streamMessage: StreamMessage,
@@ -251,6 +312,11 @@ async function processStreamMessage(
     streamMessage.msg_type === "insight_updated"
   ) {
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+  }
+  // Only dashboard_updated can add a chart, so only it can change which
+  // dashboards the alerts summary reports.
+  if (streamMessage.msg_type === "dashboard_updated") {
+    invalidateAlertsSummaries(queryClient);
   }
 
   // A dashboard write also surfaces a synthetic assistant line plus a
@@ -428,12 +494,21 @@ async function processStreamMessage(
     ) {
       // The agent picked this AOI itself — fold it into the last-sent context
       // so it isn't echoed back as a "new" selection on the next user message.
-      const aoiName =
-        streamMessage.aoi_selection?.name ??
-        (streamMessage.aoi as { name?: string } | undefined)?.name;
-      if (aoiName) useChatStore.getState().foldSentContext({ aoi: aoiName });
+      // Deferred until pickAoiTool installs the area layer, and keyed from
+      // that layer's selection, not the stream's: deriveContext reads the
+      // layer, which keeps only the areas whose geometry loaded and is named
+      // by selectionLabel. Keyed from the stream, a failed first fetch (or a
+      // display_name) would make the next send re-announce the area as a
+      // single aoi_selected, replacing the agent's multi-area selection.
       // Non-blocking: geometry fetch can be slow; don't stall stream
-      void Promise.resolve().then(() => pickAoiTool(streamMessage, addMessage));
+      void Promise.resolve()
+        .then(() => pickAoiTool(streamMessage, addMessage))
+        .then((installed) => {
+          if (!installed) return;
+          useChatStore.getState().foldSentContext({
+            aoi: aoiContextKey(installed.name, installed.aois[0]),
+          });
+        });
       return;
     }
     // Handling for pick_dataset tool
@@ -473,9 +548,7 @@ async function processStreamMessage(
     }
     // Handling for pull_data tool
     else if (streamMessage.name === "pull_data") {
-      void Promise.resolve().then(() =>
-        pullDataTool(streamMessage, addMessage)
-      );
+      void Promise.resolve().then(() => pullDataTool(streamMessage));
       return;
     }
     // Handling for imagery tools: render the imagery mosaic on the map.
@@ -484,9 +557,15 @@ async function processStreamMessage(
       // legend swaps "Updating mosaic…" → capture in a single render.
       void Promise.resolve().then(async () => {
         // Non-blocking: TileJSON fetch shouldn't stall the stream
-        await showImageryTool(streamMessage);
+        await showImageryTool(streamMessage, addMessage);
         useChatStore.getState().setImageryUpdating(false);
       });
+      return;
+    }
+    // Handling for show_boundary_layer: show the concessions boundary layer
+    // so the user can click a concession to pick it.
+    else if (streamMessage.name === "show_boundary_layer") {
+      showBoundaryLayerTool(streamMessage);
       return;
     }
   }
@@ -539,6 +618,22 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     }));
   },
 
+  removeMessage: (messageId) => {
+    set((state) => ({
+      messages: state.messages.filter((m) => m.id !== messageId),
+    }));
+  },
+
+  // Front door: the in-chat profile card ("profile-prompt"), or the lighter
+  // banner that leads to it in later conversations ("profile-nudge").
+  // Transient, and one profile ask at a time: a new ask replaces whichever is
+  // still showing, so the banner's "Add details" swaps it for the card.
+  // Neither carries data; the card reads its options and GFW prefill from the
+  // query cache.
+  upsertProfileAsk: (type) => {
+    set((state) => ({ messages: withProfileAsk(state.messages, type) }));
+  },
+
   // The analyse nudge is client-side only (never replayed from thread
   // history): at most one is pending at a time, so a new selection replaces
   // any pending nudge instead of stacking. Accepted nudges persist in the
@@ -559,6 +654,21 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         newMessage,
       ],
     }));
+  },
+
+  // Withdraws the pending analyse nudge, keeping accepted ones as history.
+  clearPendingAnalyseNudge: () => {
+    set((state) =>
+      state.messages.some(
+        (m) => m.type === "analyse-nudge" && !m.analyseSuggestion?.accepted
+      )
+        ? {
+            messages: state.messages.filter(
+              (m) => m.type !== "analyse-nudge" || m.analyseSuggestion?.accepted
+            ),
+          }
+        : state
+    );
   },
 
   acceptAnalyseNudge: (messageId) => {
@@ -695,12 +805,25 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       excludedLayerIds
     );
 
+    // Transient UI messages (e.g. an unanswered profile card) go away once
+    // the conversation moves on; for the card that isn't a "Not now".
+    if (get().messages.some((m) => m.transient)) {
+      set((state) => ({ messages: withoutTransient(state.messages) }));
+    }
+
     // Add user message with a read-only snapshot of the context it was sent with
     addMessage({
       type: "user",
       message,
       context: snapshot,
     });
+    // Identifies this turn's messages at the end, even if other messages were
+    // removed meanwhile or the thread was reset.
+    const userMessageId = get().messages.at(-1)?.id;
+    let streamCompleted = false;
+    // A stream-level failure: the backend's error node or its timeout. A
+    // thrown or aborted stream leaves streamCompleted false instead.
+    let streamFailed = false;
 
     // Clear any previous tool steps and start loading
     clearToolSteps();
@@ -719,7 +842,12 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     // `?ff=` carries over to the thread URL (`threadHref`), so reading it now
     // matches what the catalog and map show.
     const userType = useAuthStore.getState().userType;
-    const viewContext = useViewContextStore.getState().viewContext;
+    const viewContext = enrichMapViewContext(
+      useViewContextStore.getState().viewContext,
+      useMapStore.getState().mapRef,
+      useInsightStore.getState(),
+      useMapStore.getState().layers
+    );
     const ff = chatFeatureFlag(
       useAgentProfileStore.getState().agentProfile,
       userType,
@@ -784,10 +912,17 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         onData: async (data, isFinal) => {
           console.log("API Stream message:", data);
           try {
+            if (isErrorNodeLine(data)) streamFailed = true;
             const streamMessage = parseLangChainLine(data);
             if (!streamMessage) {
               console.log("Unhandled LangChain message:", data);
               return;
+            }
+            if (
+              streamMessage.type === "error" &&
+              streamMessage.name === "timeout"
+            ) {
+              streamFailed = true;
             }
             await processStreamMessage(
               streamMessage,
@@ -851,6 +986,8 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       } else if (abortController.signal.aborted) {
         console.log("FRONTEND: Stream ended due to abort signal");
       }
+      // readDataStream stops quietly (no throw) when aborted between reads.
+      streamCompleted = !abortController.signal.aborted;
     } catch (error) {
       console.error("Error sending message:", error);
 
@@ -939,6 +1076,14 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       // timeout).
       setGeneratingInsight(false);
       get().setImageryUpdating(false);
+
+      if (streamCompleted && !streamFailed) {
+        const messages = get().messages;
+        const userIndex = messages.findIndex((m) => m.id === userMessageId);
+        if (userIndex !== -1 && isAnsweredTurn(messages.slice(userIndex + 1))) {
+          set((state) => ({ completedAnswers: state.completedAnswers + 1 }));
+        }
+      }
 
       queryClient.invalidateQueries({ queryKey: ["threads"] });
       return { isNew: !currentThreadId, id: threadId };

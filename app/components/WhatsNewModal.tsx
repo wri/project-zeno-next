@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Box,
   Button,
@@ -11,7 +9,7 @@ import {
   Portal,
   Text,
 } from "@chakra-ui/react";
-import { Tooltip } from "@/app/components/ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   ArrowSquareOutIcon,
   CaretDownIcon,
@@ -21,14 +19,33 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import { usePromptQuota } from "@/app/hooks/usePromptQuota";
+import {
+  WHATS_NEW_OPEN_EVENT,
+  isWhatsNewUnread,
+  markWhatsNewRead,
+} from "@/app/hooks/useWhatsNew";
+import useChatStore from "@/app/store/chatStore";
+import useMapStore from "@/app/store/mapStore";
+import useSidebarStore from "@/app/store/sidebarStore";
+import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
+import { usePathname, useRouter } from "@/src/shared/lib/router";
+import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { pendingPrompt } from "@/src/features/front-door";
+import {
+  WHATS_NEW_FEATURES as FEATURES,
+  type BoundaryAction,
+  type WhatsNewAction,
+} from "./whatsNewFeatures";
 
-// Older keys cleaned up on mount. The active key lives in PageHeader; bump both
+// Older keys cleaned up on mount. The active key lives in useWhatsNew; bump both
 // in lockstep to re-surface "What's new" for everyone (see WHATS_NEW_STORAGE_KEY).
 const LEGACY_STORAGE_KEYS = [
   "whats-new-v1-dismissed",
   "whats-new-v2-dismissed",
   "whats-new-v3-dismissed",
   "whats-new-v4-dismissed",
+  "whats-new-v5-dismissed",
 ];
 
 const ANNOUNCEMENT = {
@@ -39,62 +56,106 @@ const ANNOUNCEMENT = {
     "https://www.globalforestwatch.org/blog/data-and-tools/gfw-now-global-nature-watch/?utm_medium=notification&utm_source=homepage&utm_campaign=gnwannoucement",
 };
 
-const FEATURE_IMAGES: Record<number, string> = {
-  1: "/whats_new/dashboards.png",
-  2: "/whats_new/organise_dashboards.png",
-  3: "/whats_new/satellite.png",
-  4: "/whats_new/wri_sources.png",
-};
+// Tree cover loss, the map's default dataset, fades to this under a boundary
+// layer shown from here so the boundaries read over it.
+const TREE_COVER_LOSS_OPACITY = 0.3;
 
-interface Feature {
-  step: number;
-  title: string;
-  description: string;
+/** Shows the action's boundary layer over faded tree cover loss, framed on its area. */
+function applyBoundary(action: BoundaryAction) {
+  const map = useMapStore.getState();
+  map.setSelectAreaLayer(action.layerId);
+  // The dataset's own layer, as its legend opacity slider sets it.
+  map.layers
+    .filter(
+      (l) => l.datasetId === TREE_COVER_LOSS_DATASET_ID && !l.parentLayerId
+    )
+    .forEach((l) => map.setLayerOpacity(l.id, TREE_COVER_LOSS_OPACITY));
+  map.flyToBounds(action.bounds);
 }
 
-const FEATURES: Feature[] = [
-  {
-    step: 1,
-    title: "Introducing dashboards",
-    description:
-      "Turn your analyses into dashboards. Ask the assistant to create one for the area you are exploring, or start one straight from the map, and every insight you save is there to revisit.",
-  },
-  {
-    step: 2,
-    title: "Make a dashboard your own",
-    description:
-      "Group charts into sections, drag sections to reorder them, and customise any chart using the section menu. Ask the assistant to create a new section for you.",
-  },
-  {
-    step: 3,
-    title: "Satellite imagery in chat",
-    description:
-      "Ask to see recent satellite imagery of your area and the assistant brings Sentinel-2 imagery straight onto the map.",
-  },
-  {
-    step: 4,
-    title: "Answers with sources",
-    description:
-      "When the assistant draws on WRI research, it cites its sources with cards linking to the original blog posts and insights.",
-  },
-];
+// Stops the boundary action waiting for a map to load, if any, so a newer
+// click replaces it rather than both running.
+let stopWaitingForMap = () => {};
+
+/** Opens Boundaries and applies the action now on a loaded map, or once one loads. */
+function showBoundary(action: BoundaryAction, onMap: boolean) {
+  useSidebarStore.getState().openAreasPanel("boundaries");
+  stopWaitingForMap();
+  const { mapRef } = useMapStore.getState();
+  // A map's ref isn't cleared when it unmounts, so just back on the map the
+  // store can still hold the old one while the new map loads. Only a map
+  // whose container is still on the page is the one on screen.
+  if (onMap && mapRef?.getMap().getContainer().isConnected) {
+    applyBoundary(action);
+    return;
+  }
+  // Wait for the next map to load: framing needs it, and a new chat's map
+  // resets the store and adds its default dataset first. Only a new ref
+  // means a map has loaded.
+  stopWaitingForMap = useMapStore.subscribe((state) => {
+    if (!state.mapRef || state.mapRef === mapRef) return;
+    stopWaitingForMap();
+    applyBoundary(action);
+  });
+}
 
 const WhatsNewModal = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(true);
   const [expandedStep, setExpandedStep] = useState(1);
+  const router = useRouter();
+  const pathname = usePathname();
+  const isStreaming = useChatStore((s) => s.isLoading);
+  const { promptsExhausted } = usePromptQuota();
+  // A prompt button sends its example, so it takes the chat input's guards.
+  // While a turn streams, /app's new-thread page is already mounted and skips
+  // the example, and elsewhere the live turn keeps writing into the new chat;
+  // with no prompts left the send just fails.
+  const promptsDisabled = isStreaming || promptsExhausted;
 
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    // A visit that runs a ?prompt= question waits for a later one: the panel
+    // would cover the map that the answer draws on.
+    if (isWhatsNewUnread() && !pendingPrompt(window.location.search)) {
+      setIsOpen(true);
+    }
   }, []);
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
-    window.addEventListener("gnw-whats-new-open", handleOpen);
-    return () => window.removeEventListener("gnw-whats-new-open", handleOpen);
+    window.addEventListener(WHATS_NEW_OPEN_EVENT, handleOpen);
+    return () => window.removeEventListener(WHATS_NEW_OPEN_EVENT, handleOpen);
   }, []);
 
-  const dismiss = () => setIsOpen(false);
+  // An auto-opened panel marks the updates as read when it closes, not when
+  // it opens: the header that mounts this panel can remount just after the
+  // first render (the map layout swaps its mobile header for the desktop
+  // one), and the new panel must open again. A manual open (openWhatsNew)
+  // marks them as read at once.
+  const dismiss = () => {
+    markWhatsNewRead();
+    setIsOpen(false);
+  };
+
+  const runAction = (action: WhatsNewAction) => {
+    dismiss();
+    if (action.kind === "prompt") {
+      // The new-thread page sends ?prompt= as its first message, so the
+      // example runs in a chat of its own.
+      router.push(`/app?${new URLSearchParams({ prompt: action.prompt })}`);
+      return;
+    }
+    if (action.kind === "link") {
+      router.push(action.href);
+      return;
+    }
+    const onMap = isAppRoute(pathname);
+    showBoundary(action, onMap);
+    if (!onMap) {
+      router.push(mapTabHref(useChatStore.getState().currentThreadId));
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -104,8 +165,9 @@ const WhatsNewModal = () => {
         position="fixed"
         right={0}
         top={0}
-        h="100vh"
+        h="min(100dvh, 100vh)"
         w="480px"
+        maxW="100vw"
         bg="white"
         display="flex"
         flexDirection="column"
@@ -257,7 +319,7 @@ const WhatsNewModal = () => {
           {/* Feature accordion */}
           {FEATURES.map((feature) => {
             const isExpanded = expandedStep === feature.step;
-            const image = FEATURE_IMAGES[feature.step];
+            const { image, action } = feature;
 
             return (
               <Box key={feature.step} borderBottom="1px solid #e0e2e5">
@@ -345,6 +407,19 @@ const WhatsNewModal = () => {
                     >
                       {feature.description}
                     </Text>
+                    {action && (
+                      <Button
+                        mt={4}
+                        size="sm"
+                        variant="outline"
+                        colorPalette="primary"
+                        fontFamily="'IBM Plex Sans', sans-serif"
+                        disabled={action.kind === "prompt" && promptsDisabled}
+                        onClick={() => runAction(action)}
+                      >
+                        {action.label}
+                      </Button>
+                    )}
                   </Box>
                 )}
               </Box>

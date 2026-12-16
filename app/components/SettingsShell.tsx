@@ -1,4 +1,3 @@
-"use client";
 import { ReactNode } from "react";
 import {
   Box,
@@ -6,23 +5,25 @@ import {
   ButtonGroup,
   Flex,
   Heading,
-  Progress,
   Text,
   Link as ChakraLink,
 } from "@chakra-ui/react";
 import {
   ChartBarIcon,
   ExamIcon,
-  GearIcon,
   LifebuoyIcon,
-  MapTrifoldIcon,
   SignOutIcon,
+  UserCircleIcon,
   UserIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
-import { Link } from "@/app/lib/router";
+import { Link } from "@/src/shared/lib/router";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import useAuthStore from "@/app/store/authStore";
 import { useLogout } from "@/app/hooks/useLogout";
+import { PREVIEW_HELP_CENTER_URL } from "@/src/shared/config/preview-content";
+import AvailablePromptsCard from "./AvailablePromptsCard";
+import BackToMapLink from "./BackToMapLink";
 
 type SettingsPath =
   | "/dashboard"
@@ -39,7 +40,8 @@ export default function SettingsShell({
   activePath,
   children,
 }: SettingsShellProps) {
-  const { userEmail, userType, usedPrompts, totalPrompts } = useAuthStore();
+  const { t } = useTranslation();
+  const { userEmail, userType } = useAuthStore();
   const { logout } = useLogout();
 
   return (
@@ -50,6 +52,7 @@ export default function SettingsShell({
       maxH="100vh"
     >
       <Flex flexDir="column" bg="bg.subtle" px={6} py={8} maxH="100%" gap={6}>
+        <BackToMapLink />
         <ChakraLink
           as={Link}
           href="/"
@@ -82,8 +85,8 @@ export default function SettingsShell({
             bg={activePath === "/dashboard" ? "bg.muted" : undefined}
           >
             <Link href="/dashboard">
-              <GearIcon />
-              User Settings
+              <UserCircleIcon />
+              {t("account.profile")}
             </Link>
           </Button>
           {userType === "superuser" && (
@@ -120,46 +123,14 @@ export default function SettingsShell({
             </Button>
           )}
           <Button asChild>
-            <Link
-              href="https://help.horizon.globalnaturewatch.org/"
-              target="_blank"
-            >
+            <Link href={PREVIEW_HELP_CENTER_URL} target="_blank">
               <LifebuoyIcon />
-              Help
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/app">
-              <MapTrifoldIcon />
-              Back to Application
+              {t("nav.help")}
             </Link>
           </Button>
         </ButtonGroup>
-        <Box p={4} mt="auto" bg="bg" rounded="lg">
-          <Heading size="xs" as="p" color="fg.muted">
-            Available Prompts
-          </Heading>
-          <Progress.Root
-            size="xs"
-            min={0}
-            max={totalPrompts}
-            value={usedPrompts}
-            minW="6rem"
-            rounded="full"
-            colorPalette="primary"
-          >
-            <Progress.Label
-              mb={2}
-              fontSize="xs"
-              fontWeight="normal"
-              color="fg.subtle"
-            >
-              {usedPrompts}/{totalPrompts}
-            </Progress.Label>
-            <Progress.Track>
-              <Progress.Range />
-            </Progress.Track>
-          </Progress.Root>
+        <Box mt="auto" bg="bg" rounded="sm">
+          <AvailablePromptsCard />
         </Box>
         <Button
           size="sm"
@@ -168,11 +139,11 @@ export default function SettingsShell({
           variant="outline"
           justifyContent="flex-start"
           onClick={logout}
-          title="Sign Out"
+          title={t("account.signOut")}
         >
           <UserIcon />
           <Text mr="auto" truncate maxW="180px">
-            {userEmail || "User"}
+            {userEmail || t("settings.user")}
           </Text>
           <SignOutIcon />
         </Button>

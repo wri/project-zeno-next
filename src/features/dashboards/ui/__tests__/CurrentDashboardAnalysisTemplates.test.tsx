@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -18,6 +18,7 @@ vi.mock("../../api/dashboards", async (importOriginal) => ({
 
 import useAuthStore from "@/app/store/authStore";
 import useViewContextStore from "@/app/store/viewContextStore";
+import { i18n } from "@/src/shared/lib/i18n";
 import {
   applyAnalysisTemplate,
   listAnalysisTemplates,
@@ -34,6 +35,7 @@ const dashboard: Dashboard = {
   name: "Paraná",
   description: null,
   is_public: false,
+  eligible_for_subscription: false,
   created_at: "2026-09-01T00:00:00Z",
   updated_at: "2026-09-01T00:00:00Z",
   aois: [
@@ -91,7 +93,7 @@ describe("CurrentDashboardAnalysisTemplates", () => {
   it("offers the current dashboard's templates to its owner", async () => {
     renderPane();
 
-    expect(screen.getByText(ANALYSIS_TEMPLATES_BLURB)).toBeTruthy();
+    expect(screen.getByText(i18n.t(ANALYSIS_TEMPLATES_BLURB))).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: LABEL }));
 
     await waitFor(() =>
@@ -121,7 +123,7 @@ describe("CurrentDashboardAnalysisTemplates", () => {
     renderPane();
 
     expect(screen.getByText(/only the dashboard's owner/i)).toBeTruthy();
-    expect(screen.queryByText(ANALYSIS_TEMPLATES_BLURB)).toBeNull();
+    expect(screen.queryByText(i18n.t(ANALYSIS_TEMPLATES_BLURB))).toBeNull();
     expect(screen.queryByRole("button", { name: LABEL })).toBeNull();
   });
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Box, Flex, Heading, IconButton, Input, Text } from "@chakra-ui/react";
 import {
@@ -11,25 +9,49 @@ import {
 } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import type {
   DashboardSectionTemplate,
   DashboardSection as Section,
 } from "../api/schemas";
+import { templateLabelKey } from "../lib/analysis-templates";
 import { useAnalysisTemplates } from "./dashboardQueries";
 import DeleteSectionDialog from "./DeleteSectionDialog";
 import { TEMPLATE_FILL, TEMPLATE_OUTLINE } from "./templateColors";
 import { DROP_ZONE_ATTR } from "./useDrag";
 
+// The rule a printed section opens with, drawn on its first element (the
+// template banner, else the heading block) so it always travels with the
+// heading and can never be stranded at the foot of a page.
+const PRINT_RULE = {
+  borderTop: "1px solid",
+  borderTopColor: "#131619",
+} as const;
+// Never the last thing on a page, parted from its widgets.
+const PRINT_HEADING_CSS = { breakAfter: "avoid" } as const;
+
 /**
  * The lime strip that names the template a section was built from. Its own
  * component so the template registry is only fetched on a dashboard that
- * holds a templated section. Until the labels arrive, or for a template the
- * registry no longer lists, the raw template name stands in.
+ * holds a templated section. A template the cards know reads in the app's
+ * language from the catalog; another takes the registry's label (in the
+ * profile's language) and, until that arrives or for a template the
+ * registry no longer lists, the raw template name.
  */
-function TemplateBanner({ template }: { template: DashboardSectionTemplate }) {
-  const { data: templates } = useAnalysisTemplates();
-  const label =
-    templates?.find((t) => t.name === template.name)?.label ?? template.name;
+function TemplateBanner({
+  template,
+  print,
+}: {
+  template: DashboardSectionTemplate;
+  print: boolean;
+}) {
+  const { t } = useTranslation();
+  const labelKey = templateLabelKey(template.name);
+  const { data: templates } = useAnalysisTemplates(!labelKey);
+  const label = labelKey
+    ? t(labelKey)
+    : (templates?.find((entry) => entry.name === template.name)?.label ??
+      template.name);
 
   return (
     <Flex
@@ -41,7 +63,9 @@ function TemplateBanner({ template }: { template: DashboardSectionTemplate }) {
       borderBottom="1px solid"
       borderColor={TEMPLATE_OUTLINE}
       // 1px inside the panel's 8px corner, so the fill meets the outline.
-      borderTopRadius="7px"
+      borderTopRadius={print ? 0 : "7px"}
+      {...(print && PRINT_RULE)}
+      css={print ? PRINT_HEADING_CSS : undefined}
     >
       <ShapesIcon size={16} color="rgba(19, 22, 25, 0.8)" aria-hidden />
       <Text
@@ -55,7 +79,7 @@ function TemplateBanner({ template }: { template: DashboardSectionTemplate }) {
         overflow="hidden"
         textOverflow="ellipsis"
       >
-        Analysis template:{" "}
+        {t("dashboards.section.templateBanner")}{" "}
         <Text as="span" fontWeight="medium">
           {label}
         </Text>
@@ -84,6 +108,12 @@ function TemplateBanner({ template }: { template: DashboardSectionTemplate }) {
  * A section an analysis template built wears a lime outline and a banner
  * naming the template. The banner is its provenance, so it replaces the
  * agent's caption on the title row.
+ *
+ * In the export (`print`) there is no panel: the grey gutter that bands the
+ * page on screen is white on paper, and a box is cut open wherever a page
+ * breaks. A section opens with a rule above its heading (above its banner,
+ * for a template) instead, its content flush with the document, and it is
+ * always expanded: collapsing it would drop content from the document.
  */
 export default function DashboardSection({
   section,
@@ -103,6 +133,7 @@ export default function DashboardSection({
   moduleCount = 0,
   onRename,
   onDelete,
+  print = false,
   children,
 }: {
   section: Section | null;
@@ -115,13 +146,17 @@ export default function DashboardSection({
   onRename?: (title: string) => void;
   /** `deleteWidgets`: the section's modules go with it. */
   onDelete?: (deleteWidgets: boolean) => void;
+  /** The export rendering (see `DashboardWidgetsGrid`). */
+  print?: boolean;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
   // null = not editing; a string is the in-progress title draft.
   const [draft, setDraft] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const template = section?.template ?? null;
+  const outline = template && !print ? TEMPLATE_OUTLINE : undefined;
 
   const commitRename = () => {
     const title = draft?.trim();
@@ -136,17 +171,17 @@ export default function DashboardSection({
       flexDir="column"
       bg={isDropTarget ? "#F0F4FF" : "white"}
       borderRadius="8px"
-      border={template ? "1px solid" : undefined}
-      borderColor={template ? TEMPLATE_OUTLINE : undefined}
+      border={outline && "1px solid"}
+      borderColor={outline}
       transition="background 0.12s ease"
       {...{ [DROP_ZONE_ATTR]: dropZoneKey }}
     >
-      {template && <TemplateBanner template={template} />}
+      {template && <TemplateBanner template={template} print={print} />}
       <Flex
         flexDir="column"
-        px="24px"
-        pt={section ? "16px" : "24px"}
-        pb="24px"
+        px={print ? 0 : "24px"}
+        pt={print ? 0 : section ? "16px" : "24px"}
+        pb={print ? 0 : "24px"}
         gap="16px"
       >
         {section && (
@@ -158,6 +193,10 @@ export default function DashboardSection({
             borderBottom={collapsed ? "none" : "1px solid"}
             borderColor="#E0E2E5"
             pb={collapsed ? 0 : "12px"}
+            // A template section's banner carries the rule instead.
+            {...(print && !template && PRINT_RULE)}
+            pt={print ? (template ? "12px" : "16px") : undefined}
+            css={print ? PRINT_HEADING_CSS : undefined}
           >
             <Flex align="center" gap="4px" minW={0}>
               {isOwner && onArmDrag && (
@@ -165,8 +204,8 @@ export default function DashboardSection({
                   // A button, not a bare icon: the drag needs a pointer, so the
                   // arrow keys on this control are the only way to reposition a
                   // section from the keyboard.
-                  aria-label="Reposition section: drag, or press the up and down arrow keys"
-                  title="Drag to reposition section, or use the arrow keys"
+                  aria-label={t("dashboards.section.reposition.label")}
+                  title={t("dashboards.section.reposition.title")}
                   size="2xs"
                   minW="20px"
                   h="20px"
@@ -192,26 +231,36 @@ export default function DashboardSection({
                   <DotsSixVerticalIcon size={16} />
                 </IconButton>
               )}
-              <IconButton
-                aria-label={collapsed ? "Expand section" : "Collapse section"}
-                title={collapsed ? "Expand section" : "Collapse section"}
-                aria-expanded={!collapsed}
-                size="2xs"
-                minW="20px"
-                h="20px"
-                variant="ghost"
-                color="fg.muted"
-                flexShrink={0}
-                onClick={() => setCollapsed((value) => !value)}
-              >
-                <CaretDownIcon
-                  size={12}
-                  style={{
-                    transform: collapsed ? "rotate(-90deg)" : undefined,
-                    transition: "transform 0.15s",
-                  }}
-                />
-              </IconButton>
+              {!print && (
+                <IconButton
+                  aria-label={t(
+                    collapsed
+                      ? "dashboards.section.expand"
+                      : "dashboards.section.collapse"
+                  )}
+                  title={t(
+                    collapsed
+                      ? "dashboards.section.expand"
+                      : "dashboards.section.collapse"
+                  )}
+                  aria-expanded={!collapsed}
+                  size="2xs"
+                  minW="20px"
+                  h="20px"
+                  variant="ghost"
+                  color="fg.muted"
+                  flexShrink={0}
+                  onClick={() => setCollapsed((value) => !value)}
+                >
+                  <CaretDownIcon
+                    size={12}
+                    style={{
+                      transform: collapsed ? "rotate(-90deg)" : undefined,
+                      transition: "transform 0.15s",
+                    }}
+                  />
+                </IconButton>
+              )}
               {draft !== null ? (
                 <Input
                   flex="1"
@@ -224,7 +273,7 @@ export default function DashboardSection({
                     if (e.key === "Escape") setDraft(null);
                   }}
                   autoFocus
-                  aria-label="Section title"
+                  aria-label={t("dashboards.section.titleInput")}
                   // The backend caps a section title at 100 characters.
                   maxLength={100}
                   variant="flushed"
@@ -262,8 +311,8 @@ export default function DashboardSection({
                 <Flex align="center" gap="4px" flexShrink={0} ml="8px">
                   {onRename && draft === null && (
                     <IconButton
-                      aria-label="Rename section"
-                      title="Rename section"
+                      aria-label={t("dashboards.section.rename")}
+                      title={t("dashboards.section.rename")}
                       size="2xs"
                       variant="ghost"
                       color="fg.muted"
@@ -274,8 +323,8 @@ export default function DashboardSection({
                   )}
                   {onDelete && (
                     <IconButton
-                      aria-label="Delete section"
-                      title="Delete section"
+                      aria-label={t("dashboards.section.delete")}
+                      title={t("dashboards.section.delete")}
                       size="2xs"
                       variant="ghost"
                       color="fg.muted"

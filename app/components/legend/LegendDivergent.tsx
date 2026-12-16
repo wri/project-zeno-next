@@ -1,8 +1,11 @@
 import { Box, Flex, Text, VisuallyHidden } from "@chakra-ui/react";
 
-import { SymbolColor, SymbolColorValue } from "./types";
-import { makeColorRamp } from "./makeColorRamp";
-import { ColorBar } from "./ColorBar";
+import {
+  SymbolColor,
+  SymbolColorValue,
+} from "@/src/shared/ui/legend-primitives/types";
+import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
+import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 
 /**
  * LegendDivergent component rendering a divergent color ramp with min/zero/max

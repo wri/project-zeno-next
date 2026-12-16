@@ -3,62 +3,29 @@ import {
   AreaUploadDialog,
   type UploadedAreas,
 } from "@/src/features/area-upload";
-import { toaster } from "./ui/toaster";
+import { addCustomAreaToMap } from "../utils/addCustomAreaToMap";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { toaster } from "@/src/shared/ui/toaster";
 
 /** The map areas panel's upload dialog: the shared one, plus map side effects. */
 function UploadAreaDialog() {
-  const {
-    dialogVisible,
-    toggleUploadAreaDialog,
-    addToRegistry,
-    addLayer,
-    flyToGeoJson,
-  } = useMapStore();
+  const { t } = useTranslation();
+  const dialogVisible = useMapStore((s) => s.dialogVisible);
+  const toggleUploadAreaDialog = useMapStore((s) => s.toggleUploadAreaDialog);
 
   const handleUploaded = (result: UploadedAreas) => {
     // Batch-created areas are listed in the Areas panel, not drawn.
     if (result.kind === "batch") {
-      const count = result.areas.length;
       toaster.create({
-        title: count === 1 ? "1 area uploaded" : `${count} areas uploaded`,
-        description: "Find them under Monitored areas in the Areas panel.",
+        title: t("areaUpload.uploaded.title", { count: result.areas.length }),
+        description: t("areaUpload.uploaded.mapDescription"),
         type: "success",
         duration: 5000,
       });
       return;
     }
 
-    const {
-      name,
-      id,
-      geometries: [geo],
-    } = result.area;
-
-    const feat: GeoJSON.Feature = {
-      type: "Feature",
-      geometry: geo,
-      properties: {
-        id: id,
-        name: name,
-      },
-    };
-
-    addToRegistry({
-      ref: { name, source: "custom" },
-      data: feat,
-      srcId: id,
-      subtype: "custom-area",
-    });
-    // The visible layer IS the scope — no separate context item.
-    addLayer({
-      id,
-      name,
-      type: "geojson",
-      visible: true,
-      featureRefs: [{ name, source: "custom" }],
-    });
-
-    flyToGeoJson(feat);
+    addCustomAreaToMap(result.area);
   };
 
   return (

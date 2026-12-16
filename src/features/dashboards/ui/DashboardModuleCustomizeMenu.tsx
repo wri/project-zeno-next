@@ -1,7 +1,7 @@
-"use client";
-
 import { Button, Checkbox, Flex, Popover } from "@chakra-ui/react";
 import { GearIcon } from "@phosphor-icons/react";
+
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * The insight module's "Customize" dropdown: checkbox rows for the AI
@@ -25,6 +25,7 @@ export default function DashboardModuleCustomizeMenu({
   onToggleSummary: (shown: boolean) => void;
   onToggleChart: (chartId: string, shown: boolean) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Popover.Root positioning={{ placement: "bottom-end" }} lazyMount>
       <Popover.Trigger asChild>
@@ -35,7 +36,7 @@ export default function DashboardModuleCustomizeMenu({
           fontWeight="normal"
         >
           <GearIcon size={16} />
-          Customize
+          {t("dashboards.module.customize")}
         </Button>
       </Popover.Trigger>
       <Popover.Positioner>
@@ -45,11 +46,11 @@ export default function DashboardModuleCustomizeMenu({
               direction="column"
               gap="1"
               role="group"
-              aria-label="Customize analysis"
+              aria-label={t("dashboards.module.customize.label")}
             >
               {summaryAvailable && (
                 <CustomizeRow
-                  label="AI generated summary"
+                  label={t("dashboards.module.customize.summary")}
                   checked={summaryShown}
                   onToggle={() => onToggleSummary(!summaryShown)}
                 />
@@ -57,7 +58,9 @@ export default function DashboardModuleCustomizeMenu({
               {charts.map((chart) => (
                 <CustomizeRow
                   key={chart.id}
-                  label={`Chart · ${chart.title}`}
+                  label={t("dashboards.module.customize.chart", {
+                    title: chart.title,
+                  })}
                   checked={chart.shown}
                   onToggle={() => onToggleChart(chart.id, !chart.shown)}
                 />

@@ -1,4 +1,4 @@
-import { usePathname } from "@/app/lib/router";
+import { usePathname } from "@/src/shared/lib/router";
 import useAuthStore from "@/app/store/authStore";
 import {
   isAppRoute,

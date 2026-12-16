@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 // The chatStore import chain reaches the Chakra toaster (.tsx) — stub it so the
 // test environment can parse the module boundary.
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
@@ -33,6 +33,7 @@ const dashboard: Dashboard = {
   name: "Paraná, Brazil",
   description: null,
   is_public: false,
+  eligible_for_subscription: false,
   created_at: "2026-08-01T00:00:00Z",
   updated_at: "2026-08-01T00:00:00Z",
   aois: [],

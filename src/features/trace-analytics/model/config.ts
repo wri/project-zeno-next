@@ -1,7 +1,7 @@
 /**
  * Domain constants for the trace-analytics slice. API hosts intentionally do
  * NOT live here — the model segment must stay env-free; adapters in api/ read
- * the host from @/app/config/api.
+ * the host from @/src/shared/config/api.
  */
 
 /** Zeno list/sessions endpoints cap `limit` at 200. */
@@ -38,11 +38,11 @@ export const AUDIT_MAX_TRACES = 200;
 export const ENVIRONMENT_OPTIONS = ["production", "staging", "all"] as const;
 export type EnvironmentOption = (typeof ENVIRONMENT_OPTIONS)[number];
 
-/** Base URL of the GNW threads UI for a given environment. */
+/** Base URL of the GNW Horizon threads UI for a given environment. */
 export function baseThreadUrl(environment: EnvironmentOption): string {
   const host =
     environment === "staging"
-      ? "https://www.staging.globalnaturewatch.org"
-      : "https://www.globalnaturewatch.org";
+      ? "https://staging.globalnaturewatch.org"
+      : "https://horizon.globalnaturewatch.org";
   return `${host}/app/threads`;
 }

@@ -64,6 +64,16 @@ describe("RestAnalysisGateway.submit", () => {
     });
   });
 
+  it("sends the thread id when the selection carries one", async () => {
+    const fetch = mockFetch({ id: JOB_ID, status: "pending", resources: [] });
+    const gateway = new RestAnalysisGateway(fetch);
+
+    await gateway.submit({ ...SELECTION, threadId: "thread-1" });
+
+    const [, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).thread_id).toBe("thread-1");
+  });
+
   it("throws when the backend returns a non-2xx status", async () => {
     const fetch = mockFetch({ detail: "Bad request" }, { status: 422 });
     const gateway = new RestAnalysisGateway(fetch);
@@ -369,5 +379,36 @@ describe("RestAnalysisGateway.fetchResult", () => {
     const result = await gateway.fetchResult(RESOURCE_URL);
 
     expect(result.charts[0].yAxis).toBe("");
+  });
+
+  it("carries the stored insight's date and recorded inputs", async () => {
+    const fetch = mockFetch({
+      id: INSIGHT_ID,
+      created_at: "2026-10-13T09:30:00Z",
+      charts: [],
+      analysis_inputs: [
+        {
+          areas: [{ name: "Brazil", source: "gadm", src_id: "BRA" }],
+          dataset_id: 4,
+          dataset_name: "Tree cover loss",
+          pulled_start_date: "2020-01-01",
+          pulled_end_date: "2022-12-31",
+          canopy_cover: 30,
+          context_layer: null,
+        },
+      ],
+    });
+    const gateway = new RestAnalysisGateway(fetch);
+
+    const result = await gateway.fetchResult(RESOURCE_URL);
+
+    expect(result.createdAt).toBe("2026-10-13T09:30:00Z");
+    expect(result.analysisInputs).toEqual({
+      recorded: true,
+      areas: [{ name: "Brazil", ref: { source: "gadm", srcId: "BRA" } }],
+      datasets: [{ name: "Tree cover loss", id: 4 }],
+      canopyCover: [30],
+      years: [{ start: 2020, end: 2022 }],
+    });
   });
 });

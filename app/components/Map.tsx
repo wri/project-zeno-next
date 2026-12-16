@@ -1,13 +1,13 @@
-"use client";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/src/shared/lib/maplibre/maplibre-worker";
 import MapGl, {
   AttributionControl,
   Layer,
   Source,
   MapRef,
 } from "react-map-gl/maplibre";
-import { useState, useRef, useEffect, Suspense } from "react";
-import { registerPrimaryForestProtocol } from "@/app/utils/primaryForestTileProtocol";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { registerPrimaryForestProtocol } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 import {
   AbsoluteCenter,
   Code,
@@ -22,13 +22,17 @@ import {
 import { ListDashesIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import useMapStore from "@/app/store/mapStore";
 import useCookieStore from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 import MapAreaControls from "./MapAreaControls";
 import { basemapOptions } from "./map/BasemapSelector";
 import DynamicTileLayers, {
   RASTER_TOP_SENTINEL_ID,
 } from "./map/layers/DynamicTileLayers";
 import VectorDataLayers from "./map/layers/VectorDataLayers";
+import ClientImageryLayers, {
+  IMAGERY_SENTINEL_ID,
+} from "./map/layers/ClientImageryLayers";
+import { ImageryAnchor } from "@/src/features/imagery";
 import AoiVectorTileLayers from "./map/layers/AoiVectorTileLayers";
 import SelectAreaLayer from "./map/layers/select-area-layer";
 import { useLegendHook } from "@/app/components/legend/useLegendHook";
@@ -39,12 +43,21 @@ import InsightWorkspace from "./InsightWorkspace";
 import DisclaimerPanel from "./DisclaimerPanel";
 import useInsightStore from "@/app/store/insightStore";
 import useChatStore from "@/app/store/chatStore";
-import { buildBasemapTileUrl } from "@/app/utils/basemapTileUrl";
+import { buildBasemapTileUrl } from "@/src/shared/lib/maplibre/basemap-tile-url";
 import DebugToastsPanel from "@/app/components/DebugToastsPanel";
+import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
+import { ImageryZoomHint } from "./map/ImageryZoomHint";
 
-const MAPBOX_ACCESS_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+const MAPBOX_ACCESS_TOKEN = import.meta.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
-function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
+function Map({
+  disableMapAreaControls,
+  legendHeaderAction,
+}: {
+  disableMapAreaControls?: boolean;
+  /** Rendered in the legend header beside the collapse caret. */
+  legendHeaderAction?: ReactNode;
+}) {
   const mapRef = useRef<MapRef>(null);
   const [mapCenter, setMapCenter] = useState([0, 0]);
   const [showLegend, setShowLegend] = useState(false);
@@ -171,7 +184,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
             buildBasemapTileUrl(
               basemapTiles,
               MAPBOX_ACCESS_TOKEN,
-              typeof window === "undefined" ? 1 : window.devicePixelRatio
+              window.devicePixelRatio
             ),
           ]}
         >
@@ -217,7 +230,9 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
         >
           <DisclaimerPanel />
         </Box>
-        {/* Right overlay column: insight panel (top, scrollable) + legend (bottom).
+        {/* Right overlay column: insight panel (top, scrollable) + imagery zoom
+            hint + legend (bottom). The hint's width math assumes this
+            column's 420px width and right={3} (ImageryZoomHint.tsx).
             Base: spans the viewport (a fixed 420px would overhang narrow phones)
             and starts below the floating hamburger + header pill. */}
         <Flex
@@ -237,9 +252,11 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
           )}
           {/* Spacer: pushes legend to the bottom */}
           <Box flex="1 1 0" minH="0" />
+          <ImageryZoomHint />
           <Box
             flexShrink={0}
             display={{ base: showLegend ? "block" : "none", md: "block" }}
+            {...{ [MAP_LEGEND_ATTR]: "" }}
           >
             {/* Debug panel floats just left of this column, bottom-aligned.
                 Desktop-only: on mobile the column spans the viewport, so
@@ -251,9 +268,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
               pointerEvents="all"
               hideBelow="md"
             >
-              <Suspense fallback={null}>
-                <DebugToastsPanel />
-              </Suspense>
+              <DebugToastsPanel />
             </Box>
             <Legend
               layers={layers}
@@ -262,9 +277,13 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
               onRemoveAoi={handleRemoveAoi}
               boundary={boundary}
               onRemoveBoundary={handleRemoveBoundary}
+              headerAction={legendHeaderAction}
             />
           </Box>
         </Flex>
+        {/* Anchor for client-rendered imagery (deck.gl): mounted before the
+            raster-top sentinel, so every raster layer sits above it. */}
+        <ImageryAnchor id={IMAGERY_SENTINEL_ID} />
         {/* Sentinel layer: caps raster layers below AOI/GeoJSON outlines.
             Must be added before DynamicTileLayers so the sentinel exists
             when the topmost raster layer references it as beforeId. */}
@@ -276,6 +295,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
           <Layer id={RASTER_TOP_SENTINEL_ID} type="line" paint={{}} />
         </Source>
         <DynamicTileLayers />
+        <ClientImageryLayers />
         <VectorDataLayers />
         <AoiVectorTileLayers basemapTheme={basemapTheme} />
         <GeoJsonLayers basemapTheme={basemapTheme} />

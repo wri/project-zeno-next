@@ -4,17 +4,18 @@ import {
   chartTitleOverride,
   dashboardWidgetToInsightWidgets,
   findCuratedWidgetForDataset,
+  firstAlertsWidgetId,
   hasDashboardContent,
   hasWidgetCustomization,
   unresolvedPendingInsightWidgets,
   insightModule,
   isChartShown,
   isSummaryShown,
-  mapWidgetSize,
   moduleTitle,
   shownChartIds,
-  widgetSize,
+  topLevelWidgetSize,
   widgetText,
+  noteSource,
   withChartHidden,
   withChartShown,
   withChartTitle,
@@ -23,7 +24,11 @@ import {
   withText,
   withWidgetTitle,
 } from "../widgets";
-import type { Dashboard, DashboardWidget } from "../../api/schemas";
+import {
+  DashboardWidgetResponseSchema,
+  type Dashboard,
+  type DashboardWidget,
+} from "../../api/schemas";
 
 function chart(overrides: Record<string, unknown> = {}) {
   return {
@@ -39,6 +44,15 @@ function chart(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function defaultInsight() {
+  return {
+    id: "ins-1",
+    insight_text: "Loss rose 12%.",
+    codeact_parts: null,
+    charts: [chart()],
+  };
+}
+
 function widget(overrides: Partial<DashboardWidget> = {}): DashboardWidget {
   return {
     id: "w-1",
@@ -47,23 +61,27 @@ function widget(overrides: Partial<DashboardWidget> = {}): DashboardWidget {
     insight_id: "ins-1",
     config: {},
     created_at: "2026-07-03T14:10:00",
-    insight: {
-      id: "ins-1",
-      insight_text: "Loss rose 12%.",
-      codeact_parts: null,
-      charts: [chart()],
-    },
+    insight: defaultInsight(),
     ...overrides,
   };
 }
 
-describe("widgetSize / withSize", () => {
-  it("defaults to single and honours double", () => {
-    expect(widgetSize({})).toBe("single");
-    expect(widgetSize({ size: "double" })).toBe("double");
-    expect(widgetSize({ size: "garbage" })).toBe("single");
-  });
+// One recorded tree cover loss pull, as the backend sends it.
+const tclPull = {
+  areas: [{ name: "Acre, Brazil", source: "gadm", src_id: "BRA.1" }],
+  dataset_id: 4,
+  dataset_name: "Tree cover loss",
+  pulled_start_date: "2001-01-01",
+  pulled_end_date: "2024-12-31",
+  canopy_cover: 30,
+};
 
+// The default fixture's insight, plus the pulls the backend recorded.
+function insightWith(pulls: (typeof tclPull)[]) {
+  return { ...defaultInsight(), analysis_inputs: pulls };
+}
+
+describe("withSize", () => {
   it("withSize preserves the other config keys (config is replaced whole)", () => {
     expect(withSize({ default_view: "chart", title: "T" }, "double")).toEqual({
       default_view: "chart",
@@ -73,12 +91,25 @@ describe("widgetSize / withSize", () => {
   });
 });
 
-describe("mapWidgetSize", () => {
-  it("defaults to double and honours an explicit single", () => {
-    expect(mapWidgetSize({})).toBe("double");
-    expect(mapWidgetSize({ size: "double" })).toBe("double");
-    expect(mapWidgetSize({ size: "garbage" })).toBe("double");
-    expect(mapWidgetSize({ size: "single" })).toBe("single");
+describe("topLevelWidgetSize", () => {
+  const size = (widget_type: string, config: Record<string, unknown> = {}) =>
+    topLevelWidgetSize({ widget_type, config });
+
+  it("spans both columns by default for insight, map and alerts widgets", () => {
+    for (const type of ["insight", "map", "alerts"]) {
+      expect(size(type)).toBe("double");
+      expect(size(type, { size: "garbage" })).toBe("double");
+    }
+  });
+
+  it("is a single column by default for every other kind", () => {
+    expect(size("text")).toBe("single");
+    expect(size("future")).toBe("single");
+  });
+
+  it("honours an explicit size either way", () => {
+    expect(size("map", { size: "single" })).toBe("single");
+    expect(size("text", { size: "double" })).toBe("double");
   });
 });
 
@@ -193,6 +224,75 @@ describe("dashboardWidgetToInsightWidgets", () => {
     expect(card.seriesFields).toBeUndefined();
   });
 
+  describe("registry colours, from the wire", () => {
+    // What GET /api/dashboards/:id sends, parsed the way the page parses it.
+    const parsed = (chartOverrides: Record<string, unknown>) =>
+      DashboardWidgetResponseSchema.parse({
+        ...widget(),
+        insight: { ...widget().insight, charts: [chart(chartOverrides)] },
+      });
+
+    it("carries a curated chart's colours onto its card", () => {
+      const colorMap = {
+        "Natural forest": "#246E24",
+        "Other tree cover": "#DC6C9A",
+      };
+      const divergentColors = { positive: "#8c510a", negative: "#01665e" };
+      const [card] = dashboardWidgetToInsightWidgets(
+        parsed({
+          chart_type: "stacked-bar",
+          color_map: colorMap,
+          series_color: "#DC6C9A",
+          divergent_colors: divergentColors,
+        })
+      );
+      expect(card).toMatchObject({
+        colorMap,
+        seriesColor: "#DC6C9A",
+        divergentColors,
+      });
+    });
+
+    it("keeps the colours on a chart the user renamed", () => {
+      // A manual rename is a title override in the widget config; the
+      // insight, and so its colours, is untouched.
+      const colorMap = {
+        "Natural forest": "#246E24",
+        "Other tree cover": "#DC6C9A",
+      };
+      const wire = parsed({ chart_type: "stacked-bar", color_map: colorMap });
+      const [card] = dashboardWidgetToInsightWidgets({
+        ...wire,
+        config: withChartTitle(wire.config, "c-1", "Loss since 2021"),
+      });
+      expect(card).toMatchObject({ title: "Loss since 2021", colorMap });
+    });
+
+    it("leaves the colours off when the registry has none, so the local palette applies", () => {
+      for (const wire of [
+        { color_map: {}, series_color: null, divergent_colors: null },
+        {},
+      ]) {
+        const [card] = dashboardWidgetToInsightWidgets(parsed(wire));
+        expect(card).not.toHaveProperty("colorMap");
+        expect(card).not.toHaveProperty("seriesColor");
+        expect(card).not.toHaveProperty("divergentColors");
+      }
+    });
+
+    it("drops a malformed colour rather than the whole insight", () => {
+      const result = parsed({
+        color_map: { "Natural forest": 5 },
+        divergent_colors: { positive: "#8c510a" },
+      });
+      expect(result.insight).not.toBeNull();
+      const [card] = dashboardWidgetToInsightWidgets(result);
+      expect(card.data).toEqual([{ year: 2020, loss_ha: 5 }]);
+      expect(card).not.toHaveProperty("colorMap");
+      expect(card).not.toHaveProperty("divergentColors");
+    });
+  });
+
   it("sorts charts by position and applies narrative/title only to the first", () => {
     const cards = dashboardWidgetToInsightWidgets(
       widget({
@@ -267,7 +367,8 @@ describe("dashboardWidgetToInsightWidgets", () => {
     expect(cards[0].generation?.codeact_parts).toHaveLength(1);
   });
 
-  it("attaches the dashboard area as analysis params on every card", () => {
+  it("gives every card the insight's own recorded area, not the dashboard's", () => {
+    // An insight added from another area must not wear this dashboard's name.
     const cards = dashboardWidgetToInsightWidgets(
       widget({
         insight: {
@@ -275,17 +376,25 @@ describe("dashboardWidgetToInsightWidgets", () => {
           insight_text: null,
           codeact_parts: null,
           charts: [chart({ id: "c-1" }), chart({ id: "c-2", position: 1 })],
+          analysis_inputs: [tclPull],
         },
-      }),
-      { areaName: "Paraná, Brazil" }
+      })
     );
-    expect(cards[0].analysisParams).toEqual({ areas: ["Paraná, Brazil"] });
-    expect(cards[1].analysisParams).toEqual({ areas: ["Paraná, Brazil"] });
+    const recorded = {
+      recorded: true,
+      areas: [
+        { name: "Acre, Brazil", ref: { source: "gadm", srcId: "BRA.1" } },
+      ],
+      datasets: [{ name: "Tree cover loss", id: 4 }],
+      canopyCover: [30],
+      years: [{ start: 2001, end: 2024 }],
+    };
+    expect(cards.map((c) => c.analysisInputs)).toEqual([recorded, recorded]);
   });
 
-  it("omits analysis params when no area name is given", () => {
+  it("marks a card whose insight recorded no inputs as not recorded", () => {
     const [card] = dashboardWidgetToInsightWidgets(widget());
-    expect(card.analysisParams).toBeUndefined();
+    expect(card.analysisInputs).toEqual({ recorded: false });
   });
 });
 
@@ -307,6 +416,7 @@ describe("withText", () => {
   it("stores the markdown body under config.text, preserving other keys", () => {
     expect(withText({ size: "double" }, "## Note\n\n- one")).toEqual({
       size: "double",
+      source: "user",
       text: "## Note\n\n- one",
     });
   });
@@ -314,7 +424,28 @@ describe("withText", () => {
   it("drops config.text when the body is blank so the placeholder shows", () => {
     expect(withText({ text: "old", size: "single" }, "   ")).toEqual({
       size: "single",
+      source: "user",
     });
+  });
+
+  it("makes an edited template or agent note the owner's", () => {
+    expect(withText({ text: "old", source: "template" }, "new").source).toBe(
+      "user"
+    );
+    expect(withText({ text: "old" }, "new").source).toBe("user");
+  });
+});
+
+describe("noteSource", () => {
+  it("reads a template's or the owner's note from config.source", () => {
+    expect(noteSource({ text: "x", source: "template" })).toBe("template");
+    expect(noteSource({ text: "x", source: "user" })).toBe("user");
+  });
+
+  it("reads a note with no or an unknown source as AI-written", () => {
+    expect(noteSource({ text: "x" })).toBe("ai");
+    expect(noteSource({ text: "x", source: "agent" })).toBe("ai");
+    expect(noteSource({ text: "x", source: 1 })).toBe("ai");
   });
 });
 
@@ -458,14 +589,13 @@ describe("insightModule", () => {
             chart({ id: "c-2", position: 1, title: "Second" }),
           ],
         },
-      }),
-      { areaName: "Paraná, Brazil" }
+      })
     );
     expect(vm.title).toBe("First");
     expect(vm.summaryText).toBe("Narrative.");
     expect(vm.summaryShown).toBe(true);
     expect(vm.cards.map((c) => c.id)).toEqual(["c-2"]);
-    expect(vm.cards[0].analysisParams).toEqual({ areas: ["Paraná, Brazil"] });
+    expect(vm.cards[0].analysisInputs).toEqual({ recorded: false });
     expect(vm.allCharts).toEqual([
       { id: "c-1", title: "First", shown: false },
       { id: "c-2", title: "Renamed B", shown: true },
@@ -530,6 +660,31 @@ describe("insightModule", () => {
       })
     );
     expect(vm.customizable).toBe(true);
+  });
+
+  it("names the insight's one recorded dataset, even with every chart hidden", () => {
+    // A module showing only its summary still captions it with the dataset.
+    const vm = insightModule(
+      widget({
+        config: { chartIds: [] },
+        insight: insightWith([tclPull]),
+      })
+    );
+    expect(vm.cards).toEqual([]);
+    expect(vm.dataset).toEqual({ id: 4, name: "Tree cover loss" });
+  });
+
+  it("names no dataset when the inputs are not recorded or hold several", () => {
+    expect(insightModule(widget()).dataset).toBeUndefined();
+    const several = insightModule(
+      widget({
+        insight: insightWith([
+          tclPull,
+          { ...tclPull, dataset_id: 3, dataset_name: "SBTN Natural Lands Map" },
+        ]),
+      })
+    );
+    expect(several.dataset).toBeUndefined();
   });
 
   it("derives curated from the generation provenance, like the cards do", () => {
@@ -613,6 +768,7 @@ describe("hasDashboardContent", () => {
     name: "Pará",
     description: null,
     is_public: false,
+    eligible_for_subscription: false,
     created_at: "2026-07-01T00:00:00Z",
     updated_at: "2026-07-01T00:00:00Z",
     aois: [],
@@ -774,5 +930,71 @@ describe("hasWidgetCustomization", () => {
     expect(hasWidgetCustomization(withSummaryShown({}, true))).toBe(false);
     expect(hasWidgetCustomization(withWidgetTitle({}, "   "))).toBe(false);
     expect(hasWidgetCustomization({ sizes: {}, titles: {} })).toBe(false);
+  });
+});
+
+describe("firstAlertsWidgetId", () => {
+  const section = (id: string, position: number) => ({
+    id,
+    title: `Section ${id}`,
+    description: null,
+    position,
+    template: null,
+    created_at: "2026-07-01T00:00:00Z",
+  });
+  const alertsWidget = (
+    id: string,
+    sectionId: string | null,
+    position: number
+  ): DashboardWidget =>
+    widget({
+      id,
+      widget_type: "alerts",
+      section_id: sectionId,
+      position,
+      insight_id: null,
+      insight: null,
+    });
+  const dashboard = (widgets: DashboardWidget[]): Dashboard => ({
+    id: "d1",
+    user_id: "u1",
+    name: "Pará",
+    description: null,
+    is_public: false,
+    eligible_for_subscription: false,
+    created_at: "2026-07-01T00:00:00Z",
+    updated_at: "2026-07-01T00:00:00Z",
+    aois: [],
+    // Listed out of order: the grid sorts sections by position.
+    sections: [section("s2", 1), section("s1", 0)],
+    widgets,
+  });
+
+  it("finds the first alerts widget in the grid's order, not the array's", () => {
+    expect(
+      firstAlertsWidgetId(
+        dashboard([
+          alertsWidget("w-in-s2", "s2", 0),
+          alertsWidget("w-s1-second", "s1", 1),
+          widget({ id: "w-s1-first", section_id: "s1", position: 0 }),
+          widget({ id: "w-top", section_id: null, position: 0 }),
+        ])
+      )
+    ).toBe("w-s1-second");
+  });
+
+  it("puts the top-level widgets before every section", () => {
+    expect(
+      firstAlertsWidgetId(
+        dashboard([
+          alertsWidget("w-in-s1", "s1", 0),
+          alertsWidget("w-top", null, 3),
+        ])
+      )
+    ).toBe("w-top");
+  });
+
+  it("finds none on a dashboard without an alerts widget", () => {
+    expect(firstAlertsWidgetId(dashboard([widget()]))).toBeUndefined();
   });
 });

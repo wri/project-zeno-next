@@ -25,7 +25,7 @@ export function areaRowKey(
  * share ("NAM"); strip it before comparing ancestry. */
 const GADM_VERSION_SUFFIX = /_\d+$/;
 
-function normalizeGadmId(srcId: string): string {
+export function normalizeGadmId(srcId: string): string {
   return srcId.replace(GADM_VERSION_SUFFIX, "");
 }
 
@@ -116,13 +116,4 @@ export function flattenAreaTree(
       ? []
       : flattenAreaTree(node.children, collapsedKeys)),
   ]);
-}
-
-/** Type-column label: GADM rows read "Country"/"Administrative area" (singular,
- * per the nested-area design); other sources keep their source label. */
-export function areaTypeLabel(
-  row: Pick<AreaPickerRow, "source" | "subtype" | "typeLabel">
-): string {
-  if (row.source !== "gadm") return row.typeLabel;
-  return row.subtype === "country" ? "Country" : "Administrative area";
 }

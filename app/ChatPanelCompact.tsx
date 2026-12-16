@@ -1,38 +1,26 @@
-"use client";
-
 import { Flex, Box } from "@chakra-ui/react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import ChatInput from "./components/ChatInput";
 import ChatMessages from "./components/ChatMessages";
 import ChatPanelHeader from "./ChatPanelHeader";
+import ChatHistoryView from "./ChatHistoryView";
+import AvailablePromptsCard from "./components/AvailablePromptsCard";
 import ChatPanelDisclaimer from "./ChatPanelDisclaimer";
 import PromptQuotaNotice from "./PromptQuotaNotice";
-import { chatPanelCardStyle } from "./chatPanelShared";
+import { chatPanelCardStyle } from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 import {
   COMPACT_CHAT_PANEL_WIDTH_PX,
   getCompactChatLeftPx,
-} from "./explorationLayout";
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { usePromptQuota } from "./hooks/usePromptQuota";
-import useChatStore from "./store/chatStore";
 import useSidebarStore from "./store/sidebarStore";
 import { isAppRoute, isDashboardDetailRoute } from "./utils/threadNavigation";
-import { usePathname } from "@/app/lib/router";
+import { usePathname } from "@/src/shared/lib/router";
 import { ZapPanel, useZapMode } from "@/src/features/zap";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // Intentionally narrower than the full-size panel (see FULLSIZE_CHAT_PANEL_WIDTH_PX).
-
-// Zap mode is a bit wider: its plan rows and examples read better on one line.
-const ZAP_PANEL_WIDTH_PX = COMPACT_CHAT_PANEL_WIDTH_PX + 80;
-
-// The conversation and the zap panel slide in from the left as they swap.
-const swapMotion = {
-  initial: { opacity: 0, x: -24 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -24 },
-  transition: { duration: 0.2, ease: "easeInOut" },
-} as const;
 
 // Cap the scrollable message list at ~50vh per design (~440px on a 900px-tall
 // viewport). The compact panel is bottom-anchored and grows upward, so when the
@@ -43,7 +31,7 @@ const MESSAGES_MAX_VH = 0.5;
 const DISCLAIMER_CLEARANCE = 12; // px of breathing room below the disclaimer
 
 const cardStyle = {
-  w: "full",
+  w: { base: "full", md: `${COMPACT_CHAT_PANEL_WIDTH_PX}px` } as const,
   ...chatPanelCardStyle,
 };
 
@@ -53,9 +41,14 @@ interface ChatPanelCompactProps {
 
 function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
   const { promptsExhausted } = usePromptQuota();
-  const { messages } = useChatStore();
-  const { dataCatalogOpen, areasPanelOpen, insightsPanelOpen } =
-    useSidebarStore();
+  const {
+    dataCatalogOpen,
+    areasPanelOpen,
+    insightsPanelOpen,
+    isChatCollapsed: isCollapsed,
+    setChatCollapsed,
+    chatHistoryOpen,
+  } = useSidebarStore();
   const pathname = usePathname();
   // On the map, any of the three column panels shifts the compact chat aside.
   // On a dashboard's detail page only the Analyses (insights) pane renders, so
@@ -66,14 +59,8 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       ? dataCatalogOpen || areasPanelOpen || insightsPanelOpen
       : isDashboardDetailRoute(pathname) && insightsPanelOpen
   );
-  const hasConversation = messages.some(
-    (m) => m.type === "user" || m.type === "assistant"
-  );
-  const [isCollapsed, setIsCollapsed] = useState(false);
+
   const { active: zapMode } = useZapMode();
-  const panelWidthPx = zapMode
-    ? ZAP_PANEL_WIDTH_PX
-    : COMPACT_CHAT_PANEL_WIDTH_PX;
 
   const topCardRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -122,7 +109,7 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       window.removeEventListener("gnw-disclaimer-shown", recomputeMaxH);
       window.removeEventListener("gnw-disclaimer-dismissed", recomputeMaxH);
     };
-  }, [recomputeMaxH, isCollapsed]);
+  }, [recomputeMaxH, isCollapsed, chatHistoryOpen]);
 
   return (
     <Flex
@@ -138,95 +125,98 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       <Flex
         flexDir="column"
         gap="0.5"
-        w={{ base: "full", md: `${panelWidthPx}px` }}
-        transition="width 0.2s ease-in-out"
+        w={{ base: "full", md: `${COMPACT_CHAT_PANEL_WIDTH_PX}px` }}
         minH={0}
         pointerEvents="auto"
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {zapMode ? (
-            <motion.div key="zap" {...swapMotion}>
-              <Flex flexDir="column" {...cardStyle}>
-                <ZapPanel />
-              </Flex>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="chat"
-              {...swapMotion}
-              style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
+        {zapMode ? (
+          <Flex flexDir="column" {...cardStyle}>
+            <ZapPanel />
+          </Flex>
+        ) : (
+          <>
+            {/* Top card: header + content. Base (bottom sheet): shrinkable so the
+              message list scrolls within the sheet instead of clipping past its
+              top edge. Desktop keeps the fixed 50vh-capped height. */}
+            <Flex
+              ref={topCardRef}
+              flexDir="column"
+              flex={{ base: "0 1 auto", md: "0 0 auto" }}
+              minH={0}
+              {...cardStyle}
             >
-              {/* Top card: header + content. Base (bottom sheet): shrinkable so the
-            message list scrolls within the sheet instead of clipping past its
-            top edge. Desktop keeps the fixed 50vh-capped height. */}
-              <Flex
-                ref={topCardRef}
-                flexDir="column"
-                flex={{ base: "0 1 auto", md: "0 0 auto" }}
-                minH={0}
-                {...cardStyle}
-              >
-                <ChatPanelHeader
-                  isFullSize={false}
-                  hasConversation={hasConversation}
-                  onToggleSize={onToggleSize}
-                  isCollapsed={isCollapsed}
-                  onToggleCollapse={() => setIsCollapsed((v) => !v)}
-                />
-                {/* Animated collapse/expand of message content */}
-                <AnimatePresence initial={false}>
-                  {!isCollapsed && (
-                    <motion.div
-                      key="messages"
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.22, ease: "easeInOut" }}
-                      style={{
-                        overflow: "hidden",
-                        display: "flex",
-                        flexDirection: "column",
-                        minHeight: 0,
-                      }}
+              <ChatPanelHeader isFullSize={false} onToggleSize={onToggleSize} />
+              {/* Animated collapse/expand of message content */}
+              <AnimatePresence initial={false}>
+                {!isCollapsed && (
+                  <motion.div
+                    key="messages"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: "easeInOut" }}
+                    style={{
+                      overflow: "hidden",
+                      display: "flex",
+                      flexDirection: "column",
+                      minHeight: 0,
+                    }}
+                  >
+                    {/* Top padding is passed to ChatMessages instead of set on
+                      this scroller — see ChatMessagesProps.pt. */}
+                    <Box
+                      ref={messagesRef}
+                      overflowY="auto"
+                      // The history list carries its own inset.
+                      px={chatHistoryOpen ? 0 : 4}
+                      pb={4}
+                      minH={0}
+                      maxH={{ base: "none", md: messagesMaxH }}
                     >
-                      {/* Top padding is passed to ChatMessages instead of set on
-                    this scroller — see ChatMessagesProps.pt. */}
-                      <Box
-                        ref={messagesRef}
-                        overflowY="auto"
-                        px={4}
-                        pb={4}
-                        minH={0}
-                        maxH={{ base: "none", md: messagesMaxH }}
-                      >
+                      {chatHistoryOpen ? (
+                        <ChatHistoryView />
+                      ) : (
                         <ChatMessages pt={4} />
+                      )}
+                    </Box>
+                    {/* History view: the prompt allowance takes the input's
+                      place, inside this card (the input card is hidden). */}
+                    {chatHistoryOpen && (
+                      <Box px={4} pb={4} flexShrink={0}>
+                        <AvailablePromptsCard />
                       </Box>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </Flex>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Flex>
+          </>
+        )}
 
-        {/* Bottom card: input — always visible, never squeezed by the list */}
-        <Flex
-          ref={inputCardRef}
-          flexDir="column"
-          flexShrink={0}
-          {...cardStyle}
-          boxShadow="none"
-          overflow="hidden"
-        >
-          <PromptQuotaNotice px={3} pt={3} />
-          <ChatInput
-            isChatDisabled={promptsExhausted}
-            onAfterSend={isCollapsed ? () => setIsCollapsed(false) : undefined}
-          />
-        </Flex>
+        {/* Bottom card: input — always visible in the chat view, never
+            squeezed by the list. The history view swaps it for the prompt
+            allowance card above. */}
+        {!chatHistoryOpen && (
+          <Flex
+            ref={inputCardRef}
+            flexDir="column"
+            flexShrink={0}
+            {...cardStyle}
+            boxShadow="none"
+            overflow="hidden"
+          >
+            <PromptQuotaNotice px={3} pt={3} />
+            <ChatInput
+              isChatDisabled={promptsExhausted}
+              onAfterSend={
+                isCollapsed ? () => setChatCollapsed(false) : undefined
+              }
+            />
+          </Flex>
+        )}
       </Flex>
       {/* Frosted-glass disclaimer — sits just below the input card */}
-      <ChatPanelDisclaimer variant="frosted" />
+      {!chatHistoryOpen && <ChatPanelDisclaimer variant="frosted" />}
     </Flex>
   );
 }

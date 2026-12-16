@@ -1,6 +1,7 @@
 import { FeatureCollection } from "geojson";
 import type { BlogArticle } from "@/app/schemas/api/blogs/get";
 import type { ChartColorFields } from "@/app/types/chartColors";
+import type { AnalysisInputs } from "@/src/entities/insight";
 
 export type { BlogArticle };
 
@@ -46,6 +47,8 @@ export interface ChatMessage {
     | "analyse-nudge"
     | "view-analysis-nudge"
     | "create-dashboard-nudge"
+    | "profile-prompt"
+    | "profile-nudge"
     | "stopped";
   message: string;
   timestamp: string;
@@ -58,6 +61,10 @@ export interface ChatMessage {
   context?: MessageContext; // Read-only context snapshot for user messages
   viewAnalysisSuggestion?: ViewAnalysisSuggestion; // For view-analysis-nudge messages
   createDashboardSuggestion?: CreateDashboardSuggestion; // For create-dashboard-nudge messages
+  // A client-only UI message (e.g. the front door's profile-prompt card): not
+  // part of the conversation, so it is never "last" for the footer, it is
+  // dropped when the next question is sent, and threads never replay it.
+  transient?: true;
   traceId?: string;
   toolSteps?: ToolStepData[]; // For user messages - reasoning steps taken to respond
   reasoningDuration?: number; // Duration in seconds for reasoning to complete
@@ -87,6 +94,7 @@ export interface InsightWidget extends ChartColorFields {
     | "bar"
     | "table"
     | "dataset-card"
+    | "imagery-card"
     | "pie"
     | "stacked-bar"
     | "grouped-bar"
@@ -106,25 +114,23 @@ export interface InsightWidget extends ChartColorFields {
   lineField?: string;
   datasetName?: string;
   generation?: InsightGeneration; // Optional provenance for how the widget was generated
-  // Whether this insight is curated/verified rather than AI-generated. Set from
-  // InsightRecord.verification when a widget is built from stored insights; when
-  // undefined, the workspace falls back to treating a missing `generation` (the
-  // direct/curated flow) as curated.
+  // Whether this insight is curated/verified rather than AI-generated. Read it
+  // through `isCuratedWidget` / `widgetVerification`, which apply the fallback
+  // when it is undefined.
   curated?: boolean;
-  analysisParams?: AnalysisParams; // Parameters used by the agent to produce this insight
-  // Persisted insight UUID (streamed with generate_insights). All charts of
-  // one analysis share it; it is the handle for REST widget adds
-  // (POST /api/dashboards/:id/widgets).
+  // What the analysis was computed from, as the backend recorded it. Set on
+  // every analysis widget (the "What was analyzed" toggle); undefined on
+  // widgets that are not analyses, such as dataset cards.
+  analysisInputs?: AnalysisInputs;
+  // Persisted insight UUID. All charts of one analysis share it; it is the
+  // handle for REST widget adds (POST /api/dashboards/:id/widgets) and the id
+  // the agent loads the insight by (view_context). generate_insights streams
+  // it; `chartsToWidgets` stamps it for direct analyses and stored insights.
   insightId?: string;
-}
-
-// Parameters the agent used to produce an insight (read-only transparency)
-export interface AnalysisParams {
-  areas?: string[]; // e.g. ["Pará, Brazil", "KBAs"]
-  dataset?: string; // e.g. "Tree cover loss"
-  canopyThreshold?: number; // e.g. 30 (percentage)
-  startYear?: number;
-  endYear?: number;
+  // This chart's 0-based position among its insight's charts (backend
+  // `position`), so the agent can tell which chart of an analysis is on
+  // screen.
+  chartPosition?: number;
 }
 
 // Raw insight data from API (before conversion to InsightWidget)
@@ -158,6 +164,7 @@ export interface UiContext {
   aoi_selected?: {
     aoi: {
       name: string;
+      display_name?: string;
       gadm_id?: string;
       src_id?: string;
       subtype?: string;
@@ -197,6 +204,7 @@ export interface StreamMessage {
   aoi?: object;
   aoi_selection?: AOISelection;
   imagery?: ImageryInfo;
+  boundary_layer?: BoundaryLayerInfo;
   insights?: object[];
   charts_data?: object[];
   codeact_parts?: CodeActPart[];
@@ -206,6 +214,9 @@ export interface StreamMessage {
   // Persisted insight UUID riding on generate_insights (and recall/restyle)
   // state updates — the handle for adding the analysis to a dashboard.
   insight_id?: string;
+  // What that insight was computed from, as the backend sends it. `unknown`
+  // so only `toAnalysisInputs` can read it.
+  analysis_inputs?: unknown;
   // Names of the tools an AI message is about to call. The agent announces a
   // tool call before its result streams back, so this is the earliest signal
   // that e.g. an insight is being generated.
@@ -220,6 +231,14 @@ export interface StreamMessage {
   msg_type?: string;
   dashboard_id?: string;
   dashboard_name?: string;
+}
+
+// Boundary layer written to agent state by the show_boundary_layer tool.
+// `source` is the backend source key (e.g. "oil_palm"); boundaryLayerId in
+// app/utils/areaHelpers.ts resolves it to the map's boundary layer id.
+export interface BoundaryLayerInfo {
+  source: string;
+  name: string;
 }
 
 export type ImageryProvider = "sentinel-2" | "planet";
@@ -242,7 +261,9 @@ export interface ImageryInfo {
   // Absent on payloads written before wri/project-zeno#800, which were all
   // Sentinel-2.
   provider?: ImageryProvider | null;
-  tile_url: string;
+  // Absent on Sentinel-2, which the browser searches and draws from the
+  // recipe token in mosaic_id. Older Sentinel-2 payloads still carry one.
+  tile_url?: string | null;
   tilejson_url?: string | null;
   bounds?: [number, number, number, number] | null;
   min_zoom?: number | null;
@@ -273,6 +294,9 @@ export interface ImageryInfo {
 
 export interface AOI {
   name: string;
+  // The label a concession was picked by on the map, when the backend stores
+  // it under its cleaned name. Absent for every other area.
+  display_name?: string;
   src_id: string;
   source: string;
   subtype: string;
@@ -433,6 +457,25 @@ export interface DatasetInfo {
   [key: string]: unknown; // Allow other properties
 }
 
+/**
+ * What a dataset row and its info modal display. Both an agent-picked
+ * DatasetInfo and a static DatasetCardConfig satisfy it, so neither needs a
+ * cast.
+ */
+export type DatasetDetails = Pick<
+  DatasetInfo,
+  | "dataset_name"
+  | "summary"
+  | "description"
+  | "methodology"
+  | "cautions"
+  | "citation"
+  | "cadence"
+  | "resolution"
+  | "geographic_coverage"
+  | "provider"
+>;
+
 // LangChain content structure (for internal API use)
 export interface LangChainContent {
   text?: string;
@@ -457,11 +500,15 @@ export interface LangChainUpdate {
   aoi?: object;
   aoi_selection?: AOISelection;
   imagery?: ImageryInfo;
+  boundary_layer?: BoundaryLayerInfo;
   start_date?: string;
   end_date?: string;
   insights: object[];
   charts_data: object[];
   insight_id?: string;
+  // Rides on generate_insights next to insight_id; absent before the backend
+  // records it. `unknown`: only `toAnalysisInputs` reads it.
+  analysis_inputs?: unknown;
   // Optional provenance fields emitted by tools
   codeact_parts?: CodeActPart[];
   source_urls?: string[];

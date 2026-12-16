@@ -1,17 +1,23 @@
 import React from "react";
 import { Source, Layer as MapLayer, Marker } from "react-map-gl/maplibre";
 import { Flex, Tag } from "@chakra-ui/react";
-import { ChatContextOptions } from "../../ContextButton";
+import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
 import { Feature, FeatureCollection } from "geojson";
 import useMapStore from "@/app/store/mapStore";
+import { CONCESSION_STYLES } from "@/app/types/map";
 import {
   Layer as ManagedLayer,
   GeoJsonEntry,
   FeatureRef,
+  findRegistryEntry,
 } from "@/app/store/layerManagerSlice";
 import { BasemapTheme } from "../BasemapSelector";
 import bbox from "@turf/bbox";
-import { createBboxPolygon, unionAoiBboxes } from "@/app/utils/bboxUtils";
+import {
+  createBboxPolygon,
+  unionAoiBboxes,
+} from "@/src/shared/lib/bbox/bbox-utils";
+import { boundaryLayerId } from "@/app/utils/areaHelpers";
 import {
   aoiBboxLinePaint,
   aoiBoundaryColors,
@@ -57,11 +63,7 @@ function computeCombinedBbox(
 // Given a list of feature refs, resolve them to the corresponding geojson entries
 function resolveFeatureRefs(refs: FeatureRef[], registry: GeoJsonEntry[]) {
   return refs
-    .map((ref) =>
-      registry.find(
-        (e) => e.ref.name === ref.name && e.ref.source === ref.source
-      )
-    )
+    .map((ref) => findRegistryEntry(registry, ref))
     .filter((e): e is GeoJsonEntry => !!e);
 }
 
@@ -155,10 +157,19 @@ function GeoJsonLayerGroup({
     <>
       {/* Polygon outlines per feature */}
       {entries.map((entry) => {
-        const sourceId = `geojson-source-${groupId}-${entry.ref.source}-${entry.ref.name}`;
-        const fillLayerId = `geojson-fill-${groupId}-${entry.ref.source}-${entry.ref.name}`;
-        const casingLayerId = `geojson-line-${groupId}-${entry.ref.source}-${entry.ref.name}-casing`;
-        const lineLayerId = `geojson-line-${groupId}-${entry.ref.source}-${entry.ref.name}-solid`;
+        // The src id keeps two same-name parcels of one selection apart.
+        const { name, source, srcId } = entry.ref;
+        const featureId = `${groupId}-${source}-${name}${srcId ? `-${srcId}` : ""}`;
+        const sourceId = `geojson-source-${featureId}`;
+        const fillLayerId = `geojson-fill-${featureId}`;
+        const casingLayerId = `geojson-line-${featureId}-casing`;
+        const lineLayerId = `geojson-line-${featureId}-solid`;
+        // A picked concession is outlined in its commodity's colour, as on
+        // the GNW concessions map. A manual pick's source is the layer id,
+        // an agent pick's the backend key; boundaryLayerId resolves both.
+        const layerId = boundaryLayerId(entry.ref.source);
+        const lineColor =
+          (layerId && CONCESSION_STYLES[layerId]?.selectColor) ?? mainLineColor;
         return (
           <Source
             key={sourceId}
@@ -191,7 +202,7 @@ function GeoJsonLayerGroup({
             <MapLayer
               id={lineLayerId}
               type="line"
-              paint={aoiLinePaint(mainLineColor, lineOpacity)}
+              paint={aoiLinePaint(lineColor, lineOpacity)}
               filter={[
                 "any",
                 ["==", ["geometry-type"], "Polygon"],

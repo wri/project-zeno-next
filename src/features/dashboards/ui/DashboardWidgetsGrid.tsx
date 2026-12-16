@@ -1,9 +1,12 @@
-"use client";
-
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { Box, type BoxProps, Flex, Text } from "@chakra-ui/react";
 
 import useAuthStore from "@/app/store/authStore";
+import {
+  useMessageText,
+  useTranslation,
+  type Message,
+} from "@/src/shared/lib/i18n";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import {
   computeSectionMove,
@@ -13,15 +16,13 @@ import {
 import { computeWidgetMove } from "../model/widget-move";
 import type { PendingInsightWidget } from "../model/pending-insight-widgets-store";
 import {
-  insightWidgetSize,
-  mapWidgetSize,
+  noteSource,
+  topLevelWidgetSize,
   unresolvedPendingInsightWidgets,
-  widgetSize,
   widgetText,
   withSize,
   withText,
   withWidgetTitle,
-  type WidgetSize,
 } from "../lib/widgets";
 import {
   mapWidgetLayer,
@@ -35,12 +36,16 @@ import {
   useUpdateWidget,
 } from "./dashboardQueries";
 import { GRID_GAP_PX, TWO_COLUMN_QUERY } from "./gridLayout";
+import DashboardAlertsWidget from "./DashboardAlertsWidget";
 import DashboardInsightModule from "./DashboardInsightModule";
 import DashboardPendingInsightCard from "./DashboardPendingInsightCard";
 import DashboardSection from "./DashboardSection";
 import DashboardWidgetCard from "./DashboardWidgetCard";
 import DashboardTextWidgetCard from "./DashboardTextWidgetCard";
 import DashboardWidgetBoundary from "./DashboardWidgetBoundary";
+import DashboardWidgetDocument, {
+  DashboardNoteDocument,
+} from "./DashboardWidgetDocument";
 import { usePendingInsightWidgets } from "./usePendingInsightWidget";
 import { useDeleteSection, useRenameSection } from "./useSectionEdits";
 import {
@@ -57,40 +62,30 @@ import {
  * can't be rendered.
  */
 interface StandaloneBody {
-  map: MapWidgetLayer | null;
-  text: string | null;
-  placeholder: string | null;
+  map?: MapWidgetLayer;
+  text?: string;
+  placeholder?: Message;
 }
 
 function standaloneBody(widget: DashboardWidget): StandaloneBody {
   if (widget.widget_type === "map") {
     const map = mapWidgetLayer(widget.config);
-    return {
-      map,
-      text: null,
-      placeholder: map ? null : "This map widget can't be displayed.",
-    };
+    return map
+      ? { map }
+      : { placeholder: { key: "dashboards.widget.placeholder.map" } };
   }
   if (widget.widget_type === "text") {
     const text = widgetText(widget.config);
-    return {
-      map: null,
-      text,
-      placeholder: text ? null : "This note is empty.",
-    };
+    return text
+      ? { text }
+      : { placeholder: { key: "dashboards.widget.placeholder.emptyNote" } };
   }
   return {
-    map: null,
-    text: null,
-    placeholder: `This ${widget.widget_type} widget isn't supported here yet.`,
+    placeholder: {
+      key: "dashboards.widget.placeholder.unsupported",
+      values: { type: widget.widget_type },
+    },
   };
-}
-
-/** The persisted column span for a top-level item. */
-function topLevelSize(widget: DashboardWidget): WidgetSize {
-  if (widget.widget_type === "insight") return insightWidgetSize(widget.config);
-  if (widget.widget_type === "map") return mapWidgetSize(widget.config);
-  return widgetSize(widget.config);
 }
 
 /**
@@ -201,6 +196,7 @@ function ContainerGrid({
   liftedRef,
   onDragStart,
   onSettle,
+  print,
 }: {
   dashboard: Dashboard;
   container: WidgetContainer;
@@ -221,7 +217,11 @@ function ContainerGrid({
   pending: PendingInsightWidget[];
   onDragStart: (event: React.PointerEvent, widget: DashboardWidget) => void;
   onSettle: () => void;
+  /** The export rendering (see `DashboardWidgetsGrid`). */
+  print: boolean;
 }) {
+  const { t } = useTranslation();
+  const text = useMessageText();
   const updateWidget = useUpdateWidget(dashboard.id);
   const deleteWidget = useDeleteWidget(dashboard.id);
 
@@ -238,7 +238,7 @@ function ContainerGrid({
       patch: {
         config: withSize(
           widget.config,
-          topLevelSize(widget) === "double" ? "single" : "double"
+          topLevelWidgetSize(widget) === "double" ? "single" : "double"
         ),
       },
     });
@@ -247,19 +247,33 @@ function ContainerGrid({
     <DropSlot
       data-testid="widget-drop-slot"
       height={drag?.rect.height ?? 0}
-      css={cellCss(!!dragged && topLevelSize(dragged) === "double")}
+      css={cellCss(!!dragged && topLevelWidgetSize(dragged) === "double")}
     />
   );
 
   const renderWidget = (widget: DashboardWidget) => {
-    const size = topLevelSize(widget);
+    const size = topLevelWidgetSize(widget);
+    // Insight and alerts widgets parse their own configs.
     const body =
-      widget.widget_type === "insight" ? null : standaloneBody(widget);
-    const title =
-      body?.map?.title ??
-      (typeof widget.config.title === "string" ? widget.config.title : "");
+      widget.widget_type === "insight" || widget.widget_type === "alerts"
+        ? null
+        : standaloneBody(widget);
+    const placeholderText = body?.placeholder && text(body.placeholder);
     const lifted = drag?.id === widget.id ? drag : null;
     const armDrag = (event: React.PointerEvent) => onDragStart(event, widget);
+    // What a map or placeholder cell shows, on the dashboard and on paper.
+    const standalone = {
+      title:
+        body?.map?.title ??
+        (typeof widget.config.title === "string" ? widget.config.title : ""),
+      map: body?.map,
+      aoi: areaAoi,
+      viewportBbox: body?.map
+        ? mapWidgetViewportBbox(widget.config)
+        : undefined,
+      placeholder: placeholderText,
+      isDouble: size === "double",
+    };
 
     return (
       <Box
@@ -280,9 +294,10 @@ function ContainerGrid({
           {widget.widget_type === "insight" ? (
             <DashboardInsightModule
               widget={widget}
-              areaAoi={areaAoi}
+              sectionTemplate={container.section?.template?.name}
               isOwner={isOwner}
               isDouble={size === "double"}
+              print={print}
               onArmDrag={armDrag}
               onToggleSize={() => toggleSize(widget)}
               onUpdateConfig={(config) =>
@@ -290,39 +305,59 @@ function ContainerGrid({
               }
               onRemove={() => deleteWidget.mutate(widget.id)}
             />
-          ) : widget.widget_type === "text" ? (
-            <DashboardTextWidgetCard
-              text={body?.text ?? null}
-              placeholder={body?.placeholder ?? null}
+          ) : widget.widget_type === "alerts" ? (
+            <DashboardAlertsWidget
+              widget={widget}
+              print={print}
+              areaAoi={areaAoi}
               isOwner={isOwner}
               isDouble={size === "double"}
               onArmDrag={armDrag}
               onToggleSize={() => toggleSize(widget)}
-              onSaveText={(next) =>
+              onRename={(name) =>
                 updateWidget.mutate({
                   widgetId: widget.id,
-                  patch: { config: withText(widget.config, next) },
+                  patch: { config: withWidgetTitle(widget.config, name) },
                 })
               }
               onRemove={() => deleteWidget.mutate(widget.id)}
             />
+          ) : widget.widget_type === "text" ? (
+            print ? (
+              <DashboardNoteDocument
+                text={body?.text ?? null}
+                source={noteSource(widget.config)}
+                placeholder={placeholderText ?? null}
+              />
+            ) : (
+              <DashboardTextWidgetCard
+                text={body?.text ?? null}
+                source={noteSource(widget.config)}
+                placeholder={placeholderText ?? null}
+                isOwner={isOwner}
+                isDouble={standalone.isDouble}
+                onArmDrag={armDrag}
+                onToggleSize={() => toggleSize(widget)}
+                onSaveText={(next) =>
+                  updateWidget.mutate({
+                    widgetId: widget.id,
+                    patch: { config: withText(widget.config, next) },
+                  })
+                }
+                onRemove={() => deleteWidget.mutate(widget.id)}
+              />
+            )
+          ) : print ? (
+            <DashboardWidgetDocument {...standalone} />
           ) : (
             <DashboardWidgetCard
-              title={title}
-              card={null}
-              map={body?.map}
-              aoi={areaAoi}
-              viewportBbox={
-                body?.map ? mapWidgetViewportBbox(widget.config) : null
-              }
-              placeholder={body?.placeholder ?? null}
+              {...standalone}
               removeMode="widget"
               isOwner={isOwner}
-              isDouble={size === "double"}
               onArmDrag={armDrag}
               onToggleSize={() => toggleSize(widget)}
               onRename={
-                body?.placeholder
+                standalone.placeholder
                   ? undefined
                   : (name) =>
                       updateWidget.mutate({
@@ -362,7 +397,7 @@ function ContainerGrid({
     // widget can be put back into — it just holds the space.
     return container.section ? (
       <Text fontSize="14px" color="fg.muted">
-        Nothing in this section yet.
+        {t("dashboards.section.empty")}
       </Text>
     ) : (
       <Box minH="48px" />
@@ -393,14 +428,21 @@ function ContainerGrid({
  * in a section is a `section_id` PATCH alongside the renumbering of both
  * containers (`computeWidgetMove`). A section drag reorders the panels
  * themselves (`computeSectionMove`); the top-level panel always stays first.
+ *
+ * `print` is the export rendering (the report route): a read-only document,
+ * even for the owner, with no curated analyses mid-add and no empty sections.
+ * Widgets drop their boxes, and sections their panels: each opens with a rule
+ * above its heading instead, which paginates where a box would be cut open.
  */
 export default function DashboardWidgetsGrid({
   dashboard,
+  print = false,
 }: {
   dashboard: Dashboard;
+  print?: boolean;
 }) {
   const userId = useAuthStore((s) => s.userId);
-  const isOwner = !!userId && userId === dashboard.user_id;
+  const isOwner = !print && !!userId && userId === dashboard.user_id;
   const moveWidgets = useMoveWidgets(dashboard.id);
   const moveSections = useMoveSections(dashboard.id);
   const renameSection = useRenameSection(dashboard.id);
@@ -469,8 +511,11 @@ export default function DashboardWidgetsGrid({
   // here rather than shown twice.
   const pendingEntries = usePendingInsightWidgets(dashboard.id);
   const pendingCards = useMemo(
-    () => unresolvedPendingInsightWidgets(pendingEntries, dashboard.widgets),
-    [pendingEntries, dashboard.widgets]
+    () =>
+      print
+        ? []
+        : unresolvedPendingInsightWidgets(pendingEntries, dashboard.widgets),
+    [print, pendingEntries, dashboard.widgets]
   );
 
   // A drag keeps every container on screen, the empty ones included: the panel
@@ -515,7 +560,8 @@ export default function DashboardWidgetsGrid({
           only grey a widget ever sits next to. */}
       <Flex
         direction="column"
-        gap="12px"
+        // On paper the sections' rules part them, so they need air instead.
+        gap={print ? "40px" : "12px"}
         align="stretch"
         {...{ [SECTION_ZONE_ATTR]: "sections" }}
       >
@@ -546,6 +592,7 @@ export default function DashboardWidgetsGrid({
                 <DashboardSection
                   section={section}
                   isOwner={isOwner}
+                  print={print}
                   isDropTarget={!!dragState && dragState.key === container.key}
                   dropZoneKey={container.key}
                   onMove={
@@ -598,6 +645,7 @@ export default function DashboardWidgetsGrid({
                     landed={drag.landed}
                     liftedRef={drag.liftedRef}
                     pending={container.section ? [] : pendingCards}
+                    print={print}
                     onSettle={drag.settle}
                     onDragStart={(event, widget) => {
                       const next =

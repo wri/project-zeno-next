@@ -1,20 +1,20 @@
-"use client";
-
-import { useCallback, useEffect, useState, Suspense } from "react";
-import { Loader } from "@chakra-ui/react";
-import { useRouter, useSearchParams } from "@/app/lib/router";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "@/src/shared/lib/router";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { DATASET_CARDS, NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
+import {
+  DATASET_CARDS,
+  NET_FLUX_FEATURE_FLAG,
+  TREE_COVER_LOSS_DATASET_ID,
+} from "@/app/constants/datasets";
 import { getLayerContextFromDatasetCard } from "@/app/utils/datasetCardLayerContext";
 import { buildDatasetLayers } from "@/app/utils/datasetLayerContext";
 import { firstMessageRedirectPath } from "@/app/utils/threadNavigation";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags/use-feature-flag";
 
-const TCL_DATASET_ID = 4;
 const LGMS_NET_FLUX_DATASET_ID = 12;
 
-function NewThread() {
+export default function NewThread() {
   const {
     reset: resetChatStore,
     sendMessage,
@@ -29,7 +29,7 @@ function NewThread() {
   // NOTE: This is super custom code for ff=net-flux. We should remove asap.
   const defaultDatasetId = isNetFlux
     ? LGMS_NET_FLUX_DATASET_ID
-    : TCL_DATASET_ID;
+    : TREE_COVER_LOSS_DATASET_ID;
 
   useEffect(() => {
     resetChatStore();
@@ -77,12 +77,4 @@ function NewThread() {
   }, [hasMounted, submitPrompt, searchParams, currentThreadId]);
 
   return null;
-}
-
-export default function AppPage() {
-  return (
-    <Suspense fallback={<Loader />}>
-      <NewThread />
-    </Suspense>
-  );
 }

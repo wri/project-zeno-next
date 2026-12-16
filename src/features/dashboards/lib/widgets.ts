@@ -3,8 +3,13 @@ import {
   firstChartTitle,
   isCuratedInsight,
   pivotByColorField,
+  soleDataset,
+  toAnalysisInputs,
+  type AnalysisInputs,
+  type AnalyzedDataset,
 } from "@/src/entities/insight";
 import type { InsightWidget } from "@/app/types/chat";
+import { pickChartColors } from "@/app/utils/pickChartColors";
 import type { Dashboard, DashboardWidget } from "../api/schemas";
 import { widgetContainers } from "../model/dashboard-sections";
 import type { PendingInsightWidget } from "../model/pending-insight-widgets-store";
@@ -27,16 +32,22 @@ const CHART_TYPES = new Set([
 
 export type WidgetSize = "single" | "double";
 
-/** The widget's persisted column span; anything but "double" is single. */
-export function widgetSize(config: Record<string, unknown>): WidgetSize {
-  return config.size === "double" ? "double" : "single";
-}
+/**
+ * The widget kinds that span both columns until the owner shrinks them: a
+ * map, an analysis card with its pager, the alerts list beside its map.
+ */
+const FULL_WIDTH_TYPES = new Set(["insight", "map", "alerts"]);
 
 /**
- * Map widgets default to full width: a map spans both columns.
+ * A top-level item's column span: its persisted `size` when it has one,
+ * else double for the kinds that need the width and single for the rest.
  */
-export function mapWidgetSize(config: Record<string, unknown>): WidgetSize {
-  return config.size === "single" ? "single" : "double";
+export function topLevelWidgetSize(
+  widget: Pick<DashboardWidget, "widget_type" | "config">
+): WidgetSize {
+  const { size } = widget.config;
+  if (size === "single" || size === "double") return size;
+  return FULL_WIDTH_TYPES.has(widget.widget_type) ? "double" : "single";
 }
 
 /**
@@ -49,14 +60,6 @@ export function withSize(
   size: WidgetSize
 ): Record<string, unknown> {
   return { ...config, size };
-}
-
-/**
- * Insight widgets default to full width: the analysis card holds a chart and
- * its pager, so it spans both columns until the owner shrinks it.
- */
-export function insightWidgetSize(config: Record<string, unknown>): WidgetSize {
-  return config.size === "single" ? "single" : "double";
 }
 
 /**
@@ -121,13 +124,14 @@ export function withWidgetTitle(
  * The full config to PATCH for a text-widget edit (config is replaced whole).
  * Stores the markdown body under `config.text` — the key `widgetText` reads.
  * A blank body drops the key so the card falls back to the empty-note
- * placeholder rather than persisting an empty string.
+ * placeholder rather than persisting an empty string. An edited note is the
+ * owner's words, whoever wrote it first, so its source becomes "user".
  */
 export function withText(
   config: Record<string, unknown>,
   text: string
 ): Record<string, unknown> {
-  const out = { ...config };
+  const out: Record<string, unknown> = { ...config, source: "user" };
   if (text.trim()) out.text = text;
   else delete out.text;
   return out;
@@ -282,6 +286,12 @@ export interface InsightModuleView {
    * beneath it.
    */
   curated: boolean;
+  /**
+   * The insight's one recorded dataset, which the module caption names (a
+   * curated insight only). Read from the insight, not the shown cards, so a
+   * module showing only its summary still names it.
+   */
+  dataset?: AnalyzedDataset;
   cards: InsightWidget[];
   allCharts: { id: string; title: string; shown: boolean }[];
   /**
@@ -293,10 +303,7 @@ export interface InsightModuleView {
   customizable: boolean;
 }
 
-export function insightModule(
-  widget: DashboardWidget,
-  { areaName }: { areaName?: string } = {}
-): InsightModuleView {
+export function insightModule(widget: DashboardWidget): InsightModuleView {
   const charts = [...(widget.insight?.charts ?? [])].sort(
     (a, b) => a.position - b.position
   );
@@ -313,12 +320,18 @@ export function insightModule(
   const pieces = charts.length + (summaryText ? 1 : 0);
   const anyHidden =
     charts.some((c) => !shown.has(c.id)) || (!!summaryText && !summaryShown);
+  // Parsed once here for the caption and every card.
+  const analysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  );
   return {
     title: moduleTitle(widget),
     summaryText,
     summaryShown,
     curated: isCuratedInsight(widget.insight?.codeact_parts),
-    cards: dashboardWidgetToInsightWidgets(widget, { areaName }),
+    dataset: soleDataset(analysisInputs),
+    cards: dashboardWidgetToInsightWidgets(widget, analysisInputs),
     allCharts: charts.map((chart) => ({
       id: chart.id,
       title: chartTitleOverride(widget.config, chart.id) ?? chart.title,
@@ -348,6 +361,26 @@ export function findCuratedWidgetForDataset(
       insight.charts.every((chart) => chart.dataset_id === datasetId)
     );
   });
+}
+
+/**
+ * Integrated alerts in the dataset catalogue (`app/constants/datasets.ts`);
+ * the backend's alerts summary keys its "has an integrated alerts chart"
+ * rule on the same id.
+ */
+export const INTEGRATED_ALERTS_DATASET_ID = 11;
+
+/**
+ * The first alerts list widget (`widget_type: "alerts"`) as the grid shows
+ * them, top-level widgets first and then section by section, for the alerts
+ * banner to link to.
+ */
+export function firstAlertsWidgetId(dashboard: Dashboard): string | undefined {
+  for (const { widgets } of widgetContainers(dashboard)) {
+    const alerts = widgets.find((widget) => widget.widget_type === "alerts");
+    if (alerts) return alerts.id;
+  }
+  return undefined;
 }
 
 /**
@@ -403,13 +436,21 @@ export function unresolvedPendingInsightWidgets(
  *
  * The widget's `config.title` override and the insight narrative apply to
  * the first chart (the card's visual header); provenance parts feed the
- * "view how this was generated" drawer. The API insight carries no analysis
- * parameters, but a dashboard is scoped to exactly one area — pass its name
- * as `areaName` so every card gets an AREA param chip.
+ * "view how this was generated" drawer. Every card carries the insight's own
+ * recorded inputs, never the dashboard's area: an insight added from another
+ * area must say so.
+ *
+ * The chart's registry colours go through `pickChartColors`, as on the chat
+ * and Analyses paths, so a chart looks the same on all three.
+ *
+ * `insightModule` passes the inputs it already parsed, so they are parsed once.
  */
 export function dashboardWidgetToInsightWidgets(
   widget: DashboardWidget,
-  { areaName }: { areaName?: string } = {}
+  analysisInputs: AnalysisInputs = toAnalysisInputs(
+    widget.insight?.analysis_inputs,
+    widget.insight?.id
+  )
 ): InsightWidget[] {
   const insight = widget.insight;
   if (!insight?.charts?.length) return [];
@@ -420,7 +461,6 @@ export function dashboardWidgetToInsightWidgets(
     : undefined;
   const titleOverride =
     typeof widget.config.title === "string" ? widget.config.title : undefined;
-  const analysisParams = areaName ? { areas: [areaName] } : undefined;
 
   const sorted = [...insight.charts].sort((a, b) => a.position - b.position);
   const shown = new Set(
@@ -459,8 +499,13 @@ export function dashboardWidgetToInsightWidgets(
         xAxis: chart.x_axis,
         yAxis: chart.y_axis,
         ...(seriesFields?.length ? { seriesFields } : {}),
+        ...pickChartColors({
+          colorMap: chart.color_map,
+          seriesColor: chart.series_color,
+          divergentColors: chart.divergent_colors,
+        }),
         ...(generation ? { generation } : {}),
-        ...(analysisParams ? { analysisParams } : {}),
+        analysisInputs,
       };
     });
 }
@@ -474,4 +519,18 @@ export function widgetText(config: Record<string, unknown>): string | null {
   return typeof config.text === "string" && config.text.trim()
     ? config.text
     : null;
+}
+
+/** Who wrote a note: an analysis template's fixed copy, the owner, or AI. */
+export type NoteSource = "template" | "user" | "ai";
+
+/**
+ * A text widget's `config.source` per the widgets API. The agent writes none,
+ * and notes from before the key existed have none, so absent (or unknown)
+ * reads as "ai", the caption every note carried before.
+ */
+export function noteSource(config: Record<string, unknown>): NoteSource {
+  return config.source === "template" || config.source === "user"
+    ? config.source
+    : "ai";
 }

@@ -1,34 +1,22 @@
-import type { AoiSearchResult, DashboardAoi } from "../api/schemas";
+import type { DashboardAoi } from "../api/schemas";
 import type { CustomArea } from "@/app/schemas/api/custom_areas/get";
 import type { CreateCustomAreaResponse } from "@/app/schemas/api/custom_areas/post";
 
-/** Canonical reference-dataset sources accepted by POST /api/dashboards. */
-export const REFERENCE_AOI_SOURCES = [
-  "gadm",
-  "kba",
-  "wdpa",
-  "landmark",
-] as const;
+// The reference sources (also the ones POST /api/dashboards accepts) live in
+// the `aoi` entity, shared with the Areas panel.
+import {
+  REFERENCE_AOI_SOURCES,
+  type AoiSearchResult,
+  type ReferenceAoiSource,
+} from "@/src/entities/aoi";
 
-export type ReferenceAoiSource = (typeof REFERENCE_AOI_SOURCES)[number];
-
-export const REFERENCE_AOI_SOURCE_LABELS: Record<ReferenceAoiSource, string> = {
-  gadm: "Administrative areas",
-  kba: "Key biodiversity areas",
-  wdpa: "Protected areas",
-  landmark: "Indigenous lands",
-};
-
-/** User-facing picker sections — reference datasets first, then custom areas last. */
+/** The picker's sections: reference datasets first, then custom areas last. */
 export const AREA_PICKER_SECTIONS = [
-  ...REFERENCE_AOI_SOURCES.map((source) => ({
-    id: source,
-    label: REFERENCE_AOI_SOURCE_LABELS[source],
-  })),
-  { id: "custom" as const, label: "Custom areas" },
+  ...REFERENCE_AOI_SOURCES,
+  "custom",
 ] as const;
 
-export type AreaPickerSectionId = (typeof AREA_PICKER_SECTIONS)[number]["id"];
+export type AreaPickerSectionId = ReferenceAoiSource | "custom";
 
 /** Selection state shared by browse list, saved areas, and post-upload pick. */
 export interface DashboardAreaSelection {

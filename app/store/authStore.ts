@@ -1,16 +1,21 @@
 import { create } from "zustand";
-import { API_CONFIG } from "@/app/config/api";
+import { API_CONFIG } from "@/src/shared/config/api";
 import { type UserType } from "@/app/schemas/api/admin/users/get";
 
 interface AuthState {
   userId: string | null;
   userEmail: string | null;
   userType: UserType | null;
-  // Onboarding language preference (ISO code, e.g. "pt"); used to default the
-  // Web Speech API dictation language. Null until /api/auth/me resolves.
+  // Profile language preference (ISO code, e.g. "pt"): comms, and the UI
+  // locale on a device with no display choice (see resolveLocale). Null
+  // until /api/auth/me resolves, and when signed out.
   preferredLanguageCode: string | null;
   isAuthenticated: boolean;
   hasProfile: boolean;
+  // Resource Watch display name from /api/auth/me; the /welcome greeting.
+  userName: string | null;
+  // Whether /app may open (front door), as the server reports it.
+  termsAccepted: boolean;
   authLoaded: boolean;
   usedPrompts: number;
   totalPrompts: number;
@@ -24,6 +29,8 @@ interface AuthState {
     hasProfile: boolean;
     userType: UserType | null;
     preferredLanguageCode?: string | null;
+    name?: string | null;
+    termsAccepted?: boolean;
   }) => void;
   setAuthLoaded: () => void;
   clearAuth: () => void;
@@ -37,6 +44,8 @@ const useAuthStore = create<AuthState>()((set) => ({
   preferredLanguageCode: null,
   isAuthenticated: false,
   hasProfile: false,
+  userName: null,
+  termsAccepted: false,
   authLoaded: false,
   usedPrompts: 0,
   totalPrompts: 10,
@@ -87,6 +96,8 @@ const useAuthStore = create<AuthState>()((set) => ({
     hasProfile,
     userType,
     preferredLanguageCode = null,
+    name = null,
+    termsAccepted = false,
   }) => {
     set({
       userId: id,
@@ -95,6 +106,8 @@ const useAuthStore = create<AuthState>()((set) => ({
       preferredLanguageCode,
       isAuthenticated: true,
       hasProfile,
+      userName: name,
+      termsAccepted,
       authLoaded: true,
     });
   },
@@ -109,6 +122,8 @@ const useAuthStore = create<AuthState>()((set) => ({
       preferredLanguageCode: null,
       isAuthenticated: false,
       hasProfile: false,
+      userName: null,
+      termsAccepted: false,
       authLoaded: true,
     });
   },

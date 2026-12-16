@@ -3,8 +3,12 @@ import {
   type CreateCustomAreaRequest,
   type CreateCustomAreaResponse,
 } from "../schemas/api/custom_areas/post";
-import { useErrorHandler } from "./useErrorHandler";
-import { apiFetch } from "@/app/lib/api-client";
+import {
+  showApiError,
+  showServiceUnavailableError,
+} from "@/src/shared/lib/notify/error-handler";
+import { apiFetch } from "@/src/shared/api/api-client";
+import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 
 async function createCustomArea(
   data: CreateCustomAreaRequest
@@ -29,7 +33,6 @@ async function createCustomArea(
 
 export function useCustomAreasCreate() {
   const queryClient = useQueryClient();
-  const { showServiceUnavailableError, showApiError } = useErrorHandler();
 
   const {
     mutate: createArea,
@@ -39,7 +42,7 @@ export function useCustomAreasCreate() {
   } = useMutation({
     mutationFn: createCustomArea,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customAreas"] });
+      queryClient.invalidateQueries({ queryKey: USER_AOIS_QUERY_KEY });
     },
     onError: (error: Error & { status?: number }) => {
       if (

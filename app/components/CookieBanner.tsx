@@ -1,20 +1,20 @@
-"use client";
-
 import { useEffect } from "react";
 import { Box, Button, Flex, Icon, Link, Text } from "@chakra-ui/react";
 import { CookieIcon, XIcon } from "@phosphor-icons/react";
 import useCookieStore from "@/app/store/cookieStore";
-import { URLS } from "@/app/constants/urls";
+import { URLS } from "@/src/shared/config/urls";
 
 export default function CookieBanner() {
-  const { consentStatus, hydrate, acceptAll, rejectNonEssential } =
+  const { consentStatus, hydrated, hydrate, acceptAll, rejectNonEssential } =
     useCookieStore();
 
   useEffect(() => {
     hydrate();
   }, [hydrate]);
 
-  if (consentStatus !== "pending") return null;
+  // Wait for the stored choice: prerendered pages and the first render must
+  // not show the banner to visitors who already chose.
+  if (!hydrated || consentStatus !== "pending") return null;
 
   return (
     <Box
@@ -22,6 +22,8 @@ export default function CookieBanner() {
       bottom={4}
       right={4}
       zIndex={1200}
+      // A fixed notice repeats on every printed page (the dashboard report).
+      _print={{ display: "none" }}
       bg="white"
       border="1px solid"
       borderColor="neutral.300"

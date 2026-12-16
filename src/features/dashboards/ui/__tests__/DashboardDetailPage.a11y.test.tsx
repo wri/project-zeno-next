@@ -7,11 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Heavy page collaborators that are irrelevant to the header behaviour.
 vi.mock("@/app/ChatPanel", () => ({ default: () => null }));
 vi.mock("../DashboardWidgetsGrid", () => ({ default: () => null }));
-vi.mock("@/app/components/ui/toaster", () => ({
+vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
   Toaster: () => null,
 }));
-vi.mock("@/app/lib/router", async (importOriginal) => ({
+vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useParams: () => ({ id: "d1" }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -33,6 +33,7 @@ const dashboard: Dashboard = {
   name: "Paraná, Brazil",
   description: null,
   is_public: false,
+  eligible_for_subscription: false,
   created_at: "2026-07-01T00:00:00Z",
   updated_at: "2026-07-01T00:00:00Z",
   aois: [],

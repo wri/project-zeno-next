@@ -1,64 +1,105 @@
+import type { MessageKey } from "@/src/shared/lib/i18n";
+
+/**
+ * The Near real-time monitoring template's registry name: its alerts chart
+ * carries the pills (the Analyses pane's does not), and the alerts banner
+ * applies it to add an alerts list.
+ */
+export const NRT_MONITORING = "nrt-monitoring";
+
 /**
  * A card in the "Add an analysis template" row (Figma node 3938:12209).
  * `name` is the backend registry name (`GET /api/analysis-templates`), which
- * is what the card applies. `label` is the design's copy.
+ * is what the card applies. `labelKey` is the design's copy, as a catalog key.
  */
 export interface AnalysisTemplateCard {
   name: string;
-  label: string;
+  labelKey: MessageKey;
   /** Thumbnail under /public. */
   image: string;
 }
 
 /** The line above the template cards, in the footer and the Analyses pane. */
-export const ANALYSIS_TEMPLATES_BLURB =
-  "These templates are built from real data and curated by WRI to help you get started with common analysis workflows.";
+export const ANALYSIS_TEMPLATES_BLURB: MessageKey =
+  "dashboards.templates.blurb";
 
 /**
  * The template cards, in display order. Only the templates the backend
- * registers belong here; the design's other cards (tree cover loss, land
- * cover, …) wait for their registry entries.
+ * registers belong here; the design's other cards (land cover, …) wait for
+ * their registry entries.
  */
 export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
   {
-    name: "nrt-monitoring",
-    label: "Near real-time monitoring",
+    name: NRT_MONITORING,
+    labelKey: "dashboards.templates.nrtMonitoring",
     image: "/analysis_template_nrt_monitoring.jpg",
+  },
+  {
+    name: "post-2020-forest-loss",
+    labelKey: "dashboards.templates.post2020ForestLoss",
+    image: "/analysis_template_post_2020_forest_loss.jpg",
+  },
+  {
+    name: "forest-loss-drivers",
+    labelKey: "dashboards.templates.forestLossDrivers",
+    image: "/analysis_template_forest_loss_drivers.jpg",
   },
 ];
 
 /**
+ * A template's name in the app's language: the card's catalog key for a
+ * template the cards know, else undefined and the caller falls back to the
+ * backend's label (which follows the profile language, not the app's).
+ */
+export function templateLabelKey(name: string): MessageKey | undefined {
+  return ANALYSIS_TEMPLATE_CARDS.find((card) => card.name === name)?.labelKey;
+}
+
+/**
+ * `building`: this template's request is in flight; `disabled`: another
+ * template's is, and two requests would make two sections.
+ */
+export type TemplateStatus = "idle" | "building" | "disabled";
+
+export function templateStatus(
+  name: string,
+  pending: readonly string[]
+): TemplateStatus {
+  if (pending.includes(name)) return "building";
+  return pending.length > 0 ? "disabled" : "idle";
+}
+
+/**
  * The toast for a template request that failed, keyed on the statuses the
- * endpoint documents. Mapped by status rather than read from the message: a
- * 422 for bad args carries a list of validation errors, not a string.
+ * endpoint documents, as catalog keys. Mapped by status rather than read from
+ * the message: a 422 for bad args carries a list of validation errors, not a
+ * string.
  */
 export function templateErrorMessage(error: unknown): {
-  title: string;
-  description: string;
+  titleKey: MessageKey;
+  descriptionKey: MessageKey;
 } {
   const status = (error as { status?: number } | null)?.status;
   switch (status) {
     case 422:
       return {
-        title: "Couldn't apply this template",
-        description:
-          "This dashboard has no area to analyse, or the template's settings were not accepted.",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.templates.error.invalid",
       };
     case 404:
       return {
-        title: "Couldn't apply this template",
-        description: "This dashboard no longer exists, or it isn't yours.",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.templates.error.notFound",
       };
     case 502:
       return {
-        title: "Couldn't get the data for this template",
-        description:
-          "The analysis failed, so nothing was added. Please try again in a moment.",
+        titleKey: "dashboards.templates.error.data.title",
+        descriptionKey: "dashboards.templates.error.data",
       };
     default:
       return {
-        title: "Couldn't apply this template",
-        description: "Please try again.",
+        titleKey: "dashboards.templates.error.title",
+        descriptionKey: "dashboards.tryAgain",
       };
   }
 }

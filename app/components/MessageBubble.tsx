@@ -1,4 +1,3 @@
-"use client";
 import {
   Box,
   useClipboard,
@@ -10,7 +9,7 @@ import {
   Popover,
   Portal,
 } from "@chakra-ui/react";
-import { Tooltip } from "./ui/tooltip";
+import { Tooltip } from "@/src/shared/ui/tooltip";
 import { ChatMessage } from "@/app/types/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
@@ -25,19 +24,24 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@phosphor-icons/react";
-import LclLogo from "./LclLogo";
-import ContextTag from "./ContextTag";
+import LclLogo from "@/src/shared/ui/LclLogo";
+import ContextTag from "@/src/shared/ui/ContextTag";
 import { useEffect, useState, useCallback, useMemo, ReactNode } from "react";
 import remarkBreaks from "remark-breaks";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { WarningIcon } from "@phosphor-icons/react";
 import useChatStore from "../store/chatStore";
-import { toaster } from "./ui/toaster";
-import { apiFetch } from "@/app/lib/api-client";
-import CopySelectionTooltip from "./CopySelectionTooltip";
+import { toaster } from "@/src/shared/ui/toaster";
+import { apiFetch } from "@/src/shared/api/api-client";
+import CopySelectionTooltip from "@/src/shared/ui/CopySelectionTooltip";
 import ChatNudge from "./ChatNudge";
 import AnalyseNudge from "./AnalyseNudge";
 import { ViewAnalysisNudge } from "@/src/features/analysis";
 import { CreateDashboardNudge } from "@/src/features/dashboards";
+import {
+  ProfileNudgeMessage,
+  ProfilePromptMessage,
+} from "@/src/features/front-door";
 import BlogCitation from "./BlogCitation";
 import BlogCitationsList from "./BlogCitationsList";
 import {
@@ -72,6 +76,7 @@ function MessageBubble({
   isLast = false,
   bubbleRef,
 }: MessageBubbleProps) {
+  const { t } = useTranslation();
   const [formattedTimestamp, setFormattedTimestamp] = useState("");
   const clipboard = useClipboard({ value: message.message });
   const [isRating, setIsRating] = useState(false);
@@ -206,7 +211,9 @@ function MessageBubble({
     [citedArticlesBySlug]
   );
   const analysisWidgets = isAssistant
-    ? (message.widgets ?? []).filter((w) => w.type !== "dataset-card")
+    ? (message.widgets ?? []).filter(
+        (w) => w.type !== "dataset-card" && w.type !== "imagery-card"
+      )
     : [];
   const context = isUser ? message.context : undefined;
   const hasContext =
@@ -245,7 +252,7 @@ function MessageBubble({
           },
         }}
       >
-        <Markdown remarkPlugins={[remarkBreaks]}>{message.message}</Markdown>
+        <Markdown remarkPlugins={[remarkBreaks]}>{t("chat.welcome")}</Markdown>
       </Box>
     );
   }
@@ -311,6 +318,24 @@ function MessageBubble({
     return (
       <Box mt={2} mb={2}>
         <CreateDashboardNudge suggestion={message.createDashboardSuggestion} />
+      </Box>
+    );
+  }
+
+  // Front door: the in-chat profile card and the later banner leading to it
+  // (client-only, never replayed).
+  if (message.type === "profile-prompt") {
+    return (
+      <Box my={2}>
+        <ProfilePromptMessage messageId={message.id} />
+      </Box>
+    );
+  }
+
+  if (message.type === "profile-nudge") {
+    return (
+      <Box my={2}>
+        <ProfileNudgeMessage messageId={message.id} />
       </Box>
     );
   }

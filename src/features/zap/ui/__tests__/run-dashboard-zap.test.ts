@@ -36,7 +36,7 @@ vi.mock("@/src/features/dashboards/api/dashboards", () => ({
 vi.mock("@/src/features/analysis", () => ({
   analysisService: { run: (...args: unknown[]) => runAnalysis(...args) },
 }));
-vi.mock("@/app/lib/query-client", () => ({
+vi.mock("@/src/shared/api/query-client", () => ({
   queryClient: {
     invalidateQueries: (...args: unknown[]) => invalidateQueries(...args),
     setQueryData: (...args: unknown[]) => setQueryData(...args),

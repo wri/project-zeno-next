@@ -1,6 +1,5 @@
-"use client";
 import { Box, Image } from "@chakra-ui/react";
-import LclLogo from "@/app/components/LclLogo";
+import LclLogo from "@/src/shared/ui/LclLogo";
 import {
   blogSourceBranding,
   type BlogSource,
