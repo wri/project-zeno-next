@@ -266,11 +266,11 @@ describe("DashboardFireAlertsWidget", () => {
     // The header and all 30 days, past the table's first page.
     expect(lines).toHaveLength(1 + 30);
     expect(lines.slice(0, 3)).toEqual([
-      "alert_date,low,nominal,high,total",
-      "2026-12-13,3,10,2,15",
-      "2026-12-12,0,0,0,0",
+      "alert_date,low,nominal,high,total,new",
+      "2026-12-13,3,10,2,15,true",
+      "2026-12-12,0,0,0,0,false",
     ]);
-    expect(lines[30]).toBe("2026-11-14,2,6,2,10");
+    expect(lines[30]).toBe("2026-11-14,2,6,2,10,false");
   });
 
   it("downloads only the High column under High, the days without any still listed", async () => {
@@ -293,11 +293,11 @@ describe("DashboardFireAlertsWidget", () => {
     const lines = csv.split("\n");
     expect(lines).toHaveLength(1 + 30);
     expect(lines.slice(0, 5)).toEqual([
-      "alert_date,high",
-      "2026-12-13,2",
-      "2026-12-12,0",
-      "2026-12-11,0",
-      "2026-12-10,1",
+      "alert_date,high,new",
+      "2026-12-13,2,true",
+      "2026-12-12,0,false",
+      "2026-12-11,0,false",
+      "2026-12-10,1,false",
     ]);
   });
 

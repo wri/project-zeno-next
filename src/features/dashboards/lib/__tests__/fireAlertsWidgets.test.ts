@@ -238,22 +238,24 @@ describe("fireAlertsCsv", () => {
     end: "2026-12-13",
   });
 
-  it("holds the day and the columns each choice shows, the quiet days at zero", () => {
+  it("holds the day, the columns each choice shows and the new-day flag, the quiet days at zero", () => {
     expect(fireAlertsCsv(week, "all").split("\n")).toEqual([
-      "alert_date,low,nominal,high,total",
-      "2026-12-13,3,10,2,15",
-      "2026-12-12,0,0,0,0",
-      "2026-12-11,1,4,0,5",
+      "alert_date,low,nominal,high,total,new",
+      "2026-12-13,3,10,2,15,true",
+      "2026-12-12,0,0,0,0,false",
+      "2026-12-11,1,4,0,5,false",
     ]);
     expect(fireAlertsCsv(week, "high").split("\n")).toEqual([
-      "alert_date,high",
-      "2026-12-13,2",
-      "2026-12-12,0",
-      "2026-12-11,0",
+      "alert_date,high,new",
+      "2026-12-13,2,true",
+      "2026-12-12,0,false",
+      "2026-12-11,0,false",
     ]);
   });
 
   it("is the header alone without rows", () => {
-    expect(fireAlertsCsv([], "all")).toBe("alert_date,low,nominal,high,total");
+    expect(fireAlertsCsv([], "all")).toBe(
+      "alert_date,low,nominal,high,total,new"
+    );
   });
 });

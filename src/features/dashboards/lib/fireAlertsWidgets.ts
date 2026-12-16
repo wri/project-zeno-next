@@ -242,16 +242,25 @@ export function formatDetections(count: number, locale: Locale): string {
 
 /**
  * The rows on show as CSV, headed with the API's field names as the
- * integrated alerts CSV is: the day and the columns the table shows for the
- * choice on show. A day without detections stays a row of zeros.
+ * integrated alerts CSV is: the day, the columns the table shows for the
+ * choice on show, and the new-day flag. A day without detections stays a
+ * row of zeros.
  */
 export function fireAlertsCsv(
   rows: readonly FireAlertDay[],
   confidence: FireAlertsConfidence
 ): string {
   return rowsToCsv(
-    rows.map(({ date, ...counts }) => ({ alert_date: date, ...counts })),
-    ["alert_date", ...FIRE_COUNT_COLUMNS[confidence].map(({ field }) => field)]
+    rows.map(({ date, isNew, ...counts }) => ({
+      alert_date: date,
+      ...counts,
+      new: isNew,
+    })),
+    [
+      "alert_date",
+      ...FIRE_COUNT_COLUMNS[confidence].map(({ field }) => field),
+      "new",
+    ]
   );
 }
 
