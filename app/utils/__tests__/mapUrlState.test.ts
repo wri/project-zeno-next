@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  hasLayersParam,
   hasMapUrlState,
   mapParamsOf,
   MAX_URL_ITEMS,
@@ -148,11 +147,6 @@ describe("helpers", () => {
   it("hasMapUrlState ignores a bare version", () => {
     expect(hasMapUrlState("?v=1")).toBe(false);
     expect(hasMapUrlState("?ff=x&view=1,2,3")).toBe(true);
-  });
-
-  it("hasLayersParam sees an empty layers parameter", () => {
-    expect(hasLayersParam("?layers=")).toBe(true);
-    expect(hasLayersParam("?areas=gadm:BRA")).toBe(false);
   });
 
   it("mapParamsOf keeps only the map parameters, as written", () => {

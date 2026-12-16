@@ -38,6 +38,9 @@ interface UrlSession {
   parsed: ParsedMapUrl;
   hydration: Promise<void> | null;
   done: boolean;
+  // The default layer is added once per page load, never on later in-app
+  // navigation: a new conversation keeps the map, even an emptied one.
+  defaultHandled: boolean;
 }
 
 let session: UrlSession | null = null;
@@ -85,6 +88,7 @@ function startSession(): UrlSession {
     parsed,
     hydration: null,
     done: !(layers && layers.length > 0) && !(areas && areas.length > 0),
+    defaultHandled: false,
   };
   return session;
 }
@@ -100,7 +104,7 @@ async function restoreLayers(
     results = await resolveLayerRefs(entries);
   } catch (error) {
     console.error("Could not restore the map layers from the link", error);
-    addDefaultLayerIfEmpty(defaultDatasetId, { evenWithLayersInUrl: true });
+    addDefaultLayerIfEmpty(defaultDatasetId);
     return entries.map((e) => e.key);
   }
 
@@ -243,6 +247,17 @@ export function useMapUrlState(isReady: boolean, defaultDatasetId: number) {
   // A navigation can drop the map parameters (a new conversation, a link
   // with no query), so the URL is written again whenever it changes.
   const searchParams = useSearchParams();
+
+  // A link without `layers` starts from the default map; an empty `layers=`
+  // means the user removed every layer, so it gets none. Waits for sign-in
+  // like the restore does: the layout renders no map before then.
+  useEffect(() => {
+    if (!isReady || current.defaultHandled) return;
+    current.defaultHandled = true;
+    if (current.parsed.state.layers === undefined) {
+      addDefaultLayerIfEmpty(defaultDatasetId);
+    }
+  }, [isReady, current, defaultDatasetId]);
 
   useEffect(() => {
     if (!isReady || writing) return;

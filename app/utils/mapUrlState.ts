@@ -250,11 +250,6 @@ export function hasMapUrlState(search: string): boolean {
   return MAP_URL_KEYS.some((key) => key !== "v" && raw.has(key));
 }
 
-/** Whether the query string has a `layers` parameter, empty or not. */
-export function hasLayersParam(search: string): boolean {
-  return rawParams(search).has("layers");
-}
-
 const round = (value: number, digits: number) =>
   Number(value.toFixed(digits)).toString();
 

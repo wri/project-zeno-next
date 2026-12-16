@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The thread page loads the conversation into the chat and leaves the map
- * as it is. Only an empty map (a reload) gets the default layer.
+ * as it is. The default layer is not its job.
  */
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,13 +41,11 @@ describe("SingleThread (/app/threads/:id)", () => {
     expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["Pará"]);
   });
 
-  it("adds the default dataset layer to an empty map", () => {
+  it("leaves an empty map empty", () => {
     useChatStore.setState({ fetchThread: vi.fn() });
 
     render(<SingleThread />);
 
-    expect(
-      useMapStore.getState().layers.some((l) => typeof l.datasetId === "number")
-    ).toBe(true);
+    expect(useMapStore.getState().layers).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The /app new-thread page resets the conversation on mount and keeps the
- * map. Only an empty map gets the default layer.
+ * map, even an empty one: the default layer is not its job.
  */
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,11 +41,9 @@ describe("NewThread (/app)", () => {
     expect(useMapStore.getState().layers.map((l) => l.id)).toEqual(["Pará"]);
   });
 
-  it("adds the default dataset layer to an empty map", () => {
+  it("leaves an emptied map empty for a new conversation", () => {
     render(<NewThread />);
 
-    expect(
-      useMapStore.getState().layers.some((l) => typeof l.datasetId === "number")
-    ).toBe(true);
+    expect(useMapStore.getState().layers).toEqual([]);
   });
 });
