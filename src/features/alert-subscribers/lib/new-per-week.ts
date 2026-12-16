@@ -9,23 +9,30 @@ export interface WeekCount {
   count: number;
 }
 
+/** How many weeks the chart shows when "Subscribed from" is not set. */
+export const DEFAULT_WEEKS = 6;
+
 const earlier = (a: string, b: string) => (a < b ? a : b);
 const later = (a: string, b: string) => (a > b ? a : b);
 
 /**
- * New subscriptions per week, from the week of the first one to the week of
- * `until`, with a zero for each week that has none. `from` and `until` cut
- * the first and last week to the days they count. Turning a subscription off
- * deletes it, so the counts are of subscriptions that are still on.
+ * New subscriptions per week from `from` to `until`, with a zero for each
+ * week that has none. With no `from`, the last `DEFAULT_WEEKS` weeks to
+ * `until`. `from` and `until` cut the first and last week to the days they
+ * count. Turning a subscription off deletes it, so the counts are of
+ * subscriptions that are still on.
  */
 export function newPerWeek(
   subscriptions: readonly AlertSubscription[],
   { from, until }: { from: string | null; until: string }
 ): WeekCount[] {
-  if (subscriptions.length === 0) return [];
-  const days = subscriptions.map((s) => s.subscribedOn).sort();
+  const first =
+    from ?? shiftIsoDate(weekStartIso(until), -7 * (DEFAULT_WEEKS - 1));
+  const days = subscriptions
+    .map((s) => s.subscribedOn)
+    .filter((day) => day >= first);
   // A start after `until` (a server clock a little ahead) is still counted.
-  const lastDay = later(until, days[days.length - 1]);
+  const last = days.reduce(later, later(until, first));
   const counts = new Map<string, number>();
   for (const day of days) {
     const week = weekStartIso(day);
@@ -34,13 +41,13 @@ export function newPerWeek(
 
   const weeks: WeekCount[] = [];
   for (
-    let week = weekStartIso(days[0]);
-    week <= lastDay;
+    let week = weekStartIso(first);
+    week <= last;
     week = shiftIsoDate(week, 7)
   ) {
     weeks.push({
-      start: from === null ? week : later(week, from),
-      end: earlier(shiftIsoDate(week, 6), lastDay),
+      start: later(week, first),
+      end: earlier(shiftIsoDate(week, 6), last),
       count: counts.get(week) ?? 0,
     });
   }

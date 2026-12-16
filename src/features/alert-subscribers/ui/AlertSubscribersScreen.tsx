@@ -69,7 +69,8 @@ export function AlertSubscribersScreen() {
     [filteredRows, sort]
   );
   const summary = useMemo(() => summarize(filteredRows), [filteredRows]);
-  // The weeks run to today, or to the "Subscribed to" day when it is earlier.
+  // The weeks run from "Subscribed from" (or the last few weeks) to today,
+  // or to the "Subscribed to" day when it is earlier.
   const weeks = useMemo(() => {
     const today = todayIso();
     const { subscribedFrom: from, subscribedTo: to } = filters;
@@ -194,7 +195,11 @@ export function AlertSubscribersScreen() {
                   The figures below count the filtered subscriptions only.
                 </Text>
               )}
-              <SubscriptionSummaryTiles summary={summary} weeks={weeks} />
+              <SubscriptionSummaryTiles
+                summary={summary}
+                weeks={weeks}
+                lastWeeksOnly={filters.subscribedFrom === null}
+              />
             </>
           )}
           <ListStatusBar
