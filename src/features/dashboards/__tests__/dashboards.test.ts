@@ -230,7 +230,7 @@ describe("dashboard subscriptions", () => {
       expect(
         parse({ eligible_for_subscription: eligible, ...channels(...on) })
           .subscriptions
-      ).toEqual({ emailEnabled: expected });
+      ).toEqual({ emailEnabled: expected, firesEmailEnabled: false });
     }
   );
 
