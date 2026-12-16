@@ -186,6 +186,8 @@
   "dashboards.alertsMenu.daily": "Sent daily",
   "dashboards.alertsMenu.fires.description": "One daily email, only when there are new fires.",
   "dashboards.alertsMenu.fires.ineligible": "Needs a fires chart or map",
+  "dashboards.alertsMenu.fires.add": "Add fires monitoring section",
+  "dashboards.alertsMenu.fires.added": "Fires monitoring section added",
   "dashboards.alertsMenu.manage": "Manage all subscriptions",
   "dashboards.empty.title": "Your dashboard is ready",
   "dashboards.empty.body": "Let''s fill it in with charts, maps, and insights you care about for {name}.",

@@ -186,6 +186,8 @@
   "dashboards.alertsMenu.daily": "Dikirim setiap hari",
   "dashboards.alertsMenu.fires.description": "Satu email harian, hanya saat ada kebakaran baru.",
   "dashboards.alertsMenu.fires.ineligible": "Memerlukan grafik atau peta kebakaran",
+  "dashboards.alertsMenu.fires.add": "Tambahkan bagian pemantauan kebakaran",
+  "dashboards.alertsMenu.fires.added": "Bagian pemantauan kebakaran ditambahkan",
   "dashboards.alertsMenu.manage": "Kelola semua langganan",
   "dashboards.empty.title": "Dasbor Anda sudah siap",
   "dashboards.empty.body": "Mari isi dengan grafik, peta, dan wawasan yang penting bagi Anda tentang {name}.",

@@ -186,6 +186,8 @@
   "dashboards.alertsMenu.daily": "Envoyé chaque jour",
   "dashboards.alertsMenu.fires.description": "Un e-mail par jour, uniquement lorsqu''il y a de nouveaux incendies.",
   "dashboards.alertsMenu.fires.ineligible": "Nécessite un graphique ou une carte des incendies",
+  "dashboards.alertsMenu.fires.add": "Ajouter une section de suivi des incendies",
+  "dashboards.alertsMenu.fires.added": "Section de suivi des incendies ajoutée",
   "dashboards.alertsMenu.manage": "Gérer tous les abonnements",
   "dashboards.empty.title": "Votre tableau de bord est prêt",
   "dashboards.empty.body": "Remplissons-le avec les graphiques, cartes et analyses qui vous intéressent pour {name}.",

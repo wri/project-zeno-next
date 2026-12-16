@@ -186,6 +186,8 @@
   "dashboards.alertsMenu.daily": "每日发送",
   "dashboards.alertsMenu.fires.description": "每日一封电子邮件，仅在出现新火灾时发送。",
   "dashboards.alertsMenu.fires.ineligible": "需要火灾图表或地图",
+  "dashboards.alertsMenu.fires.add": "添加火灾监测部分",
+  "dashboards.alertsMenu.fires.added": "已添加火灾监测部分",
   "dashboards.alertsMenu.manage": "管理所有订阅",
   "dashboards.empty.title": "你的仪表板已就绪",
   "dashboards.empty.body": "让我们为 {name} 添加你关心的图表、地图和分析。",

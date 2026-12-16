@@ -15,12 +15,22 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
     <a href={href} {...rest} />
   ),
 }));
+// Scrolling is DOM glue (covered in scrollToSection.test); here it only
+// matters whether the menu asks for it.
+vi.mock("../scrollToSection", () => ({
+  scrollToSectionWhenRendered: vi.fn(),
+}));
 
 import { apiFetch } from "@/src/shared/api/api-client";
 import { toaster } from "@/src/shared/ui/toaster";
 import DashboardAlertsMenu from "../DashboardAlertsMenu";
 import { dashboardKeys, useDashboard } from "../dashboardQueries";
+import { scrollToSectionWhenRendered } from "../scrollToSection";
 import { DashboardResponseSchema } from "../../api/schemas";
+import {
+  FIRES_NRT_MONITORING,
+  NRT_MONITORING,
+} from "../../lib/analysis-templates";
 
 // The backend's view of the dashboard: what a refetch returns.
 type State = {
@@ -28,8 +38,19 @@ type State = {
   fires: boolean;
   eligible: boolean;
   firesEligible: boolean;
+  /** A drawn or uploaded area, which the fire alerts data does not cover. */
+  customArea: boolean;
 };
 let server: State;
+
+const PARANA = {
+  id: "a1",
+  source: "gadm",
+  src_id: "BRA.18_1",
+  subtype: "state-province",
+  name: "Paraná, Brazil",
+  position: 0,
+};
 
 const wire = () => ({
   id: "d1",
@@ -44,14 +65,9 @@ const wire = () => ({
   created_at: "2020-01-01T00:00:00Z",
   updated_at: "2020-01-01T00:00:00Z",
   aois: [
-    {
-      id: "a1",
-      source: "gadm",
-      src_id: "BRA.18_1",
-      subtype: "state-province",
-      name: "Paraná, Brazil",
-      position: 0,
-    },
+    server.customArea
+      ? { ...PARANA, source: "custom", src_id: "c1", subtype: "custom-area" }
+      : PARANA,
   ],
   subscriptions: {
     integrated_alerts: { channels: server.email ? ["email"] : [] },
@@ -70,6 +86,7 @@ function renderMenu(state: Partial<State> = {}, flags = "viirs") {
     fires: false,
     eligible: true,
     firesEligible: true,
+    customArea: false,
     ...state,
   };
   window.history.replaceState({}, "", flags ? `/?ff=${flags}` : "/");
@@ -97,12 +114,43 @@ const fires = () => screen.findByRole("checkbox", { name: "Fires" });
 const isOn = (input: HTMLElement) =>
   input.closest("label")?.getAttribute("data-state") === "checked";
 
+// The template names the backend's registry lists.
+let registry: string[];
+
+// Holds every template request until `release` runs.
+let applyGate: Promise<void> | undefined;
+const holdApply = () => {
+  const gate = Promise.withResolvers<void>();
+  applyGate = gate.promise;
+  return gate.resolve;
+};
+
 beforeEach(() => {
   vi.mocked(toaster.create).mockClear();
+  vi.mocked(scrollToSectionWhenRendered).mockClear();
+  registry = [NRT_MONITORING, FIRES_NRT_MONITORING];
+  applyGate = undefined;
   vi.mocked(apiFetch).mockReset();
   vi.mocked(apiFetch).mockImplementation(async (path, init) => {
     if (path === "/api/analysis-templates") {
-      return new Response("[]", { status: 200 });
+      return new Response(
+        JSON.stringify(registry.map((name) => ({ name, label: name }))),
+        { status: 200 }
+      );
+    }
+    if (String(path).endsWith("/sections/from-template")) {
+      await applyGate;
+      // What the backend does: the section brings the template's alerts
+      // chart, which makes the dashboard eligible for that dataset's email.
+      const { template } = JSON.parse(String(init?.body)) as {
+        template: string;
+      };
+      if (template === FIRES_NRT_MONITORING) server.firesEligible = true;
+      else server.eligible = true;
+      return new Response(
+        JSON.stringify({ section_id: "s-new", dashboard: wire() }),
+        { status: 200 }
+      );
     }
     if (init?.method === "PUT") {
       const body = JSON.parse(String(init.body)) as {
@@ -123,6 +171,15 @@ const puts = () =>
     .mocked(apiFetch)
     .mock.calls.filter(([, init]) => init?.method === "PUT")
     .map(([, init]) => JSON.parse(String(init?.body)));
+
+const FIRES_REASON = "Needs a fires chart or map";
+const FIRES_ADDED = "Fires monitoring section added";
+const ADDED = "Monitoring section added";
+
+const addFires = () =>
+  screen.queryByRole("button", { name: "Add fires monitoring section" });
+const addMonitoring = () =>
+  screen.queryByRole("button", { name: "Add monitoring section" });
 
 describe("DashboardAlertsMenu with Fires alerts", () => {
   it("keeps the single email row without the viirs flag", async () => {
@@ -222,5 +279,128 @@ describe("DashboardAlertsMenu with Fires alerts", () => {
     if (label !== "Get alerts") {
       expect(trigger().textContent).toContain("Alerts");
     }
+  });
+});
+
+describe("A dashboard that can't have Fires email yet", () => {
+  it("offers the fires monitoring section on a GADM area, beside the reason", async () => {
+    renderMenu({ firesEligible: false });
+    open();
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Add fires monitoring section",
+      })
+    ).toBeTruthy();
+    expect(screen.getByText(FIRES_REASON)).toBeTruthy();
+    // Integrated alerts is unlocked: nothing to add there.
+    expect(addMonitoring()).toBeNull();
+  });
+
+  it("adds the fires monitoring section from the menu, without scrolling, and unlocks Fires still off", async () => {
+    renderMenu({ firesEligible: false });
+    open();
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add fires monitoring section",
+      })
+    );
+
+    const added = await screen.findByText(FIRES_ADDED);
+    expect(apiFetch).toHaveBeenCalledWith(
+      "/api/dashboards/d1/sections/from-template",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ template: FIRES_NRT_MONITORING, args: {} }),
+      })
+    );
+    // The menu stays open where it is: the new section is not scrolled to.
+    expect(scrollToSectionWhenRendered).not.toHaveBeenCalled();
+    expect(added.closest('[role="status"]')).toBeTruthy();
+    const switchFires = (await fires()) as HTMLInputElement;
+    expect(switchFires.disabled).toBe(false);
+    expect(isOn(switchFires)).toBe(false);
+    expect(screen.queryByText(FIRES_REASON)).toBeNull();
+    expect(addFires()).toBeNull();
+    expect(puts()).toEqual([]);
+  });
+
+  it("moves focus to the unlocked Fires switch when it fell to the page", async () => {
+    renderMenu({ firesEligible: false });
+    open();
+    const add = await screen.findByRole("button", {
+      name: "Add fires monitoring section",
+    });
+
+    add.focus();
+    fireEvent.click(add);
+
+    await screen.findByText(FIRES_ADDED);
+    const switchFires = await fires();
+    await waitFor(() => expect(document.activeElement).toBe(switchFires));
+  });
+
+  it("keeps each row's add and note to its own template", async () => {
+    const release = holdApply();
+    renderMenu({ eligible: false, firesEligible: false });
+    open();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add fires monitoring section",
+      })
+    );
+
+    // Only the Fires button reads as adding; Integrated alerts' waits.
+    await waitFor(() =>
+      expect(
+        (
+          screen.queryByRole("button", {
+            name: "Adding…",
+          }) as HTMLButtonElement | null
+        )?.disabled
+      ).toBe(true)
+    );
+    expect((addMonitoring() as HTMLButtonElement | null)?.disabled).toBe(true);
+
+    release();
+
+    await screen.findByText(FIRES_ADDED);
+    expect(screen.queryByText(ADDED)).toBeNull();
+    expect(((await integrated()) as HTMLInputElement).disabled).toBe(true);
+    await waitFor(() =>
+      expect((addMonitoring() as HTMLButtonElement | null)?.disabled).toBe(
+        false
+      )
+    );
+
+    fireEvent.click(addMonitoring()!);
+
+    await screen.findByText(ADDED);
+    expect(screen.getByText(FIRES_ADDED)).toBeTruthy();
+    expect(((await integrated()) as HTMLInputElement).disabled).toBe(false);
+  });
+
+  // In these two, Integrated alerts' button shows the registry has loaded, so
+  // no Fires button means none is offered, not that it is still to come.
+  it("shows the reason alone on a custom area, which the fire alerts data does not cover", async () => {
+    renderMenu({ eligible: false, firesEligible: false, customArea: true });
+    open();
+
+    await screen.findByRole("button", { name: "Add monitoring section" });
+
+    expect(screen.getByText(FIRES_REASON)).toBeTruthy();
+    expect(addFires()).toBeNull();
+  });
+
+  it("shows the reason alone when the template registry lacks the fires template", async () => {
+    registry = [NRT_MONITORING];
+    renderMenu({ eligible: false, firesEligible: false });
+    open();
+
+    await screen.findByRole("button", { name: "Add monitoring section" });
+
+    expect(screen.getByText(FIRES_REASON)).toBeTruthy();
+    expect(addFires()).toBeNull();
   });
 });

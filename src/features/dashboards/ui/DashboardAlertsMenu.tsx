@@ -31,7 +31,10 @@ import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import type { Dashboard, SubscriptionDataset } from "../api/schemas";
-import { NRT_MONITORING } from "../lib/analysis-templates";
+import {
+  FIRES_NRT_MONITORING,
+  NRT_MONITORING,
+} from "../lib/analysis-templates";
 import BetaTag from "./BetaTag";
 import { useSetEmailSubscription } from "./dashboardQueries";
 import {
@@ -73,6 +76,7 @@ export default function DashboardAlertsMenu({
   const emailLocked = !dashboard.eligible_for_subscription;
   const firesLocked = !dashboard.eligible_for_viirs_subscription;
   const emailSwitch = useRef<HTMLInputElement>(null);
+  const firesSwitch = useRef<HTMLInputElement>(null);
   // One trigger for the popover and the tooltip.
   const triggerId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -245,6 +249,17 @@ export default function DashboardAlertsMenu({
                     firesLocked
                       ? t("dashboards.alertsMenu.fires.ineligible")
                       : undefined
+                  }
+                  inputRef={firesSwitch}
+                  action={
+                    <SectionUnlock
+                      dashboard={dashboard}
+                      template={FIRES_NRT_MONITORING}
+                      label={t("dashboards.alertsMenu.fires.add")}
+                      addedNote={t("dashboards.alertsMenu.fires.added")}
+                      locked={firesLocked}
+                      unlockedFocus={firesSwitch}
+                    />
                   }
                 >
                   {t("dashboards.alertsMenu.fires.description")}
