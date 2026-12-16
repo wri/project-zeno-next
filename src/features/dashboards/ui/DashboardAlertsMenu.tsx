@@ -222,6 +222,9 @@ export default function DashboardAlertsMenu({
                 action={
                   <SectionUnlock
                     dashboard={dashboard}
+                    template={NRT_MONITORING}
+                    label={t("dashboards.alertsStrip.add")}
+                    addedNote={t("dashboards.alertsMenu.email.added")}
                     locked={emailLocked}
                     unlockedFocus={emailSwitch}
                   />
@@ -391,29 +394,38 @@ function RowNote({
 }
 
 /**
- * The Integrated alerts row's way to unlock: the button that adds the Near
- * real-time monitoring section. Offered only when the alerts banner would
- * offer it. The confirmation shows only after this menu's own add. The page
- * does not scroll to the new section: the menu stays open where it is.
+ * A locked row's way to unlock: the button that adds `template`, the section
+ * that makes the dashboard eligible for the row's emails. Offered only where
+ * a single add button offers that template (`useTemplateOffer`). The note
+ * shows only after this menu's own add of that template. The page does not
+ * scroll to the new section: the menu stays open where it is.
  */
 function SectionUnlock({
   dashboard,
+  template,
+  label,
+  addedNote,
   locked,
   unlockedFocus,
 }: {
   dashboard: Dashboard;
+  template: string;
+  /** The button's text, e.g. "Add monitoring section". */
+  label: string;
+  /** The note once this menu's add unlocked the row, e.g. "Monitoring section added". */
+  addedNote: string;
   locked: boolean;
   /** Takes focus once this button's add unlocks the row, if focus has fallen to the page. */
   unlockedFocus: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
-  const offer = useTemplateOffer(dashboard, NRT_MONITORING, locked);
+  const offer = useTemplateOffer(dashboard, template, locked);
   const apply = useApplyAnalysisTemplate(dashboard.id, {
     source: MENU_SOURCE,
     scrollToSection: false,
   });
   const added = useAppliedAnalysisTemplates(dashboard.id, MENU_SOURCE).includes(
-    NRT_MONITORING
+    template
   );
 
   // The mutation belongs to the header copy that clicked (and resets when the
@@ -455,10 +467,10 @@ function SectionUnlock({
           loading={offer === "building"}
           loadingText={t("dashboards.alertsStrip.adding")}
           disabled={offer !== "idle"}
-          onClick={() => apply.mutate(NRT_MONITORING)}
+          onClick={() => apply.mutate(template)}
         >
           <PlusIcon size={14} />
-          {t("dashboards.alertsStrip.add")}
+          {label}
         </Button>
       )}
       {/* Present before its text arrives, so screen readers announce it. */}
@@ -468,7 +480,7 @@ function SectionUnlock({
             iconColor="green.500"
             icon={<CheckIcon size={14} weight="bold" />}
           >
-            {t("dashboards.alertsMenu.email.added")}
+            {addedNote}
           </RowNote>
         )}
       </Box>
