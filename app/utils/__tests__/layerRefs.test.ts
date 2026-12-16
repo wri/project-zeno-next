@@ -7,7 +7,6 @@ import { DATASET_CARDS } from "@/app/constants/datasets";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import {
   isUrlLayer,
-  LAYER_KEY_BY_DATASET_ID,
   layerRefFromCard,
   layersFromResolved,
   resolveLayerRefs,
@@ -30,18 +29,17 @@ const TCL: ResolvedLayer = {
 };
 
 describe("layerRefFromCard", () => {
-  it("has a key for every catalog card", () => {
-    const missing = DATASET_CARDS.filter(
-      (card) => !LAYER_KEY_BY_DATASET_ID[card.dataset_id]
-    ).map((card) => card.dataset_id);
+  it("gives every catalog card its own key", () => {
+    const keys = DATASET_CARDS.map((card) => card.layerKey);
 
-    expect(missing).toEqual([]);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("takes the card's years and canopy where the layer takes them", () => {
     expect(
       layerRefFromCard({
         dataset_id: 4,
+        layerKey: "tcl",
         threshold: 30,
         defaultStartYear: 2001,
         defaultEndYear: 2025,
@@ -53,6 +51,7 @@ describe("layerRefFromCard", () => {
     expect(
       layerRefFromCard({
         dataset_id: 12,
+        layerKey: "lgms",
         threshold: 30,
         defaultStartYear: 2016,
         defaultEndYear: 2024,
@@ -61,14 +60,12 @@ describe("layerRefFromCard", () => {
   });
 
   it("names the chosen LGMS sub-layer", () => {
-    expect(layerRefFromCard({ dataset_id: 12 }, "lulucf")).toEqual({
+    expect(
+      layerRefFromCard({ dataset_id: 12, layerKey: "lgms" }, "lulucf")
+    ).toEqual({
       key: "lgms",
       params: { sub: "lulucf" },
     });
-  });
-
-  it("is undefined for a card with no public key", () => {
-    expect(layerRefFromCard({ dataset_id: 9 })).toBeUndefined();
   });
 });
 

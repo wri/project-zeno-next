@@ -7,7 +7,10 @@
  * same rules as the agent's `pick_dataset`, so a reload restores the years,
  * canopy and context layer that were on the map.
  */
-import type { DatasetCardConfig } from "@/app/constants/datasets";
+import {
+  DATASET_CARDS,
+  type DatasetCardConfig,
+} from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import {
   buildDatasetLayers,
@@ -18,33 +21,9 @@ import { apiFetch } from "@/src/shared/api/api-client";
 
 export type { LayerRef } from "@/app/utils/mapUrlState";
 
-/**
- * The public key of each frontend dataset id. The backend owns the keys and
- * never gives a key to another layer, so this table only grows. 100 and 101
- * are the view layers with no backend dataset.
- */
-export const LAYER_KEY_BY_DATASET_ID: Readonly<Record<number, string>> = {
-  1: "land-cover",
-  2: "grasslands",
-  3: "natural-lands",
-  4: "tcl",
-  5: "tree-cover-gain",
-  6: "forest-net-flux",
-  7: "tree-cover",
-  8: "tcl-drivers",
-  10: "tcl-fires",
-  11: "integrated-alerts",
-  12: "lgms",
-  100: "primary-forest",
-  101: "intact-forest",
-};
-
 const DATASET_ID_BY_LAYER_KEY: Readonly<Record<string, number>> =
   Object.fromEntries(
-    Object.entries(LAYER_KEY_BY_DATASET_ID).map(([id, key]) => [
-      key,
-      Number(id),
-    ])
+    DATASET_CARDS.map((card) => [card.layerKey, card.dataset_id])
   );
 
 // The layers that take a canopy threshold or a year range, as in the
@@ -61,18 +40,20 @@ const YEARS_KEYS = new Set(["tcl", "tcl-fires"]);
 
 /**
  * The reference for a layer added from a catalog card: its key with the
- * card's years, canopy and chosen sub-layer. Undefined for a card with no
- * public key.
+ * card's years, canopy and chosen sub-layer.
  */
 export function layerRefFromCard(
   card: Pick<
     DatasetCardConfig,
-    "dataset_id" | "threshold" | "defaultStartYear" | "defaultEndYear"
+    | "dataset_id"
+    | "layerKey"
+    | "threshold"
+    | "defaultStartYear"
+    | "defaultEndYear"
   >,
   selectedLayerName?: string
-): LayerRef | undefined {
-  const key = LAYER_KEY_BY_DATASET_ID[card.dataset_id];
-  if (!key) return undefined;
+): LayerRef {
+  const key = card.layerKey;
   const params: Record<string, LayerParamValue> = {};
   if (
     YEARS_KEYS.has(key) &&

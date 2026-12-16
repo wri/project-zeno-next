@@ -85,6 +85,11 @@ export type DatasetCardLayer = {
 
 export type DatasetCardConfig = {
   dataset_id: number;
+  /**
+   * The public layer key, as in the map URL and the backend registry. The
+   * backend never gives a key to another layer, so a key is never reused.
+   */
+  layerKey: string;
   dataset_name: string;
   /**
    * Short label used in compact UI such as analysis-parameter chips, where the
@@ -473,6 +478,7 @@ const lgmsEmissionsLegend = (
 export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
     dataset_id: 11,
+    layerKey: "integrated-alerts",
     dataset_name: "Integrated alerts",
     shortName: "Integrated alerts",
     data_layer: "Integrated alerts",
@@ -506,6 +512,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 1,
+    layerKey: "land-cover",
     dataset_name: "Global land cover",
     shortName: "Land cover",
     context_layer: null as string | null,
@@ -539,6 +546,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 2,
+    layerKey: "grasslands",
     dataset_name: "Global natural/semi-natural grassland extent",
     shortName: "Grasslands",
     context_layer: null as string | null,
@@ -563,6 +571,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 3,
+    layerKey: "natural-lands",
     dataset_name: "SBTN Natural Lands Map",
     shortName: "Natural lands",
     context_layer: null as string | null,
@@ -592,6 +601,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     // and description are reused from the context-layer metadata above so the
     // standalone layer and the sub-layer under Tree Cover Loss stay identical.
     dataset_id: CONTEXT_LAYER_METADATA.intact_forest.dataset_id,
+    layerKey: "intact-forest",
     dataset_name: CONTEXT_LAYER_METADATA.intact_forest.dataset_name,
     shortName: "Intact forests",
     context_layer: null,
@@ -609,6 +619,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
     // View-only context layer, same pattern as IFL above.
     dataset_id: CONTEXT_LAYER_METADATA.primary_forest.dataset_id,
+    layerKey: "primary-forest",
     dataset_name: CONTEXT_LAYER_METADATA.primary_forest.dataset_name,
     shortName: "Primary forests",
     context_layer: null,
@@ -625,6 +636,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: TREE_COVER_LOSS_DATASET_ID,
+    layerKey: "tcl",
     dataset_name: "Tree cover loss",
     data_layer: "Tree cover loss",
     context_layer: null,
@@ -653,6 +665,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 8,
+    layerKey: "tcl-drivers",
     dataset_name: "Tree cover loss by dominant driver",
     shortName: "TCL by driver",
     data_layer: "Tree cover loss by dominant driver",
@@ -687,6 +700,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 5,
+    layerKey: "tree-cover-gain",
     dataset_name: "Tree cover gain",
     data_layer: "Tree cover gain",
     context_layer: null,
@@ -713,6 +727,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 7,
+    layerKey: "tree-cover",
     dataset_name: "Tree cover",
     data_layer: "Tree cover",
     context_layer: null,
@@ -739,6 +754,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 10,
+    layerKey: "tcl-fires",
     dataset_name: "Tree cover loss due to fires",
     shortName: "TCL from fires",
     data_layer: "Tree cover loss due to fires",
@@ -772,6 +788,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: 6,
+    layerKey: "forest-net-flux",
     dataset_name: "Forest greenhouse gas net flux (2001-2025)",
     shortName: "GHG net flux",
     data_layer: "Forest greenhouse gas net flux",
@@ -867,6 +884,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   // layers", but all five sector layers exist and are surfaced here.
   {
     dataset_id: 12,
+    layerKey: "lgms",
     dataset_name: "Land GHG Monitoring System (LGMS)",
     shortName: "LGMS net flux",
     featureFlag: NET_FLUX_FEATURE_FLAG,

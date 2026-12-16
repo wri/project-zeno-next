@@ -6,6 +6,7 @@ import { searchDatasets } from "@/app/utils/searchDatasets";
 const cards: DatasetCardConfig[] = [
   {
     dataset_id: 1,
+    layerKey: "test-1",
     dataset_name: "Tree cover loss",
     description: "Deforestation everywhere",
     cadence: "annual",
@@ -15,6 +16,7 @@ const cards: DatasetCardConfig[] = [
   },
   {
     dataset_id: 2,
+    layerKey: "test-2",
     dataset_name: "Integrated alerts",
     description: "",
     cadence: "daily",
@@ -23,12 +25,18 @@ const cards: DatasetCardConfig[] = [
   },
   {
     dataset_id: 3,
+    layerKey: "test-3",
     dataset_name: "Tree cover loss due to fires",
     description: "",
     categories: ["wildfires"],
   },
   // Like most real cards: no categories, no meta fields.
-  { dataset_id: 4, dataset_name: "Primary Forests", description: "" },
+  {
+    dataset_id: 4,
+    layerKey: "test-4",
+    dataset_name: "Primary Forests",
+    description: "",
+  },
 ];
 
 const ids = (query: string) =>
