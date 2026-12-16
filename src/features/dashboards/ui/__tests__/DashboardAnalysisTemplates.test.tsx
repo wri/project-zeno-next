@@ -323,9 +323,8 @@ describe("DashboardAnalysisTemplates: the fires template", () => {
     renderTemplates();
     // Before the registry answers, as every offered card does.
     const card = screen.getByRole("button", { name: FIRES_LABEL });
-    // No design yet: the near real-time monitoring thumbnail.
     expect(card.querySelector("img")?.getAttribute("src")).toBe(
-      "/analysis_template_nrt_monitoring.jpg"
+      "/analysis_template_fires_nrt_monitoring.jpg"
     );
 
     fireEvent.click(await screen.findByRole("button", { name: FIRES_LABEL }));

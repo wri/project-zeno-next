@@ -64,8 +64,7 @@ export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
   {
     name: FIRES_NRT_MONITORING,
     labelKey: "dashboards.templates.firesNrtMonitoring",
-    // No design yet: the near real-time monitoring card's thumbnail.
-    image: "/analysis_template_nrt_monitoring.jpg",
+    image: "/analysis_template_fires_nrt_monitoring.jpg",
     featureFlag: VIIRS_FEATURE_FLAG,
     areas: FIRE_ALERTS_AREAS,
   },
