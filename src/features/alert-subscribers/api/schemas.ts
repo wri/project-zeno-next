@@ -15,6 +15,11 @@ const AdminSubscriptionSchema = z.object({
   aoi_type: z.string(),
   aoi_id: z.string(),
   dataset: z.string(),
+  /**
+   * When the subscription started. The backend stores UTC and sends it with
+   * no zone ("2026-11-20T14:03:11"); a zone, if it adds one, is read too.
+   */
+  created_at: z.iso.datetime({ local: true, offset: true }),
 });
 export type AdminSubscription = z.infer<typeof AdminSubscriptionSchema>;
 

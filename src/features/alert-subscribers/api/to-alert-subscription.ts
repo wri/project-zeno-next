@@ -1,6 +1,7 @@
 import { gadmCountryCode } from "@/src/entities/aoi";
 import { audienceOf } from "@/src/entities/user";
 import type { Option } from "@/src/shared/lib/data-table";
+import { utcInstant } from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
 import type { AdminSubscription } from "./schemas";
 
@@ -25,6 +26,7 @@ const labelled = (
 export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
   const code =
     row.aoi_type === "admin" ? gadmCountryCode(row.aoi_id) : undefined;
+  const subscribedAt = utcInstant(row.created_at);
   return {
     id: row.subscription_id,
     dashboardId: row.dashboard_id,
@@ -35,5 +37,7 @@ export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
     aoiId: row.aoi_id,
     ...(code ? { country: { value: code, label: code } } : {}),
     dataset: labelled(DATASET_LABELS, row.dataset),
+    subscribedAt,
+    subscribedOn: subscribedAt.slice(0, 10),
   };
 }

@@ -61,6 +61,26 @@ export function SubscriptionFiltersBar({
         value={filters.dataset}
         onChange={(dataset) => onChange({ dataset })}
       />
+      <Field.Root id="subscribed-from" width="auto">
+        <Field.Label fontSize="xs">Subscribed from</Field.Label>
+        <Input
+          size="sm"
+          type="date"
+          max={filters.subscribedTo ?? undefined}
+          value={filters.subscribedFrom ?? ""}
+          onChange={(e) => onChange({ subscribedFrom: e.target.value || null })}
+        />
+      </Field.Root>
+      <Field.Root id="subscribed-to" width="auto">
+        <Field.Label fontSize="xs">Subscribed to</Field.Label>
+        <Input
+          size="sm"
+          type="date"
+          min={filters.subscribedFrom ?? undefined}
+          value={filters.subscribedTo ?? ""}
+          onChange={(e) => onChange({ subscribedTo: e.target.value || null })}
+        />
+      </Field.Root>
     </Flex>
   );
 }

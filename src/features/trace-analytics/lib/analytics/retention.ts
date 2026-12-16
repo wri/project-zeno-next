@@ -7,17 +7,9 @@
  * loaded window only, so cells outside the window are undefined rather than 0.
  */
 
+import { weekStartIso } from "@/src/shared/lib/iso-date";
 import type { TraceRow } from "../../model/types";
 import type { FirstSeenMap } from "./segments";
-
-/** Monday-start week key (YYYY-MM-DD) for an ISO date. */
-export function weekStartIso(isoDate: string): string {
-  const dt = new Date(`${isoDate}T00:00:00Z`);
-  const day = dt.getUTCDay(); // 0 = Sunday
-  const sinceMonday = (day + 6) % 7;
-  dt.setUTCDate(dt.getUTCDate() - sinceMonday);
-  return dt.toISOString().slice(0, 10);
-}
 
 function weekIndexBetween(fromWeek: string, toWeek: string): number {
   const from = new Date(`${fromWeek}T00:00:00Z`).getTime();
