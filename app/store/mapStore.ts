@@ -55,7 +55,7 @@ interface MapSlice {
   boundaryOpacity: number;
   setBoundaryOpacity: (opacity: number) => void;
   reset: () => void;
-  setMapRef: (mapRef: MapRef) => void;
+  setMapRef: (mapRef: MapRef | null) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
   flyToCenter: (
@@ -188,7 +188,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     get().clearSelectionMode();
 
     const { mapRef } = get();
-    if (mapRef && isOnScreen(mapRef)) {
+    if (mapRef) {
       const map = mapRef.getMap();
       map.flyTo({
         center: [15, -10],
@@ -224,7 +224,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to GeoJSON");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js bbox function to calculate bounding box
@@ -247,7 +246,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flyToBounds");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
     const [[west, south], [east, north]] = bounds;
     let eastUpdated = east;
     // MapLibre doesn't handle west > east wrapping — normalise by adding 360 to east.
@@ -262,7 +260,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     const { mapRef, flyToGeoJson } = get();
 
     if (mapRef) {
-      // A ref to a removed map is not "still loading": do not retry.
       flyToGeoJson(geoJson);
       return;
     }
@@ -290,7 +287,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to center");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js center function to calculate center point
@@ -313,16 +309,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     }
   },
 });
-
-/**
- * Whether the map behind this ref is still in the document. `mapRef` is set
- * when the map loads and is never cleared, so after the map page unmounts (a
- * dashboard is open) it points to a removed map. Camera calls on that map do
- * nothing useful and can throw.
- */
-function isOnScreen(mapRef: MapRef): boolean {
-  return mapRef.getMap().getContainer().isConnected;
-}
 
 const useMapStore = create<MapState>()((...a) => ({
   ...createMapSlice(...a),

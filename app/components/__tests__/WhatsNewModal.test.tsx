@@ -98,23 +98,11 @@ async function runAction(feature: WhatsNewFeature) {
 const panelOpen = () =>
   screen.queryByRole("button", { name: "Close what's new" }) !== null;
 
-/**
- * A stand-in for a loaded map's ref. Only its identity and whether its
- * container is on the page matter here: the store keeps a map's ref after
- * the map unmounts, and the container leaves the page with it.
- */
-function loadedMap({ onPage }: { onPage: boolean }): MapRef {
-  const container = document.createElement("div");
-  if (onPage) document.body.append(container);
-  return {
-    getMap: () => ({ getContainer: () => container }),
-  } as unknown as MapRef;
-}
+/** A stand-in for a loaded map's ref: only its identity matters here. */
+const loadedMap = () => ({ getMap: () => ({}) }) as unknown as MapRef;
 
-const firstMap = loadedMap({ onPage: true });
-const nextMap = loadedMap({ onPage: true });
-// Left in the store by a map that has since unmounted.
-const unmountedMap = loadedMap({ onPage: false });
+const firstMap = loadedMap();
+const nextMap = loadedMap();
 
 const button = (name: string) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -291,7 +279,7 @@ describe("WhatsNewModal actions", () => {
   });
 
   it("waits for the new map on returning to the map while it loads", async () => {
-    useMapStore.setState({ mapRef: unmountedMap });
+    useMapStore.setState({ mapRef: null });
     await openPanel("/app");
 
     await runAction(boundaryFeature);
@@ -306,7 +294,7 @@ describe("WhatsNewModal actions", () => {
   });
 
   it("keeps waiting for the new map when clicked again before it loads", async () => {
-    useMapStore.setState({ mapRef: unmountedMap });
+    useMapStore.setState({ mapRef: null });
     await openPanel("/dashboards");
     await runAction(boundaryFeature);
     // The first click went to the map, whose new map is still loading.

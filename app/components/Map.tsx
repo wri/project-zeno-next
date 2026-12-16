@@ -74,6 +74,10 @@ function Map({
         zoom: 2,
       }
   );
+  // The store keeps the ref for camera calls from elsewhere; clearing it on
+  // unmount means a ref is always a map on screen. onLoad sets it later, so
+  // an unconditional clear is safe, including under StrictMode's double run.
+  useEffect(() => () => setMapRef(null), [setMapRef]);
   useEffect(() => {
     registerPrimaryForestProtocol();
   }, []);

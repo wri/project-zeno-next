@@ -27,8 +27,6 @@ function stubMap() {
     clientHeight: { value: MAP_HEIGHT },
   });
   container.getBoundingClientRect = () => rect(0, 0, MAP_WIDTH, MAP_HEIGHT);
-  // Camera calls skip a map that is no longer in the document.
-  document.body.append(container);
 
   const fitBounds = vi.fn();
   const mapRef = {
@@ -140,5 +138,16 @@ describe("mapStore framing", () => {
     nextFrame();
 
     expect(fitBounds.mock.calls[0][1].padding.bottom).toBe(148);
+  });
+
+  it("does nothing, and does not throw, once the map's ref is cleared", () => {
+    const { fitBounds } = stubMap();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    useMapStore.getState().setMapRef(null);
+
+    expect(() => useMapStore.getState().flyToBounds(wideBounds)).not.toThrow();
+    nextFrame();
+    expect(fitBounds).not.toHaveBeenCalled();
   });
 });
