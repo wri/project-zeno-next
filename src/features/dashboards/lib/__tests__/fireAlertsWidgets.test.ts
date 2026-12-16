@@ -12,8 +12,7 @@ import {
 } from "../../api/__tests__/fixtures";
 import { rowsInRange } from "../alertsWidgets";
 import {
-  FIRE_ALERTS_DEFAULT_CHIP,
-  FIRE_ALERTS_PRESETS,
+  FIRE_ALERTS_CHIP_KEYS,
   FIRE_ALERTS_SELECTABLE_DAYS,
   FIRE_TIERS,
   fireAlertsCsv,
@@ -52,7 +51,7 @@ describe("fireAlertsWidgetSpec", () => {
         kind: "dataset",
         tileUrl: FIRE_ALERTS_TILE_URL,
         datasetId: 13,
-        startDate: "2026-11-30",
+        startDate: "2026-11-14",
         endDate: "2026-12-13",
       }),
       datasetName: "VIIRS fire alerts",
@@ -70,7 +69,7 @@ describe("fireAlertsWidgetSpec", () => {
   it("takes the dashboard's area name when the config has none", () => {
     const alerts = {
       aoi: { source: "gadm", src_id: "BRA.16.137_2", subtype: "district" },
-      days: 14,
+      days: 30,
     };
     expect(fireAlertsWidgetSpec(config({ alerts }), "Paraná")?.aoi.name).toBe(
       "Paraná"
@@ -78,7 +77,7 @@ describe("fireAlertsWidgetSpec", () => {
   });
 
   it.each<[string, Record<string, unknown>]>([
-    ["no area identity", { alerts: { aoi: { source: "gadm" }, days: 14 } }],
+    ["no area identity", { alerts: { aoi: { source: "gadm" }, days: 30 } }],
     ["no layer snapshot", { dataset: undefined }],
     ["no tile URL", { dataset: { ...dataset, tile_url: "" } }],
     ["no dataset name", { dataset: { ...dataset, dataset_name: undefined } }],
@@ -97,37 +96,35 @@ describe("fireAlertsPeriod", () => {
 });
 
 describe("fire chips", () => {
-  it("offers the week and the two weeks, shortest first, with the chart's labels", () => {
+  it("offers the new day and the 30 days, in that order, as the integrated list does", () => {
     expect(
-      FIRE_ALERTS_PRESETS.map(({ value, labelKey }) => [
+      Object.entries(FIRE_ALERTS_CHIP_KEYS).map(([value, key]) => [
         value,
-        englishT(labelKey),
+        englishT(key),
       ])
     ).toEqual([
-      ["last-week", "Last week"],
-      ["last-2-weeks", "Last 2 weeks"],
+      ["new-day", "New detections"],
+      ["last-30-days", "Last 30 days"],
     ]);
-    expect(FIRE_ALERTS_DEFAULT_CHIP).toBe("last-2-weeks");
   });
 
-  it("counts each chip back from the last complete day, both ends counted", () => {
-    expect(fireChipRange("last-week", "2026-12-13")).toEqual({
-      start: "2026-12-07",
+  it("makes New detections the latest full day and Last 30 days the backend's default period", () => {
+    expect(fireChipRange("new-day", list)).toEqual({
+      start: "2026-12-13",
       end: "2026-12-13",
     });
-    // The template's period: the list's default window.
-    expect(fireChipRange("last-2-weeks", "2026-12-13")).toEqual(list.window);
+    expect(fireChipRange("last-30-days", list)).toEqual(list.window);
   });
 
   it("clamps a custom range at both ends into the data and orders it", () => {
     expect(
-      fireChipRange("custom", "2026-12-13", {
+      fireChipRange("custom", list, {
         start: "2025-01-01",
         end: "2027-01-01",
       })
     ).toEqual({ start: "2025-12-15", end: "2026-12-13" });
     expect(
-      fireChipRange("custom", "2026-12-13", {
+      fireChipRange("custom", list, {
         start: "2026-12-10",
         end: "2026-12-01",
       })
@@ -145,28 +142,23 @@ describe("confidence and figures", () => {
 
   it("keeps a day without detections as a day, not as a day with detections", () => {
     expect(fireRowsSummary(list.rows, "all")).toEqual({
-      days: 14,
-      daysWithDetections: 9,
-      detections: 90,
+      days: 30,
+      daysWithDetections: 17,
+      detections: 150,
     });
     expect(fireRowsSummary(list.rows, "high")).toEqual({
-      days: 14,
-      daysWithDetections: 6,
-      detections: 17,
+      days: 30,
+      daysWithDetections: 13,
+      detections: 30,
     });
-    const lastWeek = rowsInRange(
-      list.rows,
-      fireChipRange("last-week", list.latestAlertDate)
-    );
-    expect(fireRowsSummary(lastWeek, "all")).toEqual({
-      days: 7,
-      daysWithDetections: 5,
-      detections: 59,
+    const quietDay = rowsInRange(list.rows, {
+      start: "2026-12-12",
+      end: "2026-12-12",
     });
-    expect(fireRowsSummary(lastWeek, "high")).toEqual({
-      days: 7,
-      daysWithDetections: 3,
-      detections: 9,
+    expect(fireRowsSummary(quietDay, "all")).toEqual({
+      days: 1,
+      daysWithDetections: 0,
+      detections: 0,
     });
   });
 
@@ -182,7 +174,7 @@ describe("fireAlertsMapLayer", () => {
   it("dates the snapshot's undated tiles to its own period until a range is on show", () => {
     const layer = fireAlertsMapLayer(spec, "all");
     expect(layer.tileUrl).toBe(
-      `${FIRE_ALERTS_TILE_URL}?start_date=2026-11-30&end_date=2026-12-13`
+      `${FIRE_ALERTS_TILE_URL}?start_date=2026-11-14&end_date=2026-12-13`
     );
   });
 

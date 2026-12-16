@@ -163,17 +163,17 @@ export const ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
 
 /**
  * A `POST /api/fire-alerts/list` response shaped exactly as project-zeno
- * sends it (PZB-1756, #954) for a request without dates: the 14 days to the
+ * sends it (PZB-1756, #954) for a request without dates: the 30 days to the
  * last complete day (13 Dec) for Guarapuava, every day newest first, the
- * quiet days at zero. All confidence levels: 90 detections on 9 days; the
- * last week, 59 on 5. High only: 17 on 6 days; the last week, 9 on 3.
+ * quiet days at zero. All confidence levels: 150 detections on 17 days; the
+ * new day (13 Dec), 15. High only: 30 on 13 days; the new day, 2.
  */
 export const FIRE_ALERTS_LIST_WIRE = {
   data_to: "2026-12-13",
   latest_alert_date: "2026-12-13",
-  start_date: "2026-11-30",
+  start_date: "2026-11-14",
   end_date: "2026-12-13",
-  total_alert_count: 90,
+  total_alert_count: 150,
   rows: [
     { alert_date: "2026-12-13", low: 3, nominal: 10, high: 2, total: 15 },
     { alert_date: "2026-12-12", low: 0, nominal: 0, high: 0, total: 0 },
@@ -189,6 +189,22 @@ export const FIRE_ALERTS_LIST_WIRE = {
     { alert_date: "2026-12-02", low: 1, nominal: 1, high: 1, total: 3 },
     { alert_date: "2026-12-01", low: 0, nominal: 0, high: 0, total: 0 },
     { alert_date: "2026-11-30", low: 2, nominal: 5, high: 4, total: 11 },
+    { alert_date: "2026-11-29", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-28", low: 2, nominal: 6, high: 2, total: 10 },
+    { alert_date: "2026-11-27", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-26", low: 1, nominal: 3, high: 1, total: 5 },
+    { alert_date: "2026-11-25", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-24", low: 3, nominal: 8, high: 4, total: 15 },
+    { alert_date: "2026-11-23", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-22", low: 0, nominal: 2, high: 0, total: 2 },
+    { alert_date: "2026-11-21", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-20", low: 1, nominal: 5, high: 2, total: 8 },
+    { alert_date: "2026-11-19", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-18", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-17", low: 2, nominal: 4, high: 1, total: 7 },
+    { alert_date: "2026-11-16", low: 0, nominal: 0, high: 0, total: 0 },
+    { alert_date: "2026-11-15", low: 1, nominal: 1, high: 1, total: 3 },
+    { alert_date: "2026-11-14", low: 2, nominal: 6, high: 2, total: 10 },
   ],
 };
 
@@ -208,7 +224,7 @@ export const FIRE_ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
       subtype: "district-county",
       name: "Guarapuava",
     },
-    days: 14,
+    days: 30,
   },
   dataset: {
     dataset_id: 13,
@@ -219,7 +235,7 @@ export const FIRE_ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
     context_layers: [],
     parameters: null,
     layers: null,
-    start_date: "2026-11-30",
+    start_date: "2026-11-14",
     end_date: "2026-12-13",
   },
 };

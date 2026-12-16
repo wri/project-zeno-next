@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -30,7 +36,7 @@ function propsFor(
   confidence: FireAlertsConfidence = "all",
   custom?: DateRange
 ): ListProps {
-  const range = fireChipRange(chip, list.latestAlertDate, custom);
+  const range = fireChipRange(chip, list, custom);
   return {
     view: { kind: "ready", range, latestAlertDate: list.latestAlertDate },
     isFetching: false,
@@ -50,7 +56,7 @@ function propsFor(
 }
 
 const renderList = (props: Partial<ListProps> = {}) => {
-  const merged: ListProps = { ...propsFor("last-2-weeks"), ...props };
+  const merged: ListProps = { ...propsFor("new-day"), ...props };
   render(
     <ChakraProvider value={defaultSystem}>
       <DashboardFireAlertsList {...merged} />
@@ -86,13 +92,15 @@ describe("DashboardFireAlertsList", () => {
   });
 
   it("heads the list with the detections and the days that had any, in the period on show", () => {
-    renderList();
-    expect(kpi("Detections")).toBe("90detections30 NOV – 13 DEC 2026");
-    expect(kpi("Days with detections")).toBe("9days with detectionsOF 14 DAYS");
+    renderList(propsFor("last-30-days"));
+    expect(kpi("Detections")).toBe("150detections14 NOV – 13 DEC 2026");
+    expect(kpi("Days with detections")).toBe(
+      "17days with detectionsOF 30 DAYS"
+    );
   });
 
   it("lists every day of the period, a day without detections at 0, with each level and the total", () => {
-    renderList();
+    renderList(propsFor("last-30-days"));
     // The unit is in every count header for screen readers, off screen.
     expect(headersOf()).toEqual([
       "Date",
@@ -108,7 +116,9 @@ describe("DashboardFireAlertsList", () => {
   });
 
   it("shows only the high confidence detections under High, the quiet days still listed", () => {
-    renderList(propsFor("last-week", "high"));
+    renderList(
+      propsFor("custom", "high", { start: "2026-12-07", end: "2026-12-13" })
+    );
     expect(headersOf()).toEqual(["Date", "High detections"]);
     expect(rowsOf().slice(1).map(cellsOf)).toEqual([
       ["13 Dec 2026", "2"],
@@ -126,20 +136,22 @@ describe("DashboardFireAlertsList", () => {
     ).toBeTruthy();
   });
 
-  it("offers Last week, Last 2 weeks and Custom in that order, and reports chip choices up", () => {
+  it("offers New detections, Last 30 days and Custom in that order, and reports chip choices up", () => {
     const props = renderList();
-    const chips = within(screen.getByRole("group", { name: "List period" }))
+    const names = ["New detections", "Last 30 days", "Custom"];
+    const chips = screen
       .getAllByRole("button")
+      .filter((button) => names.includes(button.textContent ?? ""))
       .map((chip) => [chip.textContent, chip.getAttribute("aria-pressed")]);
     expect(chips).toEqual([
-      ["Last week", "false"],
-      ["Last 2 weeks", "true"],
+      ["New detections", "true"],
+      ["Last 30 days", "false"],
       ["Custom", "false"],
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Last week" }));
-    expect(props.onChip).toHaveBeenCalledWith("last-week");
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+    expect(props.onChip).toHaveBeenCalledWith("last-30-days");
     // The rows are the container's; this pane did not change them.
-    expect(rowsOf()).toHaveLength(1 + 10);
+    expect(rowsOf()).toHaveLength(1 + 1);
   });
 
   it("offers All and High in the Confidence dropdown, and no land filter", async () => {
@@ -154,7 +166,7 @@ describe("DashboardFireAlertsList", () => {
   });
 
   it("offers the daily totals on show as a CSV download, and no alert locations", async () => {
-    const props = renderList();
+    const props = renderList(propsFor("last-30-days"));
     await chooseFromMenu(
       screen.getByRole("button", { name: "Download" }),
       "Daily totals (CSV)"
@@ -165,7 +177,7 @@ describe("DashboardFireAlertsList", () => {
     const totals = await screen.findByRole("menuitem", {
       name: "Daily totals (CSV)",
     });
-    expect(descriptionOf(totals)).toBe("The 14 days on show.");
+    expect(descriptionOf(totals)).toBe("The 30 days on show.");
     // The fire data has no points endpoint: no other file, not even disabled.
     expect(screen.getAllByRole("menuitem")).toEqual([totals]);
     expect(screen.queryByRole("group", { name: "Prepared on request" })).toBe(
@@ -199,21 +211,28 @@ describe("DashboardFireAlertsList", () => {
     renderList();
     expect(
       screen.getByText(
-        "Fire alert detections per day from 30 Nov 2026 to 13 Dec 2026, newest first. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false."
+        "Fire alert detections on 13 Dec 2026. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false."
+      )
+    ).toBeTruthy();
+    cleanup();
+    renderList(propsFor("last-30-days"));
+    expect(
+      screen.getByText(
+        "Fire alert detections per day from 14 Nov 2026 to 13 Dec 2026, newest first. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false."
       )
     ).toBeTruthy();
   });
 
   it("pages at ten days, with the figures of the whole period", () => {
-    renderList();
+    renderList(propsFor("last-30-days"));
     expect(
       screen.getByText(
-        "Showing 1–10 of 14 days · 9 days with detections · 90 detections in this period"
+        "Showing 1–10 of 30 days · 17 days with detections · 150 detections in this period"
       )
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    expect(rowsOf()).toHaveLength(1 + 4);
-    expect(cellsOf(rowsOf()[4])[0]).toBe("30 Nov 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
+    expect(rowsOf()).toHaveLength(1 + 10);
+    expect(cellsOf(rowsOf()[10])[0]).toBe("14 Nov 2026");
   });
 
   it("holds the chips until the first list arrives, with a loading state", () => {
@@ -221,8 +240,11 @@ describe("DashboardFireAlertsList", () => {
     expect(screen.getByLabelText("Loading alerts")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     expect(
-      (screen.getByRole("button", { name: "Last week" }) as HTMLButtonElement)
-        .disabled
+      (
+        screen.getByRole("button", {
+          name: "New detections",
+        }) as HTMLButtonElement
+      ).disabled
     ).toBe(true);
     expect(
       (screen.getByRole("button", { name: "Custom" }) as HTMLButtonElement)

@@ -37,7 +37,7 @@ describe("FireAlertsListResponseSchema", () => {
     const wire = FireAlertsListResponseSchema.parse(FIRE_ALERTS_LIST_WIRE);
     expect(wire).not.toHaveProperty("data_to");
     expect(wire).not.toHaveProperty("total_alert_count");
-    expect(wire.rows).toHaveLength(14);
+    expect(wire.rows).toHaveLength(30);
   });
 
   it("rejects a response without the last complete day", () => {
@@ -53,7 +53,7 @@ describe("toFireAlertsList", () => {
       FireAlertsListResponseSchema.parse(FIRE_ALERTS_LIST_WIRE)
     );
     expect(list.latestAlertDate).toBe("2026-12-13");
-    expect(list.window).toEqual({ start: "2026-11-30", end: "2026-12-13" });
+    expect(list.window).toEqual({ start: "2026-11-14", end: "2026-12-13" });
     expect(list.rows[0]).toEqual({
       date: "2026-12-13",
       low: 3,
@@ -70,7 +70,7 @@ describe("toFireAlertsList", () => {
       total: 0,
       isNew: false,
     });
-    expect(list.rows.at(-1)?.date).toBe("2026-11-30");
+    expect(list.rows.at(-1)?.date).toBe("2026-11-14");
   });
 
   it("makes the latest full day the new one, the wire having no new flag", () => {
@@ -118,7 +118,7 @@ describe("fetchFireAlertsList", () => {
       start_date: "2026-06-01",
       end_date: "2026-12-13",
     });
-    expect(list.rows).toHaveLength(14);
+    expect(list.rows).toHaveLength(30);
   });
 
   it("leaves the period to the backend without a range", async () => {

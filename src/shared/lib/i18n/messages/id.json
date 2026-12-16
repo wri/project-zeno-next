@@ -375,7 +375,7 @@
   "dashboards.fireAlertsWidget.printPlaceholder": "Peringatan kebakaran langsung: buka dasbor untuk melihat daftar dan peta.",
   "dashboards.fireAlerts.dataTooltip": "Peringatan kebakaran diberi tanggal sesuai hari sensor satelit VIIRS mendeteksinya. Global Nature Watch menerima data peringatan kebakaran baru setiap hari dan menampilkan setiap hari setelah datanya lengkap.",
   "dashboards.fireAlerts.dataTooltip.label": "Tentang data peringatan kebakaran",
-  "dashboards.fireAlertsList.period": "Periode daftar",
+  "dashboards.fireAlertsList.chip.new": "Deteksi baru",
   "dashboards.fireAlertsList.kpi.detections": "Deteksi",
   "dashboards.fireAlertsList.kpi.detections.unit": "{count, plural, other {deteksi}}",
   "dashboards.fireAlertsList.kpi.days": "Hari dengan deteksi",

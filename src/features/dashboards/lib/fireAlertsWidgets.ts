@@ -1,12 +1,8 @@
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
-import {
-  ALERTS_CHART_PRESETS,
-  alertsChartRange,
-  type AlertsChartPill,
-} from "./alertsChart";
-import { alertsWidgetBase, type AlertsAoi } from "./alertsWidgets";
+import { alertsChartRange } from "./alertsChart";
+import { alertsWidgetBase, sinceRange, type AlertsAoi } from "./alertsWidgets";
 import {
   str,
   withTileDates,
@@ -106,36 +102,41 @@ export function fireAlertsPeriod(latestAlertDate: string): DateRange {
   };
 }
 
-/** The period chips: the alerts chart's week and two weeks, and Custom. */
-export type FireAlertsChip = Extract<
-  AlertsChartPill,
-  "last-week" | "last-2-weeks" | "custom"
->;
+/** The period chips, as the integrated alerts list's: the new day, the 30 days to it, and Custom. */
+export type FireAlertsChip = "new-day" | "last-30-days" | "custom";
 
-/** The template's period, 14 days to the last complete day. */
-export const FIRE_ALERTS_DEFAULT_CHIP: FireAlertsChip = "last-2-weeks";
-
-/** The preset chips, shortest first as the alerts list orders its own; Custom follows. */
-export const FIRE_ALERTS_PRESETS: readonly {
-  value: Exclude<FireAlertsChip, "custom">;
-  labelKey: MessageKey;
-}[] = (["last-week", "last-2-weeks"] as const).map((value) => ({
-  value,
-  labelKey: ALERTS_CHART_PRESETS.find((preset) => preset.value === value)!
-    .labelKey,
-}));
+/** The preset chips in words, in the toolbar's order; Custom follows. */
+export const FIRE_ALERTS_CHIP_KEYS: Record<
+  Exclude<FireAlertsChip, "custom">,
+  MessageKey
+> = {
+  "new-day": "dashboards.fireAlertsList.chip.new",
+  "last-30-days": "dashboards.alertsChart.last30Days",
+};
 
 /**
- * The inclusive range a chip stands for, counted back from the last complete
- * day; a custom range is clamped at both ends into `fireAlertsPeriod` and
- * ordered.
+ * The inclusive range a chip stands for: the new day, the 30 days to the
+ * last complete day (the backend's default period, so both presets filter
+ * the rows of the first fetch), or a custom range clamped at both ends into
+ * `fireAlertsPeriod` and ordered.
  */
 export function fireChipRange(
   chip: FireAlertsChip,
-  latestAlertDate: string,
+  list: Pick<FireAlertsList, "latestAlertDate" | "newDay">,
   custom?: DateRange
 ): DateRange {
-  return alertsChartRange(chip, fireAlertsPeriod(latestAlertDate), custom);
+  switch (chip) {
+    case "new-day":
+      return { ...list.newDay };
+    case "last-30-days":
+      return sinceRange(list.latestAlertDate);
+    case "custom":
+      return alertsChartRange(
+        "custom",
+        fireAlertsPeriod(list.latestAlertDate),
+        custom
+      );
+  }
 }
 
 // ── Confidence ─────────────────────────────────────────────────────────────

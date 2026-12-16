@@ -375,7 +375,7 @@
   "dashboards.fireAlertsWidget.printPlaceholder": "Alertas de incêndio em tempo real: abra o painel para ver a lista e o mapa.",
   "dashboards.fireAlerts.dataTooltip": "Os alertas de incêndio são datados pelo dia em que o sensor de satélite VIIRS os detectou. O Global Nature Watch recebe novos dados de alertas de incêndio todos os dias e mostra cada dia quando ele está completo.",
   "dashboards.fireAlerts.dataTooltip.label": "Sobre os dados de alertas de incêndio",
-  "dashboards.fireAlertsList.period": "Período da lista",
+  "dashboards.fireAlertsList.chip.new": "Novas detecções",
   "dashboards.fireAlertsList.kpi.detections": "Detecções",
   "dashboards.fireAlertsList.kpi.detections.unit": "{count, plural, =0 {detecções} one {detecção} other {detecções}}",
   "dashboards.fireAlertsList.kpi.days": "Dias com detecções",

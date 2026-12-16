@@ -56,7 +56,7 @@ export function toFireAlertsList(wire: FireAlertsListWire): FireAlertsList {
 }
 
 /**
- * Without a `range` the backend picks the period: the 14 days to the last
+ * Without a `range` the backend picks the period: the 30 days to the last
  * complete day. A range is clamped by the backend to the days the data
  * keeps. The request takes no land filter.
  */

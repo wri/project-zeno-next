@@ -26,7 +26,6 @@ import {
   widenedWindow,
 } from "../lib/alertsWidgets";
 import {
-  FIRE_ALERTS_DEFAULT_CHIP,
   FIRE_TIERS,
   fireAlertsCsv,
   fireAlertsMapLayer,
@@ -73,11 +72,11 @@ interface CardProps {
  * under High the map draws only the high confidence detections.
  *
  * One fetch per view: the widget asks for the backend's default period, the
- * 14 days to the last complete day, and the week and two-week chips filter
- * the cached rows. A custom range reaching outside the rows fetched asks
- * again for a window covering it, once the typing has paused; the rows on
- * show stay while it loads. Chips, confidence and the custom range are view
- * state, never persisted.
+ * 30 days to the last complete day, and the New detections and Last 30 days
+ * chips filter the cached rows. A custom range reaching outside the rows
+ * fetched asks again for a window covering it, once the typing has paused;
+ * the rows on show stay while it loads. Chips, confidence and the custom
+ * range are view state, never persisted.
  *
  * The Download menu saves the daily totals on show, as the integrated alerts
  * card does; there are no alert locations to offer, as no VIIRS points
@@ -143,7 +142,7 @@ function FireAlertsCard({
   const { t } = useTranslation();
   const text = useMessageText();
   const locale = useLocale();
-  const [chip, setChip] = useState<FireAlertsChip>(FIRE_ALERTS_DEFAULT_CHIP);
+  const [chip, setChip] = useState<FireAlertsChip>("new-day");
   const [confidence, setConfidence] = useState<FireAlertsConfidence>("all");
   const [custom, setCustom] = useState<DateRange>();
   // The custom range once the typing has paused: the list filters off
@@ -179,11 +178,10 @@ function FireAlertsCard({
   );
   const dataDates = dataDatesMessage && text(dataDatesMessage).toUpperCase();
 
-  const latest = list?.latestAlertDate;
-  const range = latest ? fireChipRange(chip, latest, custom) : undefined;
+  const range = list ? fireChipRange(chip, list, custom) : undefined;
   const settledRange = useMemo(
-    () => (latest ? fireChipRange(chip, latest, settledCustom) : undefined),
-    [latest, chip, settledCustom]
+    () => (list ? fireChipRange(chip, list, settledCustom) : undefined),
+    [list, chip, settledCustom]
   );
   const rows = list && range ? rowsInRange(list.rows, range) : [];
   const view: FireAlertsListView =
@@ -194,11 +192,11 @@ function FireAlertsCard({
         : { kind: "loading" };
 
   const selectChip = (next: FireAlertsChip) => {
-    if (!latest) return;
+    if (!list) return;
     // The custom dates open on the period on show, so there is something to
     // adjust from, and nothing new to fetch or draw.
     if (next === "custom" && !custom) {
-      const opening = fireChipRange(chip, latest);
+      const opening = fireChipRange(chip, list);
       setCustom(opening);
       settleCustom(opening);
     }
@@ -218,10 +216,10 @@ function FireAlertsCard({
   // nothing. Reconciled during render against the window asked for, not the
   // one the backend answered with, so a start the backend raises to the
   // data's first day cannot ask again.
-  if (list && latest && chip === "custom" && settledCustom) {
+  if (list && chip === "custom" && settledCustom) {
     const fetched = requestWindow ?? list.window;
     const wider = widenedWindow(
-      fireChipRange("custom", latest, settledCustom),
+      fireChipRange("custom", list, settledCustom),
       fetched
     );
     if (wider !== fetched) setRequestWindow(wider);

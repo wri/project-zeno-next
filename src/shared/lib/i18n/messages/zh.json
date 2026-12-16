@@ -375,7 +375,7 @@
   "dashboards.fireAlertsWidget.printPlaceholder": "实时火灾预警：打开仪表板查看列表和地图。",
   "dashboards.fireAlerts.dataTooltip": "火灾预警按 VIIRS 卫星传感器检测到的日期标注。Global Nature Watch 每天获取新的火灾预警数据，并在每一天的数据完整后显示。",
   "dashboards.fireAlerts.dataTooltip.label": "关于火灾预警数据",
-  "dashboards.fireAlertsList.period": "列表时间段",
+  "dashboards.fireAlertsList.chip.new": "新探测",
   "dashboards.fireAlertsList.kpi.detections": "探测次数",
   "dashboards.fireAlertsList.kpi.detections.unit": "{count, plural, other {次探测}}",
   "dashboards.fireAlertsList.kpi.days": "有探测的天数",

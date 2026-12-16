@@ -375,7 +375,7 @@
   "dashboards.fireAlertsWidget.printPlaceholder": "Live fire alerts: open the dashboard to see the list and map.",
   "dashboards.fireAlerts.dataTooltip": "Fire alerts are dated by the day the VIIRS satellite sensor detected them. Global Nature Watch gets new fire alerts data every day and shows each day once it is complete.",
   "dashboards.fireAlerts.dataTooltip.label": "About the fire alerts data",
-  "dashboards.fireAlertsList.period": "List period",
+  "dashboards.fireAlertsList.chip.new": "New detections",
   "dashboards.fireAlertsList.kpi.detections": "Detections",
   "dashboards.fireAlertsList.kpi.detections.unit": "{count, plural, one {detection} other {detections}}",
   "dashboards.fireAlertsList.kpi.days": "Days with detections",

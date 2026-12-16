@@ -14,7 +14,7 @@ import DownloadMenu from "@/src/shared/ui/DownloadMenu";
 import { Pill } from "@/src/shared/ui/Pill";
 import { formatAlertDate, formatRangeCaps } from "../lib/alertsWidgets";
 import {
-  FIRE_ALERTS_PRESETS,
+  FIRE_ALERTS_CHIP_KEYS,
   FIRE_COUNT_COLUMNS,
   FIRE_TIERS,
   fireAlertsPeriod,
@@ -25,12 +25,12 @@ import {
   type FireAlertsConfidence,
 } from "../lib/fireAlertsWidgets";
 import { paginate } from "../lib/pagination";
-import AlertsChartPills from "./AlertsChartPills";
 import AlertsListFrame from "./AlertsListFrame";
 import {
   BodyCell,
   HeaderCell,
   Kpi,
+  PeriodChips,
   type AlertsFailure,
 } from "./alertsListParts";
 import { ListPager, usePageFor } from "./ListPager";
@@ -194,15 +194,13 @@ export default function DashboardFireAlertsList({
       }
       toolbar={
         <>
-          <AlertsChartPills
-            pill={chip}
-            presets={FIRE_ALERTS_PRESETS}
-            period={ready ? fireAlertsPeriod(view.latestAlertDate) : undefined}
-            custom={ready ? custom : undefined}
-            labelKey="dashboards.fireAlertsList.period"
-            disabled={!ready}
-            onPill={onChip}
-            onCustomOpen={() => onChip("custom")}
+          <PeriodChips
+            chip={chip}
+            presetKeys={FIRE_ALERTS_CHIP_KEYS}
+            ready={ready}
+            custom={custom}
+            bounds={ready ? fireAlertsPeriod(view.latestAlertDate) : undefined}
+            onChip={onChip}
             onCustomChange={onCustomChange}
           />
           <Box w="1px" h="20px" bg="#DDE2F5" aria-hidden />

@@ -99,8 +99,10 @@ const aoi = {
   name: "Guarapuava",
 };
 
-const TWO_WEEKS_FOOTER =
-  "Showing 1–10 of 14 days · 9 days with detections · 90 detections in this period";
+const NEW_DAY_FOOTER = "1 day with detections · 15 detections in this period";
+
+const THIRTY_DAYS_FOOTER =
+  "Showing 1–10 of 30 days · 17 days with detections · 150 detections in this period";
 
 function renderWidget(
   overrides: Partial<
@@ -152,30 +154,30 @@ describe("DashboardFireAlertsWidget", () => {
     mockedDownload.mockReset();
   });
 
-  it("fetches the backend's period once and shows the last 2 weeks in both panes", async () => {
+  it("fetches the backend's period once and shows the new day in both panes", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
 
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
     expect(mockedFetch).toHaveBeenCalledTimes(1);
     expect(mockedFetch).toHaveBeenCalledWith(aoi, undefined);
     expect(screen.getByText("Fire alerts in Guarapuava")).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: "Last 2 weeks" })
+        .getByRole("button", { name: "New detections" })
         .getAttribute("aria-pressed")
     ).toBe("true");
     expect(mapPane().dataset.tiles).toBe(
-      "https://tiles.globalforestwatch.org/nasa_viirs_fire_alerts/datashader/dynamic/{z}/{x}/{y}.png?start_date=2026-11-30&end_date=2026-12-13"
+      "https://tiles.globalforestwatch.org/nasa_viirs_fire_alerts/datashader/dynamic/{z}/{x}/{y}.png?start_date=2026-12-13&end_date=2026-12-13"
     );
   });
 
   it("dates the map to the snapshot's own period while the first list loads", () => {
     mockedFetch.mockReturnValue(new Promise(() => {}));
     renderWidget();
-    expect(mapPane().dataset.start).toBe("2026-11-30");
+    expect(mapPane().dataset.start).toBe("2026-11-14");
     expect(mapPane().dataset.tiles).toContain(
-      "start_date=2026-11-30&end_date=2026-12-13"
+      "start_date=2026-11-14&end_date=2026-12-13"
     );
   });
 
@@ -187,7 +189,7 @@ describe("DashboardFireAlertsWidget", () => {
       defaultOptions: { queries: { retry: 3 } },
     });
     renderWidget({}, queryClient);
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     const [query] = queryClient
       .getQueryCache()
@@ -209,20 +211,18 @@ describe("DashboardFireAlertsWidget", () => {
   it("filters the cached rows per chip and re-dates the map without fetching again", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
-    fireEvent.click(screen.getByRole("button", { name: "Last week" }));
-    expect(
-      screen.getByText("5 days with detections · 59 detections in this period")
-    ).toBeTruthy();
-    expect(mapPane().dataset.start).toBe("2026-12-07");
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+    expect(screen.getByText(THIRTY_DAYS_FOOTER)).toBeTruthy();
+    expect(mapPane().dataset.start).toBe("2026-11-14");
     expect(mockedFetch).toHaveBeenCalledTimes(1);
   });
 
   it("draws only the high confidence detections under High, and all of them again under All", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     await chooseFromMenu(
       screen.getByRole("button", { name: "Confidence: All" }),
@@ -230,7 +230,7 @@ describe("DashboardFireAlertsWidget", () => {
     );
     expect(mapPane().dataset.tiles).toContain("high_confidence_only=true");
     expect(
-      screen.getByText(/6 days with detections · 17 detections/)
+      screen.getByText(/1 day with detections · 2 detections/)
     ).toBeTruthy();
 
     await chooseFromMenu(
@@ -244,8 +244,9 @@ describe("DashboardFireAlertsWidget", () => {
   it("downloads every day on show, quiet days at zero, with every level and the total under All", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
     await chooseFromMenu(
       screen.getByRole("button", { name: "Download" }),
       "Daily totals (CSV)"
@@ -253,24 +254,24 @@ describe("DashboardFireAlertsWidget", () => {
 
     expect(mockedDownload).toHaveBeenCalledTimes(1);
     const [csv, filename] = mockedDownload.mock.calls[0];
-    expect(filename).toBe("fire-alerts-guarapuava-2026-11-30-2026-12-13.csv");
+    expect(filename).toBe("fire-alerts-guarapuava-2026-11-14-2026-12-13.csv");
     const lines = csv.split("\n");
-    // The header and all 14 days, past the table's first page.
-    expect(lines).toHaveLength(1 + 14);
+    // The header and all 30 days, past the table's first page.
+    expect(lines).toHaveLength(1 + 30);
     expect(lines.slice(0, 3)).toEqual([
       "alert_date,low,nominal,high,total",
       "2026-12-13,3,10,2,15",
       "2026-12-12,0,0,0,0",
     ]);
-    expect(lines[14]).toBe("2026-11-30,2,5,4,11");
+    expect(lines[30]).toBe("2026-11-14,2,6,2,10");
   });
 
   it("downloads only the High column under High, the days without any still listed", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
-    fireEvent.click(screen.getByRole("button", { name: "Last week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
     await chooseFromMenu(
       screen.getByRole("button", { name: "Confidence: All" }),
       "High"
@@ -281,16 +282,15 @@ describe("DashboardFireAlertsWidget", () => {
     );
 
     const [csv, filename] = mockedDownload.mock.calls[0];
-    expect(filename).toBe("fire-alerts-guarapuava-2026-12-07-2026-12-13.csv");
-    expect(csv.split("\n")).toEqual([
+    expect(filename).toBe("fire-alerts-guarapuava-2026-11-14-2026-12-13.csv");
+    const lines = csv.split("\n");
+    expect(lines).toHaveLength(1 + 30);
+    expect(lines.slice(0, 5)).toEqual([
       "alert_date,high",
       "2026-12-13,2",
       "2026-12-12,0",
       "2026-12-11,0",
       "2026-12-10,1",
-      "2026-12-09,0",
-      "2026-12-08,6",
-      "2026-12-07,0",
     ]);
   });
 
@@ -302,7 +302,7 @@ describe("DashboardFireAlertsWidget", () => {
         () => new Promise((resolve) => (resolveWider = resolve))
       );
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     const start = await openCustomStart();
     fireEvent.change(start, { target: { value: "2026-11-01" } });
@@ -327,7 +327,7 @@ describe("DashboardFireAlertsWidget", () => {
   it("fetches nothing for a custom range inside the rows already fetched", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     const start = await openCustomStart();
     fireEvent.change(start, { target: { value: "2026-12-05" } });
@@ -339,15 +339,15 @@ describe("DashboardFireAlertsWidget", () => {
   it("fetches nothing for a custom range left for a preset before it settled", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     const start = await openCustomStart();
     fireEvent.change(start, { target: { value: "2026-11-01" } });
     fireEvent.keyDown(start, { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Last week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
     await pastSettle();
     expect(mockedFetch).toHaveBeenCalledTimes(1);
-    expect(mapPane().dataset.start).toBe("2026-12-07");
+    expect(mapPane().dataset.start).toBe("2026-11-14");
   });
 
   it("does not ask again when the backend raises the start of the window it was asked for", async () => {
@@ -356,7 +356,7 @@ describe("DashboardFireAlertsWidget", () => {
       // The data's first day, one day later than the widget's rule.
       .mockResolvedValueOnce(listFor({ start_date: "2025-12-16" }));
     renderWidget();
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
 
     const start = await openCustomStart();
     fireEvent.change(start, { target: { value: "2025-12-15" } });
@@ -380,9 +380,9 @@ describe("DashboardFireAlertsWidget", () => {
 
     await screen.findByText(sentence);
     // The map still draws the snapshot's own period.
-    expect(mapPane().dataset.start).toBe("2026-11-30");
+    expect(mapPane().dataset.start).toBe("2026-11-14");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await screen.findByText(TWO_WEEKS_FOOTER);
+    await screen.findByText(NEW_DAY_FOOTER);
     expect(mockedFetch).toHaveBeenCalledTimes(2);
   });
 
