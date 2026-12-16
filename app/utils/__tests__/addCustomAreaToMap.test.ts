@@ -8,6 +8,7 @@ vi.mock("@/app/store/chatStore", () => ({
 
 import useMapStore from "@/app/store/mapStore";
 import { useSelectionStore } from "@/src/features/analysis";
+import bbox from "@turf/bbox";
 import { addCustomAreaToMap } from "../addCustomAreaToMap";
 
 const square = (x: number): GeoJSON.Polygon => ({
@@ -79,12 +80,10 @@ describe("addCustomAreaToMap", () => {
     expect(useSelectionStore.getState().selection).toEqual(expected);
   });
 
-  it("keeps every part of a multi-part area, not just the first", () => {
+  it("flies to the bounds of every part", () => {
     addCustomAreaToMap({ ...area, geometries: [square(0), square(5)] });
 
-    const [entry] = useMapStore.getState().geoJsonRegistry;
-    const geometry = (entry.data as GeoJSON.Feature<GeoJSON.MultiPolygon>)
-      .geometry;
-    expect(geometry.coordinates).toHaveLength(2);
+    // The fly-to target spans both parts, 0–1 and 5–6.
+    expect(bbox(flyToGeoJson.mock.calls[0][0])).toEqual([0, 0, 6, 1]);
   });
 });

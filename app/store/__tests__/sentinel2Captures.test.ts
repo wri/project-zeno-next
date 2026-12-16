@@ -44,7 +44,11 @@ vi.mock("@/src/features/imagery", async (importOriginal) => ({
   findScenes: (...args: unknown[]) => findScenes(...args),
 }));
 
-import { previewSentinel2, showSentinel2Capture } from "../sentinel2Captures";
+import {
+  previewSentinel2,
+  restoreImageryCaptures,
+  showSentinel2Capture,
+} from "../sentinel2Captures";
 import { encodeRecipe, type Sentinel2Request } from "@/src/features/imagery";
 
 const square = {
@@ -134,7 +138,8 @@ describe("showSentinel2Capture", () => {
       aoiNames: ["Paracas"],
     });
     expect(layer.bounds).toEqual([-77, -14, -76, -13]);
-    expect(layer.minzoom).toBe(8);
+    // Drawn at every zoom: no "zoom in" hint for Sentinel-2.
+    expect(layer.minzoom).toBeUndefined();
     // The registry had the geometry: no fetch.
     expect(fetchGeometry).not.toHaveBeenCalled();
   });
@@ -196,6 +201,54 @@ describe("showSentinel2Capture", () => {
     expect(mapState.layers[0].sentinel2?.status).toBe("error");
     await showSentinel2Capture(request);
     expect(mapState.layers[0].sentinel2?.status).toBe("ok");
+  });
+});
+
+describe("restoreImageryCaptures", () => {
+  beforeEach(() => {
+    mapState.layers = [];
+    vi.clearAllMocks();
+    fetchGeometry.mockResolvedValue({ geometry: square });
+    findScenes.mockResolvedValue(okResult);
+  });
+
+  it("puts a found capture back with its scenes, without a new search", () => {
+    const found: Layer = {
+      id: layerId,
+      name: "Satellite Imagery",
+      type: "raster",
+      visible: true,
+      sentinel2: { request, ...okResult },
+    };
+
+    restoreImageryCaptures({ layers: [found], index: 0 });
+
+    expect(mapState.layers).toEqual([found]);
+    expect(findScenes).not.toHaveBeenCalled();
+  });
+
+  it("searches again for a capture removed while it searched", async () => {
+    // Its first search ended while it was off the map, and was dropped.
+    const searching: Layer = {
+      id: layerId,
+      name: "Satellite Imagery",
+      type: "raster",
+      visible: true,
+      imagery: {
+        provider: "sentinel-2",
+        mosaicId: encodeRecipe(request),
+        targetDate: "2026-06-15",
+        aoiNames: ["Paracas"],
+      },
+      sentinel2: { request, status: "searching" },
+    };
+
+    restoreImageryCaptures({ layers: [searching], index: 0 });
+
+    await vi.waitFor(() =>
+      expect(mapState.layers[0].sentinel2).toEqual({ request, ...okResult })
+    );
+    expect(mapState.layers[0].imagery?.startDate).toBe("2026-06-14");
   });
 });
 

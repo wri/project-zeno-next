@@ -10,6 +10,7 @@ import {
   concessionLegendEntry,
   useLegendHook,
 } from "../useLegendHook";
+import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { CONCESSION_STYLES } from "@/src/entities/map";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -48,7 +49,16 @@ describe("useLegendHook boundary pill", () => {
       wrapper: withQueryClient,
     });
 
-    expect(result.current.boundary).toEqual({ name: "Key Biodiversity Areas" });
+    expect(result.current.boundary?.title).toBe("Key Biodiversity Areas");
+  });
+
+  it("carries the boundary layer's text for the pill's info button", () => {
+    useMapStore.setState({ selectAreaLayer: "WDPA" });
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
+
+    expect(result.current.boundary?.info).toBe(BOUNDARY_LAYER_INFO.WDPA);
   });
 
   it("has no pill when no boundary layer is shown", () => {
@@ -77,7 +87,7 @@ describe("useLegendHook boundary pill", () => {
       wrapper: withQueryClient,
     });
 
-    expect(result.current.boundary?.name).toBe("Administrative Areas");
+    expect(result.current.boundary?.title).toBe("Administrative Areas");
     expect(result.current.aois).toEqual([
       { layerId: "Pará, Brazil", name: "Pará, Brazil" },
     ]);
@@ -106,6 +116,14 @@ describe("useLegendHook concession layer", () => {
       title: "Oil palm concessions",
       opacity: 100,
     });
+  });
+
+  it("carries the concession layer's text for its info button", () => {
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
+
+    expect(result.current.layers[0].info).toBe(BOUNDARY_LAYER_INFO.OIL_PALM);
   });
 
   it("names the countries the source covers", () => {

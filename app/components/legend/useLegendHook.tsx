@@ -7,6 +7,7 @@ import {
   LayerActionHandler,
   LegendContextLayer,
   LegendEntry,
+  LegendInfo,
   LegendLayer,
 } from "@/app/components/legend/types";
 import { LegendSequential } from "@/app/components/legend/LegendSequential";
@@ -14,10 +15,16 @@ import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
 import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
 import useMapStore from "@/app/store/mapStore";
-import { showSentinel2Capture } from "@/app/store/sentinel2Captures";
+import { showPlanetMonth } from "@/app/store/planetCaptures";
 import {
+  restoreImageryCaptures,
+  showSentinel2Capture,
+} from "@/app/store/sentinel2Captures";
+import {
+  removeAllImagery,
   removeImageryCapture,
   selectImageryCapture,
+  setImageryOpacity,
 } from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
@@ -31,6 +38,7 @@ import {
   selectLayerOptions,
 } from "@/src/entities/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
+import { toaster } from "@/src/shared/ui/toaster";
 import { isAreaLayer, type Layer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
@@ -47,7 +55,8 @@ import {
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { defaultDateRangeQuery } from "@/app/components/legend/defaultDateRangeQuery";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
-import { useLocale } from "@/src/shared/lib/i18n";
+import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
+import { i18n, useLocale } from "@/src/shared/lib/i18n";
 
 function renderLegendSymbology(legend: DatasetLegendConfig) {
   const s = legendSymbology(legend);
@@ -90,17 +99,19 @@ export const BOUNDARY_LEGEND_ID = "boundary-layer";
 
 /**
  * A concession boundary layer as a legend layer, as on the GNW concessions
- * map: a swatch row, and a note naming the countries the source covers.
+ * map: a swatch row, and a note naming the countries the source covers. Its
+ * info button opens the layer's text (`info`).
  */
 export function concessionLegendEntry(
   style: ConcessionStyle,
-  opacity: number
+  opacity: number,
+  info?: LegendInfo
 ): LegendLayer {
   return {
     id: BOUNDARY_LEGEND_ID,
     title: style.title,
     opacity: opacity * 100,
-    info: { kind: "text", text: style.info },
+    info,
     // Drawn like a dataset layer's symbol legend (Grasslands), so the entry
     // matches the other layers in the legend.
     symbology: (
@@ -136,15 +147,42 @@ export function concessionLegendEntry(
   };
 }
 
+/**
+ * "Remove all imagery": every capture goes at once, and the toast's Undo
+ * puts them all back. A new or other conversation resets the map, so Undo
+ * does nothing once the thread has changed.
+ */
+function removeAllImageryWithUndo(): void {
+  const threadId = useChatStore.getState().currentThreadId;
+  const removed = removeAllImagery();
+  if (removed.layers.length === 0) return;
+  toaster.create({
+    title: i18n.t("legend.imagery.removed"),
+    type: "success",
+    duration: 6000,
+    action: {
+      label: i18n.t("legend.imagery.undo"),
+      onClick: () => {
+        if (useChatStore.getState().currentThreadId !== threadId) return;
+        restoreImageryCaptures(removed);
+      },
+    },
+  });
+}
+
 export interface LegendAoi {
   /** Id of the map layer this AOI belongs to — used to remove it. */
   layerId: string;
   name: string;
 }
 
-/** The visible boundary layer, shown as an AREA pill named after the dataset. */
+/**
+ * The visible boundary layer, shown as an AREA pill titled after the dataset,
+ * with an info button when the layer has text (`info`).
+ */
 export interface LegendBoundary {
-  name: string;
+  title: string;
+  info?: LegendInfo;
 }
 
 /**
@@ -185,6 +223,12 @@ export function useLegendHook() {
   } = useMapStore();
   const concessionStyle = selectAreaLayer
     ? CONCESSION_STYLES[selectAreaLayer]
+    : undefined;
+  // What the boundary layer's info button opens, on its concession row or its
+  // AREA pill. One object per layer, so the effect below reruns only when the
+  // layer changes.
+  const boundaryInfo = selectAreaLayer
+    ? BOUNDARY_LAYER_INFO[selectAreaLayer]
     : undefined;
   const isImageryUpdating = useChatStore((s) => s.isImageryUpdating);
 
@@ -239,7 +283,13 @@ export function useLegendHook() {
 
       // A concession boundary layer is a legend layer, not an AREA pill.
       const entries: LegendEntry[] = concessionStyle
-        ? [concessionLegendEntry(concessionStyle, boundaryOpacity)]
+        ? [
+            concessionLegendEntry(
+              concessionStyle,
+              boundaryOpacity,
+              boundaryInfo
+            ),
+          ]
         : [];
       for (const layer of managedLayers) {
         if (layer.parentLayerId) continue;
@@ -287,10 +337,7 @@ export function useLegendHook() {
           id: layer.id,
           title,
           opacity: (layer.opacity ?? 1) * 80,
-          info: {
-            kind: "dataset",
-            card: datasetCardInfo(relatedDataset, layer.name),
-          },
+          info: datasetCardInfo(relatedDataset, layer.name),
           params: params.length > 0 ? params : undefined,
           contextLayer: contextLayerByParentId.get(layer.id),
           symbology: renderLegendSymbology(legend),
@@ -314,6 +361,7 @@ export function useLegendHook() {
     palettesByDatasetId,
     concessionStyle,
     boundaryOpacity,
+    boundaryInfo,
     locale,
     defaultDateRangeByUrl,
   ]);
@@ -330,7 +378,7 @@ export function useLegendHook() {
     ? undefined
     : selectLayerOptions.find((o) => o.id === selectAreaLayer)?.name;
   const boundary: LegendBoundary | null = boundaryName
-    ? { name: boundaryName }
+    ? { title: boundaryName, info: boundaryInfo }
     : null;
 
   // Closing the boundary pill turns the layer off (and its Boundaries card).
@@ -376,6 +424,13 @@ export function useLegendHook() {
         return;
       }
 
+      // The month Edit asks for a Planet capture of another month; it
+      // becomes the live capture.
+      if (action === "imagery-planet-month") {
+        showPlanetMonth(payload.id, payload.month);
+        return;
+      }
+
       if (action === "imagery-select") {
         selectImageryCapture(payload.id);
         return;
@@ -396,14 +451,11 @@ export function useLegendHook() {
 
       // The imagery group's header controls act on every capture layer.
       const isImageryGroupId = payload.id === IMAGERY_LEGEND_GROUP_ID;
-      const imageryLayers = isImageryGroupId
-        ? managedLayers.filter((l) => !!l.imagery)
-        : [];
 
       switch (action) {
         case "remove":
           if (isImageryGroupId) {
-            imageryLayers.forEach((l) => removeLayer(l.id));
+            removeAllImageryWithUndo();
             break;
           }
           // The visible layer IS the scope — removing it is the only mutation.
@@ -415,9 +467,7 @@ export function useLegendHook() {
           break;
         case "opacity":
           if (isImageryGroupId) {
-            imageryLayers.forEach((l) =>
-              setLayerOpacity(l.id, payload.opacity / 100)
-            );
+            setImageryOpacity(payload.opacity / 100);
             break;
           }
           setLayerOpacity(payload.id, payload.opacity / 100);

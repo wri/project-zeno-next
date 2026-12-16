@@ -45,7 +45,12 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
 import { AddToDashboardToggle } from "@/src/features/dashboards";
-import { isCuratedWidget, soleDataset } from "@/src/entities/insight";
+import {
+  isCuratedWidget,
+  showsWorking,
+  soleDataset,
+} from "@/src/entities/insight";
+import { WIDGET_CONTROL_LABELS } from "@/src/shared/config/ui-labels";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
 import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
@@ -341,7 +346,7 @@ export default function WidgetMessage({
                   aria-pressed={!showAsTable}
                 >
                   <ChartBarIcon size={14} />
-                  Chart
+                  {WIDGET_CONTROL_LABELS.chart}
                 </Button>
                 <Button
                   size="xs"
@@ -354,7 +359,7 @@ export default function WidgetMessage({
                   aria-pressed={showAsTable}
                 >
                   <TableIcon size={14} />
-                  Table
+                  {WIDGET_CONTROL_LABELS.table}
                 </Button>
               </Flex>
             )}
@@ -387,7 +392,7 @@ export default function WidgetMessage({
                 color="neutral.500"
               >
                 <ArrowsOutIcon size={14} />
-                Full-screen
+                {WIDGET_CONTROL_LABELS.fullScreen}
               </Button>
             )}
           </Flex>
@@ -454,7 +459,7 @@ export default function WidgetMessage({
             flexWrap={inWorkspace ? "nowrap" : "wrap"}
             align="center"
           >
-            {widget.generation && (
+            {showsWorking(widget) && (
               <Tooltip
                 content="View how this was generated"
                 variant="dark"
@@ -475,7 +480,7 @@ export default function WidgetMessage({
                   aria-label="View how this was generated"
                 >
                   <Microscope size={12} />
-                  Show working
+                  {WIDGET_CONTROL_LABELS.showWorking}
                 </Button>
               </Tooltip>
             )}

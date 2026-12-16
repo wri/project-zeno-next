@@ -130,11 +130,7 @@ describe("contextLegendFor", () => {
     expect(contextLegendFor("primary_forest")).toEqual({
       title: "Primary Forests (2001)",
       color: legend?.items?.[0]?.color,
-      info: {
-        kind: "dataset",
-        card: { dataset: card, img: card.img },
-        note: legend?.info,
-      },
+      info: { dataset: card, img: card.img, note: legend?.info },
     });
   });
 
@@ -142,8 +138,7 @@ describe("contextLegendFor", () => {
     // The natural forest filter is a class of the SBTN Natural Lands Map, so
     // its info button describes that map; its info stays as the filter note.
     expect(contextLegendFor("natural_forest").info).toMatchObject({
-      kind: "dataset",
-      card: { dataset: DATASET_CARD_BY_ID[3] },
+      dataset: DATASET_CARD_BY_ID[3],
     });
   });
 

@@ -2,6 +2,8 @@ import { chakra, Flex, Text } from "@chakra-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { ParamChip } from "@/src/shared/ui/ParamChip";
 import type { AnalysisInputs } from "@/src/entities/insight";
+import { WHAT_WAS_ANALYZED_LABEL } from "@/src/shared/config/ui-labels";
+import { useLocale } from "@/src/shared/lib/i18n";
 import { buildChips, ParamChipData } from "./analysis-params-utils";
 
 /** What an analysis whose inputs the backend did not record shows instead. */
@@ -39,7 +41,7 @@ export default function AnalysisParametersToggle({
       cursor="pointer"
     >
       <Text as="span" textDecoration="underline" textDecorationStyle="solid">
-        What was analyzed
+        {WHAT_WAS_ANALYZED_LABEL}
       </Text>
       <CaretDownIcon
         size={10}
@@ -79,6 +81,8 @@ export function AnalysisParamsChips({
 
 /** An analysis's recorded inputs as chips, or the not-recorded note. */
 export function AnalysisInputsChips({ inputs }: { inputs: AnalysisInputs }) {
+  // Re-renders on a locale change, so buildChips words the labels anew.
+  useLocale();
   if (!inputs.recorded) {
     return (
       <Text fontSize="xs" color="fg.muted">

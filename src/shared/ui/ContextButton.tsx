@@ -5,14 +5,28 @@ import {
   PolygonIcon,
   StackSimpleIcon,
 } from "@phosphor-icons/react";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 export const ChatContextOptions = {
-  layer: { icon: <StackSimpleIcon />, label: "Datasets" },
-  area: { icon: <PolygonIcon />, label: "Areas" },
-  date: { icon: <CalendarBlankIcon />, label: "Date" },
+  layer: { icon: <StackSimpleIcon /> },
+  area: { icon: <PolygonIcon /> },
+  date: { icon: <CalendarBlankIcon /> },
 } as const;
 
 export type ChatContextType = keyof typeof ChatContextOptions;
+
+/**
+ * Each context's name in the language on show: the composer's buttons, the
+ * legend's Datasets button and the context menu's tabs.
+ */
+export function useChatContextLabels(): Record<ChatContextType, string> {
+  const { t } = useTranslation();
+  return {
+    layer: t("chat.context.datasets"),
+    area: t("chat.context.areas"),
+    date: t("chat.context.date"),
+  };
+}
 
 interface PanelToggleButtonProps extends ButtonProps {
   icon: ReactNode;
@@ -57,7 +71,13 @@ interface ContextButtonProps extends ButtonProps {
 }
 
 function ContextButton({ contextType = "area", ...props }: ContextButtonProps) {
-  const { icon, label } = ChatContextOptions[contextType];
-  return <PanelToggleButton icon={icon} label={label} {...props} />;
+  const label = useChatContextLabels()[contextType];
+  return (
+    <PanelToggleButton
+      icon={ChatContextOptions[contextType].icon}
+      label={label}
+      {...props}
+    />
+  );
 }
 export default ContextButton;

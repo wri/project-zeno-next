@@ -17,6 +17,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
   ChatContextType,
   ChatContextOptions,
+  useChatContextLabels,
 } from "@/src/shared/ui/ContextButton";
 import { DatePicker, DatePickerProps } from "@/src/shared/ui/DatePicker";
 import useChatStore from "../store/chatStore";
@@ -27,7 +28,6 @@ const CONTEXT_NAV = (Object.keys(ChatContextOptions) as ChatContextType[])
   .filter((type) => type !== "date")
   .map((type) => ({
     type,
-    label: ChatContextOptions[type].label,
     icon: ChatContextOptions[type].icon,
   }));
 
@@ -55,6 +55,7 @@ function ContextNav({
   onSelect: (type: ChatContextType) => void;
   hiddenTypes?: ChatContextType[];
 }) {
+  const labels = useChatContextLabels();
   const navItems = CONTEXT_NAV.filter((nav) => !hiddenTypes.includes(nav.type));
 
   if (navItems.length === 0) return null;
@@ -81,7 +82,7 @@ function ContextNav({
           onClick={() => onSelect(nav.type)}
         >
           {nav.icon}
-          {nav.label}
+          {labels[nav.type]}
         </Button>
       ))}
     </Stack>

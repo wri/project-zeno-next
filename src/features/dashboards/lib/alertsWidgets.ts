@@ -2,6 +2,7 @@ import { parseISO } from "date-fns";
 
 import type { ReferenceAoiSource } from "@/src/entities/aoi";
 import { rowsToCsv } from "@/src/shared/lib/csv";
+import { formatDate, formatDateSpan } from "@/src/shared/lib/format-date";
 import { englishT, type Locale, type MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { normalizeGadmId } from "../model/area-tree";
@@ -13,7 +14,6 @@ import {
   type MapWidgetLayer,
 } from "./mapWidgets";
 import { formatHectares } from "./alerts-summary";
-import { formatDate, formatDateSpan } from "./dates";
 
 /**
  * The `widget_type: "alerts"` widget (PZB-1468): a live list of integrated

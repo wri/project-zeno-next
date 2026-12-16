@@ -1,35 +1,27 @@
 /**
  * Data Catalog info-modal text for the LGMS dataset family, from David Gibbs'
- * approved dataset-menu entries (2026-09-17, PZB-1346). The net-AFOLU entry is
- * also mirrored in the backend catalog (`land_ghg_inventory.yml` in
- * project-zeno); the sector layers are client-only. The modal builds from these
- * cards rather than from an agent response, so the two have to stay in step.
+ * approved dataset-menu entries (2026-09-17, PZB-1346). The backend catalog
+ * (`land_ghg_inventory.yml` in project-zeno) has its own, different text for
+ * the net-AFOLU entry, which the agent sends with a picked LGMS dataset; it
+ * should take this approved copy. The sector layers are client-only.
  *
  * His entries have no Methodology block — the methodology sentence closes each
  * overview instead — so these cards deliberately declare none.
  */
 
-export type LgmsLayerMetadata = {
-  summary: string;
-  description: string;
-  cautions: string;
-  citation: string;
-};
+import { bullets, link, numbered, paragraphs } from "@/src/shared/lib/markdown";
+import type { DatasetMetadata } from "./types";
 
-const paragraphs = (items: string[]) => items.join("\n\n");
-const numbered = (items: string[]) =>
-  items.map((item, i) => `${i + 1}. ${item}`).join("\n");
-const bullets = (items: string[]) => items.join("\n");
-const link = (url: string) => `[${url}](${url})`;
+export type LgmsLayerMetadata = Required<Omit<DatasetMetadata, "methodology">>;
 
 const LGMS_PREPRINT = "https://www.researchsquare.com/article/rs-10244608/v1";
 
-const SOURCE_VEGETATION = `- Vegetation: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)})`;
-const SOURCE_MINERAL_SOIL = `- Mineral soil: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)}), Hengl et al. 2026 (${link("https://essd.copernicus.org/articles/18/989/2026/")}, with summary at ${link("https://landcarbonlab.org/insights/soil-carbon-dynamics-maps/")})`;
+const SOURCE_VEGETATION = `Vegetation: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)})`;
+const SOURCE_MINERAL_SOIL = `Mineral soil: Gibbs et al. under review (preprint: ${link(LGMS_PREPRINT)}), Hengl et al. 2026 (${link("https://essd.copernicus.org/articles/18/989/2026/")}, with summary at ${link("https://landcarbonlab.org/insights/soil-carbon-dynamics-maps/")})`;
 const SOURCE_ORGANIC_SOIL =
-  "- Organic soil: Glen et al. 2026 (link available upon publication)";
-const SOURCE_CROPLAND = `- Cropland management: Cao et al. 2026 (${link("https://www.nature.com/articles/s41558-026-02558-4")}), with additional explanation at ${link("https://www.wri.org/insights/climate-emissions-growing-crops")}`;
-const SOURCE_LIVESTOCK = "- Livestock: Bilotto et al. in prep";
+  "Organic soil: Glen et al. 2026 (link available upon publication)";
+const SOURCE_CROPLAND = `Cropland management: Cao et al. 2026 (${link("https://www.nature.com/articles/s41558-026-02558-4")}), with additional explanation at ${link("https://www.wri.org/insights/climate-emissions-growing-crops")}`;
+const SOURCE_LIVESTOCK = "Livestock: Bilotto et al. in prep";
 
 export const LGMS_NET_FLUX_METADATA: LgmsLayerMetadata = {
   summary: "Average annual net GHG flux from land use and agriculture",
