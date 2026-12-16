@@ -272,4 +272,18 @@ describe("the default layer", () => {
 
     expect(datasetIds()).toEqual([]);
   });
+
+  it("goes under the areas of a link that has areas but no layers", async () => {
+    mockApi();
+    window.history.replaceState(null, "", "/app?areas=gadm:BRA.14_1&v=1");
+
+    renderHook(() => useMapUrlState(true, 4));
+
+    await waitFor(() =>
+      expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+        "dataset-4",
+        "Pará",
+      ])
+    );
+  });
 });
