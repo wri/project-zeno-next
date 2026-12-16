@@ -4,6 +4,7 @@ import {
   CONTEXT_LAYER_METADATA,
 } from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
+import type { LayerRef } from "@/app/utils/mapUrlState";
 import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 
 // One of a dataset's primary, mutually exclusive data layers (see
@@ -90,6 +91,7 @@ export interface DatasetLayerSpec {
   startDate?: string;
   endDate?: string;
   contextLayer?: { name: string; tileUrl: string; sourceLayer?: string };
+  layerRef?: LayerRef;
 }
 
 /**
@@ -159,6 +161,7 @@ export function buildDatasetLayers(spec: DatasetLayerSpec): Layer[] {
       parameters: spec.parameters,
       startDate: selected.startDate ?? spec.startDate,
       endDate: selected.endDate ?? spec.endDate,
+      ...(spec.layerRef ? { layerRef: spec.layerRef } : {}),
     },
   ];
 
@@ -196,6 +199,7 @@ export function datasetMapLayers(dataset: DatasetInfo): Layer[] {
     layers: toLayerEntries(dataset.layers, dataset.dataset_id),
     selectedLayerName: dataset.selected_layer,
     ...getDatasetLayerContextProps(dataset), // contextLayer / parameters / start+end dates
+    layerRef: dataset.layer_ref ?? undefined,
   });
 }
 

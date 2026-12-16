@@ -19,6 +19,8 @@ import { Sidebar } from "@/app/sidebar";
 import PageHeader from "@/app/components/PageHeader";
 import SystemBanner from "@/app/components/SystemBanner";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
+import { useDefaultDatasetId } from "@/app/hooks/useDefaultMapLayer";
+import { useMapUrlState } from "@/app/hooks/useMapUrlState";
 import DraggableBottomSheet from "@/src/shared/ui/BottomSheet";
 import { ListIcon } from "@phosphor-icons/react";
 import useSidebarStore from "@/app/store/sidebarStore";
@@ -36,6 +38,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const isReady = useAuthGuard();
+  // Before the map renders: it reads its first view from the store.
+  useMapUrlState(isReady, useDefaultDatasetId());
   const [sheetHeight, setSheetHeight] = useState(400);
   const { toggleSidebar } = useSidebarStore();
   const isMobile = useBreakpointValue({ base: true, md: false });

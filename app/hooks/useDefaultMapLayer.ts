@@ -6,6 +6,7 @@ import {
 } from "@/app/constants/datasets";
 import { getLayerContextFromDatasetCard } from "@/app/utils/datasetCardLayerContext";
 import { buildDatasetLayers } from "@/app/utils/datasetLayerContext";
+import { hasLayersParam } from "@/app/utils/mapUrlState";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags/use-feature-flag";
 
 const LGMS_NET_FLUX_DATASET_ID = 12;
@@ -22,9 +23,17 @@ export function useDefaultDatasetId(): number {
  * visit or a reload. A map with layers is left as it is, whatever the
  * conversation, because the map outlives the conversation.
  */
-export function addDefaultLayerIfEmpty(datasetId: number): void {
+export function addDefaultLayerIfEmpty(
+  datasetId: number,
+  { evenWithLayersInUrl = false }: { evenWithLayersInUrl?: boolean } = {}
+): void {
   const { layers, addLayer } = useMapStore.getState();
   if (layers.length > 0) return;
+  // A link with `layers` names the layers, an empty `layers=` included: the
+  // URL hook restores them, and the default must not be added under them.
+  // The URL hook itself passes `evenWithLayersInUrl` when it cannot restore
+  // them.
+  if (!evenWithLayersInUrl && hasLayersParam(window.location.search)) return;
 
   const defaultCard = DATASET_CARDS.find(
     (card) => card.dataset_id === datasetId
