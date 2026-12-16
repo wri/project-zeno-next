@@ -233,19 +233,19 @@ describe("fireAlertsMapLayer", () => {
 });
 
 describe("fireAlertsCsv", () => {
-  const week = rowsInRange(list.rows, {
+  const lastThreeDays = rowsInRange(list.rows, {
     start: "2026-12-11",
     end: "2026-12-13",
   });
 
   it("holds the day, the columns each choice shows and the new-day flag, the quiet days at zero", () => {
-    expect(fireAlertsCsv(week, "all").split("\n")).toEqual([
+    expect(fireAlertsCsv(lastThreeDays, "all").split("\n")).toEqual([
       "alert_date,low,nominal,high,total,new",
       "2026-12-13,3,10,2,15,true",
       "2026-12-12,0,0,0,0,false",
       "2026-12-11,1,4,0,5,false",
     ]);
-    expect(fireAlertsCsv(week, "high").split("\n")).toEqual([
+    expect(fireAlertsCsv(lastThreeDays, "high").split("\n")).toEqual([
       "alert_date,high,new",
       "2026-12-13,2,true",
       "2026-12-12,0,false",

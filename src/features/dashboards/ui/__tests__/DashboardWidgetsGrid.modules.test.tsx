@@ -270,7 +270,7 @@ describe("DashboardWidgetsGrid grouping", () => {
         id: "w-fires",
         position: 2,
         widget_type: "fire_alerts",
-        config: { alerts: { aoi: {}, days: 14 }, dataset: {} },
+        config: { alerts: { aoi: {}, days: 30 }, dataset: {} },
         created_at: "2026-12-14T00:00:00Z",
         insight: null,
       };
