@@ -1,1 +1,7 @@
-export { shiftIsoDate, todayIso, type DateRange } from "./iso-date";
+export {
+  daysBetweenIso,
+  shiftIsoDate,
+  todayIso,
+  weekStartIso,
+  type DateRange,
+} from "./iso-date";

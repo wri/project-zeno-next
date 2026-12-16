@@ -23,8 +23,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   where each one is set. Import from `@/src/shared/lib/tour-anchors`.
 - `lib/paint/` — `isPaintReference`, true for an SVG `url(#…)` paint reference as opposed to a CSS colour.
   Import from `@/src/shared/lib/paint`.
-- `lib/iso-date/` — `shiftIsoDate`, `todayIso`: timezone-free day arithmetic on ISO `YYYY-MM-DD` strings,
-  shared by the dashboards alerts widget and the trace-analytics date presets. Import from
+- `lib/iso-date/` — `shiftIsoDate`, `todayIso`, `daysBetweenIso`, `weekStartIso` (the Monday): timezone-free
+  day arithmetic on ISO `YYYY-MM-DD` strings, shared by the dashboards alerts widget, the trace-analytics date
+  presets and the Active Subscribers page. Import from
   `@/src/shared/lib/iso-date`.
 - `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and
   `formatLoadedAt` ("2:41 PM", or "Nov 22, 2:41 PM" on another day: when a list loaded). Import from
