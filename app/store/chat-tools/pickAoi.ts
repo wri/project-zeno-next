@@ -8,7 +8,7 @@ import {
 import useMapStore from "../mapStore";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
-import { aoiFeatureRef, GeoJsonEntry } from "../layerManagerSlice";
+import { aoiFeatureRef, GeoJsonEntry, Layer } from "../layerManagerSlice";
 import { selectLayerOptions } from "@/app/types/map";
 import type { MapEffectOptions } from "./mapEffects";
 
@@ -50,6 +50,23 @@ export function selectionLabel(
     return first.display_name;
   }
   return aoiSelection?.name ?? (first?.name || "Unknown");
+}
+
+/**
+ * The map layer for an area selection. One builder for the agent's picks and
+ * for areas restored from the URL, so both style as a multi-area selection
+ * (`selectionName`) alike. The id is the name: re-adding replaces, not stacks.
+ */
+export function areaSelectionLayer(selection: AOISelection): Layer {
+  return {
+    id: selection.name,
+    name: selection.name,
+    type: "geojson",
+    visible: true,
+    featureRefs: selection.aois.map(aoiFeatureRef),
+    selectionName: selection.name,
+    aoiSelection: selection,
+  };
 }
 
 /**
@@ -194,7 +211,6 @@ export async function pickAoiTool(
     const successfulAois = aois.filter(
       (_, idx) => results[idx].status === "fulfilled"
     );
-    const successfulRefs = successfulAois.map(aoiFeatureRef);
     const installed: AOISelection | undefined =
       successfulAois.length > 0
         ? { name: selectionName, aois: successfulAois }
@@ -204,15 +220,7 @@ export async function pickAoiTool(
     // is the selection name, so re-picking the same selection replaces it
     // rather than stacking a duplicate; differently-named selections stack.
     if (installed && applyToMap) {
-      addLayer({
-        id: selectionName,
-        name: selectionName,
-        type: "geojson",
-        visible: true,
-        featureRefs: successfulRefs,
-        selectionName,
-        aoiSelection: installed,
-      });
+      addLayer(areaSelectionLayer(installed));
     }
 
     console.log(

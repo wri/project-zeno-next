@@ -27,6 +27,7 @@ import {
   useMapUrlState,
 } from "@/app/hooks/useMapUrlState";
 import useMapStore from "@/app/store/mapStore";
+import { areaSelectionLayer } from "@/app/store/chat-tools/pickAoi";
 import useChatStore from "@/app/store/chatStore";
 import type { ResolvedLayer } from "@/app/utils/layerRefs";
 
@@ -122,6 +123,12 @@ describe("useMapUrlState", () => {
     expect(tcl.visible).toBe(false);
     expect(tcl.tileUrl).toBe("https://t/tcl.png");
     expect(area.aoiSelection?.aois[0].src_id).toBe("BRA.14_1");
+    // The same layer the agent's pick_aoi adds for that selection.
+    expect(area.selectionName).toBe("Pará");
+    expect(area).toMatchObject({
+      ...areaSelectionLayer(area.aoiSelection!),
+      visible: true,
+    });
     expect(toaster.create).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Not shown: gone" })
     );

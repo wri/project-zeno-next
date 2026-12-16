@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { fetchAndRegisterAoi } from "@/app/store/chat-tools/pickAoi";
 import {
-  aoiFeatureRef,
+  areaSelectionLayer,
+  fetchAndRegisterAoi,
+} from "@/app/store/chat-tools/pickAoi";
+import {
   customAreaRef,
   isAreaLayer,
   type Layer,
@@ -165,14 +167,7 @@ async function restoreArea(refs: AreaRef[]): Promise<boolean> {
   }
 
   const name = aois.map((aoi) => aoi.name).join(", ");
-  addLayer({
-    id: name,
-    name,
-    type: "geojson",
-    visible: true,
-    featureRefs: aois.map(aoiFeatureRef),
-    aoiSelection: { name, aois },
-  });
+  addLayer(areaSelectionLayer({ name, aois }));
   return aois.length === refs.length;
 }
 
