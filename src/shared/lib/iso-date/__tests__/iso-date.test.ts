@@ -4,6 +4,7 @@ import {
   daysBetweenIso,
   shiftIsoDate,
   todayIso,
+  utcInstant,
   weekStartIso,
 } from "../iso-date";
 
@@ -48,5 +49,26 @@ describe("weekStartIso", () => {
     expect(weekStartIso("2026-12-21")).toBe("2026-12-21");
     // Across a year boundary.
     expect(weekStartIso("2027-01-01")).toBe("2026-12-28");
+  });
+});
+
+describe("utcInstant", () => {
+  it("reads a timestamp with no zone as UTC", () => {
+    expect(utcInstant("2026-11-20T14:03:11")).toBe("2026-11-20T14:03:11.000Z");
+    expect(utcInstant("2026-11-20T23:59:59")).toBe("2026-11-20T23:59:59.000Z");
+    expect(utcInstant("2026-11-20T00:00:00")).toBe("2026-11-20T00:00:00.000Z");
+  });
+
+  it("keeps a Z and moves an offset to UTC", () => {
+    expect(utcInstant("2026-11-20T14:03:11Z")).toBe("2026-11-20T14:03:11.000Z");
+    expect(utcInstant("2026-11-21T01:30:00+02:00")).toBe(
+      "2026-11-20T23:30:00.000Z"
+    );
+  });
+
+  it("cuts microseconds to milliseconds", () => {
+    expect(utcInstant("2026-11-20T14:03:11.123456")).toBe(
+      "2026-11-20T14:03:11.123Z"
+    );
   });
 });

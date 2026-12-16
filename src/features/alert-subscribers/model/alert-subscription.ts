@@ -18,7 +18,7 @@ export interface AlertSubscription {
   country?: Option;
   /** The alerts dataset and the label the page shows for it. */
   dataset: Option;
-  /** When it started, as an ISO UTC instant ("2026-11-20T14:03:11.000Z"). */
+  /** When it started, an ISO UTC instant ("2026-11-20T14:03:11.000Z"). */
   subscribedAt: string;
   /** The UTC day it started, `yyyy-MM-dd`: what the page shows and counts. */
   subscribedOn: string;

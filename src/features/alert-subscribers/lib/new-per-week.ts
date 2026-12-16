@@ -1,55 +1,78 @@
-import { shiftIsoDate, weekStartIso } from "@/src/shared/lib/iso-date";
+import {
+  shiftIsoDate,
+  weekStartIso,
+  type DateRange,
+} from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
+import type { SubscriptionFilters } from "./filter-subscriptions";
 
 /** The subscriptions that started in one week (Monday to Sunday). */
-export interface WeekCount {
-  /** The first and last day counted, `yyyy-MM-dd`. */
-  start: string;
-  end: string;
+export interface WeekCount extends DateRange {
   count: number;
 }
 
-/** How many weeks the chart shows when "Subscribed from" is not set. */
-export const DEFAULT_WEEKS = 6;
+/** What the chart shows. */
+export interface WeeklyNew {
+  /** The days the chart covers. */
+  period: DateRange;
+  /**
+   * True when "Subscribed from" is not set, so the period starts
+   * `DEFAULT_WEEKS` weeks back.
+   */
+  startsByDefault: boolean;
+  /** One or more weeks, oldest first. */
+  weeks: WeekCount[];
+}
+
+// How many weeks the chart shows when "Subscribed from" is not set.
+const DEFAULT_WEEKS = 6;
 
 const earlier = (a: string, b: string) => (a < b ? a : b);
 const later = (a: string, b: string) => (a > b ? a : b);
 
 /**
- * New subscriptions per week from `from` to `until`, with a zero for each
- * week that has none. With no `from`, the last `DEFAULT_WEEKS` weeks to
- * `until`. `from` and `until` cut the first and last week to the days they
- * count. Turning a subscription off deletes it, so the counts are of
+ * New subscriptions per week, with a zero for each week that has none. The
+ * period runs from "Subscribed from" (or the last `DEFAULT_WEEKS` weeks) to
+ * "Subscribed to" or `today`, whichever is earlier; the first and last week
+ * are cut to it. Turning a subscription off deletes it, so the counts are of
  * subscriptions that are still on.
  */
 export function newPerWeek(
   subscriptions: readonly AlertSubscription[],
-  { from, until }: { from: string | null; until: string }
-): WeekCount[] {
-  const first =
-    from ?? shiftIsoDate(weekStartIso(until), -7 * (DEFAULT_WEEKS - 1));
-  const days = subscriptions
-    .map((s) => s.subscribedOn)
-    .filter((day) => day >= first);
-  // A start after `until` (a server clock a little ahead) is still counted.
-  const last = days.reduce(later, later(until, first));
+  {
+    subscribedFrom,
+    subscribedTo,
+  }: Pick<SubscriptionFilters, "subscribedFrom" | "subscribedTo">,
+  today: string
+): WeeklyNew {
+  let end = subscribedTo !== null ? earlier(subscribedTo, today) : today;
+  const start =
+    subscribedFrom ?? shiftIsoDate(weekStartIso(end), -7 * (DEFAULT_WEEKS - 1));
+  // A "from" after "to" still shows its own week.
+  if (start > end) end = start;
+
   const counts = new Map<string, number>();
-  for (const day of days) {
-    const week = weekStartIso(day);
+  for (const { subscribedOn } of subscriptions) {
+    if (subscribedOn < start || subscribedOn > end) continue;
+    const week = weekStartIso(subscribedOn);
     counts.set(week, (counts.get(week) ?? 0) + 1);
   }
 
   const weeks: WeekCount[] = [];
   for (
-    let week = weekStartIso(first);
-    week <= last;
+    let week = weekStartIso(start);
+    week <= end;
     week = shiftIsoDate(week, 7)
   ) {
     weeks.push({
-      start: later(week, first),
-      end: earlier(shiftIsoDate(week, 6), last),
+      start: later(week, start),
+      end: earlier(shiftIsoDate(week, 6), end),
       count: counts.get(week) ?? 0,
     });
   }
-  return weeks;
+  return {
+    period: { start, end },
+    startsByDefault: subscribedFrom === null,
+    weeks,
+  };
 }

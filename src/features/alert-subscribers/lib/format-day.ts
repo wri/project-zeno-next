@@ -26,3 +26,7 @@ export const formatDaySpan = (start: string, end: string) =>
     withYear: true,
     order: "month-first",
   });
+
+/** An ISO UTC instant's time of day as "14:03 UTC". */
+export const formatUtcTime = (instant: string) =>
+  `${instant.slice(11, 16)} UTC`;

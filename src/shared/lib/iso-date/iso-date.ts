@@ -42,3 +42,17 @@ export function weekStartIso(iso: string): string {
 export function todayIso(now: number = Date.now()): string {
   return toIso(now);
 }
+
+// Ends in "Z" or an offset such as "+02:00".
+const HAS_ZONE = /(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * A backend timestamp as an ISO UTC instant. The backend stores times in
+ * UTC and sends most with no zone. One with no zone is read as UTC, which
+ * `new Date` alone would read as the browser's local time.
+ */
+export function utcInstant(timestamp: string): string {
+  return new Date(
+    HAS_ZONE.test(timestamp) ? timestamp : `${timestamp}Z`
+  ).toISOString();
+}

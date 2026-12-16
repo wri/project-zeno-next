@@ -24,7 +24,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/paint/` — `isPaintReference`, true for an SVG `url(#…)` paint reference as opposed to a CSS colour.
   Import from `@/src/shared/lib/paint`.
 - `lib/iso-date/` — `shiftIsoDate`, `todayIso`, `daysBetweenIso`, `weekStartIso` (the Monday): timezone-free
-  day arithmetic on ISO `YYYY-MM-DD` strings, shared by the dashboards alerts widget, the trace-analytics date
+  day arithmetic on ISO `YYYY-MM-DD` strings, and `utcInstant` (a backend timestamp with no zone, read as UTC), shared by the dashboards alerts widget, the trace-analytics date
   presets and the Active Subscriptions page. Import from
   `@/src/shared/lib/iso-date`.
 - `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and

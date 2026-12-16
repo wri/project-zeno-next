@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildWeeklyRetention, weekStartIso } from "../analytics/retention";
+import { buildWeeklyRetention } from "../analytics/retention";
 import { makeRow } from "./helpers";
-
-describe("weekStartIso", () => {
-  it("snaps any date to its Monday", () => {
-    expect(weekStartIso("2026-06-01")).toBe("2026-06-01"); // a Monday
-    expect(weekStartIso("2026-06-03")).toBe("2026-06-01"); // Wednesday
-    expect(weekStartIso("2026-06-07")).toBe("2026-06-01"); // Sunday
-    expect(weekStartIso("2026-06-08")).toBe("2026-06-08"); // next Monday
-  });
-});
 
 describe("buildWeeklyRetention", () => {
   it("tracks cohort activity across weeks", () => {

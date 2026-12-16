@@ -1,6 +1,7 @@
 import { gadmCountryCode } from "@/src/entities/aoi";
 import { audienceOf } from "@/src/entities/user";
 import type { Option } from "@/src/shared/lib/data-table";
+import { utcInstant } from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
 import type { AdminSubscription } from "./schemas";
 
@@ -16,18 +17,6 @@ const AOI_TYPE_LABELS = new Map([
 ]);
 
 const DATASET_LABELS = new Map([["integrated_alerts", "Integrated alerts"]]);
-
-// Ends in "Z" or an offset such as "+02:00".
-const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
-
-/**
- * A backend timestamp as an ISO UTC instant. One with no zone is UTC, which
- * `new Date` alone would read as the browser's local time.
- */
-const utcInstant = (timestamp: string) =>
-  new Date(
-    HAS_ZONE.test(timestamp) ? timestamp : `${timestamp}Z`
-  ).toISOString();
 
 const labelled = (
   labels: ReadonlyMap<string, string>,

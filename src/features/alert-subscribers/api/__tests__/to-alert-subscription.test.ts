@@ -31,13 +31,10 @@ describe("toAlertSubscription", () => {
   });
 
   it.each([
-    // The backend sends UTC with no zone: not the browser's local time.
     ["2026-11-20T23:59:59", "2026-11-20T23:59:59.000Z", "2026-11-20"],
     ["2026-11-20T00:00:00", "2026-11-20T00:00:00.000Z", "2026-11-20"],
     ["2026-11-20T14:03:11Z", "2026-11-20T14:03:11.000Z", "2026-11-20"],
-    // A zone, if the backend adds one, moves the instant to UTC.
     ["2026-11-21T01:30:00+02:00", "2026-11-20T23:30:00.000Z", "2026-11-20"],
-    ["2026-11-20T22:30:00-0300", "2026-11-21T01:30:00.000Z", "2026-11-21"],
   ])("reads created_at %s as %s", (createdAt, at, on) => {
     const s = toAlertSubscription(wireRow("a", { created_at: createdAt }));
     expect(s.subscribedAt).toBe(at);

@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Box, Flex, SimpleGrid, Text, chakra } from "@chakra-ui/react";
 import { countLabel, formatCount } from "@/src/shared/lib/number-format";
-import { formatDaySpan } from "../lib/format-day";
-import { DEFAULT_WEEKS, type WeekCount } from "../lib/new-per-week";
+import type { WeeklyNew } from "../lib/new-per-week";
 import {
   TOP_COUNTRIES,
   type SubscriptionSummary,
@@ -12,9 +11,6 @@ import { NewSubscriptionsChart } from "./NewSubscriptionsChart";
 
 const formatAverage = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 1 });
-
-const formatDays = (n: number) =>
-  `${formatAverage(n)} ${n === 1 ? "day" : "days"}`;
 
 function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -85,16 +81,11 @@ function TallyTile({
 /** The summary figures for the subscriptions the table lists. */
 export function SubscriptionSummaryTiles({
   summary,
-  weeks,
-  lastWeeksOnly,
+  weekly,
 }: {
   summary: SubscriptionSummary;
-  /** One or more weeks, oldest first. */
-  weeks: WeekCount[];
-  /** True when the chart shows its default period, the last few weeks. */
-  lastWeeksOnly: boolean;
+  weekly: WeeklyNew;
 }) {
-  const period = formatDaySpan(weeks[0].start, weeks[weeks.length - 1].end);
   return (
     <Flex direction="column" gap={3}>
       <SimpleGrid columns={{ base: 2, md: 3, xl: 6 }} gap={3}>
@@ -125,19 +116,12 @@ export function SubscriptionSummaryTiles({
         />
         <StatTile
           label="Subscription age"
-          value={formatDays(summary.medianAgeDays)}
+          value={countLabel(summary.medianAgeDays, "day")}
           detail={`Median · oldest ${countLabel(summary.oldestAgeDays, "day")}`}
         />
       </SimpleGrid>
       <Tile label="New subscriptions per week">
-        <Text fontSize="xs" color="fg.muted">
-          {lastWeeksOnly
-            ? `${period}, the last ${DEFAULT_WEEKS} weeks. Set "Subscribed from" to see earlier weeks.`
-            : `${period}.`}{" "}
-          Active subscriptions only. A subscription that was turned off is not
-          counted.
-        </Text>
-        <NewSubscriptionsChart weeks={weeks} />
+        <NewSubscriptionsChart weekly={weekly} />
       </Tile>
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={3}>
         <TallyTile

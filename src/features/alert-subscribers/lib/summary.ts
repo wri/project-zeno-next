@@ -1,9 +1,5 @@
 import type { Option } from "@/src/shared/lib/data-table";
-import {
-  daysBetweenIso,
-  shiftIsoDate,
-  todayIso,
-} from "@/src/shared/lib/iso-date";
+import { daysBetweenIso, todayIso } from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
 
 export const TOP_COUNTRIES = 5;
@@ -59,12 +55,28 @@ function median(values: readonly number[]): number {
 }
 
 /**
+ * The day the page counts to: the later of today and the newest start. A
+ * server clock a little ahead can date a start after the browser's today;
+ * taking the later day keeps every start on or before it, so no age is
+ * negative and no week is dropped.
+ */
+export function asOfDay(
+  subscriptions: readonly AlertSubscription[],
+  now: number
+): string {
+  return subscriptions.reduce(
+    (day, s) => (s.subscribedOn > day ? s.subscribedOn : day),
+    todayIso(now)
+  );
+}
+
+/**
  * Subscribers are counted by user ID. Ages count from the UTC day a
  * subscription started to `today`, also a UTC day.
  */
 export function summarize(
   subscriptions: readonly AlertSubscription[],
-  today: string = todayIso()
+  today: string
 ): SubscriptionSummary {
   const perSubscriber = new Map<string, number>();
   const internal = new Set<string>();
@@ -73,13 +85,7 @@ export function summarize(
     if (s.audience === "internal") internal.add(s.userId);
   }
   const subscribers = perSubscriber.size;
-  const startDays = subscriptions.map((s) => s.subscribedOn);
-  const startedSince = (days: number) => {
-    const first = shiftIsoDate(today, 1 - days);
-    return startDays.filter((day) => day >= first).length;
-  };
-  // A server clock a little ahead must not give a negative age.
-  const ages = startDays.map((day) => Math.max(0, daysBetweenIso(day, today)));
+  const ages = subscriptions.map((s) => daysBetweenIso(s.subscribedOn, today));
 
   return {
     subscriptions: subscriptions.length,
@@ -93,8 +99,8 @@ export function summarize(
       (max, n) => Math.max(max, n),
       0
     ),
-    newLast7Days: startedSince(7),
-    newLast30Days: startedSince(30),
+    newLast7Days: ages.filter((a) => a < 7).length,
+    newLast30Days: ages.filter((a) => a < 30).length,
     medianAgeDays: median(ages),
     oldestAgeDays: ages.reduce((max, n) => Math.max(max, n), 0),
     byDataset: tally(subscriptions.map((s) => s.dataset)),

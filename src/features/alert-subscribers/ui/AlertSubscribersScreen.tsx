@@ -16,7 +16,6 @@ import {
   type PageSize,
 } from "@/src/shared/lib/data-table";
 import { formatLoadedAt } from "@/src/shared/lib/format-date";
-import { todayIso } from "@/src/shared/lib/iso-date";
 import { countLabel, formatCount } from "@/src/shared/lib/number-format";
 import {
   EmptyState,
@@ -43,7 +42,7 @@ import {
   subscriptionsCsvFilename,
   subscriptionsToCsv,
 } from "../lib/subscriptions-csv";
-import { summarize } from "../lib/summary";
+import { asOfDay, summarize } from "../lib/summary";
 import { SubscriptionFiltersBar } from "./SubscriptionFiltersBar";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { SubscriptionSummaryTiles } from "./SubscriptionSummaryTiles";
@@ -68,17 +67,20 @@ export function AlertSubscribersScreen() {
     () => sortSubscriptions(filteredRows, sort),
     [filteredRows, sort]
   );
-  const summary = useMemo(() => summarize(filteredRows), [filteredRows]);
-  // The weeks run from "Subscribed from" (or the last few weeks) to today,
-  // or to the "Subscribed to" day when it is earlier.
-  const weeks = useMemo(() => {
-    const today = todayIso();
-    const { subscribedFrom: from, subscribedTo: to } = filters;
-    return newPerWeek(filteredRows, {
-      from,
-      until: to !== null && to < today ? to : today,
-    });
-  }, [filteredRows, filters]);
+  // One reference day from all loaded rows, so the figures and the chart
+  // agree and do not move as the filters change.
+  const today = useMemo(
+    () => asOfDay(subscriptions ?? [], list.dataUpdatedAt),
+    [subscriptions, list.dataUpdatedAt]
+  );
+  const summary = useMemo(
+    () => summarize(filteredRows, today),
+    [filteredRows, today]
+  );
+  const weekly = useMemo(
+    () => newPerWeek(filteredRows, filters, today),
+    [filteredRows, filters, today]
+  );
   // The choices come from the rows, so a value the backend adds is listed.
   const aoiTypeOptions = useMemo(
     () => optionsOf(subscriptions?.map((s) => s.aoiType) ?? []),
@@ -195,11 +197,7 @@ export function AlertSubscribersScreen() {
                   The figures below count the filtered subscriptions only.
                 </Text>
               )}
-              <SubscriptionSummaryTiles
-                summary={summary}
-                weeks={weeks}
-                lastWeeksOnly={filters.subscribedFrom === null}
-              />
+              <SubscriptionSummaryTiles summary={summary} weekly={weekly} />
             </>
           )}
           <ListStatusBar

@@ -5,7 +5,7 @@ import type { Sort } from "@/src/shared/lib/data-table";
 import { Link } from "@/src/shared/lib/router";
 import { SortHeader } from "@/src/shared/ui/data-table";
 import type { AlertSubscription } from "../model/alert-subscription";
-import { formatDay } from "../lib/format-day";
+import { formatDay, formatUtcTime } from "../lib/format-day";
 import type { SortKey } from "../lib/sort-subscriptions";
 
 const NONE = (
@@ -111,7 +111,7 @@ export function SubscriptionsTable({
                 <Table.Cell>{s.dataset.label}</Table.Cell>
                 <Table.Cell
                   fontVariantNumeric="tabular-nums"
-                  title={`${s.subscribedAt.slice(11, 16)} UTC`}
+                  title={formatUtcTime(s.subscribedAt)}
                 >
                   {formatDay(s.subscribedOn)}
                 </Table.Cell>
