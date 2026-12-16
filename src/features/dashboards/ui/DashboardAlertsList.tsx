@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Table } from "@chakra-ui/react";
+import { Box, Flex, Table } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
@@ -42,18 +42,15 @@ import {
   BodyCell,
   HeaderCell,
   Kpi,
+  NewBadge,
+  PeriodChips,
   type AlertsFailure,
 } from "./alertsListParts";
 import { ListPager, usePageFor } from "./ListPager";
-import { CustomPeriodPill, pillProps } from "./PeriodPills";
 
 export type { AlertsFailure } from "./alertsListParts";
 
 const PAGE_SIZE = 10;
-
-const PILLS = Object.keys(
-  ALERTS_CHIP_KEYS
-) as (keyof typeof ALERTS_CHIP_KEYS)[];
 
 const CONFIDENCES = Object.keys(TIERS) as AlertsConfidence[];
 
@@ -103,33 +100,6 @@ export type AlertsListView =
       anchor: string;
       failure?: AlertsFailure;
     };
-
-/** The design's NEW pill: red on a pale red ground, with a dot. */
-function NewBadge() {
-  const { t } = useTranslation();
-  return (
-    <Flex
-      as="span"
-      display="inline-flex"
-      align="center"
-      gap="4px"
-      px="6px"
-      py="2px"
-      rounded="full"
-      bg="#FEF2F2"
-      border="1px solid"
-      borderColor="#F8BABA"
-      color="#B91C1C"
-      fontFamily="mono"
-      fontSize="10px"
-      fontWeight="medium"
-      lineHeight="14px"
-    >
-      <Box as="span" boxSize="6px" rounded="full" bg="#B91C1C" aria-hidden />
-      {t("dashboards.alertsList.newBadge")}
-    </Flex>
-  );
-}
 
 /** The headline over the list: the new week and the 30 days to the latest alert date. */
 function Headline({ headline }: { headline: AlertsHeadline }) {
@@ -262,36 +232,14 @@ export default function DashboardAlertsList({
       headline={headline && <Headline headline={headline} />}
       toolbar={
         <>
-          {PILLS.map((value) => {
-            const selected = chip === value;
-            return (
-              <Button
-                key={value}
-                {...pillProps(selected)}
-                aria-pressed={selected}
-                disabled={!ready}
-                onClick={() => onChip(value)}
-              >
-                {value === "new-week" && selected && (
-                  <Box
-                    as="span"
-                    boxSize="6px"
-                    rounded="full"
-                    bg="white"
-                    aria-hidden
-                  />
-                )}
-                {t(ALERTS_CHIP_KEYS[value])}
-              </Button>
-            );
-          })}
-          <CustomPeriodPill
-            selected={chip === "custom"}
-            disabled={!ready}
-            custom={ready ? custom : undefined}
+          <PeriodChips
+            chip={chip}
+            presetKeys={ALERTS_CHIP_KEYS}
+            ready={ready}
+            custom={custom}
             bounds={ready ? sinceRange(view.anchor) : undefined}
-            onOpen={() => onChip("custom")}
-            onChange={onCustomChange}
+            onChip={onChip}
+            onCustomChange={onCustomChange}
           />
           <Box w="1px" h="20px" bg="#DDE2F5" aria-hidden />
           <Pill

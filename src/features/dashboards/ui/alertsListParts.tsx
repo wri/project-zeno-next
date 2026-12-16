@@ -4,13 +4,17 @@ import {
   useMessageText,
   useTranslation,
   type Message,
+  type MessageKey,
 } from "@/src/shared/lib/i18n";
+import type { DateRange } from "@/src/shared/lib/iso-date";
 import { isRetryable, type AlertsListError } from "../api/alerts";
+import { CustomPeriodPill, pillProps } from "./PeriodPills";
 
 /**
  * The parts the live alert lists share (the integrated alerts list and the
- * fire alerts list): the failure notice, the table's cells and a headline
- * figure. Each list composes them inside `AlertsListFrame`.
+ * fire alerts list): the failure notice, the period chips, the table's
+ * cells, the NEW badge and a headline figure. Each list composes them inside
+ * `AlertsListFrame`.
  */
 
 /** A failed fetch, as the pane words it. */
@@ -67,6 +71,70 @@ export function FailureNotice({
   );
 }
 
+/**
+ * The period chips of the toolbar: the presets in `presetKeys`' order, the
+ * first the new alerts (with the NEW dot while chosen), then Custom, its
+ * dates kept inside `bounds`. Held disabled until the first list arrives.
+ */
+export function PeriodChips<Preset extends string>({
+  chip,
+  presetKeys,
+  ready,
+  custom,
+  bounds,
+  onChip,
+  onCustomChange,
+}: {
+  chip: Preset | "custom";
+  /** Each preset chip's label, in the toolbar's order. */
+  presetKeys: Record<Preset, MessageKey>;
+  ready: boolean;
+  /** The committed custom range, once the Custom pill has been opened. */
+  custom?: DateRange;
+  /** The first and last day a custom range may cover, once a list has arrived. */
+  bounds?: DateRange;
+  onChip: (chip: Preset | "custom") => void;
+  onCustomChange: (range: DateRange) => void;
+}) {
+  const { t } = useTranslation();
+  const presets = Object.keys(presetKeys) as Preset[];
+  return (
+    <>
+      {presets.map((value, index) => {
+        const selected = chip === value;
+        return (
+          <Button
+            key={value}
+            {...pillProps(selected)}
+            aria-pressed={selected}
+            disabled={!ready}
+            onClick={() => onChip(value)}
+          >
+            {index === 0 && selected && (
+              <Box
+                as="span"
+                boxSize="6px"
+                rounded="full"
+                bg="white"
+                aria-hidden
+              />
+            )}
+            {t(presetKeys[value])}
+          </Button>
+        );
+      })}
+      <CustomPeriodPill
+        selected={chip === "custom"}
+        disabled={!ready}
+        custom={ready ? custom : undefined}
+        bounds={bounds}
+        onOpen={() => onChip("custom")}
+        onChange={onCustomChange}
+      />
+    </>
+  );
+}
+
 export function HeaderCell({
   children,
   numeric,
@@ -118,11 +186,38 @@ export function BodyCell({
   );
 }
 
+/** The design's NEW pill: red on a pale red ground, with a dot. */
+export function NewBadge() {
+  const { t } = useTranslation();
+  return (
+    <Flex
+      as="span"
+      display="inline-flex"
+      align="center"
+      gap="4px"
+      px="6px"
+      py="2px"
+      rounded="full"
+      bg="#FEF2F2"
+      border="1px solid"
+      borderColor="#F8BABA"
+      color="#B91C1C"
+      fontFamily="mono"
+      fontSize="10px"
+      fontWeight="medium"
+      lineHeight="14px"
+    >
+      <Box as="span" boxSize="6px" rounded="full" bg="#B91C1C" aria-hidden />
+      {t("dashboards.alertsList.newBadge")}
+    </Flex>
+  );
+}
+
 /**
  * One figure of a headline (the design's "KPI"): the figure large, already
  * formatted, what it counts beside it, and the period it covers in mono
- * beneath. The `new` tone is red with the NEW dot (the integrated alerts'
- * new week); `since` is the title blue.
+ * beneath. The `new` tone is red with the NEW dot (the new alerts);
+ * `since` is the title blue.
  */
 export function Kpi({
   name,
