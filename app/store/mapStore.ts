@@ -10,6 +10,7 @@ import {
   createSelectAnalysisSlice,
 } from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
+import type { MapViewport } from "@/app/utils/mapUrlState";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -26,12 +27,6 @@ import {
 interface SelectionMode {
   type: "Drawing" | "Uploading" | undefined;
   name?: string;
-}
-
-export interface MapViewport {
-  longitude: number;
-  latitude: number;
-  zoom: number;
 }
 
 interface MapSlice {

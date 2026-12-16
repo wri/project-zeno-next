@@ -74,11 +74,7 @@ function startSession(): UrlSession {
   const parsed = parseMapSearch(window.location.search);
   const { view, dates, layers, areas } = parsed.state;
   if (view) {
-    useMapStore.getState().setViewport({
-      latitude: view.latitude,
-      longitude: view.longitude,
-      zoom: view.zoom,
-    });
+    useMapStore.getState().setViewport(view);
   }
   if (dates) {
     useChatStore.getState().setDateRange({

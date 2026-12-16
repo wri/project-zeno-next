@@ -22,6 +22,8 @@
  * See "Proposal: Map workspace state in the URL".
  */
 
+import type { DateRange } from "@/src/shared/lib/iso-date";
+
 export const MAP_URL_VERSION = "1";
 
 /** The query parameters this module owns. */
@@ -50,14 +52,21 @@ export interface AreaRef {
   srcId: string;
 }
 
+/** Where the camera is. */
+export interface MapViewport {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+}
+
 export interface MapUrlState {
-  view?: { latitude: number; longitude: number; zoom: number };
+  view?: MapViewport;
   /** Undefined when the URL has no `layers`; empty for `layers=`. */
   layers?: LayerUrlEntry[];
   /** One entry for each area layer, newest first. */
   areas?: AreaRef[][];
   /** ISO dates. */
-  dates?: { start: string; end: string };
+  dates?: DateRange;
 }
 
 const KEY_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -76,6 +85,44 @@ function decodeValue(value: string): string | null {
   }
 }
 
+/** `start..end` as ISO dates, start not after end; null when it is not. */
+function parseDateRange(text: string): DateRange | null {
+  const [start, end, ...rest] = text.split("..");
+  return rest.length === 0 &&
+    ISO_DATE.test(start) &&
+    ISO_DATE.test(end) &&
+    start <= end
+    ? { start, end }
+    : null;
+}
+
+/** The decoded name of a `name=value` pair. */
+function paramName(pair: string): string | null {
+  const eq = pair.indexOf("=");
+  return decodeValue(eq < 0 ? pair : pair.slice(0, eq));
+}
+
+/**
+ * The comma list of a parameter: parsed items in order, at most
+ * MAX_URL_ITEMS; anything unreadable or past the cap goes to `dropped`.
+ */
+function parseList<T>(
+  text: string,
+  parseItem: (item: string) => T | null,
+  dropped: string[]
+): T[] {
+  const items: T[] = [];
+  for (const item of text.split(",").filter(Boolean)) {
+    const parsed = items.length < MAX_URL_ITEMS ? parseItem(item) : null;
+    if (parsed) items.push(parsed);
+    else dropped.push(decodeValue(item) ?? item);
+  }
+  return items;
+}
+
+const formatList = <T>(items: T[], formatItem: (item: T) => string) =>
+  items.slice(0, MAX_URL_ITEMS).map(formatItem).join(",");
+
 // ---------------------------------------------------------------------------
 // Layer parameters: the store holds typed values, the URL holds text.
 
@@ -93,10 +140,8 @@ function parseParam(name: string, text: string): LayerParamValue | null {
     return match ? [Number(match[1]), Number(match[2])] : null;
   }
   if (name === "dates") {
-    const [start, end, ...rest] = text.split("..");
-    return rest.length === 0 && ISO_DATE.test(start) && ISO_DATE.test(end)
-      ? [start, end]
-      : null;
+    const range = parseDateRange(text);
+    return range ? [range.start, range.end] : null;
   }
   if (name === "year" || name === "canopy") {
     return /^\d+$/.test(text) ? Number(text) : null;
@@ -167,7 +212,7 @@ function rawParams(search: string): Map<string, string> {
   for (const pair of search.replace(/^\?/, "").split("&")) {
     if (!pair) continue;
     const eq = pair.indexOf("=");
-    const name = decodeValue(eq < 0 ? pair : pair.slice(0, eq));
+    const name = paramName(pair);
     if (name && !params.has(name)) {
       params.set(name, eq < 0 ? "" : pair.slice(eq + 1));
     }
@@ -207,47 +252,22 @@ export function parseMapSearch(search: string): ParsedMapUrl {
 
   const layers = raw.get("layers");
   if (layers !== undefined) {
-    state.layers = [];
-    for (const item of layers.split(",").filter(Boolean)) {
-      const entry =
-        state.layers.length < MAX_URL_ITEMS ? parseLayer(item) : null;
-      if (entry) state.layers.push(entry);
-      else dropped.push(decodeValue(item) ?? item);
-    }
+    state.layers = parseList(layers, parseLayer, dropped);
   }
 
   const areas = raw.get("areas");
   if (areas !== undefined) {
-    state.areas = [];
-    for (const item of areas.split(",").filter(Boolean)) {
-      const refs = state.areas.length < MAX_URL_ITEMS ? parseArea(item) : null;
-      if (refs) state.areas.push(refs);
-      else dropped.push(decodeValue(item) ?? item);
-    }
+    state.areas = parseList(areas, parseArea, dropped);
   }
 
   const dates = raw.get("dates");
   if (dates !== undefined) {
-    const [start, end, ...rest] = dates.split("..");
-    if (
-      rest.length === 0 &&
-      ISO_DATE.test(start) &&
-      ISO_DATE.test(end) &&
-      start <= end
-    ) {
-      state.dates = { start, end };
-    } else {
-      dropped.push(`dates=${dates}`);
-    }
+    const range = parseDateRange(dates);
+    if (range) state.dates = range;
+    else dropped.push(`dates=${dates}`);
   }
 
   return { state, dropped };
-}
-
-/** Whether the query string holds any map state. */
-export function hasMapUrlState(search: string): boolean {
-  const raw = rawParams(search);
-  return MAP_URL_KEYS.some((key) => key !== "v" && raw.has(key));
 }
 
 const round = (value: number, digits: number) =>
@@ -263,21 +283,17 @@ export function writeMapSearch(search: string, state: MapUrlState): string {
     .split("&")
     .filter((pair) => {
       if (!pair) return false;
-      const eq = pair.indexOf("=");
-      const name = decodeValue(eq < 0 ? pair : pair.slice(0, eq));
-      return !(MAP_URL_KEYS as readonly string[]).includes(name ?? "");
+      return !(MAP_URL_KEYS as readonly string[]).includes(
+        paramName(pair) ?? ""
+      );
     });
 
   const owned: string[] = [];
   if (state.layers !== undefined) {
-    owned.push(
-      `layers=${state.layers.slice(0, MAX_URL_ITEMS).map(formatLayer).join(",")}`
-    );
+    owned.push(`layers=${formatList(state.layers, formatLayer)}`);
   }
   if (state.areas !== undefined && state.areas.length > 0) {
-    owned.push(
-      `areas=${state.areas.slice(0, MAX_URL_ITEMS).map(formatArea).join(",")}`
-    );
+    owned.push(`areas=${formatList(state.areas, formatArea)}`);
   }
   if (state.dates) {
     owned.push(`dates=${state.dates.start}..${state.dates.end}`);

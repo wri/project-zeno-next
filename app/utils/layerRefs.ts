@@ -19,8 +19,6 @@ import {
 import type { LayerParamValue, LayerRef } from "@/app/utils/mapUrlState";
 import { apiFetch } from "@/src/shared/api/api-client";
 
-export type { LayerRef } from "@/app/utils/mapUrlState";
-
 const DATASET_ID_BY_LAYER_KEY: Readonly<Record<string, number>> =
   Object.fromEntries(
     DATASET_CARDS.map((card) => [card.layerKey, card.dataset_id])

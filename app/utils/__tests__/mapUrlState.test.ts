@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  hasMapUrlState,
   mapParamsOf,
   MAX_URL_ITEMS,
   parseMapSearch,
@@ -136,6 +135,13 @@ describe("parseMapSearch", () => {
     ]);
   });
 
+  it("drops a layer dates parameter whose start is after its end", () => {
+    const parsed = parseMapSearch("?layers=a;dates=2022-01-01..2018-01-01,b");
+
+    expect(parsed.state.layers).toEqual([{ key: "b", params: {} }]);
+    expect(parsed.dropped).toEqual(["a;dates=2022-01-01..2018-01-01"]);
+  });
+
   it("reads area sources in lower case", () => {
     expect(parseMapSearch("?areas=GADM:BRA").state.areas).toEqual([
       [{ source: "gadm", srcId: "BRA" }],
@@ -144,11 +150,6 @@ describe("parseMapSearch", () => {
 });
 
 describe("helpers", () => {
-  it("hasMapUrlState ignores a bare version", () => {
-    expect(hasMapUrlState("?v=1")).toBe(false);
-    expect(hasMapUrlState("?ff=x&view=1,2,3")).toBe(true);
-  });
-
   it("mapParamsOf keeps only the map parameters, as written", () => {
     expect(
       mapParamsOf("?prompt=hi&layers=tcl;canopy=30&ff=x&areas=a:b+c:d&v=1")
