@@ -171,6 +171,8 @@
   "dashboards.alertsMenu.get": "获取预警",
   "dashboards.alertsMenu.get.label": "获取{area}的预警",
   "dashboards.alertsMenu.on.title": "{area}的预警已开启",
+  "dashboards.alertsMenu.integrated.on.title": "{area}的综合预警已开启",
+  "dashboards.alertsMenu.fires.on.title": "{area}的火灾预警已开启",
   "dashboards.alertsMenu.on.manage": "管理订阅",
   "dashboards.alertsMenu.undo": "撤销",
   "dashboards.alertsMenu.title": "{area}的预警",

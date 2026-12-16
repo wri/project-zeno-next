@@ -171,6 +171,8 @@
   "dashboards.alertsMenu.get": "Recibir alertas",
   "dashboards.alertsMenu.get.label": "Recibir alertas para {area}",
   "dashboards.alertsMenu.on.title": "Alertas activadas para {area}",
+  "dashboards.alertsMenu.integrated.on.title": "Alertas integradas activadas para {area}",
+  "dashboards.alertsMenu.fires.on.title": "Alertas de incendios activadas para {area}",
   "dashboards.alertsMenu.on.manage": "Gestionar suscripciones",
   "dashboards.alertsMenu.undo": "Deshacer",
   "dashboards.alertsMenu.title": "Alertas para {area}",

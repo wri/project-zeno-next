@@ -27,7 +27,7 @@ import {
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import type { Dashboard, SubscriptionDataset } from "../api/schemas";
@@ -50,6 +50,12 @@ const ALERTS_TINT = "#F0F4FF";
 // Marks the template requests this menu sends, so it can tell its own add
 // apart from the banner's and the cards'.
 const MENU_SOURCE = "alerts-menu";
+
+// With the Fires row, the toast that confirms an email names its dataset.
+const ON_TITLE = {
+  integrated_alerts: "dashboards.alertsMenu.integrated.on.title",
+  viirs: "dashboards.alertsMenu.fires.on.title",
+} satisfies Record<SubscriptionDataset, MessageKey>;
 
 /**
  * The header's alerts button and its popover with the email switch for the
@@ -105,9 +111,12 @@ export default function DashboardAlertsMenu({
   }
 
   function confirmAlertsOn(dataset: SubscriptionDataset) {
+    const titleKey = withFires
+      ? ON_TITLE[dataset]
+      : "dashboards.alertsMenu.on.title";
     toaster.create({
       type: "success",
-      title: t("dashboards.alertsMenu.on.title", { area: areaName }),
+      title: t(titleKey, { area: areaName }),
       description: (
         <ChakraLink asChild color="primary.600" textDecoration="underline">
           <Link href="/subscriptions">

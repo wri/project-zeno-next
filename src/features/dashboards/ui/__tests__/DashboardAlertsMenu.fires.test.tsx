@@ -245,6 +245,26 @@ describe("DashboardAlertsMenu with Fires alerts", () => {
     expect(server.email).toBe(true);
   });
 
+  it.each([
+    ["Integrated alerts", "viirs", "Integrated alerts on for Paraná, Brazil"],
+    ["Fires", "viirs", "Fire alerts on for Paraná, Brazil"],
+    ["Email alerts", "", "Alerts on for Paraná, Brazil"],
+  ])(
+    "confirms the %s switch (flags: '%s') with the toast %s",
+    async (name, flags, title) => {
+      renderMenu({}, flags);
+      open();
+
+      fireEvent.click(await screen.findByRole("checkbox", { name }));
+
+      await waitFor(() =>
+        expect(toaster.create).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "success", title })
+        )
+      );
+    }
+  );
+
   it("locks Fires with the reason when the dashboard has no fires chart or map", async () => {
     renderMenu({ firesEligible: false });
     open();

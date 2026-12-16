@@ -171,6 +171,8 @@
   "dashboards.alertsMenu.get": "Get alerts",
   "dashboards.alertsMenu.get.label": "Get alerts for {area}",
   "dashboards.alertsMenu.on.title": "Alerts on for {area}",
+  "dashboards.alertsMenu.integrated.on.title": "Integrated alerts on for {area}",
+  "dashboards.alertsMenu.fires.on.title": "Fire alerts on for {area}",
   "dashboards.alertsMenu.on.manage": "Manage subscriptions",
   "dashboards.alertsMenu.undo": "Undo",
   "dashboards.alertsMenu.title": "Alerts for {area}",

@@ -171,6 +171,8 @@
   "dashboards.alertsMenu.get": "Dapatkan peringatan",
   "dashboards.alertsMenu.get.label": "Dapatkan peringatan untuk {area}",
   "dashboards.alertsMenu.on.title": "Peringatan aktif untuk {area}",
+  "dashboards.alertsMenu.integrated.on.title": "Peringatan terpadu aktif untuk {area}",
+  "dashboards.alertsMenu.fires.on.title": "Peringatan kebakaran aktif untuk {area}",
   "dashboards.alertsMenu.on.manage": "Kelola langganan",
   "dashboards.alertsMenu.undo": "Urungkan",
   "dashboards.alertsMenu.title": "Peringatan untuk {area}",
