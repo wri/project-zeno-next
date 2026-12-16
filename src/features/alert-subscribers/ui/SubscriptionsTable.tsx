@@ -5,6 +5,7 @@ import type { Sort } from "@/src/shared/lib/data-table";
 import { Link } from "@/src/shared/lib/router";
 import { SortHeader } from "@/src/shared/ui/data-table";
 import type { AlertSubscription } from "../model/alert-subscription";
+import { formatDay } from "../lib/format-day";
 import type { SortKey } from "../lib/sort-subscriptions";
 
 const NONE = (
@@ -57,6 +58,12 @@ export function SubscriptionsTable({
               sort={sort}
               onSort={onSort}
             />
+            <SortHeader
+              label="Subscribed"
+              sortKey="subscribed"
+              sort={sort}
+              onSort={onSort}
+            />
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -102,6 +109,12 @@ export function SubscriptionsTable({
                 </Table.Cell>
                 <Table.Cell>{s.country?.value ?? NONE}</Table.Cell>
                 <Table.Cell>{s.dataset.label}</Table.Cell>
+                <Table.Cell
+                  fontVariantNumeric="tabular-nums"
+                  title={`${s.subscribedAt.slice(11, 16)} UTC`}
+                >
+                  {formatDay(s.subscribedOn)}
+                </Table.Cell>
               </Table.Row>
             );
           })}

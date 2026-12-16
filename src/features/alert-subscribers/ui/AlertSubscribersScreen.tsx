@@ -16,6 +16,7 @@ import {
   type PageSize,
 } from "@/src/shared/lib/data-table";
 import { formatLoadedAt } from "@/src/shared/lib/format-date";
+import { todayIso } from "@/src/shared/lib/iso-date";
 import { countLabel, formatCount } from "@/src/shared/lib/number-format";
 import {
   EmptyState,
@@ -31,8 +32,10 @@ import {
   optionsOf,
   type SubscriptionFilters,
 } from "../lib/filter-subscriptions";
+import { newPerWeek } from "../lib/new-per-week";
 import {
   DEFAULT_SORT,
+  firstDirection,
   sortSubscriptions,
   type SortKey,
 } from "../lib/sort-subscriptions";
@@ -66,6 +69,15 @@ export function AlertSubscribersScreen() {
     [filteredRows, sort]
   );
   const summary = useMemo(() => summarize(filteredRows), [filteredRows]);
+  // The weeks run to today, or to the "Subscribed to" day when it is earlier.
+  const weeks = useMemo(() => {
+    const today = todayIso();
+    const { subscribedFrom: from, subscribedTo: to } = filters;
+    return newPerWeek(filteredRows, {
+      from,
+      until: to !== null && to < today ? to : today,
+    });
+  }, [filteredRows, filters]);
   // The choices come from the rows, so a value the backend adds is listed.
   const aoiTypeOptions = useMemo(
     () => optionsOf(subscriptions?.map((s) => s.aoiType) ?? []),
@@ -88,7 +100,7 @@ export function AlertSubscribersScreen() {
   };
   const clearFilters = () => updateFilters(NO_FILTERS);
   const sortBy = (key: SortKey) => {
-    setSort((s) => nextSort(s, key));
+    setSort((s) => nextSort(s, key, firstDirection(key)));
     setPage(1);
   };
   const changePageSize = (size: PageSize) => {
@@ -182,7 +194,7 @@ export function AlertSubscribersScreen() {
                   The figures below count the filtered subscriptions only.
                 </Text>
               )}
-              <SubscriptionSummaryTiles summary={summary} />
+              <SubscriptionSummaryTiles summary={summary} weeks={weeks} />
             </>
           )}
           <ListStatusBar

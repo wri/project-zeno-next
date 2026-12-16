@@ -14,6 +14,7 @@ export const wireRow = (
   aoi_type: "admin",
   aoi_id: "BRA.1.2_1",
   dataset: "integrated_alerts",
+  created_at: "2026-11-20T14:03:11",
   ...overrides,
 });
 

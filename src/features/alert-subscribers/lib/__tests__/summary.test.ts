@@ -12,6 +12,10 @@ describe("summarize", () => {
       dashboards: 0,
       averagePerSubscriber: 0,
       maxPerSubscriber: 0,
+      newLast7Days: 0,
+      newLast30Days: 0,
+      medianAgeDays: 0,
+      oldestAgeDays: 0,
       byDataset: [],
       byAoiType: [],
       topCountries: [],
@@ -89,5 +93,43 @@ describe("summarize", () => {
       { value: "COD", label: "COD", count: 1 },
       { value: "COL", label: "COL", count: 1 },
     ]);
+  });
+
+  it("counts new subscriptions and their age in UTC days to today", () => {
+    const started = (id: string, createdAt: string) =>
+      subscription(id, { created_at: createdAt });
+    const summary = summarize(
+      [
+        started("1", "2026-12-16T08:00:00"), // today: 0 days
+        started("2", "2026-12-10T23:59:59"), // 6 days: the 7th day back
+        started("3", "2026-12-09T12:00:00"), // 7 days
+        started("4", "2026-11-17T00:00:00"), // 29 days: the 30th day back
+        started("5", "2026-11-16T00:00:00"), // 30 days
+        started("6", "2026-11-04T10:00:00"), // 42 days
+      ],
+      "2026-12-16"
+    );
+    expect(summary).toMatchObject({
+      newLast7Days: 2,
+      newLast30Days: 4,
+      // The middle two of 0, 6, 7, 29, 30, 42.
+      medianAgeDays: 18,
+      oldestAgeDays: 42,
+    });
+  });
+
+  it("takes the middle age of an odd count, and no negative age", () => {
+    const summary = summarize(
+      [
+        // A day ahead of today, as from a server clock a little fast.
+        subscription("1", { created_at: "2026-12-17T00:00:10" }),
+        subscription("2", { created_at: "2026-12-13T00:00:00" }),
+        subscription("3", { created_at: "2026-12-01T00:00:00" }),
+      ],
+      "2026-12-16"
+    );
+    expect(summary.medianAgeDays).toBe(3);
+    expect(summary.oldestAgeDays).toBe(15);
+    expect(summary.newLast7Days).toBe(2);
   });
 });

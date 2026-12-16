@@ -17,6 +17,18 @@ const AOI_TYPE_LABELS = new Map([
 
 const DATASET_LABELS = new Map([["integrated_alerts", "Integrated alerts"]]);
 
+// Ends in "Z" or an offset such as "+02:00".
+const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * A backend timestamp as an ISO UTC instant. One with no zone is UTC, which
+ * `new Date` alone would read as the browser's local time.
+ */
+const utcInstant = (timestamp: string) =>
+  new Date(
+    HAS_ZONE.test(timestamp) ? timestamp : `${timestamp}Z`
+  ).toISOString();
+
 const labelled = (
   labels: ReadonlyMap<string, string>,
   value: string
@@ -25,6 +37,7 @@ const labelled = (
 export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
   const code =
     row.aoi_type === "admin" ? gadmCountryCode(row.aoi_id) : undefined;
+  const subscribedAt = utcInstant(row.created_at);
   return {
     id: row.subscription_id,
     dashboardId: row.dashboard_id,
@@ -35,5 +48,7 @@ export function toAlertSubscription(row: AdminSubscription): AlertSubscription {
     aoiId: row.aoi_id,
     ...(code ? { country: { value: code, label: code } } : {}),
     dataset: labelled(DATASET_LABELS, row.dataset),
+    subscribedAt,
+    subscribedOn: subscribedAt.slice(0, 10),
   };
 }

@@ -13,6 +13,7 @@ describe("toAlertSubscription", () => {
         aoi_type: "admin",
         aoi_id: "BRA.1.2_1",
         dataset: "integrated_alerts",
+        created_at: "2026-11-20T14:03:11.123456",
       })
     ).toEqual({
       id: "9f0c",
@@ -24,7 +25,23 @@ describe("toAlertSubscription", () => {
       aoiId: "BRA.1.2_1",
       country: { value: "BRA", label: "BRA" },
       dataset: { value: "integrated_alerts", label: "Integrated alerts" },
+      subscribedAt: "2026-11-20T14:03:11.123Z",
+      subscribedOn: "2026-11-20",
     });
+  });
+
+  it.each([
+    // The backend sends UTC with no zone: not the browser's local time.
+    ["2026-11-20T23:59:59", "2026-11-20T23:59:59.000Z", "2026-11-20"],
+    ["2026-11-20T00:00:00", "2026-11-20T00:00:00.000Z", "2026-11-20"],
+    ["2026-11-20T14:03:11Z", "2026-11-20T14:03:11.000Z", "2026-11-20"],
+    // A zone, if the backend adds one, moves the instant to UTC.
+    ["2026-11-21T01:30:00+02:00", "2026-11-20T23:30:00.000Z", "2026-11-20"],
+    ["2026-11-20T22:30:00-0300", "2026-11-21T01:30:00.000Z", "2026-11-21"],
+  ])("reads created_at %s as %s", (createdAt, at, on) => {
+    const s = toAlertSubscription(wireRow("a", { created_at: createdAt }));
+    expect(s.subscribedAt).toBe(at);
+    expect(s.subscribedOn).toBe(on);
   });
 
   it.each([

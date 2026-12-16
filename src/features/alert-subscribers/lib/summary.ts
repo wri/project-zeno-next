@@ -1,4 +1,9 @@
 import type { Option } from "@/src/shared/lib/data-table";
+import {
+  daysBetweenIso,
+  shiftIsoDate,
+  todayIso,
+} from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
 
 export const TOP_COUNTRIES = 5;
@@ -18,6 +23,12 @@ export interface SubscriptionSummary {
   /** Subscriptions per subscriber: 0 when there are none. */
   averagePerSubscriber: number;
   maxPerSubscriber: number;
+  /** Started in the last 7 or 30 days, today included. */
+  newLast7Days: number;
+  newLast30Days: number;
+  /** Days since the start, in whole UTC days: 0 when there are none. */
+  medianAgeDays: number;
+  oldestAgeDays: number;
   byDataset: Tally[];
   byAoiType: Tally[];
   /** The countries of administrative areas, the five with most subscriptions. */
@@ -37,9 +48,23 @@ function tally(values: readonly Option[]): Tally[] {
   );
 }
 
-/** Subscribers are counted by user ID. */
+/** The middle value, or the mean of the two middle values; 0 for none. */
+function median(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * Subscribers are counted by user ID. Ages count from the UTC day a
+ * subscription started to `today`, also a UTC day.
+ */
 export function summarize(
-  subscriptions: readonly AlertSubscription[]
+  subscriptions: readonly AlertSubscription[],
+  today: string = todayIso()
 ): SubscriptionSummary {
   const perSubscriber = new Map<string, number>();
   const internal = new Set<string>();
@@ -48,6 +73,13 @@ export function summarize(
     if (s.audience === "internal") internal.add(s.userId);
   }
   const subscribers = perSubscriber.size;
+  const startDays = subscriptions.map((s) => s.subscribedOn);
+  const startedSince = (days: number) => {
+    const first = shiftIsoDate(today, 1 - days);
+    return startDays.filter((day) => day >= first).length;
+  };
+  // A server clock a little ahead must not give a negative age.
+  const ages = startDays.map((day) => Math.max(0, daysBetweenIso(day, today)));
 
   return {
     subscriptions: subscriptions.length,
@@ -61,6 +93,10 @@ export function summarize(
       (max, n) => Math.max(max, n),
       0
     ),
+    newLast7Days: startedSince(7),
+    newLast30Days: startedSince(30),
+    medianAgeDays: median(ages),
+    oldestAgeDays: ages.reduce((max, n) => Math.max(max, n), 0),
     byDataset: tally(subscriptions.map((s) => s.dataset)),
     byAoiType: tally(subscriptions.map((s) => s.aoiType)),
     topCountries: tally(subscriptions.flatMap((s) => s.country ?? [])).slice(
