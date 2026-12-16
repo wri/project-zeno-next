@@ -12,7 +12,7 @@ import {
   resolveLayerRefs,
   type ResolvedLayer,
 } from "@/app/utils/layerRefs";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 const TCL: ResolvedLayer = {
   key: "tcl",

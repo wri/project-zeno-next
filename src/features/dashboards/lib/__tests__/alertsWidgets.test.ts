@@ -106,24 +106,35 @@ describe("alertsWidgetSpec", () => {
   });
 
   it.each([
-    ["gadm", "BRA", "country", { kind: "gadm", gadmId: "BRA" }],
-    ["gadm", "BRA.16_1", "state-province", { kind: "gadm", gadmId: "BRA.16" }],
+    ["gadm", "BRA", "country", { type: "admin", id: "BRA" }],
+    ["gadm", "BRA.16_1", "state-province", { type: "admin", id: "BRA.16" }],
     [
       "gadm",
       "BRA.16.137_2",
       "district-county",
-      { kind: "gadm", gadmId: "BRA.16.137" },
+      { type: "admin", id: "BRA.16.137" },
     ],
     [
       "gadm",
       "BRA.16.137.1_1",
       "municipality",
-      { kind: "gadm", gadmId: "BRA.16.137.1" },
+      { type: "admin", id: "BRA.16.137.1" },
     ],
-    ["kba", "12345", "key-biodiversity-area", undefined],
-    ["wdpa", "555", "protected-area", undefined],
-    ["landmark", "88", "indigenous-and-community-land", undefined],
-    ["custom", "a1b2", "custom-area", { kind: "custom", customAreaId: "a1b2" }],
+    [
+      "kba",
+      "12345",
+      "key-biodiversity-area",
+      { type: "key_biodiversity_area", id: "12345" },
+    ],
+    ["wdpa", "555", "protected-area", { type: "protected_area", id: "555" }],
+    [
+      "landmark",
+      "BRA1038",
+      "indigenous-and-community-land",
+      { type: "indigenous_land", id: "BRA1038" },
+    ],
+    ["custom", "a1b2", "custom-area", { type: "custom_aoi", id: "a1b2" }],
+    ["logging", "77", "logging-concession", undefined],
   ])(
     "names a %s %s (%s) as the points API's area %j",
     (source, srcId, subtype, pointsArea) => {

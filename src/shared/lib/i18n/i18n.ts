@@ -38,6 +38,14 @@ export const i18n = createI18n();
  */
 export const englishT = i18n.getFixedT("en");
 
+/**
+ * A `Message` in the language on show, for code outside React (model
+ * helpers); a component uses `useMessageText`, which re-renders on a switch.
+ */
+export function messageText(message: Message): string {
+  return i18n.t(message.key, message.values);
+}
+
 /** A `Message` in English: `englishT` for code that holds one. */
 export function englishText(message: Message): string {
   return englishT(message.key, message.values);

@@ -2,18 +2,14 @@ import useMapStore from "@/app/store/mapStore";
 import {
   DATASET_CARD_BY_ID,
   NET_FLUX_FEATURE_FLAG,
-  TREE_COVER_LOSS_DATASET_ID,
 } from "@/app/constants/datasets";
 import { datasetCardLayers } from "@/app/utils/datasetCardLayerContext";
+import { getDefaultDatasetId } from "@/app/utils/defaultMapLayers";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags/use-feature-flag";
-
-const LGMS_NET_FLUX_DATASET_ID = 12;
 
 /** The dataset an empty map starts with. */
 export function useDefaultDatasetId(): number {
-  const isNetFlux = useFeatureFlag(NET_FLUX_FEATURE_FLAG);
-  // NOTE: This is super custom code for ff=net-flux. We should remove asap.
-  return isNetFlux ? LGMS_NET_FLUX_DATASET_ID : TREE_COVER_LOSS_DATASET_ID;
+  return getDefaultDatasetId(useFeatureFlag(NET_FLUX_FEATURE_FLAG));
 }
 
 /**

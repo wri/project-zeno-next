@@ -4,7 +4,7 @@
  * exportToAI must fall back to document.execCommand("copy"). Components use
  * Chakra's useClipboard; the no-restricted-properties lint rule guards them.
  */
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { exportToAI } from "@/app/utils/exportToAI";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

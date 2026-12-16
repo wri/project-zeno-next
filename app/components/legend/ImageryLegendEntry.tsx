@@ -32,10 +32,31 @@ import { ParamChip } from "@/src/shared/ui/ParamChip";
 import {
   CAPTURE_STATUS_COPY,
   ImageryFilterPopover,
+  PlanetMonthPopover,
   SceneThumbnail,
   type Sentinel2Request,
 } from "@/src/features/imagery";
 import { previewSentinel2 } from "@/app/store/sentinel2Captures";
+import { i18n, useMessageText, useTranslation } from "@/src/shared/lib/i18n";
+
+// The chip row's Edit link, the trigger of both imagery Edit popovers. A plain
+// element, not a component: Popover.Trigger asChild clones it and merges its ref.
+function editButton(ariaLabel: string) {
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      h="20px"
+      px={1}
+      fontSize="xs"
+      color="primary.500"
+      textDecoration="underline"
+      aria-label={ariaLabel}
+    >
+      {i18n.t("legend.imagery.edit")}
+    </Button>
+  );
+}
 
 /**
  * The "Satellite Imagery" legend section: one entry grouping every Sentinel-2
@@ -66,10 +87,12 @@ export function ImageryLegendEntry(
     updating,
     thumbnailUrl,
     sentinel2,
+    planet,
     onLayerAction,
     expanded = false,
     onToggleExpand,
   } = props;
+  const { t } = useTranslation();
 
   const requestImagery = (request: Sentinel2Request) =>
     onLayerAction({ action: "imagery-request", payload: { request } });
@@ -141,7 +164,7 @@ export function ImageryLegendEntry(
               color="#23271A"
               textTransform="uppercase"
             >
-              Imagery
+              {t("legend.imagery.badge")}
             </Text>
           </Flex>
         </Flex>
@@ -159,12 +182,19 @@ export function ImageryLegendEntry(
         >
           {metadata ? (
             <ImageryInfoDialog metadata={metadata} imageDate={imageDate}>
-              <IconButton aria-label={`About ${metadata.title}`}>
+              <IconButton
+                aria-label={t("infoTooltip.about", { about: metadata.title })}
+              >
                 <InfoIcon />
               </IconButton>
             </ImageryInfoDialog>
           ) : (
-            info && <LayerInfoButton info={info} label={`About ${title}`} />
+            info && (
+              <LayerInfoButton
+                info={info}
+                label={t("infoTooltip.about", { about: title })}
+              />
+            )
           )}
           <OpacityControl
             value={opacity}
@@ -175,12 +205,14 @@ export function ImageryLegendEntry(
               })
             }
           >
-            <IconButton>
+            <IconButton
+              aria-label={t("dashboards.map.contextOpacity", { layer: title })}
+            >
               <CircleHalfIcon />
             </IconButton>
           </OpacityControl>
           <IconButton
-            aria-label="Remove satellite imagery"
+            aria-label={t("legend.imagery.remove")}
             onClick={() => onLayerAction({ action: "remove", payload: { id } })}
           >
             <XIcon />
@@ -207,7 +239,7 @@ export function ImageryLegendEntry(
                   {subtitle}
                 </Text>
               </Flex>
-              {(params.length > 0 || sentinel2) && (
+              {(params.length > 0 || sentinel2 || planet) && (
                 <Flex gap={1} flexWrap="wrap" alignItems="center">
                   {params.map((p) => (
                     <ParamChip
@@ -225,19 +257,21 @@ export function ImageryLegendEntry(
                       onApply={requestImagery}
                       preview={previewSentinel2}
                     >
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        h="20px"
-                        px={1}
-                        fontSize="xs"
-                        color="primary.500"
-                        textDecoration="underline"
-                        aria-label="Edit imagery date, window and cloud cover"
-                      >
-                        Edit
-                      </Button>
+                      {editButton(t("legend.imagery.edit.sentinel2"))}
                     </ImageryFilterPopover>
+                  )}
+                  {planet && (
+                    <PlanetMonthPopover
+                      month={planet.month}
+                      onApply={(month) =>
+                        onLayerAction({
+                          action: "imagery-planet-month",
+                          payload: { id: planet.layerId, month },
+                        })
+                      }
+                    >
+                      {editButton(t("legend.imagery.edit.planet"))}
+                    </PlanetMonthPopover>
                   )}
                 </Flex>
               )}
@@ -253,9 +287,11 @@ export function ImageryLegendEntry(
                     onClick={() => setCapturesOpen((prev) => !prev)}
                     role="button"
                     aria-expanded={capturesOpen}
-                    aria-label={
-                      capturesOpen ? "Collapse captures" : "Expand captures"
-                    }
+                    aria-label={t(
+                      capturesOpen
+                        ? "legend.imagery.captures.collapse"
+                        : "legend.imagery.captures.expand"
+                    )}
                   >
                     <Flex alignItems="center" gap={1}>
                       <ArrowBendDownRightIcon
@@ -263,9 +299,10 @@ export function ImageryLegendEntry(
                         color="var(--chakra-colors-fg-muted)"
                       />
                       <Text fontFamily="mono" fontSize="10px" color="#737C94">
-                        {captures.length} capture
-                        {captures.length === 1 ? "" : "s"} · {areaCount} area
-                        {areaCount === 1 ? "" : "s"}
+                        {t("legend.imagery.captures.summary", {
+                          captures: captures.length,
+                          areas: areaCount,
+                        })}
                       </Text>
                     </Flex>
                     <Box
@@ -296,7 +333,7 @@ export function ImageryLegendEntry(
                         }}
                         size="sm"
                         colorPalette="primary"
-                        aria-label="Capture shown on the map"
+                        aria-label={t("legend.imagery.captures.shown")}
                         display="flex"
                         flexDir="column"
                         gap="10px"
@@ -349,6 +386,7 @@ function CaptureRow({
   capture: ImageryLegendCapture;
   onLayerAction: LayerActionHandler;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex alignItems="center" gap={2} w="100%" pl={2}>
       <RadioGroup.Item
@@ -369,52 +407,38 @@ function CaptureRow({
             size={24}
           />
           <Flex flexDir="column" gap="2px" minW={0}>
+            {/* Only the weight marks the capture on the map: the others are
+                choices, not disabled, so they keep a 4.5:1 contrast. */}
             <Text
               fontSize="xs"
               fontWeight={capture.live ? "semibold" : "normal"}
-              color={capture.live ? "#3A4048" : "#737C94"}
+              color="neutral.600"
               truncate
             >
               {capture.dateLabel}
             </Text>
-            {capture.metaLabel && (
-              <Text fontFamily="mono" fontSize="10px" color="#737C94" truncate>
-                {capture.metaLabel}
-              </Text>
-            )}
+            <Text
+              fontFamily="mono"
+              fontSize="10px"
+              color="neutral.500"
+              truncate
+            >
+              {capture.metaLabel}
+            </Text>
           </Flex>
         </Flex>
-        <Flex gap={2} alignItems="center" flexShrink={0}>
-          {capture.live && (
-            <Flex
-              h="16px"
-              px="4px"
-              alignItems="center"
-              rounded="4px"
-              bg="#F0F4FF"
-            >
-              <Text
-                fontFamily="mono"
-                fontSize="8px"
-                fontWeight="bold"
-                letterSpacing="0.08px"
-                color="#21509A"
-              >
-                LIVE
-              </Text>
-            </Flex>
-          )}
-          <RadioGroup.ItemIndicator />
-        </Flex>
+        <RadioGroup.ItemIndicator flexShrink={0} />
       </RadioGroup.Item>
       <IconButton
         variant="ghost"
         size="2xs"
-        minW={5}
-        h={5}
+        minW={6}
+        h={6}
         flexShrink={0}
-        color="#737C94"
-        aria-label={`Remove the ${capture.dateLabel} capture`}
+        color="neutral.500"
+        aria-label={t("legend.imagery.captures.remove", {
+          date: capture.dateLabel,
+        })}
         onClick={() =>
           onLayerAction({
             action: "imagery-remove",
@@ -422,7 +446,7 @@ function CaptureRow({
           })
         }
       >
-        <XIcon size={12} />
+        <XIcon size={14} />
       </IconButton>
     </Flex>
   );
@@ -441,6 +465,7 @@ function ImageryThumbnail(props: {
   captioned?: boolean;
 }) {
   const { src, thumbnail, size, captioned } = props;
+  const { t } = useTranslation();
 
   return (
     <Box
@@ -474,8 +499,9 @@ function ImageryThumbnail(props: {
             fontSize="6px"
             color="white"
             letterSpacing="0.03px"
+            textTransform="uppercase"
           >
-            IMAGERY
+            {t("legend.imagery.badge")}
           </Text>
         </Flex>
       )}
@@ -488,6 +514,8 @@ function ImageryThumbnail(props: {
  * while the browser searches the scenes of a client-rendered capture.
  */
 function UpdatingBody({ searching = false }: { searching?: boolean }) {
+  const { t } = useTranslation();
+  const text = useMessageText();
   return (
     <Flex flexDir="column" gap={2} pt={2} pr={4}>
       <Flex gap={2} alignItems="center" pl={3}>
@@ -501,7 +529,9 @@ function UpdatingBody({ searching = false }: { searching?: boolean }) {
           flexShrink={0}
         />
         <Text fontSize="xs" color="#737C94">
-          {searching ? CAPTURE_STATUS_COPY.searching.panel : "Updating mosaic…"}
+          {searching
+            ? text(CAPTURE_STATUS_COPY.searching.panel)
+            : t("legend.imagery.updating")}
         </Text>
       </Flex>
       <Flex
@@ -514,7 +544,7 @@ function UpdatingBody({ searching = false }: { searching?: boolean }) {
       >
         <Spinner size="xs" color="#737C94" />
         <Text fontSize="10px" color="#3A4048">
-          Fetching new imagery for this view…
+          {t("legend.imagery.fetching")}
         </Text>
       </Flex>
     </Flex>

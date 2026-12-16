@@ -1,4 +1,4 @@
-import type { LayerId } from "@/app/types/map";
+import type { LayerId } from "@/src/entities/map";
 import {
   toAreaSelection,
   type SelectionMetadata,

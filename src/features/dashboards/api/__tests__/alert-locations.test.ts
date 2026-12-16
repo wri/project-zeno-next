@@ -18,7 +18,7 @@ const FILE_URL =
   "https://results.s3.amazonaws.com/integrated_alerts_points_export/v20261101/x.csv?X-Amz-Signature=abc";
 
 const request: AlertLocationsRequest = {
-  area: { kind: "gadm", gadmId: "BRA.16.137" },
+  area: { type: "admin", id: "BRA.16.137" },
   range: { start: "2026-10-10", end: "2026-10-16" },
   confidence: "all",
   landFilter: "any",
@@ -145,14 +145,22 @@ describe("prepareAlertLocations", () => {
     fetchMock.mockResolvedValueOnce(created()).mockResolvedValueOnce(saved());
     await run({
       area: {
-        kind: "custom",
-        customAreaId: "0b6f1c2e-7d4a-4f1e-9c3b-2a5d8e9f0a1b",
+        type: "custom_aoi",
+        id: "0b6f1c2e-7d4a-4f1e-9c3b-2a5d8e9f0a1b",
       },
     });
     expect(sentBody().aoi).toEqual({
       type: "custom_aoi",
       ids: ["0b6f1c2e-7d4a-4f1e-9c3b-2a5d8e9f0a1b"],
     });
+  });
+
+  it("asks for a protected area's alerts by its type and id", async () => {
+    fetchMock.mockResolvedValueOnce(created()).mockResolvedValueOnce(saved());
+    await run({
+      area: { type: "protected_area", id: "351784" },
+    });
+    expect(sentBody().aoi).toEqual({ type: "protected_area", ids: ["351784"] });
   });
 
   it.each([

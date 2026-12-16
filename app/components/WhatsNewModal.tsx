@@ -30,7 +30,7 @@ import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import { pendingPrompt } from "@/src/features/front-door";
 import {
   WHATS_NEW_FEATURES as FEATURES,
@@ -67,7 +67,7 @@ function applyBoundary(action: BoundaryAction) {
   // The dataset's own layer, as its legend opacity slider sets it.
   map.layers
     .filter(
-      (l) => l.datasetId === TREE_COVER_LOSS_DATASET_ID && !l.parentLayerId
+      (l) => l.datasetId === DATASET_IDS.treeCoverLoss && !l.parentLayerId
     )
     .forEach((l) => map.setLayerOpacity(l.id, TREE_COVER_LOSS_OPACITY));
   map.flyToBounds(action.bounds);
@@ -97,7 +97,16 @@ function showBoundary(action: BoundaryAction, onMap: boolean) {
   });
 }
 
-const WhatsNewModal = () => {
+interface WhatsNewModalProps {
+  /**
+   * Asked once, as the panel mounts (in an effect, so it may read the window
+   * and storage): true holds back the automatic open on this visit, and the
+   * updates stay unread for a later one.
+   */
+  holdAutoOpen?: () => boolean;
+}
+
+const WhatsNewModal = ({ holdAutoOpen }: WhatsNewModalProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(true);
   const [expandedStep, setExpandedStep] = useState(1);
@@ -114,10 +123,18 @@ const WhatsNewModal = () => {
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     // A visit that runs a ?prompt= question waits for a later one: the panel
-    // would cover the map that the answer draws on.
-    if (isWhatsNewUnread() && !pendingPrompt(window.location.search)) {
+    // would cover the map that the answer draws on. So does a visit the
+    // parent holds it back on.
+    if (
+      isWhatsNewUnread() &&
+      !pendingPrompt(window.location.search) &&
+      !holdAutoOpen?.()
+    ) {
       setIsOpen(true);
     }
+    // The hold is asked once, as the panel mounts: one that lifts later in
+    // the visit does not open the panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

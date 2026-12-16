@@ -1,4 +1,7 @@
-import type { DatasetLegendConfig } from "@/app/constants/datasets";
+import {
+  PALETTE_CATEGORY_LABELS,
+  type DatasetLegendConfig,
+} from "@/app/constants/datasets";
 import type { DatasetPalette } from "@/app/schemas/api/datasets/get";
 
 /**
@@ -34,8 +37,12 @@ export function applyPaletteOverride(
   if (palette.categories.length > 0 && palette.legend_categories) {
     return {
       ...legend,
+      // Keyed by the category's stable slug so the class reads in the
+      // language on show; a slug with no key yet keeps the backend's English.
       items: palette.categories.map((category) => ({
-        label: category.label_en,
+        label: PALETTE_CATEGORY_LABELS[palette.dataset_id]?.[category.slug] ?? {
+          text: category.label_en,
+        },
         color: category.color,
       })),
     };

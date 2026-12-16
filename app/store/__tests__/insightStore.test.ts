@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import useInsightStore from "../insightStore";
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 
 const widget = (title: string, id?: string): InsightWidget => ({
   ...(id ? { id } : {}),

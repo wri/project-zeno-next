@@ -67,11 +67,10 @@ export default function DashboardHeader({
   const renameDashboard = useRenameDashboard(dashboard.id);
   const editing = draft !== null;
   // A subscription is the owner's own consent, so superusers, who also
-  // receive `subscriptions`, don't get the switch. The switch shows only
-  // while the dashboard is eligible for subscription.
-  const subscriptions = dashboard.subscriptions;
-  const showAlerts =
-    isOwner && dashboard.eligible_for_subscription && !!subscriptions;
+  // receive `subscriptions`, don't get the menu. The owner gets it on every
+  // dashboard: on one that can't have email yet, it says why and offers the
+  // section that unlocks it.
+  const showAlerts = isOwner && !!dashboard.subscriptions;
   // The pinned copy of the header is mounted too; only this one tells.
   useEmailTurnedOffNotice(dashboard, isOwner && !condensed);
 
@@ -184,13 +183,7 @@ export default function DashboardHeader({
       </Box>
 
       <Flex gap="12px" align="center" flexShrink={0}>
-        {showAlerts && (
-          <DashboardAlertsMenu
-            dashboardId={dashboard.id}
-            areaName={dashboard.aois[0]?.name ?? dashboard.name}
-            emailEnabled={subscriptions.emailEnabled}
-          />
-        )}
+        {showAlerts && <DashboardAlertsMenu dashboard={dashboard} />}
         <Button {...DASHBOARD_ACTION_PROPS} onClick={openReport}>
           <FilePdfIcon size={16} />
           {t("dashboards.header.export")}
@@ -210,13 +203,11 @@ export default function DashboardHeader({
 /**
  * Tells the owner when the email subscription was deleted because the
  * dashboard lost its last integrated alerts widget: the backend deletes it
- * then, and the switch disappears with it.
+ * then, and the switch locks off with it.
  */
 function useEmailTurnedOffNotice(dashboard: Dashboard, enabled: boolean) {
   const { t } = useTranslation();
-  const emailOn =
-    dashboard.eligible_for_subscription &&
-    !!dashboard.subscriptions?.emailEnabled;
+  const emailOn = !!dashboard.subscriptions?.emailEnabled;
   const previous = useRef<{ id: string; emailOn: boolean } | null>(null);
 
   useEffect(() => {

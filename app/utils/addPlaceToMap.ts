@@ -1,7 +1,7 @@
 import { fetchAndRegisterAoi } from "@/app/store/chat-tools/pickAoi";
 import { aoiFeatureRef, type Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   publishAnalysisSelection,

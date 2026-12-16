@@ -24,9 +24,10 @@ export class AreaUploadError extends Error {
 }
 
 /**
- * Uploads a CSV or zipped shapefile to POST /api/custom_areas/upload, which
- * creates one custom area per row/feature. Validation is all-or-nothing: a 422
- * lists every problem in the file and nothing is created.
+ * Uploads an area file (GeoJSON, CSV or zipped shapefile) to POST
+ * /api/custom_areas/upload, which creates one custom area per feature or row.
+ * Validation is all-or-nothing: a 422 lists every problem in the file and
+ * nothing is created.
  */
 export async function uploadCustomAreasFile(
   file: File

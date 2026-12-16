@@ -1,6 +1,6 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import type { AnalyseSuggestion } from "@/app/types/chat";
+import type { AnalyseSuggestion } from "@/src/entities/chat";
 import { buildAnalysisPrompt } from "./buildAnalysisPrompt";
 
 /**

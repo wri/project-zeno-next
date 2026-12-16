@@ -7,7 +7,7 @@ import {
   type Layer,
 } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import { useSelectionStore } from "@/src/features/analysis";
 
 const isRenamedArea = (

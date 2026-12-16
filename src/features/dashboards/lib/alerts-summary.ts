@@ -6,12 +6,12 @@ import type {
   DashboardAlertsSummaryResponse,
   IntegratedAlertsLatestResponse,
 } from "../api/schemas";
+import type { TemplateStatus } from "./analysis-templates";
 import {
-  NRT_MONITORING,
-  templateStatus,
-  type TemplateStatus,
-} from "./analysis-templates";
-import { formatDate, formatDateSpan, type DateOrder } from "./dates";
+  formatDate,
+  formatDateSpan,
+  type DateOrder,
+} from "@/src/shared/lib/format-date";
 
 /**
  * The alerts summary as the dashboards pages consume it, settled once from
@@ -247,29 +247,13 @@ export type AlertsStripAction =
 
 export function alertsStripAction({
   alertsWidgetId,
-  canAdd,
-  templateNames,
-  pendingTemplates,
+  offer,
 }: {
   /** The first alerts widget on screen (`firstAlertsWidgetId`). */
   alertsWidgetId: string | undefined;
-  /** The viewer owns the dashboard, and it has an area for a template to use. */
-  canAdd: boolean;
-  /**
-   * The backend's template registry; undefined while it loads or when it
-   * failed, and then nothing is offered: a button that fails is worse than
-   * none.
-   */
-  templateNames: readonly string[] | undefined;
-  /** The templates being applied to this dashboard right now. */
-  pendingTemplates: readonly string[];
+  /** The Near real-time monitoring offer (`useTemplateOffer`). */
+  offer: TemplateStatus | undefined;
 }): AlertsStripAction {
   if (alertsWidgetId) return { kind: "view", widgetId: alertsWidgetId };
-  if (!canAdd || !templateNames?.includes(NRT_MONITORING)) {
-    return { kind: "none" };
-  }
-  return {
-    kind: "add",
-    state: templateStatus(NRT_MONITORING, pendingTemplates),
-  };
+  return offer ? { kind: "add", state: offer } : { kind: "none" };
 }

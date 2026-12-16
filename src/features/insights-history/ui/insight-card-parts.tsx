@@ -25,7 +25,7 @@ import type {
   AnalysisInputs,
   InsightVerification,
 } from "@/src/entities/insight";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 import type { InsightGroupItem } from "../lib/insight-groups";
 

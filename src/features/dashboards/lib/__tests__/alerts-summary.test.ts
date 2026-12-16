@@ -246,62 +246,26 @@ describe("formatDataUpdated", () => {
 });
 
 describe("alertsStripAction", () => {
-  const owner = {
-    alertsWidgetId: undefined,
-    canAdd: true,
-    templateNames: ["nrt-monitoring", "post-2020-forest-loss"],
-    pendingTemplates: [],
-  };
-
-  it("links to the alerts list when the dashboard has one, for anyone", () => {
-    expect(alertsStripAction({ ...owner, alertsWidgetId: "w-alerts" })).toEqual(
-      { kind: "view", widgetId: "w-alerts" }
-    );
+  it("links to the alerts list when the dashboard has one, whatever the offer", () => {
     expect(
-      alertsStripAction({
-        ...owner,
-        alertsWidgetId: "w-alerts",
-        canAdd: false,
-        templateNames: undefined,
-      })
+      alertsStripAction({ alertsWidgetId: "w-alerts", offer: undefined })
     ).toEqual({ kind: "view", widgetId: "w-alerts" });
-  });
-
-  it("offers an owner the Near real-time monitoring template otherwise", () => {
-    expect(alertsStripAction(owner)).toEqual({ kind: "add", state: "idle" });
-  });
-
-  it("offers nothing to a viewer, or while the registry is unknown or lacks the template", () => {
-    expect(alertsStripAction({ ...owner, canAdd: false })).toEqual({
-      kind: "none",
-    });
-    expect(alertsStripAction({ ...owner, templateNames: undefined })).toEqual({
-      kind: "none",
-    });
     expect(
-      alertsStripAction({ ...owner, templateNames: ["post-2020-forest-loss"] })
-    ).toEqual({ kind: "none" });
-  });
-
-  it("reads as adding while that template applies, and holds while another does", () => {
-    expect(
-      alertsStripAction({ ...owner, pendingTemplates: ["nrt-monitoring"] })
-    ).toEqual({ kind: "add", state: "building" });
-    expect(
-      alertsStripAction({
-        ...owner,
-        pendingTemplates: ["post-2020-forest-loss"],
-      })
-    ).toEqual({ kind: "add", state: "disabled" });
-  });
-
-  it("switches to the link as soon as the template's alerts list arrives, still pending", () => {
-    expect(
-      alertsStripAction({
-        ...owner,
-        alertsWidgetId: "w-new",
-        pendingTemplates: ["nrt-monitoring"],
-      })
+      alertsStripAction({ alertsWidgetId: "w-new", offer: "building" })
     ).toEqual({ kind: "view", widgetId: "w-new" });
+  });
+
+  it("offers the add button in the state it is given", () => {
+    for (const state of ["idle", "building", "disabled"] as const) {
+      expect(
+        alertsStripAction({ alertsWidgetId: undefined, offer: state })
+      ).toEqual({ kind: "add", state });
+    }
+  });
+
+  it("offers nothing without an offer", () => {
+    expect(
+      alertsStripAction({ alertsWidgetId: undefined, offer: undefined })
+    ).toEqual({ kind: "none" });
   });
 });

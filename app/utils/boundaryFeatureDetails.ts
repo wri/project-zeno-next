@@ -1,4 +1,4 @@
-import type { LayerId } from "@/app/types/map";
+import type { LayerId } from "@/src/entities/map";
 
 /**
  * Display model for a hovered boundary feature: the eyebrow kind, title,
@@ -176,7 +176,7 @@ const BUILDERS: Record<LayerId, (p: Props) => BoundaryFeatureDetails> = {
   ),
   RSPO_OIL_PALM: concessionDetails(
     "Oil palm concession (RSPO)",
-    "RSPO certified oil palm concessions"
+    "RSPO member oil palm concessions"
   ),
   WOOD_FIBER: concessionDetails(
     "Wood fiber concession",

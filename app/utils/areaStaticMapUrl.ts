@@ -1,5 +1,5 @@
 import bbox from "@turf/bbox";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import { unionAoiBboxes } from "@/src/shared/lib/bbox/bbox-utils";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 

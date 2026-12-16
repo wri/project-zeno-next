@@ -8,12 +8,12 @@ import {
   type Layer,
 } from "@/app/store/layerManagerSlice";
 import { selectionLabel } from "@/app/store/chat-tools/pickAoi";
+import type { AOI } from "@/src/entities/aoi";
 import type {
-  AOI,
   MessageContext,
   StreamMessage,
   UiContext,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
 
 // Per-slot identity of the context last sent to the backend on a thread. Used
 // to send each slot only when it changes (the `/api/chat` `ui_context` is

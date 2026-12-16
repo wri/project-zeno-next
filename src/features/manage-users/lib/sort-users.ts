@@ -1,5 +1,5 @@
 import type { ManagedUser } from "./managed-user";
-import { USER_TYPES } from "./user-types";
+import { typeRank } from "./user-types";
 
 export type SortKey = "email" | "joined" | "type";
 
@@ -16,8 +16,7 @@ const COMPARE: Record<SortKey, Compare> = {
   email: (a, b) => a.email.localeCompare(b.email),
   // ISO days sort as strings. sortUsers places a missing day before this.
   joined: (a, b) => (a.joinedOn ?? "").localeCompare(b.joinedOn ?? ""),
-  type: (a, b) =>
-    USER_TYPES.indexOf(a.userType) - USER_TYPES.indexOf(b.userType),
+  type: (a, b) => typeRank(a.userType) - typeRank(b.userType),
 };
 
 /** A sorted copy; ties keep their order. No join day sorts last either way. */

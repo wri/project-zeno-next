@@ -15,6 +15,7 @@ import ReactMarkdown from "react-markdown";
 import { markdownComponents } from "@/app/components/DatasetInfoModal";
 import type { ImageryMetadata } from "@/app/constants/planet-metadata";
 import { imageryCitation } from "@/app/utils/imagery";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * Full provider metadata (Planet's is several paragraphs, too long for the
@@ -28,6 +29,7 @@ export function ImageryInfoDialog(props: {
   children: ReactNode;
 }) {
   const { metadata, imageDate, children } = props;
+  const { t } = useTranslation();
 
   return (
     <Dialog.Root lazyMount>
@@ -75,7 +77,7 @@ export function ImageryInfoDialog(props: {
                 <Separator />
                 <Box>
                   <Heading size="sm" mb={3} color="gray.500">
-                    Overview
+                    {t("legend.imagery.info.overview")}
                   </Heading>
                   <Box css={{ "& p + p": { mt: 3 } }}>
                     <ReactMarkdown components={markdownComponents}>
@@ -86,7 +88,7 @@ export function ImageryInfoDialog(props: {
                 <Separator />
                 <Box>
                   <Heading size="sm" mb={3} color="gray.500">
-                    Citation
+                    {t("legend.imagery.info.citation")}
                   </Heading>
                   <Text>
                     {imageryCitation(metadata.citation, imageDate, new Date())}
@@ -95,7 +97,12 @@ export function ImageryInfoDialog(props: {
               </VStack>
             </Dialog.Description>
             <Dialog.CloseTrigger asChild pos="absolute" top="2" right="2">
-              <Button variant="ghost" size="sm" p="2" aria-label="Close">
+              <Button
+                variant="ghost"
+                size="sm"
+                p="2"
+                aria-label={t("legend.imagery.info.close")}
+              >
                 <XIcon size={16} />
               </Button>
             </Dialog.CloseTrigger>

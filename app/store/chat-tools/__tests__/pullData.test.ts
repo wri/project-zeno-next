@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { DatasetInfo, StreamMessage } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
+import type { StreamMessage } from "@/src/entities/chat";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import { pullDataTool } from "../pullData";
 

@@ -31,7 +31,7 @@ This skill is **report-only**. Use read-only tools: `Read`, `Grep`, `Glob`, `git
 
    A finding grounded only in the diff is a guess, so every `dup`, `shotgun`, and `reuse` finding names the other sites by `file:line`. Done when each changed function has been read in full context.
 
-3. **Check the backend contract** when the diff touches wire shapes: `app/types/*`, `app/store/chat-tools/*`, `parse-stream-message.ts`, `api-client.ts`.
+3. **Check the backend contract** when the diff touches wire shapes: entity `model/` types (`src/entities/chat/model/types.ts` and its siblings), `app/store/chat-tools/*`, `parse-stream-message.ts`, `api-client.ts`.
    - Look for the backend repo at `../project-zeno` (a sibling checkout). If it isn't there, ask the user for its path.
    - Confirm what is actually sent: explicit `null` vs omitted key, field names, legacy aliases.
 
@@ -66,6 +66,18 @@ Each rule is a tag. One finding per line.
 - `falsy:` **Absent ≠ falsy**: a truthy check (`if (x)`, `x || d`, `&&` render) on a value where `0`, `""` or `false` is real data. Replacement: `!== undefined` or `??`.
 - `test:` **TDD / Transformation Priority Premise**: a new normalizer, parser or branchy function ships without a test that would fail without its general case. Examples: null _and_ missing, legacy _and_ current field name. Name the missing case. The single smoke test is the minimum and never bloat.
 
+**Architecture (FSD, [ADR 0012](../../../docs/architecture/decisions/0012-fsd-layer-and-same-layer-rules.md)):**
+
+- `fsd:` **A structure break the architecture test cannot see.** `pnpm test:arch` already fails on a wrong layer direction, a deep import between `src/` slices, an impure `model`/`lib` and a new cycle, so do not repeat it. Flag what it misses:
+  - a new module in legacy `app/` that its planned FSD home (the target of its PZB-1698 ticket) would take without an `app/` import, or a new `app/` module whose PR body names no ticket that moves it;
+  - a new import from `src/` into `app/` outside a slice's one adapter file (`api/app-adapter.ts`);
+  - a type-only import that points up a layer, into `app/`, or into a sibling entity other than through its `index.ts`;
+  - legacy `app/` importing a slice past its `index.ts`;
+  - an allow-listed cycle in `tests/architecture/fsd-allowlist.ts` that gained members;
+  - a moved file that left a re-export shim, or a `vi.mock` string that still names the old path.
+
+  Replacement: the module's FSD home, the adapter, or the `index.ts` import. Cite the rule (ADR 0012, `tests/architecture/README.md` or the FSD section of `CLAUDE.md`).
+
 **Less code (from ponytail-review):**
 
 - `delete:` dead code, unused flexibility, a speculative feature. Replacement: nothing.
@@ -85,7 +97,7 @@ Each rule is a tag. One finding per line.
 
 ✅ `app/store/chat-tools/showImagery.ts:L55: boundary: \`start_date ?? date_start\` legacy alias read past the handler. Parse into ImageryMeta here; utils take ImageryMeta only. (+15 lines, 8 checks in 6 fns → 8 in 1)`
 
-✅ `app/types/chat.ts:L240: type: ImageryLegendMeta = Partial<Pick<ImageryInfo, …>> makes every field optional+nullable. \`interface ImageryMeta { provider: ImageryProvider; itemCount?: number; aoiNames: string[] }\`. (compile-time guarantee)`
+✅ `src/entities/map/model/imagery.ts:L24: type: ImageryLegendMeta = Partial<Pick<ImageryInfo, …>> makes every field optional+nullable. \`interface ImageryMeta { provider: ImageryProvider; itemCount?: number; aoiNames: string[] }\`. (compile-time guarantee)`
 
 ✅ `app/utils/imagery.ts:L72: falsy: \`meta.itemCount ? …\` hides a 0-scene mosaic. \`!== undefined\`. (0 lines)`
 
@@ -103,4 +115,4 @@ If nothing survives the rules, write `Lean already. Ship.` and stop.
 
 ## Scope
 
-Covered: design smells and complexity. Correctness bugs, security and performance belong to `/code-review` and `/security-review`, so mention them in one line at most and point to those skills.
+Covered: design smells, complexity and FSD placement (`fsd:`). Correctness bugs, security and performance belong to `/code-review` and `/security-review`, so mention them in one line at most and point to those skills.

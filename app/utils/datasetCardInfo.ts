@@ -2,7 +2,7 @@ import type {
   DatasetCardConfig,
   DatasetCardLayer,
 } from "@/app/constants/datasets";
-import type { DatasetDetails } from "@/app/types/chat";
+import type { DatasetDetails } from "@/src/entities/dataset";
 import { DATASET_FACTS } from "@/app/utils/datasetMeta";
 
 /** What a dataset's row and info modal show: its details and its card image. */

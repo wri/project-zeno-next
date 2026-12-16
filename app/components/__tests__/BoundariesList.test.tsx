@@ -11,12 +11,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import useMapStore from "@/app/store/mapStore";
+import { KIND_INFO_LABEL } from "@/src/shared/ui/entity-card";
 
 import { BoundariesList } from "../BoundariesList";
 
 // Zag's switch ignores synthetic clicks under happy-dom, so stand the card in
-// with a plain toggle button that drives the same toggle `interaction`. The
-// rest of the module (ENTITY_KINDS, used by AreaCardMenu) stays real.
+// with a plain toggle button that drives the same toggle `interaction`, and
+// its (i) with a plain button named as EntityCard names it. The rest of the
+// module (ENTITY_KINDS, used by AreaCardMenu) stays real.
 vi.mock("@/src/shared/ui/entity-card", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/src/shared/ui/entity-card")>()),
   EntityCard: (props: {
@@ -26,13 +28,23 @@ vi.mock("@/src/shared/ui/entity-card", async (importOriginal) => ({
       checked: boolean;
       onChange: (checked: boolean) => void;
     };
+    onInfo?: () => void;
+    infoLabel?: string;
   }) => (
-    <button
-      aria-pressed={props.interaction.checked}
-      onClick={() => props.interaction.onChange(!props.interaction.checked)}
-    >
-      {props.title}
-    </button>
+    <>
+      <button
+        aria-pressed={props.interaction.checked}
+        onClick={() => props.interaction.onChange(!props.interaction.checked)}
+      >
+        {props.title}
+      </button>
+      {props.onInfo && (
+        <button
+          aria-label={`${props.infoLabel}: ${props.title}`}
+          onClick={props.onInfo}
+        />
+      )}
+    </>
   ),
 }));
 
@@ -57,6 +69,10 @@ function renderList() {
 }
 
 const card = (name: string) => screen.getByRole("button", { name });
+const infoButton = (name: string) =>
+  screen.queryByRole("button", {
+    name: `${KIND_INFO_LABEL.dataset}: ${name}`,
+  });
 const isOn = (name: string) =>
   card(name).getAttribute("aria-pressed") === "true";
 
@@ -72,10 +88,33 @@ describe("BoundariesList", () => {
   it("lists every boundary layer and no Custom Areas option", () => {
     renderList();
 
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(
-      NAMES
-    );
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter((b) => b.hasAttribute("aria-pressed"))
+        .map((b) => b.textContent)
+    ).toEqual(NAMES);
     expect(screen.queryByText("Custom Areas")).toBeNull();
+  });
+
+  it("opens a boundary layer's text from its info button", async () => {
+    renderList();
+
+    fireEvent.click(infoButton("Protected Areas")!);
+
+    expect(
+      await screen.findByRole("heading", { name: "Protected Areas" })
+    ).toBeTruthy();
+    expect(screen.getByText("Cautions")).toBeTruthy();
+  });
+
+  it("has an info button on every layer but Administrative Areas", () => {
+    renderList();
+
+    expect(infoButton("Administrative Areas")).toBeNull();
+    for (const name of NAMES.slice(1)) {
+      expect(infoButton(name)).toBeTruthy();
+    }
   });
 
   it("groups the concession layers under Commodities", () => {

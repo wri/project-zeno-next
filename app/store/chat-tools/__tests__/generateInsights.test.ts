@@ -35,7 +35,7 @@ vi.mock("@/app/store/chatStore", () => ({
 
 import { generateInsightsTool } from "../generateInsights";
 import useInsightStore from "../../insightStore";
-import { StreamMessage, ChatMessage } from "@/app/types/chat";
+import { StreamMessage, ChatMessage } from "@/src/entities/chat";
 
 const baseMessage = (
   overrides: Partial<StreamMessage> = {}

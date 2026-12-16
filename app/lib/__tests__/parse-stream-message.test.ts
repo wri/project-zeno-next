@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseStreamMessage } from "@/app/lib/parse-stream-message";
-import { LangChainUpdate } from "@/app/types/chat";
+import { LangChainUpdate } from "@/src/entities/chat";
 
 const TS = new Date("2026-06-02T00:00:00.000Z");
 

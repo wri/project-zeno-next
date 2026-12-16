@@ -1,7 +1,8 @@
-import { ChatMessage, StreamMessage, InsightWidget } from "@/app/types/chat";
+import { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import { InsightWidget } from "@/src/entities/insight";
 import useInsightStore from "../insightStore";
 import type { MapEffectOptions } from "./mapEffects";
-import type { ChartColorFields } from "@/app/types/chartColors";
+import type { ChartColorFields } from "@/src/entities/insight";
 import { pickChartColors } from "@/app/utils/pickChartColors";
 import {
   codeActParts,

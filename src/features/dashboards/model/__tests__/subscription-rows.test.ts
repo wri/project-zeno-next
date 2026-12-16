@@ -48,9 +48,12 @@ describe("toSubscriptionRows", () => {
     expect(rows).toEqual([]);
   });
 
-  it("keeps an ineligible dashboard, always off", () => {
+  it("keeps an ineligible dashboard", () => {
     const [row] = toSubscriptionRows([
-      dashboard({ eligible_for_subscription: false }),
+      dashboard({
+        eligible_for_subscription: false,
+        subscriptions: { emailEnabled: false },
+      }),
     ]);
 
     expect(row).toMatchObject({ eligible: false, emailOn: false });

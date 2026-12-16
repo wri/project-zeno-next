@@ -6,6 +6,7 @@ import {
 } from "@/src/shared/ui/legend-primitives/types";
 import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
 import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * LegendDivergent component rendering a divergent color ramp with min/zero/max
@@ -21,6 +22,7 @@ export function LegendDivergent(props: {
   color: SymbolColor[] | SymbolColorValue[];
 }) {
   const { unit, minLabel, maxLabel, color } = props;
+  const { t } = useTranslation();
   const colorRamp = makeColorRamp(color as SymbolColor[] | SymbolColorValue[]);
   if (!colorRamp) return null;
 
@@ -39,9 +41,9 @@ export function LegendDivergent(props: {
           position="absolute"
           w="100%"
         >
-          <VisuallyHidden>From</VisuallyHidden>
+          <VisuallyHidden>{t("legend.range.from")}</VisuallyHidden>
           <Text as="span">{minLabel}</Text>
-          <VisuallyHidden>to</VisuallyHidden>
+          <VisuallyHidden>{t("legend.range.to")}</VisuallyHidden>
           <Text as="span">{maxLabel}</Text>
         </Flex>
         <Flex

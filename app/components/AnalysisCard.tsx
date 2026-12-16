@@ -1,6 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { formatDistanceToNow } from "date-fns";
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
 import { widgetVerification } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";

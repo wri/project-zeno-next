@@ -3,7 +3,7 @@ import {
   LayerId,
   LayerName,
   selectLayerOptions,
-} from "@/app/types/map";
+} from "@/src/entities/map";
 import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
 
 interface FeatureProperties {

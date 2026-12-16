@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 
 export interface InsightState {
   insights: InsightWidget[];

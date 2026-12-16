@@ -12,7 +12,7 @@ import {
   isAreaLayer,
   type Layer,
 } from "@/app/store/layerManagerSlice";
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 import { addDefaultLayerIfEmpty } from "@/app/hooks/useDefaultMapLayer";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {

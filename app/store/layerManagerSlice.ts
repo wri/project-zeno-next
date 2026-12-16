@@ -1,7 +1,7 @@
 import type { LayerRef } from "@/app/utils/mapUrlState";
 import { StateCreator } from "zustand";
 import { FeatureCollection, Feature } from "geojson";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import type { LayerImagery } from "@/app/utils/imagery";
 import type { VectorStyleSpec } from "@/app/constants/datasets";
 import type { MapState } from "./mapStore";

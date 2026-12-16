@@ -13,7 +13,7 @@ import {
   netFluxRollups,
   useNetFluxDetail,
 } from "@/src/features/net-flux";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { DashboardWidget } from "../api/schemas";
 import {

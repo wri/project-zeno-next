@@ -3,7 +3,10 @@ import {
   LineLayerSpecification,
 } from "react-map-gl/maplibre";
 
-import { CONCESSION_FILL_OPACITY, type ConcessionStyle } from "@/app/types/map";
+import {
+  CONCESSION_FILL_OPACITY,
+  type ConcessionStyle,
+} from "@/src/entities/map";
 
 export const selectAreaFillPaint: FillLayerSpecification["paint"] = {
   "fill-color": "#172B7A",

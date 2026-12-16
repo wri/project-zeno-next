@@ -2,7 +2,7 @@ import { useRef, useState, useLayoutEffect } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 
 import ChartWidget from "@/app/components/widgets/ChartWidget";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { abbreviateYear, formatXAxisLabel } from "@/app/utils/formatCharts";
 import { formatTick } from "@/src/shared/lib/chart-ticks";
 import { signed } from "@/src/shared/lib/number-format";

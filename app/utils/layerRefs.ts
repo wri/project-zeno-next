@@ -12,7 +12,7 @@ import {
   type DatasetCardConfig,
 } from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import type { LayerParamValue, LayerRef } from "@/app/utils/mapUrlState";
 import { apiFetch } from "@/src/shared/api/api-client";

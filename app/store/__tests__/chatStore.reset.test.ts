@@ -5,7 +5,7 @@ vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 import useChatStore from "../chatStore";
 import useInsightStore from "../insightStore";
 import useMapStore from "../mapStore";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const widget: InsightWidget = {
   id: "i1-chart-0",
