@@ -25,7 +25,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   Import from `@/src/shared/lib/paint`.
 - `lib/iso-date/` — `shiftIsoDate`, `todayIso`, `daysBetweenIso`, `weekStartIso` (the Monday): timezone-free
   day arithmetic on ISO `YYYY-MM-DD` strings, shared by the dashboards alerts widget, the trace-analytics date
-  presets and the Active Subscribers page. Import from
+  presets and the Active Subscriptions page. Import from
   `@/src/shared/lib/iso-date`.
 - `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and
   `formatLoadedAt` ("2:41 PM", or "Nov 22, 2:41 PM" on another day: when a list loaded). Import from

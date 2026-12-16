@@ -50,7 +50,7 @@ import { SubscriptionSummaryTiles } from "./SubscriptionSummaryTiles";
 
 const subscriptionsLabel = (n: number) => countLabel(n, "subscription");
 
-/** The superuser Active Subscribers page: every alert email subscription. */
+/** The superuser Active Subscriptions page: every alert email subscription. */
 export function AlertSubscribersScreen() {
   const list = useAdminSubscriptions();
 
@@ -149,7 +149,7 @@ export function AlertSubscribersScreen() {
         <Flex alignItems="center" gap={2} color="fg.muted">
           <BellRingingIcon size={24} />
           <Heading as="h1" size="2xl" fontWeight="normal">
-            Active Subscribers
+            Active Subscriptions
           </Heading>
         </Flex>
         <Button
