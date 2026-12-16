@@ -37,15 +37,20 @@ export const FireAlertsListResponseSchema = z.object({
 export type FireAlertsListWire = z.infer<typeof FireAlertsListResponseSchema>;
 
 export function toFireAlertsList(wire: FireAlertsListWire): FireAlertsList {
+  const latest = wire.latest_alert_date;
   return {
-    latestAlertDate: wire.latest_alert_date,
+    latestAlertDate: latest,
     window: { start: wire.start_date, end: wire.end_date },
+    // The wire has no new flag: the data moves daily, so the new detections
+    // are the latest full day's, as the daily fires email counts them.
+    newDay: { start: latest, end: latest },
     rows: wire.rows.map(({ alert_date, low, nominal, high, total }) => ({
       date: alert_date,
       low,
       nominal,
       high,
       total,
+      isNew: alert_date === latest,
     })),
   };
 }

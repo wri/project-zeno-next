@@ -40,7 +40,12 @@ export interface FireAlertDay {
   nominal: number;
   high: number;
   total: number;
+  /** The new day, the latest full day in the data (set by the adapter, never recomputed here). */
+  isNew: boolean;
 }
+
+/** The detections a day counts: per confidence level, and all of them. */
+type FireCount = keyof Omit<FireAlertDay, "date" | "isNew">;
 
 /** `POST /api/fire-alerts/list`, normalised by `api/fire-alerts.ts::toFireAlertsList`. */
 export interface FireAlertsList {
@@ -51,6 +56,12 @@ export interface FireAlertsList {
   latestAlertDate: string;
   /** The window the rows cover: the request's dates after the backend clamped them. */
   window: DateRange;
+  /**
+   * The new detections' range: the latest full day alone. The data moves
+   * once a day, so "new" is a day, as the daily fires email counts it, where
+   * the integrated alerts' is a week.
+   */
+  newDay: DateRange;
   /** Every day of the window, newest first; a day without detections is zero. */
   rows: FireAlertDay[];
 }
@@ -151,7 +162,7 @@ export const FIRE_TIERS: Record<
  */
 export const FIRE_COUNT_COLUMNS: Record<
   FireAlertsConfidence,
-  readonly { field: keyof Omit<FireAlertDay, "date">; labelKey: MessageKey }[]
+  readonly { field: FireCount; labelKey: MessageKey }[]
 > = {
   all: [
     { field: "low", labelKey: "dashboards.fireAlertsList.column.low" },

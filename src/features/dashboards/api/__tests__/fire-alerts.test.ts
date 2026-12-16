@@ -60,6 +60,7 @@ describe("toFireAlertsList", () => {
       nominal: 10,
       high: 2,
       total: 15,
+      isNew: true,
     });
     expect(list.rows[1]).toEqual({
       date: "2026-12-12",
@@ -67,8 +68,31 @@ describe("toFireAlertsList", () => {
       nominal: 0,
       high: 0,
       total: 0,
+      isNew: false,
     });
     expect(list.rows.at(-1)?.date).toBe("2026-11-30");
+  });
+
+  it("makes the latest full day the new one, the wire having no new flag", () => {
+    const list = toFireAlertsList(
+      FireAlertsListResponseSchema.parse(FIRE_ALERTS_LIST_WIRE)
+    );
+    expect(list.newDay).toEqual({ start: "2026-12-13", end: "2026-12-13" });
+    expect(list.rows.filter((row) => row.isNew).map((row) => row.date)).toEqual(
+      ["2026-12-13"]
+    );
+  });
+
+  it("marks no row new when the window ends before the latest full day", () => {
+    const list = toFireAlertsList(
+      FireAlertsListResponseSchema.parse({
+        ...FIRE_ALERTS_LIST_WIRE,
+        end_date: "2026-12-12",
+        rows: FIRE_ALERTS_LIST_WIRE.rows.slice(1),
+      })
+    );
+    expect(list.newDay).toEqual({ start: "2026-12-13", end: "2026-12-13" });
+    expect(list.rows.some((row) => row.isNew)).toBe(false);
   });
 });
 
