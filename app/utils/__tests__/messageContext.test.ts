@@ -380,6 +380,25 @@ describe("humanLineContext", () => {
     });
   });
 
+  it("labels a concession by its display name, as the live pick does", () => {
+    expect(
+      humanLineContext({
+        aoi_selection: {
+          name: "Cleaned name",
+          aois: [
+            {
+              name: "Cleaned name",
+              display_name: "Picked label",
+              src_id: "c1",
+              source: "concession",
+              subtype: "oil-palm",
+            },
+          ],
+        },
+      })
+    ).toEqual({ areas: ["Picked label"] });
+  });
+
   it("is empty when the message stored no context", () => {
     expect(humanLineContext({})).toEqual({});
   });
