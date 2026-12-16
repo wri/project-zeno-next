@@ -12,10 +12,8 @@ import {
   type DatasetCardConfig,
 } from "@/app/constants/datasets";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import {
-  buildDatasetLayers,
-  contextLayerIgnoresCanopy,
-} from "@/app/utils/datasetLayerContext";
+import type { DatasetInfo } from "@/app/types/chat";
+import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import type { LayerParamValue, LayerRef } from "@/app/utils/mapUrlState";
 import { apiFetch } from "@/src/shared/api/api-client";
 
@@ -122,46 +120,48 @@ export async function resolveLayerRefs(
 }
 
 /**
- * The map layers for a resolved reference, built like an agent pick: the
- * primary layer first, then its context layer. The primary layer carries the
- * reference, with the effective parameters the backend used.
+ * The map layers for a resolved reference, built by the same path as an
+ * agent pick (`datasetMapLayers`): the primary layer first, then its context
+ * layer. The primary layer carries the reference, with the effective
+ * parameters the backend used.
+ *
+ * The resolver names no vector type or source layer for a context layer, and
+ * the frontend catalogue holds only the style of one, so a context layer
+ * always restores as raster.
  */
 export function layersFromResolved(resolved: ResolvedLayer): Layer[] {
   const datasetId =
     resolved.dataset_id ?? DATASET_ID_BY_LAYER_KEY[resolved.key];
   if (datasetId === undefined) return [];
-  const canopy = resolved.params.canopy;
-  const within =
-    typeof resolved.params.within === "string" ? resolved.params.within : null;
-  const sub =
-    typeof resolved.params.sub === "string" ? resolved.params.sub : undefined;
-  return buildDatasetLayers({
-    datasetId,
-    layerName: resolved.name,
-    layers: resolved.layers.map((layer) => ({
-      name: layer.name,
-      tileUrl: layer.tile_url,
-    })),
-    selectedLayerName: sub,
-    parameters:
-      typeof canopy === "number" && !contextLayerIgnoresCanopy(within)
-        ? { canopy_cover: canopy }
-        : undefined,
-    startDate: resolved.start_date ?? undefined,
-    endDate: resolved.end_date ?? undefined,
-    contextLayer: resolved.context_layer
-      ? {
-          name: resolved.context_layer.name,
-          tileUrl: resolved.context_layer.tile_url,
-        }
+  const { canopy, sub } = resolved.params;
+  const context = resolved.context_layer;
+  const dataset: DatasetInfo = {
+    dataset_id: datasetId,
+    dataset_name: resolved.name,
+    tile_url: resolved.layers[0]?.tile_url ?? "",
+    layers: resolved.layers,
+    selected_layer: typeof sub === "string" ? sub : undefined,
+    context_layer: context?.name ?? null,
+    context_layers: context
+      ? [{ name: context.name, tile_url: context.tile_url }]
       : undefined,
-    layerRef: { key: resolved.key, params: resolved.params },
-  });
+    parameters:
+      typeof canopy === "number"
+        ? [{ name: "canopy_cover", values: [canopy] }]
+        : undefined,
+    start_date: resolved.start_date ?? undefined,
+    end_date: resolved.end_date ?? undefined,
+    layer_ref: { key: resolved.key, params: resolved.params },
+  };
+  return datasetMapLayers(dataset);
 }
 
-/** Whether a layer is a dataset's primary layer that the URL can hold. */
+/**
+ * Whether a layer is a dataset's primary layer that the URL can hold. Only
+ * primary layers carry a `layerRef` (`buildDatasetLayers`).
+ */
 export function isUrlLayer(
   layer: Layer
 ): layer is Layer & { layerRef: LayerRef } {
-  return !!layer.layerRef && !layer.parentLayerId;
+  return !!layer.layerRef;
 }

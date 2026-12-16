@@ -161,7 +161,7 @@ export function buildDatasetLayers(spec: DatasetLayerSpec): Layer[] {
       parameters: spec.parameters,
       startDate: selected.startDate ?? spec.startDate,
       endDate: selected.endDate ?? spec.endDate,
-      ...(spec.layerRef ? { layerRef: spec.layerRef } : {}),
+      layerRef: spec.layerRef,
     },
   ];
 

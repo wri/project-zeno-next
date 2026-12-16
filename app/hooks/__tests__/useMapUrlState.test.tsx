@@ -205,7 +205,6 @@ describe("mapUrlStateFromStores", () => {
           visible: true,
           datasetId: 4,
           parentLayerId: "dataset-4",
-          layerRef: { key: "tcl", params: {} },
         },
         { id: "imagery", name: "Imagery", type: "raster", visible: true },
         {

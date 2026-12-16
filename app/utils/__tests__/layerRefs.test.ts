@@ -28,6 +28,9 @@ const TCL: ResolvedLayer = {
   canopy_overlay: { name: "canopy_cover", tile_url: "https://t/tcd.png" },
 };
 
+const PF_URL =
+  "https://tiles.globalforestwatch.org/umd_regional_primary_forest_2001/v201901/uint16/{z}/{x}/{y}.png";
+
 describe("layerRefFromCard", () => {
   it("gives every catalog card its own key", () => {
     const keys = DATASET_CARDS.map((card) => card.layerKey);
@@ -84,15 +87,34 @@ describe("layersFromResolved", () => {
       endDate: "2022-12-31",
     });
     expect(layers.filter(isUrlLayer)).toHaveLength(1);
+    expect(isUrlLayer(layers[1])).toBe(false);
   });
 
   it("shows no canopy chip within natural forest", () => {
     const [primary] = layersFromResolved({
       ...TCL,
       params: { ...TCL.params, within: "natural_forest", canopy: 10 },
+      context_layer: { name: "natural_forest", tile_url: "https://t/nf.png" },
     });
 
     expect(primary.parameters).toBeUndefined();
+  });
+
+  it("patches a raster Primary Forests context layer like an agent pick", () => {
+    const [, context] = layersFromResolved({
+      ...TCL,
+      context_layer: { name: "primary_forest", tile_url: PF_URL },
+    });
+    const [, picked] = datasetMapLayers({
+      dataset_id: 4,
+      dataset_name: "Tree cover loss",
+      tile_url: "https://t/tcl.png?y",
+      context_layer: "primary_forest",
+      context_layers: [{ name: "primary_forest", tile_url: PF_URL }],
+    } as DatasetInfo);
+
+    expect(context.tileUrl).toMatch(/^pf:\/\//);
+    expect(context.tileUrl).toBe(picked.tileUrl);
   });
 
   it("gives a view layer its frontend dataset id", () => {
