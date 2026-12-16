@@ -103,6 +103,7 @@ describe("DashboardFireAlertsList", () => {
     renderList(propsFor("last-30-days"));
     // The unit is in every count header for screen readers, off screen.
     expect(headersOf()).toEqual([
+      "",
       "Date",
       "Low detections",
       "Nominal detections",
@@ -111,23 +112,36 @@ describe("DashboardFireAlertsList", () => {
     ]);
     const rows = rowsOf();
     expect(rows).toHaveLength(1 + 10);
-    expect(cellsOf(rows[1])).toEqual(["13 Dec 2026", "3", "10", "2", "15"]);
-    expect(cellsOf(rows[2])).toEqual(["12 Dec 2026", "0", "0", "0", "0"]);
+    expect(cellsOf(rows[1])).toEqual([
+      "NEW",
+      "13 Dec 2026",
+      "3",
+      "10",
+      "2",
+      "15",
+    ]);
+    expect(cellsOf(rows[2])).toEqual(["", "12 Dec 2026", "0", "0", "0", "0"]);
+  });
+
+  it("marks only the new day, the latest full day, with the NEW badge", () => {
+    renderList(propsFor("last-30-days"));
+    expect(screen.getAllByText("NEW")).toHaveLength(1);
+    expect(cellsOf(rowsOf()[1]).slice(0, 2)).toEqual(["NEW", "13 Dec 2026"]);
   });
 
   it("shows only the high confidence detections under High, the quiet days still listed", () => {
     renderList(
       propsFor("custom", "high", { start: "2026-12-07", end: "2026-12-13" })
     );
-    expect(headersOf()).toEqual(["Date", "High detections"]);
+    expect(headersOf()).toEqual(["", "Date", "High detections"]);
     expect(rowsOf().slice(1).map(cellsOf)).toEqual([
-      ["13 Dec 2026", "2"],
-      ["12 Dec 2026", "0"],
-      ["11 Dec 2026", "0"],
-      ["10 Dec 2026", "1"],
-      ["9 Dec 2026", "0"],
-      ["8 Dec 2026", "6"],
-      ["7 Dec 2026", "0"],
+      ["NEW", "13 Dec 2026", "2"],
+      ["", "12 Dec 2026", "0"],
+      ["", "11 Dec 2026", "0"],
+      ["", "10 Dec 2026", "1"],
+      ["", "9 Dec 2026", "0"],
+      ["", "8 Dec 2026", "6"],
+      ["", "7 Dec 2026", "0"],
     ]);
     expect(kpi("Detections")).toContain("9detections");
     expect(kpi("Days with detections")).toContain("3days with detections");
@@ -232,7 +246,7 @@ describe("DashboardFireAlertsList", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
     expect(rowsOf()).toHaveLength(1 + 10);
-    expect(cellsOf(rowsOf()[10])[0]).toBe("14 Nov 2026");
+    expect(cellsOf(rowsOf()[10])[1]).toBe("14 Nov 2026");
   });
 
   it("holds the chips until the first list arrives, with a loading state", () => {

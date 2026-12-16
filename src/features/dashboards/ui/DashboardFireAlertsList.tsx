@@ -30,6 +30,7 @@ import {
   BodyCell,
   HeaderCell,
   Kpi,
+  NewBadge,
   PeriodChips,
   type AlertsFailure,
 } from "./alertsListParts";
@@ -123,7 +124,8 @@ function Headline({
  * alerts list draws: the curated caption, the headline figures, the period
  * chips with the Custom popover and the Confidence dropdown, an explainer,
  * then the table of every day in the period (a day without detections is a
- * result, so it is listed at zero) with its footer, the map pane beside it,
+ * result, so it is listed at zero; the new day carries the NEW badge) with
+ * its footer, the map pane beside it,
  * and the Download menu with the daily totals on show. No alert locations
  * in the menu and no land filter: the fire data has neither.
  * Presentational: the rows arrive filtered to the period, every choice goes
@@ -230,6 +232,7 @@ export default function DashboardFireAlertsList({
         >
           <Table.Header>
             <Table.Row>
+              <HeaderCell />
               <HeaderCell>
                 {t("dashboards.fireAlertsList.column.date")}
               </HeaderCell>
@@ -244,6 +247,7 @@ export default function DashboardFireAlertsList({
           <Table.Body>
             {paged.items.map((row) => (
               <Table.Row key={row.date} bg="transparent">
+                <BodyCell w="76px">{row.isNew && <NewBadge />}</BodyCell>
                 <BodyCell>{formatAlertDate(row.date, locale)}</BodyCell>
                 {columns.map(({ field }) => (
                   <BodyCell key={field} numeric>
