@@ -75,26 +75,15 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
   );
 
   // Zap mode is a prompt bar only. The plan card shows while zap works.
-  // Between requests the bar is its icon; it opens on hover or focus.
+  // Between requests the bar is its icon; it opens on hover or with text.
   const { active: zapMode, dashboardId: zapDashboardId } = useZapMode();
   const zapCardOpen = useZapPanelStore((s) => s.open);
   const zapBusy = useZapBusy(zapDashboardId);
   const [zapHover, setZapHover] = useState(false);
-  const [zapFocus, setZapFocus] = useState(false);
-  const zapBarOpen = !zapMode || zapHover || zapFocus || zapBusy || zapCardOpen;
-  const zapColumnRef = useRef<HTMLDivElement>(null);
-  // A sent prompt releases the focus (onBlur clears zapFocus), so the bar
-  // closes when zap is done and the pointer is away.
-  useEffect(() => {
-    if (!zapBusy) return;
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      zapColumnRef.current?.contains(active)
-    ) {
-      active.blur();
-    }
-  }, [zapBusy]);
+  // Text in the bar keeps it open, not the focus: the browser sends no blur
+  // when the text box is disabled while zap works.
+  const zapDraft = useZapPanelStore((s) => s.draft);
+  const zapBarOpen = !zapMode || zapHover || zapDraft || zapBusy || zapCardOpen;
   const columnWidthPx = zapBarOpen
     ? COMPACT_CHAT_PANEL_WIDTH_PX
     : ZAP_ICON_BAR_PX;
@@ -164,7 +153,6 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       pointerEvents="none"
     >
       <Flex
-        ref={zapColumnRef}
         flexDir="column"
         gap="0.5"
         w={{
@@ -177,12 +165,6 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
         {...(zapMode && {
           onMouseEnter: () => setZapHover(true),
           onMouseLeave: () => setZapHover(false),
-          onFocus: () => setZapFocus(true),
-          onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              setZapFocus(false);
-            }
-          },
         })}
       >
         {zapMode ? (

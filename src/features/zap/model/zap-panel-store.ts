@@ -25,6 +25,9 @@ interface ZapPanelState {
    */
   barWidthPx: number;
   setBarWidthPx: (barWidthPx: number) => void;
+  /** The prompt bar holds text that is not sent yet: the bar stays open. */
+  draft: boolean;
+  setDraft: (draft: boolean) => void;
   show: (details?: boolean) => void;
   hide: () => void;
   toggleDetails: () => void;
@@ -47,6 +50,8 @@ const useZapPanelStore = create<ZapPanelState>((set, get) => ({
   details: false,
   barWidthPx: COMPACT_CHAT_PANEL_WIDTH_PX,
   setBarWidthPx: (barWidthPx) => set({ barWidthPx }),
+  draft: false,
+  setDraft: (draft) => set({ draft }),
   show: (details = get().details) => {
     clearTimer();
     set({ open: true, details });

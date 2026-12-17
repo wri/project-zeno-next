@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   Flex,
@@ -38,6 +38,7 @@ import {
   submitZap,
   useZapBusy,
   useZapMode,
+  useZapPanelStore,
   useZapStore,
 } from "@/src/features/zap";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
@@ -105,6 +106,11 @@ export default function ChatInput({
     dashboardId: zapDashboardId,
   } = useZapMode();
   const zapBusy = useZapBusy(zapDashboardId);
+  // Text that is not sent yet keeps the zap bar open.
+  const zapDraft = zapMode && inputValue.trim() !== "";
+  useEffect(() => {
+    useZapPanelStore.getState().setDraft(zapDraft);
+  }, [zapDraft]);
   const toggleZap = () => {
     useZapStore.getState().setMode(zapMode ? "chat" : "zap");
     // The zap panel lives in the compact chat panel.
