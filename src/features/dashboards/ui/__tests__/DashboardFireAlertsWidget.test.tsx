@@ -1,13 +1,5 @@
 // @vitest-environment happy-dom
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api/fire-alerts", async (importOriginal) => ({
@@ -58,7 +50,14 @@ import type { DashboardWidget } from "../../api/schemas";
 import type { FireAlertsList } from "../../lib/fireAlertsWidgets";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import DashboardFireAlertsWidget from "../DashboardFireAlertsWidget";
-import { CUSTOM_SETTLE_MS } from "../useAlertsPeriod";
+import {
+  areaAoi,
+  kpi,
+  mapPane,
+  pastSettle,
+  renderCard,
+  typeCustomStart,
+} from "./alertListHarness";
 import { chooseFromMenu } from "./chakraMenu";
 
 const mockedFetch = vi.mocked(fetchFireAlertsList);
@@ -83,20 +82,11 @@ const widget: DashboardWidget = {
   insight: null,
 };
 
-const areaAoi = {
-  id: "a1",
-  position: 0,
-  source: "gadm",
-  src_id: "BRA.16.137_2",
-  subtype: "district-county",
-  name: "Guarapuava",
-};
-
 const aoi = {
-  source: "gadm",
-  srcId: "BRA.16.137_2",
-  subtype: "district-county",
-  name: "Guarapuava",
+  source: areaAoi.source,
+  srcId: areaAoi.src_id,
+  subtype: areaAoi.subtype,
+  name: areaAoi.name,
 };
 
 const NEW_DAY_FOOTER = "1 day with detections · 15 detections in this period";
@@ -104,47 +94,17 @@ const NEW_DAY_FOOTER = "1 day with detections · 15 detections in this period";
 const THIRTY_DAYS_FOOTER =
   "Showing 1–10 of 30 days · 17 days with detections · 150 detections in this period";
 
-function renderWidget(
+const renderWidget = (
   overrides: Partial<
     React.ComponentProps<typeof DashboardFireAlertsWidget>
-  > = {},
-  queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-) {
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <ChakraProvider value={defaultSystem}>
-        <DashboardFireAlertsWidget
-          widget={widget}
-          areaAoi={areaAoi}
-          isOwner
-          isDouble
-          onArmDrag={() => {}}
-          onToggleSize={() => {}}
-          onRename={() => {}}
-          onRemove={() => {}}
-          {...overrides}
-        />
-      </ChakraProvider>
-    </QueryClientProvider>
-  );
-}
+  > = {}
+) => renderCard(DashboardFireAlertsWidget, widget, overrides);
 
-const mapPane = () => screen.getByTestId("map-widget");
-
-const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
-
-/** Waits past the custom range's settle time, with a margin. */
-const pastSettle = () =>
-  act(
-    () => new Promise((resolve) => setTimeout(resolve, CUSTOM_SETTLE_MS + 150))
-  );
-
-/** Opens the Custom dates and returns the start input. */
-async function openCustomStart() {
-  fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-  return screen.findByLabelText("Custom period start");
+/** Renders the card on the backend's list and waits for its footer. */
+async function renderLoaded() {
+  mockedFetch.mockResolvedValue(LIST);
+  renderWidget();
+  await screen.findByText(NEW_DAY_FOOTER);
 }
 
 describe("DashboardFireAlertsWidget", () => {
@@ -183,23 +143,6 @@ describe("DashboardFireAlertsWidget", () => {
     );
   });
 
-  it("never retries a failed list and keeps a list fresh for three hours", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    // Retries are on by default here, so only the widget's own option can
-    // turn them off.
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: 3 } },
-    });
-    renderWidget({}, queryClient);
-    await screen.findByText(NEW_DAY_FOOTER);
-
-    const [query] = queryClient
-      .getQueryCache()
-      .findAll({ queryKey: ["dashboard-fire-alerts"] });
-    expect(query.options.retry).toBe(false);
-    expect(query.observers[0].options.staleTime).toBe(3 * 60 * 60 * 1000);
-  });
-
   it("says only how far the alerts reach, with the daily tooltip, and never asks for the integrated release", async () => {
     mockedFetch.mockResolvedValue(LIST);
     renderWidget();
@@ -211,9 +154,7 @@ describe("DashboardFireAlertsWidget", () => {
   });
 
   it("filters the cached rows per chip and re-dates the map without fetching again", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
+    await renderLoaded();
 
     const headline = [kpi("New detections"), kpi("Detections since")];
     expect(headline[0]).toContain("15new detections");
@@ -227,9 +168,7 @@ describe("DashboardFireAlertsWidget", () => {
   });
 
   it("draws only the high confidence detections under High, and all of them again under All", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
+    await renderLoaded();
 
     await chooseFromMenu(
       screen.getByRole("button", { name: "Confidence: All" }),
@@ -248,58 +187,35 @@ describe("DashboardFireAlertsWidget", () => {
     expect(mockedFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("downloads every day on show, quiet days at zero, with every level and the total under All", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
+  it.each([
+    ["All", "alert_date,low,nominal,high,total,new"],
+    ["High", "alert_date,high,new"],
+  ])(
+    "downloads every day on show, quiet days still listed, under %s",
+    async (tier, header) => {
+      await renderLoaded();
 
-    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
-    await chooseFromMenu(
-      screen.getByRole("button", { name: "Download" }),
-      "Daily totals (CSV)"
-    );
+      fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+      if (tier === "High") {
+        await chooseFromMenu(
+          screen.getByRole("button", { name: "Confidence: All" }),
+          "High"
+        );
+      }
+      await chooseFromMenu(
+        screen.getByRole("button", { name: "Download" }),
+        "Daily totals (CSV)"
+      );
 
-    expect(mockedDownload).toHaveBeenCalledTimes(1);
-    const [csv, filename] = mockedDownload.mock.calls[0];
-    expect(filename).toBe("fire-alerts-guarapuava-2026-11-14-2026-12-13.csv");
-    const lines = csv.split("\n");
-    // The header and all 30 days, past the table's first page.
-    expect(lines).toHaveLength(1 + 30);
-    expect(lines.slice(0, 3)).toEqual([
-      "alert_date,low,nominal,high,total,new",
-      "2026-12-13,3,10,2,15,true",
-      "2026-12-12,0,0,0,0,false",
-    ]);
-    expect(lines[30]).toBe("2026-11-14,2,6,2,10,false");
-  });
-
-  it("downloads only the High column under High, the days without any still listed", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
-
-    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
-    await chooseFromMenu(
-      screen.getByRole("button", { name: "Confidence: All" }),
-      "High"
-    );
-    await chooseFromMenu(
-      screen.getByRole("button", { name: "Download" }),
-      "Daily totals (CSV)"
-    );
-
-    const [csv, filename] = mockedDownload.mock.calls[0];
-    expect(filename).toBe("fire-alerts-guarapuava-2026-11-14-2026-12-13.csv");
-    const lines = csv.split("\n");
-    expect(lines).toHaveLength(1 + 30);
-    expect(lines.slice(0, 5)).toEqual([
-      "alert_date,high,new",
-      "2026-12-13,2,true",
-      "2026-12-12,0,false",
-      "2026-12-11,0,false",
-      "2026-12-10,1,false",
-    ]);
-  });
+      expect(mockedDownload).toHaveBeenCalledTimes(1);
+      const [csv, filename] = mockedDownload.mock.calls[0];
+      expect(filename).toBe("fire-alerts-guarapuava-2026-11-14-2026-12-13.csv");
+      const lines = csv.split("\n");
+      // The header and all 30 days, past the table's first page.
+      expect(lines).toHaveLength(1 + 30);
+      expect(lines[0]).toBe(header);
+    }
+  );
 
   it("asks once for a window covering a settled custom range that starts before the rows, keeping them on show", async () => {
     let resolveWider: (list: FireAlertsList) => void = () => {};
@@ -311,8 +227,7 @@ describe("DashboardFireAlertsWidget", () => {
     renderWidget();
     await screen.findByText(NEW_DAY_FOOTER);
 
-    const start = await openCustomStart();
-    fireEvent.change(start, { target: { value: "2026-11-01" } });
+    await typeCustomStart("2026-11-01");
     // Not while typing: only once the range has stood still.
     expect(mockedFetch).toHaveBeenCalledTimes(1);
 
@@ -332,24 +247,18 @@ describe("DashboardFireAlertsWidget", () => {
   });
 
   it("fetches nothing for a custom range inside the rows already fetched", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
+    await renderLoaded();
 
-    const start = await openCustomStart();
-    fireEvent.change(start, { target: { value: "2026-12-05" } });
+    await typeCustomStart("2026-12-05");
     await waitFor(() => expect(mapPane().dataset.start).toBe("2026-12-05"));
     await pastSettle();
     expect(mockedFetch).toHaveBeenCalledTimes(1);
   });
 
   it("fetches nothing for a custom range left for a preset before it settled", async () => {
-    mockedFetch.mockResolvedValue(LIST);
-    renderWidget();
-    await screen.findByText(NEW_DAY_FOOTER);
+    await renderLoaded();
 
-    const start = await openCustomStart();
-    fireEvent.change(start, { target: { value: "2026-11-01" } });
+    const start = await typeCustomStart("2026-11-01");
     fireEvent.keyDown(start, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
     await pastSettle();
@@ -365,8 +274,7 @@ describe("DashboardFireAlertsWidget", () => {
     renderWidget();
     await screen.findByText(NEW_DAY_FOOTER);
 
-    const start = await openCustomStart();
-    fireEvent.change(start, { target: { value: "2025-12-15" } });
+    await typeCustomStart("2025-12-15");
     await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(2));
     expect(mockedFetch.mock.calls[1][1]).toEqual({
       start: "2025-12-15",

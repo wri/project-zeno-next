@@ -1,10 +1,8 @@
 // @vitest-environment happy-dom
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -77,6 +75,13 @@ import { fetchIntegratedAlertsFreshness } from "../../api/analytics";
 import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import DashboardAlertsWidget from "../DashboardAlertsWidget";
+import {
+  areaAoi,
+  kpi,
+  mapPane,
+  openCustomStart,
+  renderCard,
+} from "./alertListHarness";
 import { chooseFromMenu } from "./chakraMenu";
 
 const mockedFetch = vi.mocked(fetchAlertsList);
@@ -106,20 +111,11 @@ const widget: DashboardWidget = {
   insight: null,
 };
 
-const areaAoi = {
-  id: "a1",
-  position: 0,
-  source: "gadm",
-  src_id: "BRA.16.137_2",
-  subtype: "district-county",
-  name: "Guarapuava",
-};
-
 const aoi = {
-  source: "gadm",
-  srcId: "BRA.16.137_2",
-  subtype: "district-county",
-  name: "Guarapuava",
+  source: areaAoi.source,
+  srcId: areaAoi.src_id,
+  subtype: areaAoi.subtype,
+  name: areaAoi.name,
 };
 
 /**
@@ -168,43 +164,13 @@ const LAGGING_WIDER = toAlertsList({
 const NEW_WEEK_FOOTER = "5 alert days · 35.7 ha in this period";
 const LAGGING_FOOTER = "1 alert day · 3 ha in this period";
 
-function renderWidget(
+const renderWidget = (
   overrides: Partial<React.ComponentProps<typeof DashboardAlertsWidget>> = {},
-  queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-) {
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <ChakraProvider value={defaultSystem}>
-        <DashboardAlertsWidget
-          widget={widget}
-          areaAoi={areaAoi}
-          isOwner
-          isDouble
-          onArmDrag={() => {}}
-          onToggleSize={() => {}}
-          onRename={() => {}}
-          onRemove={() => {}}
-          {...overrides}
-        />
-      </ChakraProvider>
-    </QueryClientProvider>
-  );
-}
-
-const mapPane = () => screen.getByTestId("map-widget");
-
-const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
+  queryClient?: QueryClient
+) => renderCard(DashboardAlertsWidget, widget, { ...overrides, queryClient });
 
 const chip = (label: string) =>
   screen.getByText(label).parentElement?.textContent;
-
-/** Opens the Custom dates and returns the start input. */
-async function openCustomStart() {
-  fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-  return screen.findByLabelText("Custom period start");
-}
 
 const chooseFromDropdown = (trigger: string, option: string) =>
   chooseFromMenu(screen.getByRole("button", { name: trigger }), option);
