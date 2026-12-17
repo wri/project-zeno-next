@@ -31,6 +31,8 @@ import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/expl
 import { ViewAnalysisTrigger } from "@/src/features/analysis";
 import { CreateDashboardTrigger } from "@/src/features/dashboards";
 import { ProfileAskTrigger } from "@/src/features/front-door";
+import { OnboardingTour } from "@/src/features/onboarding";
+import { useFirstVisitOrder } from "./useFirstVisitOrder";
 
 export default function DashboardLayout({
   children,
@@ -44,6 +46,7 @@ export default function DashboardLayout({
   const { toggleSidebar } = useSidebarStore();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [mobileHeight, setMobileHeight] = useState("0");
+  const { holdWhatsNew, profileAskWaits } = useFirstVisitOrder();
 
   useEffect(() => {
     // Set layout heights after mount to avoid flash of both layouts at once
@@ -154,7 +157,7 @@ export default function DashboardLayout({
           overflow="hidden"
           zIndex={100}
         >
-          <PageHeader />
+          <PageHeader holdWhatsNew={holdWhatsNew} />
         </Box>
         <Map />
       </Box>
@@ -177,11 +180,11 @@ export default function DashboardLayout({
       <AnalysisCtaTrigger />
       <ViewAnalysisTrigger />
       <CreateDashboardTrigger />
-      <ProfileAskTrigger />
+      {!profileAskWaits && <ProfileAskTrigger />}
 
       {!isMobile && (
         <Box>
-          <PageHeader />
+          <PageHeader holdWhatsNew={holdWhatsNew} />
           {/* Rebrand announcement sits full-width directly below the header and
               supersedes the preview DisclaimerPanel while it is showing.
               Desktop-only by design: it lives in the desktop header cell and
@@ -191,6 +194,9 @@ export default function DashboardLayout({
         </Box>
       )}
       {isMobile ? MobileLayout : DesktopLayout}
+      {/* The guided tour is desktop-only: its steps target the side-by-side
+          chat, catalog and map layout. */}
+      {!isMobile && <OnboardingTour />}
 
       {children}
     </Grid>

@@ -21,7 +21,7 @@ vi.mock("@/src/shared/ui/ScrollableTableWrapper", () => ({
 }));
 
 import WidgetMessage from "../WidgetMessage";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const rows = Array.from({ length: 12 }, (_, i) => ({
   year: 2010 + i,

@@ -16,7 +16,6 @@ import {
 } from "@/src/entities/aoi";
 import {
   AreaUploadDialog,
-  uploadedAreaRefs,
   type UploadedAreas,
 } from "@/src/features/area-upload";
 
@@ -122,8 +121,7 @@ export function NewDashboardScreen() {
   // One uploaded area is picked for the user, exactly as if its row had been
   // clicked. Several are left in the picker (the upload dialog has already
   // refreshed the custom-areas list) for the user to choose from.
-  const handleAreasUploaded = (result: UploadedAreas) => {
-    const areas = uploadedAreaRefs(result);
+  const handleAreasUploaded = (areas: UploadedAreas) => {
     if (areas.length === 1) {
       void handleRowSelect(customAreaToRow(areas[0], new Map()));
       return;

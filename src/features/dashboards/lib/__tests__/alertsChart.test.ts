@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import {
   ALERTS_CHART_PRESETS,
   alertsChartPeriod,

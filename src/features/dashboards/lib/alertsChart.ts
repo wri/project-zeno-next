@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 

@@ -6,6 +6,9 @@
  * insight) and leaves the map, its layers and its camera as they are.
  */
 export interface MapEffectOptions {
-  /** Defaults to true, so callers that predate the option keep their behaviour. */
-  applyToMap?: boolean;
+  /**
+   * Required, so that a new caller decides whether the map changes: true
+   * for a turn sent on the map page, false anywhere else.
+   */
+  applyToMap: boolean;
 }

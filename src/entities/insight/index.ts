@@ -25,9 +25,18 @@ export {
   isCuratedWidget,
   widgetVerification,
 } from "./lib/is-curated-insight";
+export { showsWorking } from "./lib/shows-working";
 export { generateInsightTitle } from "./lib/insight-title";
 export type { InsightTitleInput } from "./lib/insight-title";
 export {
   firstChartTitle,
   resolveInsightTitle,
 } from "./lib/resolve-insight-title";
+export type {
+  CodeActPart,
+  CodeActPartType,
+  InsightGeneration,
+  InsightWidget,
+  RawInsightData,
+} from "./model/insight-widget";
+export type { ChartColorFields, DivergentColors } from "./model/chart-colors";

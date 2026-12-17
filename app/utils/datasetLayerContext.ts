@@ -1,4 +1,4 @@
-import type { DatasetInfo, DatasetParameter } from "@/app/types/chat";
+import type { DatasetInfo, DatasetParameter } from "@/src/entities/dataset";
 import {
   DATASET_CARDS,
   CONTEXT_LAYER_METADATA,
@@ -8,7 +8,7 @@ import type { LayerRef } from "@/app/utils/mapUrlState";
 import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";
 
 // One of a dataset's primary, mutually exclusive data layers (see
-// DatasetLayer in app/types/chat.ts).
+// DatasetLayer in src/entities/dataset/model/dataset.ts).
 export interface DatasetLayerEntry {
   name: string;
   tileUrl: string;
@@ -161,7 +161,7 @@ export function buildDatasetLayers(spec: DatasetLayerSpec): Layer[] {
       parameters: spec.parameters,
       startDate: selected.startDate ?? spec.startDate,
       endDate: selected.endDate ?? spec.endDate,
-      ...(spec.layerRef ? { layerRef: spec.layerRef } : {}),
+      layerRef: spec.layerRef,
     },
   ];
 

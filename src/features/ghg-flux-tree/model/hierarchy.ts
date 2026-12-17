@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { lgmsClassLabel } from "@/src/shared/lib/lgms-labels";
 import { mgToMt } from "@/src/shared/lib/units";
 

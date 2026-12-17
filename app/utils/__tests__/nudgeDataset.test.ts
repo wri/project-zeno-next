@@ -34,7 +34,7 @@ import {
   recommendedOptionIndex,
 } from "../nudgeDataset";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
-import type { Nudge } from "@/app/types/chat";
+import type { Nudge } from "@/src/entities/chat";
 
 const validEntry = {
   dataset_id: 4,

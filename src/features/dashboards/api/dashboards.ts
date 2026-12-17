@@ -9,7 +9,9 @@ import {
   type AnalysisTemplate,
   type Dashboard,
   type DashboardCreateRequest,
+  type DatasetDashboardIds,
   type SectionFromTemplateResponse,
+  type SubscriptionDataset,
 } from "./schemas";
 import type { AoiSearchResult } from "@/src/entities/aoi";
 import { readJson } from "./http";
@@ -118,45 +120,50 @@ export async function renameDashboard(
   });
 }
 
-// Subscribes one dashboard to integrated alerts notification emails, or
-// unsubscribes it (owner only). The body is the desired state, so no
-// channels unsubscribes. The backend answers 409 when email is asked for on
-// an ineligible dashboard. The response (the updated dashboard) is ignored:
-// the shared optimistic mutation refetches on settle anyway.
+// Subscribes one dashboard to a dataset's notification emails (integrated
+// alerts unless told otherwise), or unsubscribes it (owner only). The body is
+// the desired state, so no channels unsubscribes. The backend answers 409 when
+// email is asked for on a dashboard with no widget for that dataset. The
+// response (the updated dashboard) is ignored: the shared optimistic mutation
+// refetches on settle anyway.
 export async function setEmailSubscription(
   dashboardId: string,
-  enabled: boolean
+  enabled: boolean,
+  dataset: SubscriptionDataset = "integrated_alerts"
 ): Promise<void> {
   await readJson<unknown>(`/api/dashboards/${dashboardId}/subscriptions`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      datasets: ["integrated_alerts"],
+      datasets: [dataset],
       channels: enabled ? ["email"] : [],
     }),
   });
 }
 
 // Turns email off for every dashboard the user has it on, in one request.
-// Returns those dashboards, so `restoreEmailSubscriptions` can undo exactly
-// that set.
-export async function turnOffAllEmailSubscriptions(): Promise<string[]> {
+// Returns those dashboards per dataset, so `restoreEmailSubscriptions` can
+// undo exactly that set.
+export async function turnOffAllEmailSubscriptions(): Promise<DatasetDashboardIds> {
   const data = await readJson<unknown>("/api/subscriptions?channel=email", {
     method: "DELETE",
   });
-  return BulkSubscriptionsResponseSchema.parse(data).dashboard_ids;
+  const { dashboard_ids, datasets } =
+    BulkSubscriptionsResponseSchema.parse(data);
+  // A backend without Fires lists dashboards only, all for integrated alerts.
+  return datasets ?? { integrated_alerts: dashboard_ids };
 }
 
-// Turns email back on for the listed dashboards in one request. `skipped`
-// are the ones the backend would not subscribe, e.g. a dashboard that lost
-// its alerts widget since.
+// Turns email back on for the listed dashboards of each dataset in one
+// request. `skipped` are the ones the backend would not subscribe, e.g. a
+// dashboard that lost its alerts widget since.
 export async function restoreEmailSubscriptions(
-  dashboardIds: string[]
+  datasets: DatasetDashboardIds
 ): Promise<{ subscribed: string[]; skipped: string[] }> {
   const data = await readJson<unknown>("/api/subscriptions", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ channel: "email", dashboard_ids: dashboardIds }),
+    body: JSON.stringify({ channel: "email", datasets }),
   });
   const { dashboard_ids, skipped } =
     BulkSubscriptionsResponseSchema.parse(data);

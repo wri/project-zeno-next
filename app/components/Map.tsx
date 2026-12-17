@@ -63,6 +63,7 @@ function Map({
   const [showLegend, setShowLegend] = useState(false);
   const basemapTiles = useMapStore((s) => s.basemapTiles);
   const setBasemapTiles = useMapStore((s) => s.setBasemapTiles);
+  const setViewport = useMapStore((s) => s.setViewport);
   const { setMapRef, initializeTerraDraw } = useMapStore();
   // Read once: the map starts where the user left it before the page last
   // unmounted (a visit to a dashboard), then owns its camera.
@@ -74,6 +75,10 @@ function Map({
         zoom: 2,
       }
   );
+  // The store keeps the ref for camera calls from elsewhere; clearing it on
+  // unmount means a ref is always a map on screen. onLoad sets it later, so
+  // an unconditional clear is safe, including under StrictMode's double run.
+  useEffect(() => () => setMapRef(null), [setMapRef]);
   useEffect(() => {
     registerPrimaryForestProtocol();
   }, []);
@@ -107,16 +112,6 @@ function Map({
       setMapRef(mapRef.current);
 
       initializeTerraDraw(map);
-    }
-  };
-
-  const onMapMoveEnd = () => {
-    if (mapRef.current) {
-      const map = mapRef.current.getMap();
-      const { lng, lat } = map.getCenter();
-      useMapStore
-        .getState()
-        .setViewport({ longitude: lng, latitude: lat, zoom: map.getZoom() });
     }
   };
 
@@ -183,7 +178,9 @@ function Map({
         initialViewState={initialViewState}
         onLoad={onMapLoad}
         onMove={onMapMove}
-        onMoveEnd={onMapMoveEnd}
+        onMoveEnd={({ viewState: { longitude, latitude, zoom } }) =>
+          setViewport({ longitude, latitude, zoom })
+        }
         attributionControl={false}
       >
         {isMobile && (

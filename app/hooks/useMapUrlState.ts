@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
+import { format, parseISO } from "date-fns";
 
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { fetchAndRegisterAoi } from "@/app/store/chat-tools/pickAoi";
 import {
-  aoiFeatureRef,
+  areaSelectionLayer,
+  fetchAndRegisterAoi,
+} from "@/app/store/chat-tools/pickAoi";
+import {
   customAreaRef,
   isAreaLayer,
   type Layer,
 } from "@/app/store/layerManagerSlice";
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 import { addDefaultLayerIfEmpty } from "@/app/hooks/useDefaultMapLayer";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
@@ -37,6 +40,7 @@ import { toaster } from "@/src/shared/ui/toaster";
 interface UrlSession {
   parsed: ParsedMapUrl;
   hydration: Promise<void> | null;
+  /** True once hydration has finished; a later mount writes at once. */
   done: boolean;
 }
 
@@ -49,15 +53,7 @@ export function resetMapUrlSession(): void {
 
 const CUSTOM_SOURCE = "custom";
 
-function toIsoDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function fromIsoDate(iso: string): Date {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
+const ISO_FORMAT = "yyyy-MM-dd";
 
 /**
  * Starts the session and applies the parts of the URL that need no request:
@@ -67,25 +63,17 @@ function fromIsoDate(iso: string): Date {
 function startSession(): UrlSession {
   if (session) return session;
   const parsed = parseMapSearch(window.location.search);
-  const { view, dates, layers, areas } = parsed.state;
+  const { view, dates } = parsed.state;
   if (view) {
-    useMapStore.getState().setViewport({
-      latitude: view.latitude,
-      longitude: view.longitude,
-      zoom: view.zoom,
-    });
+    useMapStore.getState().setViewport(view);
   }
   if (dates) {
     useChatStore.getState().setDateRange({
-      start: fromIsoDate(dates.start),
-      end: fromIsoDate(dates.end),
+      start: parseISO(dates.start),
+      end: parseISO(dates.end),
     });
   }
-  session = {
-    parsed,
-    hydration: null,
-    done: !(layers && layers.length > 0) && !(areas && areas.length > 0),
-  };
+  session = { parsed, hydration: null, done: false };
   return session;
 }
 
@@ -100,7 +88,7 @@ async function restoreLayers(
     results = await resolveLayerRefs(entries);
   } catch (error) {
     console.error("Could not restore the map layers from the link", error);
-    addDefaultLayerIfEmpty(defaultDatasetId, { evenWithLayersInUrl: true });
+    addDefaultLayerIfEmpty(defaultDatasetId);
     return entries.map((e) => e.key);
   }
 
@@ -123,7 +111,8 @@ async function restoreLayers(
   return dropped;
 }
 
-async function restoreArea(refs: AreaRef[]): Promise<boolean> {
+/** Fetch one area's geometry and register it. Resolves to the areas found. */
+async function loadArea(refs: AreaRef[]): Promise<AOI[]> {
   const fetched = await Promise.allSettled(
     refs.map((ref) => fetchGeometry(ref.source, ref.srcId))
   );
@@ -140,45 +129,42 @@ async function restoreArea(refs: AreaRef[]): Promise<boolean> {
         ]
       : []
   );
-  if (aois.length === 0) return false;
-
-  const { addToRegistry, addLayer } = useMapStore.getState();
+  const { addToRegistry } = useMapStore.getState();
   await Promise.all(aois.map((aoi) => fetchAndRegisterAoi(aoi, addToRegistry)));
+  return aois;
+}
 
+/** Add the layer for the areas found; true when every area was found. */
+function addAreaLayer(aois: AOI[], expected: number): boolean {
+  if (aois.length === 0) return false;
+  const { addLayer } = useMapStore.getState();
   const [first] = aois;
   if (aois.length === 1 && first.source === CUSTOM_SOURCE) {
     // A custom area is keyed by its id, as the Areas panel keys it. Its ref
     // is the one fetchAndRegisterAoi registered.
-    const ref = customAreaRef({ id: first.src_id, name: first.name });
     addLayer({
       id: first.src_id,
       name: first.name,
       type: "geojson",
       visible: true,
-      featureRefs: [ref],
+      featureRefs: [customAreaRef({ id: first.src_id, name: first.name })],
     });
-    return aois.length === refs.length;
+  } else {
+    const name = aois.map((aoi) => aoi.name).join(", ");
+    addLayer(areaSelectionLayer({ name, aois }));
   }
-
-  const name = aois.map((aoi) => aoi.name).join(", ");
-  addLayer({
-    id: name,
-    name,
-    type: "geojson",
-    visible: true,
-    featureRefs: aois.map(aoiFeatureRef),
-    aoiSelection: { name, aois },
-  });
-  return aois.length === refs.length;
+  return aois.length === expected;
 }
 
 async function restoreAreas(state: MapUrlState): Promise<string[]> {
-  const entries = state.areas ?? [];
-  const dropped: string[] = [];
   // The URL lists the newest area first; the store appends, newest last.
-  for (const refs of [...entries].reverse()) {
-    const complete = await restoreArea(refs).catch(() => false);
-    if (!complete) {
+  const entries = [...(state.areas ?? [])].reverse();
+  // Every fetch starts at once; the layers are added in order after.
+  const loaded = entries.map((refs) => loadArea(refs).catch(() => [] as AOI[]));
+  const dropped: string[] = [];
+  for (const [index, refs] of entries.entries()) {
+    const aois = await loaded[index];
+    if (!addAreaLayer(aois, refs.length)) {
       dropped.push(refs.map((r) => `${r.source}:${r.srcId}`).join("+"));
     }
   }
@@ -189,6 +175,10 @@ async function hydrate(
   parsed: ParsedMapUrl,
   defaultDatasetId: number
 ): Promise<void> {
+  // First, before any await: once an area layer is on the map the default
+  // layer would not be added. An empty `layers=` means no dataset layers.
+  if (parsed.state.layers === undefined)
+    addDefaultLayerIfEmpty(defaultDatasetId);
   const [droppedLayers, droppedAreas] = await Promise.all([
     restoreLayers(parsed.state, defaultDatasetId),
     restoreAreas(parsed.state),
@@ -208,9 +198,9 @@ export function mapUrlStateFromStores(): MapUrlState {
   const { layers, viewport } = useMapStore.getState();
   const { dateRange } = useChatStore.getState();
   const areaRefs = (layer: Layer): AreaRef[] =>
-    (layer.featureRefs ?? [])
-      .filter((ref) => !!ref.srcId)
-      .map((ref) => ({ source: ref.source, srcId: ref.srcId! }));
+    (layer.featureRefs ?? []).flatMap((ref) =>
+      ref.srcId ? [{ source: ref.source, srcId: ref.srcId }] : []
+    );
   return {
     layers: layers.filter(isUrlLayer).map((layer) => ({
       key: layer.layerRef.key,
@@ -223,7 +213,10 @@ export function mapUrlStateFromStores(): MapUrlState {
       .filter((refs) => refs.length > 0)
       .reverse(),
     dates: dateRange
-      ? { start: toIsoDate(dateRange.start), end: toIsoDate(dateRange.end) }
+      ? {
+          start: format(dateRange.start, ISO_FORMAT),
+          end: format(dateRange.end, ISO_FORMAT),
+        }
       : undefined,
     view: viewport ?? undefined,
   };

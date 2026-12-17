@@ -13,7 +13,7 @@ import {
   NET_FLUX_LINE_FIELD,
   type NetFluxVariant,
 } from "../net-flux-variants";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { isPaintReference } from "@/src/shared/lib/paint";
 import {
   CATEGORY_NET,

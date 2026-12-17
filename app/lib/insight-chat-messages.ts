@@ -1,4 +1,5 @@
-import { ChatMessage, InsightWidget } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
+import { InsightWidget } from "@/src/entities/insight";
 import { collapseNetFluxRollups } from "@/src/features/net-flux";
 
 // Matches the `[Chart <id>]` markers the backend is meant to inject into the

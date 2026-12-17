@@ -12,6 +12,11 @@ const mapState = {
       { ...layer, opacity: layer.opacity ?? 1 },
     ];
   }),
+  setLayerOpacity: vi.fn((id: string, opacity: number) => {
+    mapState.layers = mapState.layers.map((l) =>
+      l.id === id ? { ...l, opacity } : l
+    );
+  }),
   reorderLayers: vi.fn((ids: string[]) => {
     mapState.layers = ids
       .map((id) => mapState.layers.find((l) => l.id === id))
@@ -48,7 +53,8 @@ vi.mock("@/app/store/sentinel2Captures", () => ({
 import { showImageryTool } from "../showImagery";
 import { encodeRecipe } from "@/src/features/imagery";
 import { API_CONFIG } from "@/src/shared/config/api";
-import type { ImageryInfo, StreamMessage } from "@/app/types/chat";
+import type { ImageryInfo } from "@/src/entities/map";
+import type { StreamMessage } from "@/src/entities/chat";
 
 const timestamp = new Date().toISOString();
 
@@ -103,7 +109,7 @@ describe("showImageryTool", () => {
   it("adds a raster layer keyed on the mosaic id with TileJSON tuning", async () => {
     mockFetch({});
 
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     expect(mapState.addLayer).toHaveBeenCalledOnce();
     const layer = mapState.addLayer.mock.calls[0][0];
@@ -153,7 +159,9 @@ describe("showImageryTool", () => {
           max_cloud_cover: null,
           aoi_names: ["Tabatinga"],
         },
-      })
+      }),
+      undefined,
+      { applyToMap: true }
     );
 
     const layer = mapState.addLayer.mock.calls[0][0] as Layer;
@@ -173,10 +181,31 @@ describe("showImageryTool", () => {
     expect(layer.startDate).toBe("2026-07-01");
   });
 
+  it("keeps the opacity the user set when the same tiler capture is shown again", async () => {
+    mockFetch({});
+    const planetMsg = baseMsg({
+      imagery: {
+        ...imagery,
+        provider: "planet",
+        tile_url: "https://planet.example.com/{z}/{x}/{y}.png",
+        tilejson_url: "https://planet.example.com/tilejson.json",
+        mosaic_id: "planet:2026-07",
+      },
+    });
+
+    await showImageryTool(planetMsg, undefined, { applyToMap: true });
+    mapState.setLayerOpacity("imagery-planet:2026-07", 0.4);
+    await showImageryTool(planetMsg, undefined, { applyToMap: true });
+
+    expect(
+      mapState.layers.find((l) => l.id === "imagery-planet:2026-07")
+    ).toMatchObject({ opacity: 0.4 });
+  });
+
   it("requests the TileJSON without auth headers for non-API hosts", async () => {
     const fetchMock = mockFetch({});
 
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     expect(fetchMock).toHaveBeenCalledWith(imagery.tilejson_url, {
       headers: {},
@@ -196,7 +225,9 @@ describe("showImageryTool", () => {
           min_zoom: 6,
           max_zoom: 17,
         },
-      })
+      }),
+      undefined,
+      { applyToMap: true }
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -212,7 +243,9 @@ describe("showImageryTool", () => {
     const fetchMock = mockFetch({});
 
     await showImageryTool(
-      baseMsg({ imagery: { ...imagery, tilejson_url: undefined } })
+      baseMsg({ imagery: { ...imagery, tilejson_url: undefined } }),
+      undefined,
+      { applyToMap: true }
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -222,7 +255,7 @@ describe("showImageryTool", () => {
   it("adds no layer when TileJSON omits zoom limits", async () => {
     mockFetch({ json: async () => ({ bounds: tileJson.bounds }) } as Response);
 
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     expect(mapState.addLayer).not.toHaveBeenCalled();
   });
@@ -232,7 +265,9 @@ describe("showImageryTool", () => {
     const url = `${API_CONFIG.API_HOST}/api/tiles/tilejson.json`;
 
     await showImageryTool(
-      baseMsg({ imagery: { ...imagery, tilejson_url: url } })
+      baseMsg({ imagery: { ...imagery, tilejson_url: url } }),
+      undefined,
+      { applyToMap: true }
     );
 
     expect(fetchMock).toHaveBeenCalledWith(url, {
@@ -245,7 +280,9 @@ describe("showImageryTool", () => {
     const url = `${API_CONFIG.API_HOST}.evil.example.com/tilejson.json`;
 
     await showImageryTool(
-      baseMsg({ imagery: { ...imagery, tilejson_url: url } })
+      baseMsg({ imagery: { ...imagery, tilejson_url: url } }),
+      undefined,
+      { applyToMap: true }
     );
 
     expect(fetchMock).toHaveBeenCalledWith(url, { headers: {} });
@@ -264,7 +301,7 @@ describe("showImageryTool", () => {
       },
     ] as Layer[];
 
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     const ids = mapState.layers.map((l) => l.id);
     expect(ids).toEqual(["dataset-4", "imagery-abc123", "imagery-old"]);
@@ -277,8 +314,8 @@ describe("showImageryTool", () => {
   it("re-running the same mosaic upserts instead of stacking", async () => {
     mockFetch({});
 
-    await showImageryTool(baseMsg());
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     expect(
       mapState.layers.filter((l) => l.id === "imagery-abc123")
@@ -289,7 +326,9 @@ describe("showImageryTool", () => {
   it("does nothing when the message carries no imagery", async () => {
     const fetchMock = mockFetch({});
 
-    await showImageryTool(baseMsg({ imagery: undefined }));
+    await showImageryTool(baseMsg({ imagery: undefined }), undefined, {
+      applyToMap: true,
+    });
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(mapState.addLayer).not.toHaveBeenCalled();
@@ -300,7 +339,9 @@ describe("showImageryTool", () => {
     const url = `${API_CONFIG.API_HOST}/api/tiles/tilejson.json`;
 
     await showImageryTool(
-      baseMsg({ imagery: { ...imagery, tilejson_url: url } })
+      baseMsg({ imagery: { ...imagery, tilejson_url: url } }),
+      undefined,
+      { applyToMap: true }
     );
 
     expect(showApiError).toHaveBeenCalledOnce();
@@ -310,7 +351,7 @@ describe("showImageryTool", () => {
   it("does not claim the session expired when a public tiler returns 403", async () => {
     mockFetch({ ok: false, status: 403 });
 
-    await showImageryTool(baseMsg());
+    await showImageryTool(baseMsg(), undefined, { applyToMap: true });
 
     expect(showApiError).not.toHaveBeenCalled();
     expect(mapState.addLayer).not.toHaveBeenCalled();
@@ -319,14 +360,18 @@ describe("showImageryTool", () => {
   it("adds no layer and does not throw on a non-ok response", async () => {
     mockFetch({ ok: false, status: 404 });
 
-    await expect(showImageryTool(baseMsg())).resolves.toBeUndefined();
+    await expect(
+      showImageryTool(baseMsg(), undefined, { applyToMap: true })
+    ).resolves.toBeUndefined();
     expect(mapState.addLayer).not.toHaveBeenCalled();
   });
 
   it("adds no layer and does not throw when the fetch rejects", async () => {
     mockFetch(new Error("network down"));
 
-    await expect(showImageryTool(baseMsg())).resolves.toBeUndefined();
+    await expect(
+      showImageryTool(baseMsg(), undefined, { applyToMap: true })
+    ).resolves.toBeUndefined();
     expect(mapState.addLayer).not.toHaveBeenCalled();
   });
 
@@ -360,7 +405,9 @@ describe("showImageryTool", () => {
             target_date: "2026-06-15",
             aoi_names: ["Paracas National Reserve"],
           },
-        })
+        }),
+        undefined,
+        { applyToMap: true }
       );
       expect(showSentinel2Capture).toHaveBeenCalledWith(
         decoded,
@@ -373,7 +420,9 @@ describe("showImageryTool", () => {
     it("renders an older payload with a server mosaic in the browser", async () => {
       const fetchMock = mockFetch({ json: async () => tileJson });
       await showImageryTool(
-        baseMsg({ imagery: { ...imagery, mosaic_id: encodeRecipe(recipe) } })
+        baseMsg({ imagery: { ...imagery, mosaic_id: encodeRecipe(recipe) } }),
+        undefined,
+        { applyToMap: true }
       );
       expect(showSentinel2Capture).toHaveBeenCalledWith(
         decoded,
@@ -392,7 +441,9 @@ describe("showImageryTool", () => {
             provider: "planet",
             mosaic_id: encodeRecipe(recipe),
           },
-        })
+        }),
+        undefined,
+        { applyToMap: true }
       );
       expect(showSentinel2Capture).not.toHaveBeenCalled();
       expect(mapState.addLayer).toHaveBeenCalled();
@@ -400,7 +451,7 @@ describe("showImageryTool", () => {
 
     it("keeps the tiler path when mosaic_id is not a recipe", async () => {
       mockFetch({ json: async () => tileJson });
-      await showImageryTool(baseMsg());
+      await showImageryTool(baseMsg(), undefined, { applyToMap: true });
       expect(showSentinel2Capture).not.toHaveBeenCalled();
       expect(mapState.addLayer).toHaveBeenCalled();
     });
@@ -410,7 +461,9 @@ describe("showImageryTool", () => {
       await showImageryTool(
         baseMsg({
           imagery: { provider: "sentinel-2", mosaic_id: "abc", aoi_names: [] },
-        })
+        }),
+        undefined,
+        { applyToMap: true }
       );
       expect(showSentinel2Capture).not.toHaveBeenCalled();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -449,7 +502,8 @@ describe("showImageryTool", () => {
             aoi_names: ["Paracas"],
           },
         }),
-        addMessage
+        addMessage,
+        { applyToMap: true }
       );
       expect(order).toEqual(["card", "capture"]);
       const [{ type, widgets }] = addMessage.mock.calls[0];
@@ -462,7 +516,7 @@ describe("showImageryTool", () => {
     it("adds a card with a tile thumbnail once a tiler layer is shown", async () => {
       mockFetch({ json: async () => tileJson });
       const addMessage = vi.fn();
-      await showImageryTool(baseMsg(), addMessage);
+      await showImageryTool(baseMsg(), addMessage, { applyToMap: true });
       const [{ widgets }] = addMessage.mock.calls[0];
       expect(widgets[0].type).toBe("imagery-card");
       expect(widgets[0].data.thumbnail_url).toMatch(/^https:\/\/tiles/);
@@ -471,7 +525,7 @@ describe("showImageryTool", () => {
     it("adds no card when the tiler layer is not shown", async () => {
       mockFetch({ ok: false, status: 404 });
       const addMessage = vi.fn();
-      await showImageryTool(baseMsg(), addMessage);
+      await showImageryTool(baseMsg(), addMessage, { applyToMap: true });
       expect(addMessage).not.toHaveBeenCalled();
     });
   });

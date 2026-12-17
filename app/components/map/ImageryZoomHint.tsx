@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useState } from "react";
-import { Button, Flex, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MagnifyingGlassPlusIcon } from "@phosphor-icons/react";
+import { Flex, useBreakpointValue } from "@chakra-ui/react";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { useMapWidth } from "@/app/hooks/useMapWidth";
-import { useMapZoom } from "@/app/hooks/useMapZoom";
+import { useMapZoom } from "@/src/shared/lib/hooks/use-map-zoom";
 import {
   EXPLORATION_PANEL_GAP_PX,
   getMapControlsLeftPx,
 } from "@/src/shared/lib/exploration-layout/exploration-layout";
+import { ImageryZoomPill } from "@/src/features/imagery";
 import { imageryZoomTarget } from "@/app/utils/imagery";
 
 /** The legend column's footprint from the map's right edge (Map.tsx: 420px wide, right={3}). */
@@ -29,7 +29,7 @@ const LEGEND_COLUMN_FROM_RIGHT_PX = 420 + 12;
 export function ImageryZoomHint() {
   const mapRef = useMapStore((s) => s.mapRef);
   const layers = useMapStore((s) => s.layers);
-  const target = imageryZoomTarget(layers, useMapZoom());
+  const target = imageryZoomTarget(layers, useMapZoom(mapRef));
   const mapWidthPx = useMapWidth();
   const { isChatFullSize, dataCatalogOpen, areasPanelOpen, insightsPanelOpen } =
     useSidebarStore();
@@ -73,38 +73,17 @@ export function ImageryZoomHint() {
       justifyContent="center"
       pointerEvents="none"
     >
-      <Flex
+      <ImageryZoomPill
         ref={measurePill}
         flexShrink={0}
-        alignItems="center"
-        gap={2}
-        pl={3}
-        pr={1}
-        py={1}
-        bg="bg"
-        rounded="full"
-        boxShadow="md"
         whiteSpace="nowrap"
         pointerEvents="all"
-        role="status"
-      >
-        <MagnifyingGlassPlusIcon size={16} />
-        <Text fontSize="sm">Zoom in to see the satellite imagery</Text>
-        <Button
-          size="xs"
-          rounded="full"
-          colorPalette="primary"
-          // offset (not padding, which would persist on the map) lands the
-          // AOI centre in the middle of the uncovered map.
-          onClick={() =>
-            mapRef
-              ?.getMap()
-              .flyTo({ ...target, offset: [coveredLeftPx / 2, 0] })
-          }
-        >
-          Zoom in
-        </Button>
-      </Flex>
+        // offset (not padding, which would persist on the map) lands the
+        // AOI centre in the middle of the uncovered map.
+        onZoomIn={() =>
+          mapRef?.getMap().flyTo({ ...target, offset: [coveredLeftPx / 2, 0] })
+        }
+      />
     </Flex>
   );
 }

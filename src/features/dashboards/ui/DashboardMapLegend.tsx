@@ -13,7 +13,7 @@ import {
   CircleHalfIcon,
 } from "@phosphor-icons/react";
 
-import { useTranslation } from "@/src/shared/lib/i18n";
+import { messageText, useTranslation } from "@/src/shared/lib/i18n";
 
 import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
 import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
@@ -96,8 +96,8 @@ export default function DashboardMapLegend({
 
 /**
  * An imagery map's legend: the explorer legend's parameter chips (dates,
- * window, cloud limit, area, ranking, scene count), read-only, and the note
- * when no scene matched. One block, the same on screen and on paper.
+ * cloud limit, area, ranking), read-only, and the note when no scene
+ * matched. One block, the same on screen and on paper.
  */
 function ImageryWidgetLegend({
   layer,
@@ -134,7 +134,7 @@ function ImageryWidgetLegend({
             {group.info && (
               <LayerInfoButton
                 info={group.info}
-                label={`About ${group.title}`}
+                label={t("infoTooltip.about", { about: group.title })}
                 {...ICON_BUTTON_PROPS}
               />
             )}
@@ -147,7 +147,9 @@ function ImageryWidgetLegend({
         )}
       </Flex>
       {group.updating ? (
-        <Text color="fg.muted">{CAPTURE_STATUS_COPY.searching.card}</Text>
+        <Text color="fg.muted">
+          {messageText(CAPTURE_STATUS_COPY.searching.card)}
+        </Text>
       ) : (
         <Flex gap={1} flexWrap="wrap" align="center">
           {group.params.map((p) => (
@@ -462,10 +464,11 @@ function ScaleLegend({ scale }: { scale: MapLegendScale }) {
 }
 
 function Within({ context }: { context: ContextLegend }) {
+  const { t } = useTranslation();
   return (
     <Flex align="center" gap="6px" minW={0} color="fg.muted">
       <Text as="span" fontStyle="italic" flexShrink={0}>
-        within
+        {t("legend.layer.within")}
       </Text>
       <Swatch color={context.color} />
       <Label text={context.title} />

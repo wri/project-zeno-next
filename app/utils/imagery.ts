@@ -1,10 +1,12 @@
-import { format, parseISO } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
+import { formatDateSpan } from "@/src/shared/lib/format-date";
 import {
   buildDatesParam,
   formatDateRange,
 } from "@/src/shared/lib/format-year-range/format-year-range";
 
-import type { ImageryInfo, ImageryProvider } from "@/app/types/chat";
+import type { ImageryInfo, ImageryProvider } from "@/src/entities/map";
+import { i18n, messageText } from "@/src/shared/lib/i18n";
 import type {
   ImageryLegendGroup,
   LegendParam,
@@ -14,8 +16,7 @@ import {
   CAPTURE_STATUS_COPY,
   DEFAULT_MAX_CLOUD_COVER,
   decodeRecipe,
-  droppedByLimits,
-  SORT_LABELS,
+  SORT_LABEL_KEYS,
   type CaptureStatus,
   type Scene,
   type SceneSummary,
@@ -179,29 +180,24 @@ const PROVIDER_DISPLAY: Record<
 > = {
   "sentinel-2": {
     name: "Sentinel-2",
-    subtitle: "Sentinel-2 · True-colour",
-    mosaicNoun: "Sentinel-2 true-colour mosaic",
+    subtitle: "Sentinel-2 · True color",
+    mosaicNoun: "Sentinel-2 true-color mosaic",
     attribution: "Contains modified Copernicus Sentinel data",
   },
   planet: {
     name: "Planet",
     subtitle: "Planet · Monthly mosaic",
-    mosaicNoun: "Planet monthly true-colour mosaic",
+    mosaicNoun: "Planet monthly true-color mosaic",
     attribution: "Imagery © Planet Labs PBC",
     metadata: PLANET_METADATA,
   },
 };
 
-/** The search window as shown to the user, e.g. "±30 days". */
-function windowLabel(windowDays: number): string {
-  return `±${windowDays} days`;
-}
-
 function providerDisplay(provider: ImageryProvider) {
   return PROVIDER_DISPLAY[provider];
 }
 
-/** Legend subtitle for a provider, e.g. "Sentinel-2 · True-colour". */
+/** Legend subtitle for a provider, e.g. "Sentinel-2 · True color". */
 export function imagerySubtitle(provider: ImageryProvider): string {
   return providerDisplay(provider).subtitle;
 }
@@ -236,13 +232,29 @@ function formatImageryDateRange(startIso: string, endIso: string): string {
   );
 }
 
-/** Capture-row date per the Figma spec, e.g. "15 Jun 2026". */
-export function formatCaptureDate(isoDate: string): string {
-  try {
-    return format(parseISO(isoDate), "d MMM yyyy");
-  } catch {
-    return isoDate;
+/**
+ * Capture-row image dates, e.g. "Nov 19–29, 2026" within one month and
+ * "Nov 19, 2026" for one day; invalid dates fall back to the DATES chip's text.
+ */
+function formatCaptureDateRange(startIso: string, endIso: string): string {
+  const start = parseISO(startIso);
+  const end = parseISO(endIso);
+  if (!isValid(start) || !isValid(end)) {
+    return formatImageryDateRange(startIso, endIso);
   }
+  return formatDateSpan(start, end, "en", {
+    withYear: true,
+    order: "month-first",
+  });
+}
+
+/**
+ * A cloud limit as the legend and the chat card write it, e.g. "<50%". 100%
+ * filters no scene out (buildSearchBody), so it reads `any`: "any" on the
+ * English chat card, the language on show in the legend.
+ */
+function cloudLimit(maxCloudCover: number, any = "any"): string {
+  return maxCloudCover >= 100 ? any : `<${maxCloudCover}%`;
 }
 
 /** Legend/layer title, e.g. "Satellite Imagery (Jun 15, 2026)". */
@@ -252,8 +264,9 @@ export function imageryLayerTitle(targetDate?: string): string {
 }
 
 /**
- * The read-only chips under an imagery legend title. Each chip is omitted
- * when its metadata is missing (pre-#758 cache hits, old payloads).
+ * The read-only chips under an imagery legend title, labelled in the language
+ * on show. Each chip is omitted when its metadata is missing (pre-#758 cache
+ * hits, old payloads).
  */
 export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
   const params: LegendParam[] = [];
@@ -262,14 +275,17 @@ export function imageryLegendParams(meta: ImageryMeta): LegendParam[] {
       buildDatesParam(formatImageryDateRange(meta.startDate, meta.endDate))
     );
   }
-  if (meta.windowDays !== undefined) {
-    params.push({ label: "WINDOW", value: windowLabel(meta.windowDays) });
-  }
   if (meta.maxCloudCover !== undefined) {
-    params.push({ label: "CLOUD", value: `< ${meta.maxCloudCover}%` });
+    params.push({
+      label: i18n.t("legend.imagery.cloud"),
+      value: cloudLimit(meta.maxCloudCover, i18n.t("legend.imagery.cloudAny")),
+    });
   }
   if (meta.aoiNames.length > 0) {
-    params.push({ label: "AREA", value: meta.aoiNames.join(", ") });
+    params.push({
+      label: i18n.t("paramChip.area"),
+      value: meta.aoiNames.join(", "),
+    });
   }
   return params;
 }
@@ -303,11 +319,13 @@ export function imageryCloudNote(meta: ImageryMeta): string | undefined {
   ) {
     return undefined;
   }
-  return `Searched with a loosened cloud-cover limit (${meta.maxCloudCover}%) — imagery may contain clouds.`;
+  return `Cloud limit raised to ${meta.maxCloudCover}%. The imagery may show clouds.`;
 }
 
 /**
- * Capture-row date, e.g. "15 Jun 2026". A Planet capture is a whole-month
+ * Capture-row date. A Sentinel-2 capture shows the dates of its images
+ * ("Nov 19 – 29, 2026"), and its target date ("Dec 3, 2026") while its
+ * search runs or when it has no images. A Planet capture is a whole-month
  * mosaic, so it is labelled by its month ("Aug 2026") from the start date:
  * its target date is only the day the agent asked for, and is null when the
  * agent asked for the latest mosaic.
@@ -320,7 +338,10 @@ export function captureDateLabel(meta: ImageryMeta): string {
       return meta.startDate;
     }
   }
-  return meta.targetDate ? formatCaptureDate(meta.targetDate) : "";
+  if (meta.startDate && meta.endDate) {
+    return formatCaptureDateRange(meta.startDate, meta.endDate);
+  }
+  return meta.targetDate ? formatImageryDate(meta.targetDate) : "";
 }
 
 export interface ImageryZoomTarget {
@@ -444,7 +465,9 @@ export function imageryCardDescription(
 ): string {
   const parts: string[] = [];
   const statusText =
-    status && status !== "ok" ? CAPTURE_STATUS_COPY[status].card : undefined;
+    status && status !== "ok"
+      ? messageText(CAPTURE_STATUS_COPY[status].card)
+      : undefined;
   if (statusText) {
     parts.push(statusText);
   } else if (meta.startDate && meta.endDate) {
@@ -453,30 +476,33 @@ export function imageryCardDescription(
     parts.push(formatImageryDate(meta.targetDate));
   }
   if (meta.maxCloudCover !== undefined) {
-    parts.push(`cloud <${meta.maxCloudCover}%`);
+    parts.push(`cloud ${cloudLimit(meta.maxCloudCover)}`);
   }
   parts.push(providerDisplay(meta.provider).name);
   return parts.join(" · ");
 }
 
 /**
- * Capture-row meta line, e.g. "±30 days · cloud <50% · 9 scenes", or "Planet"
- * for a Planet capture. The window tells apart two Sentinel-2 captures that
- * an Edit made for the same date.
+ * Capture-row meta line in the language on show: the provider, then the cloud
+ * limit and scene count when known, e.g. "Sentinel-2 · cloud <50% · 9 scenes",
+ * or "Planet".
  */
 export function captureMetaLabel(meta: ImageryMeta): string {
-  const parts: string[] = [];
-  if (meta.provider === "planet") {
-    parts.push(providerDisplay(meta.provider).name);
-  }
-  if (meta.windowDays !== undefined) {
-    parts.push(windowLabel(meta.windowDays));
-  }
+  const parts = [providerDisplay(meta.provider).name];
   if (meta.maxCloudCover !== undefined) {
-    parts.push(`cloud <${meta.maxCloudCover}%`);
+    parts.push(
+      i18n.t("legend.imagery.captures.cloud", {
+        limit: cloudLimit(
+          meta.maxCloudCover,
+          i18n.t("legend.imagery.cloudAny")
+        ),
+      })
+    );
   }
   if (meta.itemCount !== undefined) {
-    parts.push(`${meta.itemCount} scene${meta.itemCount === 1 ? "" : "s"}`);
+    parts.push(
+      i18n.t("legend.imagery.captures.scenes", { count: meta.itemCount })
+    );
   }
   return parts.join(" · ");
 }
@@ -531,15 +557,16 @@ export function buildImageryGroup(
     opacity: (live?.opacity ?? 1) * 100,
     params: [
       ...(liveMeta ? imageryLegendParams(liveMeta) : []),
-      // Which scenes win, then the scene count, for imagery searched in the
-      // browser.
+      // Which scenes win, for imagery searched in the browser. The scene
+      // count is in the capture row and the info sentence, not a chip.
       ...(liveSentinel2
         ? [
             {
-              label: "ON TOP",
-              value: SORT_LABELS[liveSentinel2.request.sort].toLowerCase(),
+              label: i18n.t("legend.imagery.edit.onTopOption"),
+              value: i18n
+                .t(SORT_LABEL_KEYS[liveSentinel2.request.sort])
+                .toLocaleLowerCase(i18n.language),
             },
-            ...sceneCountParam(liveSentinel2),
           ]
         : []),
     ],
@@ -559,28 +586,13 @@ export function buildImageryGroup(
     sentinel2: liveSentinel2
       ? { request: liveSentinel2.request, status: liveSentinel2.status }
       : undefined,
+    planet:
+      liveMeta?.provider === "planet" && liveMeta.startDate
+        ? { layerId: live.id, month: liveMeta.startDate.slice(0, 7) }
+        : undefined,
     thumbnailUrl: liveCapture?.thumbnailUrl,
     thumbnail: liveCapture?.thumbnail,
   };
-}
-
-/**
- * The SCENES chip of a client-rendered capture: how many scenes the map
- * draws, and how many the search found when the scene limits dropped some
- * ("24 of 130"). A low count tells the user that few scenes matched. None
- * while searching, or when the search did not run or failed.
- */
-export function sceneCountParam(state: Sentinel2Search): LegendParam[] {
-  if (state.status !== "ok" && state.status !== "no_scenes") return [];
-  const shown = state.scenes.length;
-  return [
-    {
-      label: "SCENES",
-      value: droppedByLimits(state)
-        ? `${shown} of ${state.found}`
-        : String(shown),
-    },
-  ];
 }
 
 /** The scenes a capture draws: none while its search runs. */
@@ -595,7 +607,7 @@ export function sentinel2Scenes(state: Sentinel2Search): Scene[] {
 function sentinel2StatusNote(status: CaptureStatus): string | undefined {
   return status === "searching" || status === "ok"
     ? undefined
-    : CAPTURE_STATUS_COPY[status].panel;
+    : messageText(CAPTURE_STATUS_COPY[status].panel);
 }
 
 /**

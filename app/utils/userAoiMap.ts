@@ -1,40 +1,35 @@
-import { fetchAndRegisterAoi } from "@/app/store/chat-tools/pickAoi";
-import { customAreaRef, type Layer } from "@/app/store/layerManagerSlice";
+import type { Layer } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
+import { showCustomArea } from "@/app/utils/addCustomAreaToMap";
 import {
   addPlaceToMap,
   findPlaceLayer,
   removePlaceFromMap,
 } from "@/app/utils/addPlaceToMap";
+import { fetchCustomArea } from "@/src/entities/custom-area";
 import { userAoiToAoi, type UserAoi } from "@/src/entities/user-aoi";
 
 /*
  * A user AOI goes on the map as the kind of area it is. A saved source
  * area behaves as a searched place: it replaces the reference area and
  * becomes the analysis selection. An owned custom area stacks beside the
- * others, keyed by its id. Geometry is fetched on demand for both.
+ * others, keyed by its id, drawn exactly as straight after saving it.
+ * Geometry is fetched on demand for both.
  */
 
 const isOwned = (userAoi: UserAoi) => userAoi.relationship === "owner";
 
 /** Put a user AOI on the map and fly to it. */
 export async function addUserAoiToMap(userAoi: UserAoi): Promise<void> {
-  const aoi = userAoiToAoi(userAoi);
   if (!isOwned(userAoi)) {
-    await addPlaceToMap(aoi);
+    await addPlaceToMap(userAoiToAoi(userAoi));
     return;
   }
-  const { addToRegistry, addLayer, flyToGeoJsonWithRetry } =
-    useMapStore.getState();
-  const geometry = await fetchAndRegisterAoi(aoi, addToRegistry);
-  addLayer({
-    id: userAoi.src_id,
-    name: userAoi.name,
-    type: "geojson",
-    visible: true,
-    featureRefs: [customAreaRef({ id: userAoi.src_id, name: userAoi.name })],
-  });
-  flyToGeoJsonWithRetry(geometry);
+  // The custom area itself, not /api/geometry: that returns the parts as a
+  // bare GeometryCollection, which would draw unlike a just-saved area.
+  const area = await fetchCustomArea(userAoi.src_id);
+  const feature = showCustomArea({ ...area, name: userAoi.name });
+  useMapStore.getState().flyToGeoJsonWithRetry(feature);
 }
 
 /** Find the map layer showing a user AOI, if it's on the map. */

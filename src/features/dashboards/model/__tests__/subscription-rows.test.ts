@@ -10,6 +10,7 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     name: "Paraná",
     is_public: false,
     eligible_for_subscription: true,
+    eligible_for_viirs_subscription: false,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     aois: [
@@ -24,7 +25,7 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     ],
     sections: [],
     widgets: [],
-    subscriptions: { emailEnabled: true },
+    subscriptions: { emailEnabled: true, firesEmailEnabled: false },
     ...overrides,
   };
 }
@@ -38,6 +39,8 @@ describe("toSubscriptionRows", () => {
         area: "State or province · BRA",
         emailOn: true,
         eligible: true,
+        firesOn: false,
+        firesEligible: false,
       },
     ]);
   });
@@ -48,24 +51,56 @@ describe("toSubscriptionRows", () => {
     expect(rows).toEqual([]);
   });
 
-  it("keeps an ineligible dashboard, always off", () => {
+  it("keeps an ineligible dashboard", () => {
     const [row] = toSubscriptionRows([
-      dashboard({ eligible_for_subscription: false }),
+      dashboard({
+        eligible_for_subscription: false,
+        subscriptions: { emailEnabled: false, firesEmailEnabled: false },
+      }),
     ]);
 
     expect(row).toMatchObject({ eligible: false, emailOn: false });
+  });
+
+  it("keeps Fires apart from Integrated alerts", () => {
+    const [row] = toSubscriptionRows([
+      dashboard({
+        eligible_for_subscription: false,
+        eligible_for_viirs_subscription: true,
+        subscriptions: { emailEnabled: false, firesEmailEnabled: true },
+      }),
+    ]);
+
+    expect(row).toMatchObject({
+      eligible: false,
+      emailOn: false,
+      firesEligible: true,
+      firesOn: true,
+    });
   });
 });
 
 describe("hasEmailOn", () => {
   it("is true when any row has email on", () => {
     const rows = toSubscriptionRows([
-      dashboard({ subscriptions: { emailEnabled: false } }),
+      dashboard({
+        subscriptions: { emailEnabled: false, firesEmailEnabled: false },
+      }),
       dashboard({ id: "d2" }),
     ]);
 
     expect(hasEmailOn(rows)).toBe(true);
     expect(hasEmailOn(rows.slice(0, 1))).toBe(false);
     expect(hasEmailOn([])).toBe(false);
+  });
+
+  it("counts Fires email, so Turn off all stays available for it", () => {
+    const rows = toSubscriptionRows([
+      dashboard({
+        subscriptions: { emailEnabled: false, firesEmailEnabled: true },
+      }),
+    ]);
+
+    expect(hasEmailOn(rows)).toBe(true);
   });
 });

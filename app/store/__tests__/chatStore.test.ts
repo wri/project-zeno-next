@@ -39,7 +39,7 @@ import type {
   AnalyseSuggestion,
   Nudge,
   ViewAnalysisSuggestion,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
 
 // Error that mimics a fetch/stream abort: `name === "AbortError"` is what
 // chatStore.sendMessage keys off of to take its abort branch.
@@ -160,7 +160,7 @@ describe("chatStore view_context", () => {
   afterEach(() => {
     useViewContextStore.setState({ viewContext: null });
     // Runs even when an assertion fails, so a fake map never leaks into later
-    // describes (mapStore.reset() would call flyTo on it).
+    // describes.
     useMapStore.setState({ mapRef: null });
     vi.clearAllMocks();
   });
@@ -924,7 +924,12 @@ function pickDatasetLine(dataset: Record<string, unknown>): string {
 describe("pick_dataset stream signal → lastSentContext.dataset fold", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
@@ -1029,7 +1034,12 @@ const sentUiContext = (n: number) => {
 describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useViewContextStore.getState().setViewContext({ page: "map" });
     vi.mocked(apiFetch).mockReset();
   });
@@ -1100,7 +1110,12 @@ describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", (
 describe("chat on a dashboard leaves the map unchanged", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     vi.mocked(apiFetch).mockReset();
     useViewContextStore.getState().setViewContext({
       page: "dashboard",
@@ -1260,7 +1275,12 @@ describe("fetchThread leaves the map unchanged", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     useChatStore.setState({ dateRange: null });
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     vi.mocked(apiFetch).mockReset();
     useViewContextStore.getState().setViewContext({ page: "map" });
   });
@@ -1566,6 +1586,35 @@ describe("chatStore.completedAnswers", () => {
     expect(useChatStore.getState().isLoading).toBe(false);
   });
 
+  it("records which question the last counted answer belongs to", async () => {
+    const lastAnswered = () => useChatStore.getState().lastAnsweredQuestionId;
+    expect(lastAnswered()).toBeNull();
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([agentTextLine("An answer.")])
+    );
+    await useChatStore.getState().sendMessage("one");
+    const firstId = useChatStore
+      .getState()
+      .messages.find((m) => m.type === "user")!.id;
+    expect(lastAnswered()).toBe(firstId);
+
+    // A failed turn and a clarifying turn leave it on the first question.
+    vi.mocked(apiFetch).mockResolvedValue(ndjsonResponse([errorNodeLine()]));
+    await useChatStore.getState().sendMessage("two");
+    expect(lastAnswered()).toBe(firstId);
+    vi.mocked(apiFetch).mockResolvedValue(
+      ndjsonResponse([
+        toolNudgeLine("pick_aoi", aoiNudge),
+        agentTextLine("Which Puri did you mean?"),
+      ])
+    );
+    await useChatStore.getState().sendMessage("three");
+    expect(lastAnswered()).toBe(firstId);
+
+    useChatStore.getState().reset();
+    expect(lastAnswered()).toBeNull();
+  });
+
   it("counts a narrated answer (two assistant messages) once", async () => {
     vi.mocked(apiFetch).mockResolvedValue(
       ndjsonResponse([
@@ -1801,5 +1850,30 @@ describe("chatStore transient messages and the profile card", () => {
     expect(messages.map((m) => m.message)).toEqual(
       expect.arrayContaining(["A", "next question", "B"])
     );
+  });
+});
+
+describe("draft prompt", () => {
+  beforeEach(() => {
+    useChatStore.getState().reset();
+  });
+
+  it("hands the draft over exactly once", () => {
+    useChatStore.getState().setDraftPrompt("hello");
+    expect(useChatStore.getState().takeDraftPrompt()).toBe("hello");
+    expect(useChatStore.getState().draftPrompt).toBeNull();
+    expect(useChatStore.getState().takeDraftPrompt()).toBeNull();
+  });
+
+  it("replaces an earlier draft that was not taken", () => {
+    useChatStore.getState().setDraftPrompt("first");
+    useChatStore.getState().setDraftPrompt("second");
+    expect(useChatStore.getState().takeDraftPrompt()).toBe("second");
+  });
+
+  it("is cleared by reset()", () => {
+    useChatStore.getState().setDraftPrompt("hello");
+    useChatStore.getState().reset();
+    expect(useChatStore.getState().draftPrompt).toBeNull();
   });
 });

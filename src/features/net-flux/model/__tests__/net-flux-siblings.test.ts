@@ -10,7 +10,7 @@ import {
   netFluxSiblings,
   netFluxWidgetDetailLabel,
 } from "../net-flux-siblings";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const chart = (
   id: string,

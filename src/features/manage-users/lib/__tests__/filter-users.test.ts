@@ -90,9 +90,29 @@ describe("filterUsers", () => {
     ["query on organization", { query: "monitoring" }, ["4"]],
     ["query matches email, name or organization", { query: "wri" }, ["1", "4"]],
     ["filters together", { query: "wri", audience: "external" }, ["4"]],
+    [
+      "email list, in table order",
+      { emails: ["di@example.org", "ana@wri.org", "nobody@example.org"] },
+      ["1", "4"],
+    ],
+    [
+      "email list with other filters",
+      { emails: ["ana@wri.org", "di@example.org"], userTypes: ["pro"] },
+      ["4"],
+    ],
     ["no match", { userTypes: ["pro"], audience: "internal" }, []],
   ])("%s", (_, filters, expected) => {
     expect(ids(filters)).toEqual(expected);
+  });
+
+  it("matches a listed email whatever the account's case", () => {
+    const upper = user("6", { email: "LPAUTRAT@KENEAMAZON.NET" });
+    expect(
+      filterUsers([upper], {
+        ...NO_FILTERS,
+        emails: ["lpautrat@keneamazon.net"],
+      })
+    ).toEqual([upper]);
   });
 });
 
@@ -107,6 +127,7 @@ describe("hasFilters", () => {
     [{ profile: "not-completed" }, true],
     [{ joinedTo: "2026-01-01" }, true],
     [{ signupSource: "unknown" }, true],
+    [{ emails: ["ana@wri.org"] }, true],
   ])("%j is %s", (filters, expected) => {
     expect(hasFilters({ ...NO_FILTERS, ...filters })).toBe(expected);
   });

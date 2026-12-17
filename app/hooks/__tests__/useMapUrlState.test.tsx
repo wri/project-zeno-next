@@ -27,6 +27,7 @@ import {
   useMapUrlState,
 } from "@/app/hooks/useMapUrlState";
 import useMapStore from "@/app/store/mapStore";
+import { areaSelectionLayer } from "@/app/store/chat-tools/pickAoi";
 import useChatStore from "@/app/store/chatStore";
 import type { ResolvedLayer } from "@/app/utils/layerRefs";
 
@@ -122,6 +123,12 @@ describe("useMapUrlState", () => {
     expect(tcl.visible).toBe(false);
     expect(tcl.tileUrl).toBe("https://t/tcl.png");
     expect(area.aoiSelection?.aois[0].src_id).toBe("BRA.14_1");
+    // The same layer the agent's pick_aoi adds for that selection.
+    expect(area.selectionName).toBe("Pará");
+    expect(area).toMatchObject({
+      ...areaSelectionLayer(area.aoiSelection!),
+      visible: true,
+    });
     expect(toaster.create).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Not shown: gone" })
     );
@@ -160,6 +167,7 @@ describe("useMapUrlState", () => {
 
   it("does not read the URL again after the first mount", async () => {
     // An empty map writes `layers=`: the user removed every dataset layer.
+    window.history.replaceState(null, "", "/app?layers=&v=1");
     const first = renderHook(() => useMapUrlState(true, 4));
     first.unmount();
     useMapStore.setState({ viewport: { latitude: 1, longitude: 2, zoom: 3 } });
@@ -197,7 +205,6 @@ describe("mapUrlStateFromStores", () => {
           visible: true,
           datasetId: 4,
           parentLayerId: "dataset-4",
-          layerRef: { key: "tcl", params: {} },
         },
         { id: "imagery", name: "Imagery", type: "raster", visible: true },
         {
@@ -230,16 +237,52 @@ describe("mapUrlStateFromStores", () => {
   });
 });
 
-describe("addDefaultLayerIfEmpty with layers in the link", () => {
-  it("adds nothing under layers the link names, unless asked", async () => {
-    const { addDefaultLayerIfEmpty } =
-      await import("@/app/hooks/useDefaultMapLayer");
+describe("the default layer", () => {
+  const datasetIds = () =>
+    useMapStore.getState().layers.map((l) => l.datasetId);
+
+  it("is added once when the link has no layers parameter", async () => {
+    renderHook(() => useMapUrlState(true, 4));
+    await waitFor(() => expect(datasetIds()).toEqual([4]));
+
+    // A later mount in the same document does not add it again.
+    useMapStore.setState({ layers: [] });
+    renderHook(() => useMapUrlState(true, 4));
+    await act(async () => {});
+    expect(datasetIds()).toEqual([]);
+  });
+
+  it("waits for sign-in", async () => {
+    const { rerender } = renderHook(({ ready }) => useMapUrlState(ready, 4), {
+      initialProps: { ready: false },
+    });
+    await act(async () => {});
+    expect(datasetIds()).toEqual([]);
+
+    rerender({ ready: true });
+    await waitFor(() => expect(datasetIds()).toEqual([4]));
+  });
+
+  it("is not added under an empty layers parameter", async () => {
     window.history.replaceState(null, "", "/app?layers=&v=1");
 
-    addDefaultLayerIfEmpty(4);
-    expect(useMapStore.getState().layers).toEqual([]);
+    renderHook(() => useMapUrlState(true, 4));
+    await act(async () => {});
 
-    addDefaultLayerIfEmpty(4, { evenWithLayersInUrl: true });
-    expect(useMapStore.getState().layers.map((l) => l.datasetId)).toEqual([4]);
+    expect(datasetIds()).toEqual([]);
+  });
+
+  it("goes under the areas of a link that has areas but no layers", async () => {
+    mockApi();
+    window.history.replaceState(null, "", "/app?areas=gadm:BRA.14_1&v=1");
+
+    renderHook(() => useMapUrlState(true, 4));
+
+    await waitFor(() =>
+      expect(useMapStore.getState().layers.map((l) => l.id)).toEqual([
+        "dataset-4",
+        "Pará",
+      ])
+    );
   });
 });

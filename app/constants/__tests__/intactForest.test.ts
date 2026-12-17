@@ -27,21 +27,24 @@ const iflCard = DATASET_CARDS.find(
 describe("Intact Forest Landscapes legend", () => {
   it("matches the flagship symbology on the standalone v2025 card", () => {
     expect(iflCard?.legend?.items).toEqual([
-      { label: "Intact Forest Landscapes", color: FLAGSHIP_COLORS.extent },
       {
-        label: "Reduction in extent 2000-2013",
+        label: "datasets.intactForest.legend.extent",
+        color: FLAGSHIP_COLORS.extent,
+      },
+      {
+        label: "datasets.intactForest.legend.reduction2000",
         color: FLAGSHIP_COLORS.reduction2000_2013,
       },
       {
-        label: "Reduction in extent 2013-2016",
+        label: "datasets.intactForest.legend.reduction2013",
         color: FLAGSHIP_COLORS.reduction2013_2016,
       },
       {
-        label: "Reduction in extent 2016-2020",
+        label: "datasets.intactForest.legend.reduction2016",
         color: FLAGSHIP_COLORS.reduction2016_2020,
       },
       {
-        label: "Reduction in extent 2020-2025",
+        label: "datasets.intactForest.legend.reduction2020",
         color: FLAGSHIP_COLORS.reduction2020_2025,
       },
     ]);

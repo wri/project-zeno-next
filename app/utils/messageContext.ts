@@ -7,11 +7,13 @@ import {
   type GeoJsonEntry,
   type Layer,
 } from "@/app/store/layerManagerSlice";
+import { selectionLabel } from "@/app/store/chat-tools/pickAoi";
+import type { AOI } from "@/src/entities/aoi";
 import type {
   MessageContext,
   StreamMessage,
   UiContext,
-} from "@/app/types/chat";
+} from "@/src/entities/chat";
 
 // Per-slot identity of the context last sent to the backend on a thread. Used
 // to send each slot only when it changes (the `/api/chat` `ui_context` is
@@ -261,20 +263,15 @@ export function diffUiContext(
   keys: ContextKeys,
   last: ContextKeys
 ) {
+  // `deriveContext` sets a key exactly when it sets its slot, so a changed
+  // key with no slot means the slot went away.
   const ui: UiContext = {};
-  const slots = [
-    ["aoi", "aoi_selected"],
-    ["dataset", "dataset_selected"],
-    ["daterange", "daterange_selected"],
-  ] as const;
-  for (const [key, slot] of slots) {
-    if (keys[key] === last[key]) continue;
-    if (full[slot]) {
-      // Each slot keeps its own payload type; the cast only spans the loop.
-      (ui as Record<string, unknown>)[slot] = full[slot];
-    } else if (keys[key] === null) {
-      ui[slot] = null;
-    }
+  if (keys.aoi !== last.aoi) ui.aoi_selected = full.aoi_selected ?? null;
+  if (keys.dataset !== last.dataset) {
+    ui.dataset_selected = full.dataset_selected ?? null;
+  }
+  if (keys.daterange !== last.daterange) {
+    ui.daterange_selected = full.daterange_selected ?? null;
   }
   return ui;
 }
@@ -291,9 +288,12 @@ export function humanLineContext(
   >
 ): MessageContext {
   const context: MessageContext = {};
+  const selection = streamMessage.aoi_selection;
+  const single = streamMessage.aoi as AOI | undefined;
+  const aois = selection?.aois ?? (single?.name ? [single] : []);
+  // The same label the live pick shows, `display_name` rule included.
   const area =
-    streamMessage.aoi_selection?.name ??
-    (streamMessage.aoi as { name?: string } | undefined)?.name;
+    selection || aois.length > 0 ? selectionLabel(selection, aois) : undefined;
   if (area) context.areas = [area];
   if (streamMessage.start_date && streamMessage.end_date) {
     context.daterange = {

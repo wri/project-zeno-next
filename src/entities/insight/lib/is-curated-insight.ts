@@ -1,4 +1,4 @@
-import type { CodeActPart, InsightWidget } from "@/app/types/chat";
+import type { CodeActPart, InsightWidget } from "@/src/entities/insight";
 import type { InsightVerification } from "../model/insight-record";
 
 /**

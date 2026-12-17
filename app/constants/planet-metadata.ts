@@ -8,6 +8,8 @@
  * dialog fills them (see imageryCitation).
  */
 
+import { link, paragraphs } from "@/src/shared/lib/markdown";
+
 export type ImageryMetadataFact = { label: string; value: string };
 
 export type ImageryMetadata = {
@@ -17,9 +19,6 @@ export type ImageryMetadata = {
   overview: string;
   citation: string;
 };
-
-const paragraphs = (items: string[]) => items.join("\n\n");
-const link = (url: string) => `[${url}](${url})`;
 
 const PLANET_BLOG =
   "https://www.globalforestwatch.org/blog/data-and-tools/planet-imagery-changes-gfw/";

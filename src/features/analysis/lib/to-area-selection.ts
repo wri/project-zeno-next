@@ -1,5 +1,5 @@
 import { getFeatureName, getSrcId, getSubtype } from "@/app/utils/areaHelpers";
-import { LayerId } from "@/app/types/map";
+import { LayerId } from "@/src/entities/map";
 import type { AreaSelection } from "../model/area-selection";
 
 /** Metadata the backend supplies for resolving ids/subtypes per layer. */

@@ -104,6 +104,7 @@ export function UsersTable({
   return (
     <Table.ScrollArea borderWidth="1px" borderColor="border" rounded="md">
       <Table.Root
+        aria-label="Users"
         size="sm"
         interactive
         minW="3xl"

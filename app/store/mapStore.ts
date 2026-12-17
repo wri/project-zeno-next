@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { MapRef } from "react-map-gl/maplibre";
 import bbox from "@turf/bbox";
 import center from "@turf/center";
-import { LayerId } from "../types/map";
+import type { LayerId } from "@/src/entities/map";
 import { DrawAreaSlice, createDrawAreaSlice } from "./drawAreaSlice";
 import { UploadAreaSlice, createUploadAreaSlice } from "./uploadAreaSlice";
 import {
@@ -10,6 +10,7 @@ import {
   createSelectAnalysisSlice,
 } from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
+import type { MapViewport } from "@/app/utils/mapUrlState";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -26,12 +27,6 @@ import {
 interface SelectionMode {
   type: "Drawing" | "Uploading" | undefined;
   name?: string;
-}
-
-export interface MapViewport {
-  longitude: number;
-  latitude: number;
-  zoom: number;
 }
 
 interface MapSlice {
@@ -54,8 +49,7 @@ interface MapSlice {
    */
   boundaryOpacity: number;
   setBoundaryOpacity: (opacity: number) => void;
-  reset: () => void;
-  setMapRef: (mapRef: MapRef) => void;
+  setMapRef: (mapRef: MapRef | null) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
   flyToCenter: (
@@ -172,30 +166,17 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   boundaryOpacity: 1,
   selectionMode: undefined,
 
-  setViewport: (viewport) => set({ viewport }),
+  setViewport: (viewport) =>
+    set((state) => {
+      const { viewport: current } = state;
+      // A resize ends a move too; a new object would re-render every reader.
+      const unchanged =
+        current?.longitude === viewport.longitude &&
+        current.latitude === viewport.latitude &&
+        current.zoom === viewport.zoom;
+      return unchanged ? state : { viewport };
+    }),
   setBasemapTiles: (basemapTiles) => set({ basemapTiles }),
-
-  reset: () => {
-    set({
-      selectAreaLayer: "GADM",
-      boundaryOpacity: 1,
-      layers: [],
-      geoJsonRegistry: [],
-      // Clear the analysis selection so a new thread (which reseeds the
-      // default dataset) doesn't resurrect a nudge from the previous one.
-      analysisSelection: null,
-    });
-    get().clearSelectionMode();
-
-    const { mapRef } = get();
-    if (mapRef && isOnScreen(mapRef)) {
-      const map = mapRef.getMap();
-      map.flyTo({
-        center: [15, -10],
-        zoom: 2,
-      });
-    }
-  },
 
   setMapRef: (mapRef) => {
     set({ mapRef });
@@ -224,7 +205,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to GeoJSON");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js bbox function to calculate bounding box
@@ -247,7 +227,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flyToBounds");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
     const [[west, south], [east, north]] = bounds;
     let eastUpdated = east;
     // MapLibre doesn't handle west > east wrapping — normalise by adding 360 to east.
@@ -262,7 +241,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     const { mapRef, flyToGeoJson } = get();
 
     if (mapRef) {
-      // A ref to a removed map is not "still loading": do not retry.
       flyToGeoJson(geoJson);
       return;
     }
@@ -290,7 +268,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       console.warn("Map ref not available for flying to center");
       return;
     }
-    if (!isOnScreen(mapRef)) return;
 
     try {
       // Use Turf.js center function to calculate center point
@@ -313,16 +290,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     }
   },
 });
-
-/**
- * Whether the map behind this ref is still in the document. `mapRef` is set
- * when the map loads and is never cleared, so after the map page unmounts (a
- * dashboard is open) it points to a removed map. Camera calls on that map do
- * nothing useful and can throw.
- */
-function isOnScreen(mapRef: MapRef): boolean {
-  return mapRef.getMap().getContainer().isConnected;
-}
 
 const useMapStore = create<MapState>()((...a) => ({
   ...createMapSlice(...a),

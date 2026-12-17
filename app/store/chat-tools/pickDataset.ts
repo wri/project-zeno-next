@@ -1,9 +1,6 @@
-import {
-  ChatMessage,
-  StreamMessage,
-  DatasetInfo,
-  InsightWidget,
-} from "@/app/types/chat";
+import { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import { DatasetInfo } from "@/src/entities/dataset";
+import { InsightWidget } from "@/src/entities/insight";
 import useMapStore from "../mapStore";
 import type { MapEffectOptions } from "./mapEffects";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
@@ -11,7 +8,7 @@ import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 export function pickDatasetTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  { applyToMap }: MapEffectOptions
 ) {
   try {
     // Check if we have dataset information with a tile_url. A pick_dataset

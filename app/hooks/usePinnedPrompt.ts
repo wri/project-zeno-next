@@ -1,5 +1,5 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 import { PromptRect, resolvePinnedPromptId } from "@/app/utils/pinnedPrompt";
 
 /**

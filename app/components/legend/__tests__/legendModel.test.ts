@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   buildParams,
@@ -7,9 +7,23 @@ import {
 } from "@/app/components/legend/legendModel";
 import {
   CONTEXT_LAYER_METADATA,
+  DATASET_CARDS,
   DATASET_CARD_BY_ID,
+  DATASET_IDS,
+  PALETTE_CATEGORY_LABELS,
   type DatasetLegendConfig,
 } from "@/app/constants/datasets";
+import { catalogs, i18n } from "@/src/shared/lib/i18n";
+
+/** Every legend the catalogue ships: cards, their sub-layers, context layers. */
+const catalogueLegends = (): DatasetLegendConfig[] =>
+  [
+    ...DATASET_CARDS.flatMap((card) => [
+      card.legend,
+      ...(card.layers ?? []).map((l) => l.legend),
+    ]),
+    ...Object.values(CONTEXT_LAYER_METADATA).map((meta) => meta.legend),
+  ].filter((l): l is DatasetLegendConfig => l != null);
 
 const legend = (
   overrides: Partial<DatasetLegendConfig>
@@ -20,11 +34,62 @@ const legend = (
   info: "",
   note: "",
   items: [
-    { color: "#111111", label: "Low" },
-    { color: "#222222", label: "Mid" },
-    { color: "#333333", label: "High" },
+    { color: "#111111", label: { text: "Low" } },
+    { color: "#222222", label: { text: "Mid" } },
+    { color: "#333333", label: { text: "High" } },
   ],
   ...overrides,
+});
+
+/** The legend of a catalogue card that must have one. */
+const cardLegend = (datasetId: number): DatasetLegendConfig => {
+  const legend = DATASET_CARD_BY_ID[datasetId]?.legend;
+  if (!legend) throw new Error(`no legend for dataset ${datasetId}`);
+  return legend;
+};
+
+describe("legend class labels", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  // A word written as `{ text }` would ship untranslated: only symbols and
+  // numbers may skip the catalog.
+  it("keys every class with words in the English catalog", () => {
+    const labels = catalogueLegends().flatMap((l) =>
+      (l.items ?? []).flatMap((i) => (i.label ? [i.label] : []))
+    );
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      if (typeof label === "string") expect(catalogs.en).toHaveProperty(label);
+      else expect(label.text, label.text).not.toMatch(/\p{L}{2}/u);
+    }
+    for (const keys of Object.values(PALETTE_CATEGORY_LABELS)) {
+      for (const key of Object.values(keys)) {
+        expect(catalogs.en).toHaveProperty(key);
+      }
+    }
+  });
+
+  it("shows the classes in the language on show and leaves symbols as they are", async () => {
+    await i18n.changeLanguage("es");
+
+    expect(legendSymbology(cardLegend(DATASET_IDS.landCover))).toMatchObject({
+      classes: expect.arrayContaining([
+        expect.objectContaining({ label: "Cobertura arbórea" }),
+      ]),
+    });
+    expect(
+      legendSymbology(cardLegend(DATASET_IDS.forestGhgNetFlux))
+    ).toMatchObject({
+      minLabel: "<-1500 (sumidero)",
+      maxLabel: ">1500 (fuente)",
+      unit: "tCO2e/ha",
+    });
+    expect(legendSymbology(cardLegend(DATASET_IDS.lgms))).toMatchObject({
+      minLabel: "<−30",
+      maxLabel: ">90",
+      unit: "Mg CO2e/yr",
+    });
+  });
 });
 
 describe("legendSymbology", () => {
@@ -65,11 +130,7 @@ describe("contextLegendFor", () => {
     expect(contextLegendFor("primary_forest")).toEqual({
       title: "Primary Forests (2001)",
       color: legend?.items?.[0]?.color,
-      info: {
-        kind: "dataset",
-        card: { dataset: card, img: card.img },
-        note: legend?.info,
-      },
+      info: { dataset: card, img: card.img, note: legend?.info },
     });
   });
 
@@ -77,8 +138,7 @@ describe("contextLegendFor", () => {
     // The natural forest filter is a class of the SBTN Natural Lands Map, so
     // its info button describes that map; its info stays as the filter note.
     expect(contextLegendFor("natural_forest").info).toMatchObject({
-      kind: "dataset",
-      card: { dataset: DATASET_CARD_BY_ID[3] },
+      dataset: DATASET_CARD_BY_ID[3],
     });
   });
 
@@ -94,7 +154,11 @@ describe("contextLegendFor", () => {
 describe("buildParams date chip", () => {
   it("gives a YEAR(S) chip by default", () => {
     expect(
-      buildParams({}, { startDate: "2001-01-01", endDate: "2025-12-31" })
+      buildParams(
+        {},
+        { startDate: "2001-01-01", endDate: "2025-12-31" },
+        undefined
+      )
     ).toEqual([{ label: "YEARS", value: "2001–25" }]);
   });
 
@@ -102,7 +166,8 @@ describe("buildParams date chip", () => {
     expect(
       buildParams(
         { legendPeriod: "days" },
-        { startDate: "2025-03-01", endDate: "2025-03-31" }
+        { startDate: "2025-03-01", endDate: "2025-03-31" },
+        undefined
       )
     ).toEqual([
       {
@@ -115,7 +180,43 @@ describe("buildParams date chip", () => {
 
   it("gives no chip when a bound is missing", () => {
     expect(
-      buildParams({ legendPeriod: "days" }, { endDate: "2025-03-31" })
+      buildParams(
+        { legendPeriod: "days" },
+        { endDate: "2025-03-31" },
+        undefined
+      )
     ).toEqual([]);
+  });
+
+  it("falls back to the tiles' default range when a bound is missing", () => {
+    expect(
+      buildParams(
+        { legendPeriod: "days" },
+        { startDate: "2025-03-01" },
+        { startDate: "2025-11-10", endDate: "2025-12-09" }
+      )
+    ).toEqual([
+      {
+        label: "DATES",
+        value: "Nov 10 – Dec 9, 2025",
+        maxValueWidth: "26ch",
+      },
+    ]);
+  });
+
+  it("prefers the layer's own dates to the tiles' default range", () => {
+    expect(
+      buildParams(
+        { legendPeriod: "days" },
+        { startDate: "2025-03-01", endDate: "2025-03-31" },
+        { startDate: "2025-11-10", endDate: "2025-12-09" }
+      )
+    ).toEqual([
+      {
+        label: "DATES",
+        value: "Mar 1 – Mar 31, 2025",
+        maxValueWidth: "26ch",
+      },
+    ]);
   });
 });

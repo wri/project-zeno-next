@@ -9,7 +9,7 @@ import {
 } from "../insight-groups";
 import type { InsightRecord } from "@/src/entities/insight";
 import type { AnalysisResult } from "@/src/features/analysis";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 function chart(overrides: Record<string, unknown> = {}) {
   return {

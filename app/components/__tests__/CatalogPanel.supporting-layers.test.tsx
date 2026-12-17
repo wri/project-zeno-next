@@ -23,9 +23,10 @@ vi.mock("@/app/store/chatStore", () => ({
 afterEach(() => vi.dynamicImportSettled());
 
 import DataCatalogPanel from "../CatalogPanel";
-import { DATASET_CARDS } from "@/app/constants/datasets";
+import { DATASET_CARDS, DATASET_IDS } from "@/app/constants/datasets";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
+import { catalogCardAnchor } from "@/src/shared/lib/tour-anchors";
 
 /** Point `useEnabledFlags` (which reads the URL) at a set of flags. */
 const setFlags = (...flags: string[]) =>
@@ -50,7 +51,12 @@ function renderPanel() {
 
 describe("Data Catalog panel — LGMS supporting layers", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     setFlags("net-flux");
   });
@@ -112,7 +118,12 @@ describe("Data Catalog panel — LGMS supporting layers", () => {
 
 describe("Data Catalog panel — view-only datasets", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     // Intact Forest Landscapes is the standalone view-only card; it is still
     // behind `?ff=ifl` on this branch.
@@ -132,7 +143,12 @@ describe("Data Catalog panel — view-only datasets", () => {
 
 describe("Data Catalog panel — compact rows", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     setFlags();
   });
@@ -175,6 +191,23 @@ describe("Data Catalog panel — compact rows", () => {
     });
 
     expect(screen.queryByLabelText(/opacity/i)).toBeNull();
+  });
+
+  it("marks each dataset's own row as its tour target, not its supporting layers", () => {
+    setFlags("net-flux");
+    renderPanel();
+
+    const datasetAnchor = (title: string) =>
+      screen.getByText(title).closest('[data-tour^="catalog-card-"]');
+    expect(datasetAnchor("Tree cover loss")?.getAttribute("data-tour")).toBe(
+      catalogCardAnchor(DATASET_IDS.treeCoverLoss)
+    );
+    expect(
+      datasetAnchor("Land GHG Monitoring System (LGMS)")?.getAttribute(
+        "data-tour"
+      )
+    ).toBe(catalogCardAnchor(12));
+    expect(datasetAnchor("LGMS LULUCF net GHG flux")).toBeNull();
   });
 });
 

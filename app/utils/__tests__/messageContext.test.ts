@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET_BY_ID } from "@/app/constants/datasets";
+import { DATASET_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
+import { i18n } from "@/src/shared/lib/i18n";
 import type { GeoJsonEntry, Layer } from "@/app/store/layerManagerSlice";
 import {
   aoiContextKey,
@@ -202,6 +203,48 @@ describe("deriveContext", () => {
     });
   });
 
+  it("sends the same dataset identity and names in another locale", async () => {
+    const treeCoverLoss: Layer = {
+      id: "ds-tcl",
+      name: "Tree cover loss",
+      type: "raster",
+      visible: true,
+      datasetId: DATASET_IDS.treeCoverLoss,
+    };
+    const agriculture: Layer = {
+      id: "dataset-12",
+      name: "agriculture",
+      type: "raster",
+      visible: true,
+      datasetId: 12,
+    };
+    const englishLoss = deriveContext([treeCoverLoss], [], null);
+    const englishAgriculture = deriveContext([agriculture], [], null);
+
+    await i18n.changeLanguage("es");
+    try {
+      const spanishLoss = deriveContext([treeCoverLoss], [], null);
+      expect(spanishLoss.uiContext).toEqual(englishLoss.uiContext);
+      expect(spanishLoss.uiContext.dataset_selected?.dataset.dataset_name).toBe(
+        "Tree cover loss"
+      );
+      expect(spanishLoss.snapshot.datasets).toEqual(["Tree cover loss"]);
+
+      const spanishAgriculture = deriveContext([agriculture], [], null);
+      expect(spanishAgriculture.uiContext).toEqual(
+        englishAgriculture.uiContext
+      );
+      expect(
+        spanishAgriculture.uiContext.dataset_selected?.dataset.dataset_name
+      ).toBe("Land GHG Monitoring System (LGMS)");
+      expect(
+        spanishAgriculture.uiContext.dataset_selected?.dataset.selected_layer
+      ).toBe("agriculture");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
   it("names the one layer on the map and re-keys when it's switched", () => {
     // Multi-layer siblings are mutually exclusive: switching layers in the
     // catalog replaces the dataset's single map layer (buildDatasetLayers).
@@ -378,6 +421,25 @@ describe("humanLineContext", () => {
       areas: ["Pará"],
       daterange: { start_date: "2018-01-01", end_date: "2022-12-31" },
     });
+  });
+
+  it("labels a concession by its display name, as the live pick does", () => {
+    expect(
+      humanLineContext({
+        aoi_selection: {
+          name: "Cleaned name",
+          aois: [
+            {
+              name: "Cleaned name",
+              display_name: "Picked label",
+              src_id: "c1",
+              source: "concession",
+              subtype: "oil-palm",
+            },
+          ],
+        },
+      })
+    ).toEqual({ areas: ["Picked label"] });
   });
 
   it("is empty when the message stored no context", () => {

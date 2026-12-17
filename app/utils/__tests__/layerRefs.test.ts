@@ -7,13 +7,12 @@ import { DATASET_CARDS } from "@/app/constants/datasets";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import {
   isUrlLayer,
-  LAYER_KEY_BY_DATASET_ID,
   layerRefFromCard,
   layersFromResolved,
   resolveLayerRefs,
   type ResolvedLayer,
 } from "@/app/utils/layerRefs";
-import type { DatasetInfo } from "@/app/types/chat";
+import type { DatasetInfo } from "@/src/entities/dataset";
 
 const TCL: ResolvedLayer = {
   key: "tcl",
@@ -29,19 +28,21 @@ const TCL: ResolvedLayer = {
   canopy_overlay: { name: "canopy_cover", tile_url: "https://t/tcd.png" },
 };
 
-describe("layerRefFromCard", () => {
-  it("has a key for every catalog card", () => {
-    const missing = DATASET_CARDS.filter(
-      (card) => !LAYER_KEY_BY_DATASET_ID[card.dataset_id]
-    ).map((card) => card.dataset_id);
+const PF_URL =
+  "https://tiles.globalforestwatch.org/umd_regional_primary_forest_2001/v201901/uint16/{z}/{x}/{y}.png";
 
-    expect(missing).toEqual([]);
+describe("layerRefFromCard", () => {
+  it("gives every catalog card its own key", () => {
+    const keys = DATASET_CARDS.map((card) => card.layerKey);
+
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("takes the card's years and canopy where the layer takes them", () => {
     expect(
       layerRefFromCard({
         dataset_id: 4,
+        layerKey: "tcl",
         threshold: 30,
         defaultStartYear: 2001,
         defaultEndYear: 2025,
@@ -53,6 +54,7 @@ describe("layerRefFromCard", () => {
     expect(
       layerRefFromCard({
         dataset_id: 12,
+        layerKey: "lgms",
         threshold: 30,
         defaultStartYear: 2016,
         defaultEndYear: 2024,
@@ -61,14 +63,12 @@ describe("layerRefFromCard", () => {
   });
 
   it("names the chosen LGMS sub-layer", () => {
-    expect(layerRefFromCard({ dataset_id: 12 }, "lulucf")).toEqual({
+    expect(
+      layerRefFromCard({ dataset_id: 12, layerKey: "lgms" }, "lulucf")
+    ).toEqual({
       key: "lgms",
       params: { sub: "lulucf" },
     });
-  });
-
-  it("is undefined for a card with no public key", () => {
-    expect(layerRefFromCard({ dataset_id: 9 })).toBeUndefined();
   });
 });
 
@@ -87,15 +87,34 @@ describe("layersFromResolved", () => {
       endDate: "2022-12-31",
     });
     expect(layers.filter(isUrlLayer)).toHaveLength(1);
+    expect(isUrlLayer(layers[1])).toBe(false);
   });
 
   it("shows no canopy chip within natural forest", () => {
     const [primary] = layersFromResolved({
       ...TCL,
       params: { ...TCL.params, within: "natural_forest", canopy: 10 },
+      context_layer: { name: "natural_forest", tile_url: "https://t/nf.png" },
     });
 
     expect(primary.parameters).toBeUndefined();
+  });
+
+  it("patches a raster Primary Forests context layer like an agent pick", () => {
+    const [, context] = layersFromResolved({
+      ...TCL,
+      context_layer: { name: "primary_forest", tile_url: PF_URL },
+    });
+    const [, picked] = datasetMapLayers({
+      dataset_id: 4,
+      dataset_name: "Tree cover loss",
+      tile_url: "https://t/tcl.png?y",
+      context_layer: "primary_forest",
+      context_layers: [{ name: "primary_forest", tile_url: PF_URL }],
+    } as DatasetInfo);
+
+    expect(context.tileUrl).toMatch(/^pf:\/\//);
+    expect(context.tileUrl).toBe(picked.tileUrl);
   });
 
   it("gives a view layer its frontend dataset id", () => {

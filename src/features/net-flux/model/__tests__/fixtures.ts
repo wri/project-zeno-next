@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /**
  * The three time-series charts project-zeno's `LGMSChartGenerator` returns for

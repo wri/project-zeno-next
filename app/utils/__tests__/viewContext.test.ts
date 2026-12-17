@@ -8,7 +8,7 @@ import {
 } from "../viewContext";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { toLayerImagery } from "@/app/utils/imagery";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 function fakeMapRef(bounds: {
   west: number;

@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "@/src/shared/lib/router";
 import useChatStore from "@/app/store/chatStore";
-import {
-  addDefaultLayerIfEmpty,
-  useDefaultDatasetId,
-} from "@/app/hooks/useDefaultMapLayer";
 import { firstMessageRedirectPath } from "@/app/utils/threadNavigation";
 
 export default function NewThread() {
@@ -16,14 +12,12 @@ export default function NewThread() {
   const searchParams = useSearchParams();
   const [hasMounted, setHasMounted] = useState(false);
   const router = useRouter();
-  const defaultDatasetId = useDefaultDatasetId();
 
   useEffect(() => {
-    // A new conversation keeps the map. Only an empty map (a first visit or
-    // a reload) gets the default layer.
+    // A new conversation keeps the map, even an emptied one. The default
+    // layer is added once per page load, by useMapUrlState.
     resetChatStore();
-    addDefaultLayerIfEmpty(defaultDatasetId);
-  }, [resetChatStore, defaultDatasetId]);
+  }, [resetChatStore]);
 
   useEffect(() => {
     setHasMounted(true);

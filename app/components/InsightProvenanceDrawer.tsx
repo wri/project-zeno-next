@@ -21,7 +21,7 @@ import {
   XIcon as X,
 } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import type { InsightGeneration } from "@/app/types/chat";
+import type { InsightGeneration } from "@/src/entities/insight";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";

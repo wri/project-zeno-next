@@ -35,7 +35,7 @@ vi.mock("@/app/store/chatStore", () => ({
 
 import { generateInsightsTool } from "../generateInsights";
 import useInsightStore from "../../insightStore";
-import { StreamMessage, ChatMessage } from "@/app/types/chat";
+import { StreamMessage, ChatMessage } from "@/src/entities/chat";
 
 const baseMessage = (
   overrides: Partial<StreamMessage> = {}
@@ -69,7 +69,8 @@ describe("generateInsightsTool", () => {
   it("stores widgets in insightStore when charts_data is present", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [chartData()] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const { insights } = useInsightStore.getState();
     expect(insights).toHaveLength(1);
@@ -79,7 +80,8 @@ describe("generateInsightsTool", () => {
   it("does not call addMessage in the happy path", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [chartData()] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     expect(addMessage).not.toHaveBeenCalled();
   });
@@ -100,7 +102,8 @@ describe("generateInsightsTool", () => {
       baseMessage({
         charts_data: [chartData("Tree Cover"), chartData("Fires")],
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const { pendingBatch } = useInsightStore.getState();
     expect(pendingBatch).toHaveLength(2);
@@ -113,7 +116,8 @@ describe("generateInsightsTool", () => {
         charts_data: [chartData("Tree Cover"), chartData("Fires")],
         insight_id: "ins-1",
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const { insights } = useInsightStore.getState();
     expect(insights.map((w) => w.insightId)).toEqual(["ins-1", "ins-1"]);
@@ -123,7 +127,8 @@ describe("generateInsightsTool", () => {
   it("leaves insightId unset when the stream carries no insight_id", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [chartData()] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     expect(useInsightStore.getState().insights[0].insightId).toBeUndefined();
   });
@@ -145,7 +150,8 @@ describe("generateInsightsTool", () => {
         insight_id: "ins-1",
         analysis_inputs: [recordedPull],
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const { insights } = useInsightStore.getState();
     for (const widget of insights) {
@@ -176,7 +182,8 @@ describe("generateInsightsTool", () => {
           threshold: 30,
         },
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const [widget] = useInsightStore.getState().insights;
     expect(widget.analysisInputs).toEqual({ recorded: false });
@@ -192,13 +199,14 @@ describe("generateInsightsTool", () => {
           { ...recordedPull, dataset_id: 9, dataset_name: "Tree cover gain" },
         ],
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     expect(useInsightStore.getState().insights[0].datasetName).toBeUndefined();
   });
 
   it("does nothing when charts_data is absent", () => {
-    generateInsightsTool(baseMessage(), addMessage);
+    generateInsightsTool(baseMessage(), addMessage, { applyToMap: true });
     expect(useInsightStore.getState().insights).toHaveLength(0);
     expect(addMessage).not.toHaveBeenCalled();
   });
@@ -214,7 +222,8 @@ describe("generateInsightsTool", () => {
           },
         ],
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const { insights } = useInsightStore.getState();
     expect(insights[0].seriesFields).toEqual([
@@ -226,7 +235,8 @@ describe("generateInsightsTool", () => {
   it("marks widgets as curated when codeact_parts is empty", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [chartData()], codeact_parts: [] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const widget = useInsightStore.getState().insights[0];
     expect(widget.curated).toBe(true);
@@ -239,7 +249,8 @@ describe("generateInsightsTool", () => {
         charts_data: [chartData()],
         codeact_parts: [{ type: "code_block", content: "df.plot()" }],
       }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const widget = useInsightStore.getState().insights[0];
     expect(widget.curated).toBe(false);
@@ -250,7 +261,8 @@ describe("generateInsightsTool", () => {
   it("marks widgets as curated when codeact_parts is absent", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [chartData()] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     const widget = useInsightStore.getState().insights[0];
     expect(widget.curated).toBe(true);
@@ -260,7 +272,8 @@ describe("generateInsightsTool", () => {
   it("adds an error message and does not throw when chart items are malformed", () => {
     generateInsightsTool(
       baseMessage({ charts_data: [null as unknown as object] }),
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
     expect(addMessage).toHaveBeenCalledOnce();
     const msg = addMessage.mock.calls[0][0] as Omit<ChatMessage, "id">;

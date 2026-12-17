@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import WidgetMessage from "@/app/components/WidgetMessage";
-import type { InsightWidget, InsightGeneration } from "@/app/types/chat";
+import type { InsightWidget, InsightGeneration } from "@/src/entities/insight";
 import CHART_COLOR_MAPPING, {
   DATASET_SERIES_COLORS,
   DATASET_DIVERGENT_COLORS,

@@ -1,15 +1,11 @@
 import { Feature, FeatureCollection } from "geojson";
-import {
-  ChatMessage,
-  StreamMessage,
-  AOI,
-  AOISelection,
-} from "@/app/types/chat";
+import { ChatMessage, StreamMessage } from "@/src/entities/chat";
+import { AOI, AOISelection } from "@/src/entities/aoi";
 import useMapStore from "../mapStore";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
-import { aoiFeatureRef, GeoJsonEntry } from "../layerManagerSlice";
-import { selectLayerOptions } from "@/app/types/map";
+import { aoiFeatureRef, GeoJsonEntry, Layer } from "../layerManagerSlice";
+import { selectLayerOptions } from "@/src/entities/map";
 import type { MapEffectOptions } from "./mapEffects";
 
 const GLOBAL_LAYER_ID = "Global Layer";
@@ -53,6 +49,23 @@ export function selectionLabel(
 }
 
 /**
+ * The map layer for an area selection. One builder for the agent's picks and
+ * for areas restored from the URL, so both style as a multi-area selection
+ * (`selectionName`) alike. The id is the name: re-adding replaces, not stacks.
+ */
+export function areaSelectionLayer(selection: AOISelection): Layer {
+  return {
+    id: selection.name,
+    name: selection.name,
+    type: "geojson",
+    visible: true,
+    featureRefs: selection.aois.map(aoiFeatureRef),
+    selectionName: selection.name,
+    aoiSelection: selection,
+  };
+}
+
+/**
  * Fetch geometry for a single AOI and add it to the layer manager
  * Returns the raw geometry data (FeatureCollection or Feature) for combined
  * bounds computation.
@@ -92,7 +105,7 @@ export async function fetchAndRegisterAoi(
 export async function pickAoiTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void,
-  { applyToMap = true }: MapEffectOptions = {}
+  { applyToMap }: MapEffectOptions
 ): Promise<AOISelection | undefined> {
   console.log(
     "[pickAoi] called with:",
@@ -194,7 +207,6 @@ export async function pickAoiTool(
     const successfulAois = aois.filter(
       (_, idx) => results[idx].status === "fulfilled"
     );
-    const successfulRefs = successfulAois.map(aoiFeatureRef);
     const installed: AOISelection | undefined =
       successfulAois.length > 0
         ? { name: selectionName, aois: successfulAois }
@@ -203,33 +215,17 @@ export async function pickAoiTool(
     // The visible layer IS the scope — no separate context item. The layer id
     // is the selection name, so re-picking the same selection replaces it
     // rather than stacking a duplicate; differently-named selections stack.
-    if (installed && applyToMap) {
-      addLayer({
-        id: selectionName,
-        name: selectionName,
-        type: "geojson",
-        visible: true,
-        featureRefs: successfulRefs,
-        selectionName,
-        aoiSelection: installed,
-      });
-    }
+    // When the map is not this turn's surface, it and its camera stay as
+    // they are. `installed` is set exactly when some geometry succeeded.
+    if (applyToMap && installed) {
+      addLayer(areaSelectionLayer(installed));
 
-    console.log(
-      "[pickAoi] successfulAois bbox check:",
-      successfulAois.map((a) => ({ name: a.name, bbox: a.bbox }))
-    );
-
-    // Fly to the combined bounds using backend-provided bbox values.
-    // Using aoi.bbox directly preserves dateline-crossing extents (west > east),
-    // which fitBounds handles natively. Turf bbox would wrap around the world instead.
-    const bounds = aoiFlyBounds(successfulAois);
-    if (!applyToMap) {
-      // The map is not this turn's surface: leave the camera alone.
-    } else if (bounds) {
-      flyToBounds(bounds);
-    } else if (allGeoData.length > 0) {
-      flyToGeoJsonWithRetry(allGeoData[0]);
+      // Fly to the combined bounds using backend-provided bbox values.
+      // Using aoi.bbox directly preserves dateline-crossing extents (west > east),
+      // which fitBounds handles natively. Turf bbox would wrap around the world instead.
+      const bounds = aoiFlyBounds(successfulAois);
+      if (bounds) flyToBounds(bounds);
+      else flyToGeoJsonWithRetry(allGeoData[0]);
     }
 
     // Only show the area card if at least one AOI rendered successfully,

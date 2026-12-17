@@ -1,1 +1,1 @@
-export { signed } from "./number-format";
+export { countLabel, formatCount, signed } from "./number-format";

@@ -9,6 +9,7 @@ describe("getLayerContextFromDatasetCard", () => {
   it("adds start/end year query params and dates when both defaults exist", () => {
     const card = {
       dataset_id: 4,
+      layerKey: "tcl",
       dataset_name: "Tree cover loss",
       description: "",
       tile_url: "https://example.com/tiles?x=1",
@@ -29,6 +30,7 @@ describe("getLayerContextFromDatasetCard", () => {
   it("keeps tile url unchanged when the default year range is partial", () => {
     const card = {
       dataset_id: 7,
+      layerKey: "tree-cover",
       dataset_name: "Tree cover",
       description: "",
       tile_url: "https://example.com/tiles?x=1",

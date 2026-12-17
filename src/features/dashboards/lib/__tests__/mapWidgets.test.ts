@@ -373,6 +373,28 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
     expect(layer?.sentinel2?.windowDays).toBe(30);
   });
 
+  it("gives browser-rendered imagery no min zoom, even a saved one", () => {
+    // A legacy widget saved its server mosaic's min zoom; the browser
+    // draws the scenes at every zoom.
+    const layer = mapWidgetLayer({
+      imagery: { provider: "sentinel-2", mosaic_id: TOKEN, min_zoom: 8 },
+    });
+    expect(layer?.minZoom).toBeUndefined();
+  });
+
+  it("carries a tile imagery's saved min zoom, ignoring a missing one", () => {
+    const config = (min_zoom: unknown) => ({
+      imagery: {
+        provider: "planet",
+        tile_url: "https://tiles.example.org/planet/{z}/{x}/{y}.png",
+        mosaic_id: "planet:2026-07",
+        min_zoom,
+      },
+    });
+    expect(mapWidgetLayer(config(10))?.minZoom).toBe(10);
+    expect(mapWidgetLayer(config(null))?.minZoom).toBeUndefined();
+  });
+
   it("treats an unknown provider as Sentinel-2 on its tile URL", () => {
     const layer = mapWidgetLayer({
       imagery: {

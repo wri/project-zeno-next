@@ -1,4 +1,5 @@
-import { DatasetInfo, StreamMessage } from "@/app/types/chat";
+import { DatasetInfo } from "@/src/entities/dataset";
+import { StreamMessage } from "@/src/entities/chat";
 import useMapStore from "../mapStore";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 

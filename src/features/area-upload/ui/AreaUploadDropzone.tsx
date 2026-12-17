@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Box, Button, Text, VisuallyHidden } from "@chakra-ui/react";
 
 import {
-  BATCH_UPLOAD_MAX_FILE_SIZE_MB,
   MAX_FILE_SIZE_MB,
   UPLOAD_FILE_TYPES,
 } from "@/src/entities/custom-area";
@@ -12,7 +11,7 @@ import type { AreaUpload } from "./useAreaUpload";
 
 /**
  * File picker for custom-area uploads: a drag-and-drop zone showing the
- * accepted types and their limits, or the selected file, plus any error with
+ * accepted types and the size limit, or the selected file, plus any error with
  * the backend's per-row details.
  */
 export function AreaUploadDropzone({
@@ -35,7 +34,7 @@ export function AreaUploadDropzone({
           disabled={isUploading}
         />
       ) : (
-        <DropFileZone onFile={(f) => void selectFile(f)} />
+        <DropFileZone onFile={selectFile} />
       )}
       {error && (
         <Box
@@ -108,10 +107,7 @@ function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
         <Trans i18nKey="areaUpload.drop" components={{ strong: <strong /> }} />
       </Text>
       <Text fontSize="xs" lineHeight="16px" textAlign="center">
-        {t("areaUpload.limits", {
-          geojsonMb: MAX_FILE_SIZE_MB,
-          batchMb: BATCH_UPLOAD_MAX_FILE_SIZE_MB,
-        })}
+        {t("areaUpload.limits", { mb: MAX_FILE_SIZE_MB })}
       </Text>
       <Text fontSize="xs" lineHeight="16px" color="fg.muted" textAlign="center">
         <Trans

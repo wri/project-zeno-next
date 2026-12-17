@@ -5,7 +5,7 @@ vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 import useChatStore from "../chatStore";
 import useInsightStore from "../insightStore";
 import useMapStore from "../mapStore";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 const widget: InsightWidget = {
   id: "i1-chart-0",
@@ -19,7 +19,12 @@ const widget: InsightWidget = {
 
 /** An empty map and a new conversation. */
 function clearMapWorkspace() {
-  useMapStore.getState().reset();
+  useMapStore.setState({
+    layers: [],
+    geoJsonRegistry: [],
+    analysisSelection: null,
+    selectionMode: undefined,
+  });
   useInsightStore.getState().clearInsights();
   useChatStore.setState({ dateRange: null, excludedContextLayerIds: [] });
 }

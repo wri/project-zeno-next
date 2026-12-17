@@ -11,27 +11,30 @@ export interface SubscriptionRow {
   emailOn: boolean;
   /** Whether email can be turned on: the dashboard has an integrated alerts widget. */
   eligible: boolean;
+  /** The same for the daily Fires email: a VIIRS chart or map. */
+  firesOn: boolean;
+  firesEligible: boolean;
 }
 
 /**
  * The page's rows: the dashboards whose subscription state the backend sent,
- * which it does for their owner only. Email on a dashboard that is not
- * eligible is never stored, so such a row is always off.
+ * which it does for their owner only.
  */
 export function toSubscriptionRows(dashboards: Dashboard[]): SubscriptionRow[] {
   return dashboards.flatMap((dashboard) => {
     if (!dashboard.subscriptions) return [];
     const aoi = dashboard.aois[0];
-    const eligible = dashboard.eligible_for_subscription;
     return {
       id: dashboard.id,
       name: dashboard.name,
       area: aoi ? placeMeta(aoi) : "",
-      emailOn: eligible && dashboard.subscriptions.emailEnabled,
-      eligible,
+      emailOn: dashboard.subscriptions.emailEnabled,
+      eligible: dashboard.eligible_for_subscription,
+      firesOn: !!dashboard.subscriptions.firesEmailEnabled,
+      firesEligible: !!dashboard.eligible_for_viirs_subscription,
     };
   });
 }
 
 export const hasEmailOn = (rows: SubscriptionRow[]): boolean =>
-  rows.some((row) => row.emailOn);
+  rows.some((row) => row.emailOn || row.firesOn);

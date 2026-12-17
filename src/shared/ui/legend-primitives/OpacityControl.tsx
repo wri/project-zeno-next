@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Popover, Slider } from "@chakra-ui/react";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * Control for adjusting layer opacity via a popover slider.
@@ -13,6 +14,7 @@ export function OpacityControl(props: {
   children: React.ReactNode;
 }) {
   const { value, onValueChange, children } = props;
+  const { t } = useTranslation();
   const [draftValue, setDraftValue] = useState(value);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function OpacityControl(props: {
                 <Slider.Track>
                   <Slider.Range />
                 </Slider.Track>
-                <Slider.Thumb index={0}>
+                <Slider.Thumb index={0} aria-label={t("legend.opacity.slider")}>
                   <Slider.DraggingIndicator
                     layerStyle="fill.solid"
                     top="6"
