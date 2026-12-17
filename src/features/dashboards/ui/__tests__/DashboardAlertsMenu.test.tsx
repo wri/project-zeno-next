@@ -36,6 +36,7 @@ import { scrollToSectionWhenRendered } from "../scrollToSection";
 import { useApplyAnalysisTemplate } from "../useApplyAnalysisTemplate";
 import { DashboardResponseSchema, type Dashboard } from "../../api/schemas";
 import { NRT_MONITORING } from "../../lib/analysis-templates";
+import { installFakeApi, isOn, type FakeApi } from "./alertsMenuApi";
 
 // The backend's view of each dashboard: what a refetch returns.
 let server: Record<
@@ -67,21 +68,7 @@ const wire = (id: string) => ({
   },
 });
 
-// The template names the backend's registry lists.
-let registry: string[] = [NRT_MONITORING];
-const registryResponse = (): Response =>
-  new Response(
-    JSON.stringify(registry.map((name) => ({ name, label: name }))),
-    { status: 200 }
-  );
-
-// Holds every template request until `release` runs.
-let applyGate: Promise<void> | undefined;
-const holdApply = () => {
-  const gate = Promise.withResolvers<void>();
-  applyGate = gate.promise;
-  return gate.resolve;
-};
+let api: FakeApi;
 
 const cached = (
   id: string,
@@ -189,11 +176,6 @@ const openPopover = async () => {
   })) as HTMLInputElement;
 };
 
-// The switch's rendered state. happy-dom leaves the hidden input's native
-// `checked` flipped by a click even after a rollback, so assert on this.
-const isOn = (input: HTMLInputElement) =>
-  input.closest("label")?.getAttribute("data-state") === "checked";
-
 const expectPut = (channels: string[]) =>
   waitFor(() =>
     expect(apiFetch).toHaveBeenCalledWith(
@@ -251,28 +233,17 @@ const applyRequests = () =>
 beforeEach(() => {
   vi.mocked(toaster.create).mockClear();
   vi.mocked(scrollToSectionWhenRendered).mockClear();
-  registry = [NRT_MONITORING];
-  applyGate = undefined;
-  vi.mocked(apiFetch).mockReset();
-  vi.mocked(apiFetch).mockImplementation(async (path, init) => {
-    if (path === "/api/analysis-templates") return registryResponse();
-    const id = String(path).split("/")[3];
-    if (String(path).endsWith("/sections/from-template")) {
-      await applyGate;
-      // What the backend does: the section brings an alerts chart, which
-      // makes the dashboard eligible; the stored email stays as it was.
+  api = installFakeApi({
+    registry: [NRT_MONITORING],
+    wire,
+    // What the backend does: the section brings an alerts chart, which makes
+    // the dashboard eligible; the stored email stays as it was.
+    applyTemplate: (id) => {
       server[id].eligible = true;
-      return new Response(
-        JSON.stringify({ section_id: "s-new", dashboard: wire(id) }),
-        { status: 200 }
-      );
-    }
-    if (init?.method === "PUT") {
-      server[id].email = JSON.parse(String(init.body)).channels.includes(
-        "email"
-      );
-    }
-    return new Response(JSON.stringify(wire(id)), { status: 200 });
+    },
+    putSubscription: (id, body) => {
+      server[id].email = body.channels.includes("email");
+    },
   });
 });
 
@@ -613,7 +584,7 @@ describe("A dashboard that can't have email alerts yet", () => {
   });
 
   it("leaves focus where the owner moved it while the section was added", async () => {
-    const release = holdApply();
+    const release = api.holdApply();
     renderHeader({ eligible: false });
     await openPopover();
     fireEvent.click(
@@ -631,7 +602,7 @@ describe("A dashboard that can't have email alerts yet", () => {
   });
 
   it("holds Add, under its own label, while another template applies", async () => {
-    holdApply();
+    api.holdApply();
     renderHeader({
       eligible: false,
       beside: <OtherSurface template="post-2020-forest-loss" />,
@@ -679,7 +650,7 @@ describe("A dashboard that can't have email alerts yet", () => {
   });
 
   it("shows the reason alone when the template registry lacks the template", async () => {
-    registry = ["post-2020-forest-loss"];
+    api.registry = ["post-2020-forest-loss"];
     renderHeader({ eligible: false });
 
     await openPopover();
@@ -695,7 +666,7 @@ describe("A dashboard that can't have email alerts yet", () => {
   });
 
   it("shows the same add in progress, then done, in the pinned copy of the header", async () => {
-    const release = holdApply();
+    const release = api.holdApply();
     renderHeader({ eligible: false, pinnedCopy: true });
     const [inPage, pinned] = screen.getAllByRole("button", { name: /alerts/i });
     const inPageMenu = await menuOf(inPage);
