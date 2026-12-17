@@ -104,7 +104,7 @@ export function isTemplateCardOffered(
 }
 
 /** The card for template `name`; undefined for a template without one. */
-export function templateCard(name: string): AnalysisTemplateCard | undefined {
+function templateCard(name: string): AnalysisTemplateCard | undefined {
   return ANALYSIS_TEMPLATE_CARDS.find((card) => card.name === name);
 }
 

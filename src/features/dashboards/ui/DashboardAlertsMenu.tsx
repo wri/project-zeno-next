@@ -26,7 +26,10 @@ import {
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
+import {
+  useFeatureFlag,
+  VIIRS_FEATURE_FLAG,
+} from "@/src/shared/lib/feature-flags";
 import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
@@ -96,7 +99,7 @@ export default function DashboardAlertsMenu({
   const { t } = useTranslation();
   const areaName = dashboard.aois[0]?.name ?? dashboard.name;
   // Fires is a second row, with its own switch and eligibility, behind its flag.
-  const withFires = useFeatureFlag("viirs");
+  const withFires = useFeatureFlag(VIIRS_FEATURE_FLAG);
   const integratedOn = !!dashboard.subscriptions?.emailEnabled;
   const firesOn = withFires && !!dashboard.subscriptions?.firesEmailEnabled;
   const emailOn = integratedOn || firesOn;
@@ -436,10 +439,11 @@ function RowNote({
 
 /**
  * A locked row's way to unlock: the button that adds the row's template
- * (`ROW_COPY`), the section that makes the dashboard eligible for the row's emails. Offered only where
- * a single add button offers that template (`useTemplateOffer`). The note
- * shows only after this menu's own add of that template. The page does not
- * scroll to the new section: the menu stays open where it is.
+ * (`ROW_COPY`), the section that makes the dashboard eligible for the row's
+ * emails. Offered only where a single add button offers that template
+ * (`useTemplateOffer`). The note shows only after this menu's own add of that
+ * template. The page does not scroll to the new section: the menu stays open
+ * where it is.
  */
 function SectionUnlock({
   dashboard,
