@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Heavy page collaborators that are irrelevant to the header behaviour.
 vi.mock("@/app/ChatPanel", () => ({ default: () => null }));
+// Zap mode is off: the page keeps its chat column.
+vi.mock("@/src/features/zap", () => ({
+  useZapMode: () => ({ available: false, active: false, dashboardId: null }),
+}));
 vi.mock("../DashboardWidgetsGrid", () => ({ default: () => null }));
 vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },

@@ -17,10 +17,19 @@ import { usePromptQuota } from "./hooks/usePromptQuota";
 import useSidebarStore from "./store/sidebarStore";
 import { isAppRoute, isDashboardDetailRoute } from "./utils/threadNavigation";
 import { usePathname } from "@/src/shared/lib/router";
-import { ZapPanel, useZapMode, useZapPanelStore } from "@/src/features/zap";
+import {
+  ZapPanel,
+  useZapBusy,
+  useZapMode,
+  useZapPanelStore,
+} from "@/src/features/zap";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // Intentionally narrower than the full-size panel (see FULLSIZE_CHAT_PANEL_WIDTH_PX).
+
+// Between requests, the zap bar shows its lightning icon only: the input's
+// padding (16px each side), the 32px toggle and the 1px card border.
+const ZAP_ICON_BAR_PX = 66;
 
 // The zap plan card opens and closes above the prompt bar.
 const zapCardMotion = {
@@ -69,8 +78,15 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
   );
 
   // Zap mode is a prompt bar only. The plan card shows while zap works.
-  const { active: zapMode } = useZapMode();
+  // Between requests the bar is its icon; it opens on hover or focus.
+  const { active: zapMode, dashboardId: zapDashboardId } = useZapMode();
   const zapCardOpen = useZapPanelStore((s) => s.open);
+  const zapBusy = useZapBusy(zapDashboardId);
+  const [zapHover, setZapHover] = useState(false);
+  const [zapFocus, setZapFocus] = useState(false);
+  const zapBarOpen = !zapMode || zapHover || zapFocus || zapBusy || zapCardOpen;
+  // On a dashboard, zap sits at the bottom center of the page.
+  const zapCentered = zapMode && isDashboardDetailRoute(pathname);
 
   const topCardRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -128,16 +144,31 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       h="100%"
       pt={2}
       pb={1}
-      pl={{ base: 0, md: `${chatLeftPx}px` }}
+      pl={{ base: 0, md: zapCentered ? 0 : `${chatLeftPx}px` }}
+      alignItems={zapCentered ? "center" : undefined}
       transition="padding-left 0.2s ease-in-out"
       pointerEvents="none"
     >
       <Flex
         flexDir="column"
         gap="0.5"
-        w={{ base: "full", md: `${COMPACT_CHAT_PANEL_WIDTH_PX}px` }}
+        w={{
+          base: "full",
+          md: `${zapBarOpen ? COMPACT_CHAT_PANEL_WIDTH_PX : ZAP_ICON_BAR_PX}px`,
+        }}
+        transition="width 0.2s ease-in-out"
         minH={0}
         pointerEvents="auto"
+        {...(zapMode && {
+          onMouseEnter: () => setZapHover(true),
+          onMouseLeave: () => setZapHover(false),
+          onFocus: () => setZapFocus(true),
+          onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setZapFocus(false);
+            }
+          },
+        })}
       >
         {zapMode ? (
           <AnimatePresence initial={false}>
@@ -236,7 +267,9 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
         )}
       </Flex>
       {/* Frosted-glass disclaimer — sits just below the input card */}
-      {!chatHistoryOpen && <ChatPanelDisclaimer variant="frosted" />}
+      {!chatHistoryOpen && zapBarOpen && (
+        <ChatPanelDisclaimer variant="frosted" />
+      )}
     </Flex>
   );
 }

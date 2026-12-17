@@ -9,6 +9,7 @@ import useAgentProfileStore from "@/app/store/agentProfileStore";
 import useAuthStore from "@/app/store/authStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import useViewContextStore from "@/app/store/viewContextStore";
+import { useZapMode } from "@/src/features/zap";
 import usePinnedHeader from "../hooks/usePinnedHeader";
 import { hasDashboardContent } from "../lib/widgets";
 import { useDashboard } from "./dashboardQueries";
@@ -30,7 +31,10 @@ export default function DashboardDetailPage() {
   const isChatFullSize = useSidebarStore((s) => s.isChatFullSize);
   const userId = useAuthStore((s) => s.userId);
   const isOwner = !!userId && userId === dashboard?.user_id;
-  const contentLeftPx = getDashboardContentLeftPx(isChatFullSize);
+  // Zap mode has no chat column: the page centers and the zap bar sits at
+  // the bottom center.
+  const { active: zapMode } = useZapMode();
+  const contentLeftPx = zapMode ? 0 : getDashboardContentLeftPx(isChatFullSize);
   // The chat is a fixed overlay on the left (compact or full-size), so the
   // page content pads past it and its centered container re-centers in the
   // remaining space. Duration matches the chat's own resize animation.
@@ -92,6 +96,7 @@ export default function DashboardDetailPage() {
         top="40px"
         bottom={0}
         left={0}
+        right={zapMode ? 0 : undefined}
         zIndex={1100}
         display={{ base: "none", md: "flex" }}
         flexDir="column"
