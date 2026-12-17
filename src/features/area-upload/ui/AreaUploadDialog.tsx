@@ -8,6 +8,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { useRef } from "react";
 
 import { Trans, useTranslation } from "@/src/shared/lib/i18n";
 
@@ -31,7 +32,8 @@ export function AreaUploadDialog({
   onUploaded: (result: UploadedAreas) => void;
 }) {
   const { t } = useTranslation();
-  const upload = useAreaUpload();
+  const upload = useAreaUpload({ enabled: open });
+  const contentRef = useRef<HTMLDivElement>(null);
   const { file, isUploading, clear } = upload;
 
   const requestOpenChange = (next: boolean) => {
@@ -54,6 +56,10 @@ export function AreaUploadDialog({
 
   return (
     <Dialog.Root
+      // Focus the dialog itself, not its first link or button: the drop zone
+      // may still be waiting for the rules, and the terms link isn't where a
+      // keyboard user should start.
+      initialFocusEl={() => contentRef.current}
       placement="center"
       size="lg"
       open={open}
@@ -64,7 +70,7 @@ export function AreaUploadDialog({
             of the column it opens beside. Matches the composer's picker. */}
         <Dialog.Backdrop backdropFilter="blur(2px)" />
         <Dialog.Positioner>
-          <Dialog.Content>
+          <Dialog.Content ref={contentRef}>
             <Dialog.Header>
               <Dialog.Title>
                 {isUploading
@@ -80,7 +86,14 @@ export function AreaUploadDialog({
               paddingLeft="6"
             >
               <AreaUploadDropzone upload={upload} />
-              <Box color="fg.muted" fontSize="xs">
+              <Box
+                color="fg.muted"
+                fontSize="xs"
+                textAlign="center"
+                borderTopWidth="1px"
+                borderColor="border"
+                paddingTop="4"
+              >
                 <Text>
                   <Trans
                     i18nKey="areaUpload.terms"
@@ -88,6 +101,8 @@ export function AreaUploadDialog({
                       a: (
                         <Link
                           href="https://www.wri.org/about/legal/general-terms-use"
+                          color="fg.link"
+                          textDecoration="underline"
                           target="_blank"
                           rel="noopener noreferrer"
                         />

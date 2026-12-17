@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 import { apiFetch } from "@/src/shared/api/api-client";
 import useMapStore from "@/app/store/mapStore";
 import { toaster } from "@/src/shared/ui/toaster";
+import { queryClientWithRequirements } from "@/src/entities/custom-area/__tests__/fixtures";
 import UploadAreaDialog from "../UploadAreaDialog";
 
 const mockedFetch = vi.mocked(apiFetch);
@@ -29,7 +30,7 @@ const ring = (x: number) => [
 
 function renderDialog() {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClientWithRequirements()}>
       <ChakraProvider value={defaultSystem}>
         <UploadAreaDialog />
       </ChakraProvider>
