@@ -51,18 +51,11 @@ describe("toManagedUser", () => {
     });
   });
 
-  it.each([
-    ["ana@wri.org", "internal"],
-    ["ana@WRI.ORG", "internal"],
-    ["ana@wriconsultant.org", "internal"],
-    ["ana@developmentseed.org", "internal"],
-    ["ana@india.wri.org", "internal"],
-    ["ana@notwri.org", "external"],
-    ["ana@wri.org.evil.com", "external"],
-    ["ana@gmail.com", "external"],
-    ["", "external"],
-  ] as const)("audience of %s is %s", (email, audience) => {
-    expect(toManagedUser(wire({ email })).audience).toBe(audience);
+  // The rule's cases are in the user entity's audience tests.
+  it("reads the audience from the email", () => {
+    expect(toManagedUser(wire({ email: "ana@wri.org" })).audience).toBe(
+      "internal"
+    );
   });
 
   it.each<[UserModel["rwApps"], string]>([

@@ -1,13 +1,13 @@
 import { Box, Container, Flex } from "@chakra-ui/react";
 
 import type { Dashboard } from "../api/schemas";
-import { PINNED_HEADER_TOP_OFFSET_PX } from "../hooks/usePinnedHeader";
+import {
+  PINNED_HEADER_ATTR,
+  PINNED_HEADER_TOP_OFFSET_PX,
+} from "../hooks/usePinnedHeader";
 import DashboardBreadcrumb from "./DashboardBreadcrumb";
 import DashboardHeader from "./DashboardHeader";
 import { HERO_BAND_PROPS } from "./heroGrid";
-
-/** Marks the condensed header, so a scroll can land a panel below it. */
-export const PINNED_HEADER_ATTR = "data-dashboard-pinned-header";
 
 /**
  * Condensed header per the Figma "Dashboard default_Adaptative header banner"

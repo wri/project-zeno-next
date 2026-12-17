@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Flex, Text } from "@chakra-ui/react";
 import { CheckIcon } from "@phosphor-icons/react";
-import { Nudge } from "@/app/types/chat";
+import { Nudge } from "@/src/entities/chat";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import {

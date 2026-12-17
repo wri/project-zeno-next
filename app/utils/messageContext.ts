@@ -7,7 +7,7 @@ import {
   type GeoJsonEntry,
   type Layer,
 } from "@/app/store/layerManagerSlice";
-import type { MessageContext, UiContext } from "@/app/types/chat";
+import type { MessageContext, UiContext } from "@/src/entities/chat";
 
 // Per-slot identity of the context last sent to the backend on a thread. Used
 // to send each slot only when it changes (the `/api/chat` `ui_context` is

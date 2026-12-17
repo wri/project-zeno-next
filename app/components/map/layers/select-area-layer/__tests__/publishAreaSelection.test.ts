@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import useMapStore from "@/app/store/mapStore";
-import type { LayerId } from "@/app/types/map";
+import type { LayerId } from "@/src/entities/map";
 import { useSelectionStore } from "@/src/features/analysis";
 
 import { publishAreaSelection } from "../publishAreaSelection";
@@ -67,7 +67,7 @@ describe("publishAreaSelection", () => {
   });
 
   // Property shapes below are copied from the pinned tile releases in
-  // app/types/map.ts (decoded 2026-09-24).
+  // src/entities/map/model/boundary-layers.ts (decoded 2026-09-24).
   it.each([
     [
       "KBA",
@@ -105,7 +105,7 @@ describe("publishAreaSelection", () => {
   });
 
   // GFW concession features, copied from the v2025 tiles pinned in
-  // app/types/map.ts (decoded 2026-10-15). Each srcId is the String(gfw_fid)
+  // src/entities/map/model/boundary-layers.ts (decoded 2026-10-15). Each srcId is the String(gfw_fid)
   // the backend stores the concession under: project-zeno's build was
   // checked against 37,517 live tile features, every one found by this id.
   it.each([

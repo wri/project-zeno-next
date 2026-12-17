@@ -1,4 +1,4 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /** Widgets of no persisted insight (dataset cards) get a key of their own. */
 function batchKey(widget: InsightWidget, index: number): string {

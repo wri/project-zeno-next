@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { applyPaletteOverride } from "../applyPaletteOverride";
-import type { DatasetLegendConfig } from "@/app/constants/datasets";
+import { legendSymbology } from "../legendModel";
+import {
+  DATASET_IDS,
+  type DatasetLegendConfig,
+} from "@/app/constants/datasets";
+import { i18n } from "@/src/shared/lib/i18n";
 import type { DatasetPalette } from "@/app/schemas/api/datasets/get";
 
 function makeLegend(
@@ -20,7 +25,8 @@ function makeLegend(
 
 function makePalette(overrides: Partial<DatasetPalette> = {}): DatasetPalette {
   return {
-    dataset_id: 1,
+    // No catalogue dataset, so no category has a catalog key.
+    dataset_id: -1,
     dataset_name: "Test dataset",
     categories: [],
     series_color: null,
@@ -31,8 +37,8 @@ function makePalette(overrides: Partial<DatasetPalette> = {}): DatasetPalette {
 }
 
 const GRADIENT_ITEMS = [
-  { label: "Low", color: "#eeeeee" },
-  { label: "High", color: "#111111" },
+  { label: { text: "Low" }, color: "#eeeeee" },
+  { label: { text: "High" }, color: "#111111" },
 ];
 
 describe("applyPaletteOverride", () => {
@@ -43,7 +49,7 @@ describe("applyPaletteOverride", () => {
 
   it("replaces categorical items with the registry categories", () => {
     const legend = makeLegend("categorical", [
-      { label: "Stale", color: "#ffffff" },
+      { label: { text: "Stale" }, color: "#ffffff" },
     ]);
     const result = applyPaletteOverride(
       legend,
@@ -56,26 +62,55 @@ describe("applyPaletteOverride", () => {
     );
 
     expect(result.items).toEqual([
-      { label: "Natural", color: "#4CAF50" },
-      { label: "Non-natural", color: "#9E9E9E" },
+      { label: { text: "Natural" }, color: "#4CAF50" },
+      { label: { text: "Non-natural" }, color: "#9E9E9E" },
     ]);
   });
 
+  describe("in another language", () => {
+    afterEach(() => i18n.changeLanguage("en"));
+
+    it("names a category by its slug's key, and keeps an unknown slug's English", async () => {
+      const result = applyPaletteOverride(
+        makeLegend("categorical", []),
+        makePalette({
+          dataset_id: DATASET_IDS.landCover,
+          categories: [
+            { slug: "tree_cover", label_en: "Tree cover", color: "#246E24" },
+            { slug: "new_class", label_en: "New class", color: "#123456" },
+          ],
+        })
+      );
+
+      await i18n.changeLanguage("es");
+      expect(legendSymbology(result)).toMatchObject({
+        classes: [
+          { label: "Cobertura arbórea", color: "#246E24" },
+          { label: "New class", color: "#123456" },
+        ],
+      });
+    });
+  });
+
   it("applies the series color to symbol legends without expanding categories", () => {
-    const legend = makeLegend("symbol", [{ label: "Loss", color: "#ffffff" }]);
+    const legend = makeLegend("symbol", [
+      { label: { text: "Loss" }, color: "#ffffff" },
+    ]);
     const result = applyPaletteOverride(
       legend,
       makePalette({ series_color: "#ABCDEF" })
     );
 
     expect(result.color).toBe("#ABCDEF");
-    expect(result.items).toEqual([{ label: "Loss", color: "#ABCDEF" }]);
+    expect(result.items).toEqual([
+      { label: { text: "Loss" }, color: "#ABCDEF" },
+    ]);
   });
 
   it("keeps hand-curated items when legend_categories is false", () => {
     const legend = makeLegend("categorical", [
-      { label: "Natural", color: "#4CAF50" },
-      { label: "Everything else", color: "#9E9E9E" },
+      { label: { text: "Natural" }, color: "#4CAF50" },
+      { label: { text: "Everything else" }, color: "#9E9E9E" },
     ]);
     const result = applyPaletteOverride(
       legend,

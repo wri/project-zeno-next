@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The What's new panel opens by itself while its updates are unread (except
- * on a ?prompt= visit, or when storage is blocked), and closing it marks them
- * as read.
+ * on a ?prompt= visit, when storage is blocked, or when its parent holds it
+ * back as it mounts), and closing it marks them as read.
  *
  * Its "try it" buttons: a boundary action shows its layer over faded tree
  * cover loss and frames an area (waiting for the map when it isn't loaded),
@@ -18,11 +18,12 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import system from "@/src/shared/ui/theme";
-import { TREE_COVER_LOSS_DATASET_ID } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/app/constants/datasets";
 import {
   WHATS_NEW_STORAGE_KEY,
   isWhatsNewUnread,
@@ -61,12 +62,14 @@ const prompt = promptFeature.action as PromptAction;
 const linkFeature = WHATS_NEW_FEATURES.find((f) => f.action?.kind === "link")!;
 const link = linkFeature.action as LinkAction;
 
-function renderPanel() {
-  render(
-    <ChakraProvider value={system}>
-      <WhatsNewModal />
-    </ChakraProvider>
-  );
+const panel = (props: ComponentProps<typeof WhatsNewModal> = {}) => (
+  <ChakraProvider value={system}>
+    <WhatsNewModal {...props} />
+  </ChakraProvider>
+);
+
+function renderPanel(props?: ComponentProps<typeof WhatsNewModal>) {
+  return render(panel(props));
 }
 
 async function openPanel(pathname = "/app") {
@@ -122,6 +125,7 @@ const button = (name: string) =>
 const opacityOf = (id: string) =>
   useMapStore.getState().layers.find((l) => l.id === id)?.opacity;
 
+// No hold here, as on the pages outside the chat layout.
 describe("WhatsNewModal opening by itself", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -195,6 +199,48 @@ describe("WhatsNewModal opening by itself", () => {
   );
 });
 
+describe("WhatsNewModal held back by its parent", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState({}, "", "/app");
+  });
+
+  afterEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("stays closed, and the updates unread, while the hold applies", () => {
+    renderPanel({ holdAutoOpen: () => true });
+
+    expect(panelOpen()).toBe(false);
+    expect(isWhatsNewUnread()).toBe(true);
+  });
+
+  it("opens when the hold does not apply", () => {
+    renderPanel({ holdAutoOpen: () => false });
+
+    expect(panelOpen()).toBe(true);
+  });
+
+  it("asks the hold as it mounts, so one lifted later waits for the next mount", () => {
+    let held = true;
+    const hold = () => held;
+    const { rerender } = renderPanel({ holdAutoOpen: hold });
+    expect(panelOpen()).toBe(false);
+
+    // The hold lifts in this visit, and the parent renders again.
+    held = false;
+    rerender(panel({ holdAutoOpen: () => held }));
+    expect(panelOpen()).toBe(false);
+    expect(isWhatsNewUnread()).toBe(true);
+
+    // A later visit.
+    cleanup();
+    renderPanel({ holdAutoOpen: hold });
+    expect(panelOpen()).toBe(true);
+  });
+});
+
 describe("WhatsNewModal actions", () => {
   const flyToBounds = vi.fn();
 
@@ -214,7 +260,7 @@ describe("WhatsNewModal actions", () => {
           type: "raster",
           visible: true,
           opacity: 1,
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
         },
         {
           id: "tcl-context",
@@ -222,7 +268,7 @@ describe("WhatsNewModal actions", () => {
           type: "raster",
           visible: true,
           opacity: 1,
-          datasetId: TREE_COVER_LOSS_DATASET_ID,
+          datasetId: DATASET_IDS.treeCoverLoss,
           parentLayerId: "tcl",
         },
       ],

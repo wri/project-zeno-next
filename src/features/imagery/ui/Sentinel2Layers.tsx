@@ -17,7 +17,7 @@ import { COGLayer, MosaicLayer } from "@developmentseed/deck.gl-geotiff";
 import type { GeoTIFF } from "@developmentseed/geotiff";
 import { epsgResolver } from "@developmentseed/proj";
 import { loadGeoTIFF } from "../api/geotiff";
-import { SCENE_LIMITS, type Scene } from "../model/scenes";
+import type { Scene } from "../model/scenes";
 
 /** One capture (map layer) to draw. */
 export interface Sentinel2LayerCapture {
@@ -160,7 +160,6 @@ function captureLayers(
       id,
       // Read by the interleaved MapboxOverlay; not typed on LayerProps.
       ...({ beforeId } as object),
-      minZoom: SCENE_LIMITS.minZoom,
       ...(tracker
         ? {
             onViewportLoad: (entries) =>

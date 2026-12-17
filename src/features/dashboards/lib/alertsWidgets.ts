@@ -1,6 +1,8 @@
 import { parseISO } from "date-fns";
 
+import type { ReferenceAoiSource } from "@/src/entities/aoi";
 import { rowsToCsv } from "@/src/shared/lib/csv";
+import { formatDate, formatDateSpan } from "@/src/shared/lib/format-date";
 import { englishT, type Locale, type MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 import { normalizeGadmId } from "../model/area-tree";
@@ -12,7 +14,6 @@ import {
   type MapWidgetLayer,
 } from "./mapWidgets";
 import { formatHectares } from "./alerts-summary";
-import { formatDate, formatDateSpan } from "./dates";
 
 /**
  * The `widget_type: "alerts"` widget (PZB-1468): a live list of integrated
@@ -34,10 +35,25 @@ export interface AlertsAoi {
   name: string;
 }
 
+/**
+ * The analytics API's AOI type for each source, for the sources its points
+ * endpoints take.
+ */
+const ANALYTICS_AOI_TYPES = {
+  gadm: "admin",
+  custom: "custom_aoi",
+  wdpa: "protected_area",
+  kba: "key_biodiversity_area",
+  landmark: "indigenous_land",
+} as const satisfies Record<ReferenceAoiSource | "custom", string>;
+
+type AnalyticsAoiSource = keyof typeof ANALYTICS_AOI_TYPES;
+
 /** The area as the analytics API's points endpoints name it. */
-export type PointsArea =
-  | { kind: "gadm"; gadmId: string }
-  | { kind: "custom"; customAreaId: string };
+export interface PointsArea {
+  type: (typeof ANALYTICS_AOI_TYPES)[AnalyticsAoiSource];
+  id: string;
+}
 
 /** A `widget_type: "alerts"` config, parsed and settled. */
 export interface AlertsWidgetSpec {
@@ -54,9 +70,8 @@ export interface AlertsWidgetSpec {
    */
   overlays: Partial<Record<AlertsLandFilter, MapWidgetLayer>>;
   /**
-   * The area for the alert locations download. Absent for any other area:
-   * the download serves GADM countries, states and districts, and saved
-   * custom areas.
+   * The area for the alert locations download. Absent for an area the
+   * points endpoints don't take, such as a concession.
    */
   pointsArea?: PointsArea;
 }
@@ -199,33 +214,51 @@ export const LAND_FILTER_KEYS: Record<AlertsLandFilter, MessageKey> = {
 const SINCE_DAYS = 30;
 
 /**
- * Select the area the analytics API's points endpoints know: a GADM area by
- * its id without the version suffix, or a custom area by the id it was saved
- * under, which is its GNW id. Undefined for any other area.
+ * Select an area's AOI type in the analytics API, and its id there: a GADM
+ * id without the version suffix, any other source's id as saved. Undefined
+ * for an area the points endpoints don't take.
  */
-function selectPointsArea(
+function selectAnalyticsAoiType(
   source: string,
   srcId: string
 ): PointsArea | undefined {
-  if (source === "custom") return { kind: "custom", customAreaId: srcId };
-  if (source === "gadm")
-    return { kind: "gadm", gadmId: normalizeGadmId(srcId) };
-  return undefined;
+  if (!isAnalyticsAoiSource(source)) return undefined;
+  const id = source === "gadm" ? normalizeGadmId(srcId) : srcId;
+  return { type: ANALYTICS_AOI_TYPES[source], id };
+}
+
+function isAnalyticsAoiSource(source: string): source is AnalyticsAoiSource {
+  return Object.hasOwn(ANALYTICS_AOI_TYPES, source);
 }
 
 /**
- * Parses an alerts widget's config into a renderable spec, or null when it
- * cannot be rendered (no `alerts.aoi` identity, or no alerts layer to put on
- * the map — the caller shows a placeholder). The backend validates the config
- * on create, so null means a malformed or future config shape.
+ * What every live alert list's config holds: the integrated alerts widget
+ * (`widget_type: "alerts"`) and the fire alerts widget (`"fire_alerts"`)
+ * share one config shape, and the type says which list to fetch.
+ */
+export interface AlertsWidgetBase {
+  /** The owner's `config.title` override, when set. */
+  titleOverride?: string;
+  aoi: AlertsAoi;
+  /** The tile layer of the map pane (`config.dataset`, as a map widget's). */
+  layer: MapWidgetLayer;
+  /** The raw `config.dataset` snapshot the layer came from. */
+  snapshot: Record<string, unknown>;
+}
+
+/**
+ * Parses what a live alert list's config shares, or null when it cannot be
+ * rendered (no `alerts.aoi` identity, or no layer to put on the map — the
+ * caller shows a placeholder). The backend validates the config on create,
+ * so null means a malformed or future config shape.
  *
  * `fallbackAreaName` is the dashboard's area name, for a config whose `aoi`
  * carries no name.
  */
-export function alertsWidgetSpec(
+export function alertsWidgetBase(
   config: Record<string, unknown>,
   fallbackAreaName?: string
-): AlertsWidgetSpec | null {
+): AlertsWidgetBase | null {
   const alerts = config.alerts;
   if (!alerts || typeof alerts !== "object") return null;
   const a = alerts as Record<string, unknown>;
@@ -242,22 +275,43 @@ export function alertsWidgetSpec(
   if (!dataset || typeof dataset !== "object") return null;
   const layer = mapWidgetLayer({ dataset });
   if (!layer) return null;
+
+  const titleOverride = str(config.title);
+  return {
+    ...(titleOverride ? { titleOverride } : {}),
+    aoi: { source, srcId, subtype, name },
+    layer,
+    snapshot: dataset as Record<string, unknown>,
+  };
+}
+
+/**
+ * Parses an integrated alerts widget's config into a renderable spec, or
+ * null when it cannot be rendered (see `alertsWidgetBase`).
+ */
+export function alertsWidgetSpec(
+  config: Record<string, unknown>,
+  fallbackAreaName?: string
+): AlertsWidgetSpec | null {
+  const base = alertsWidgetBase(config, fallbackAreaName);
+  if (!base) return null;
+  const { aoi, layer, snapshot } = base;
   // The snapshot's `context_layer` is null; an entry in its `context_layers`
   // becomes the active one only for the matching Intersects choice.
   const overlays: AlertsWidgetSpec["overlays"] = {};
   for (const name of LAND_OVERLAYS) {
     const overlay = mapWidgetLayer({
-      dataset: { ...dataset, context_layer: name },
+      dataset: { ...snapshot, context_layer: name },
     });
     if (overlay?.context) overlays[name] = overlay;
   }
 
   return {
-    title: str(config.title) ?? `Integrated alerts in ${name}`,
-    aoi: { source, srcId, subtype, name },
+    title: base.titleOverride ?? `Integrated alerts in ${aoi.name}`,
+    aoi,
     layer,
     overlays,
-    pointsArea: selectPointsArea(source, srcId),
+    pointsArea: selectAnalyticsAoiType(aoi.source, aoi.srcId),
   };
 }
 
@@ -345,10 +399,11 @@ export function widenedWindow(range: DateRange, window: DateRange): DateRange {
 
 // ── Rows ───────────────────────────────────────────────────────────────────
 
-export function rowsInRange(
-  rows: readonly AlertDay[],
+/** The rows of the days in `range`, both ends counted (either list's rows). */
+export function rowsInRange<Row extends { date: string }>(
+  rows: readonly Row[],
   range: DateRange
-): AlertDay[] {
+): Row[] {
   return rows.filter((row) => row.date >= range.start && row.date <= range.end);
 }
 
@@ -466,15 +521,23 @@ export function alertsCsv(
   );
 }
 
-/** `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to ASCII. */
-export function alertsCsvFilename(areaName: string, range: DateRange): string {
+/**
+ * `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to
+ * ASCII; the fire alerts list names its file the same way, after its own
+ * data.
+ */
+export function alertsCsvFilename(
+  areaName: string,
+  range: DateRange,
+  data: "integrated-alerts" | "fire-alerts" = "integrated-alerts"
+): string {
   const area = areaName
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `integrated-alerts-${area || "area"}-${range.start}-${range.end}.csv`;
+  return `${data}-${area || "area"}-${range.start}-${range.end}.csv`;
 }
 
 /**

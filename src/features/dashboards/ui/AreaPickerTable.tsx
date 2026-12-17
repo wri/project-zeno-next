@@ -18,7 +18,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { AreaThumbnail } from "@/app/components/AreaThumbnail";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 
 import { useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 import type { AreaPickerRow } from "../model/area-picker-rows";

@@ -9,6 +9,7 @@ import {
   Link as ChakraLink,
 } from "@chakra-ui/react";
 import {
+  BellRingingIcon,
   ChartBarIcon,
   ExamIcon,
   LifebuoyIcon,
@@ -25,11 +26,18 @@ import { PREVIEW_HELP_CENTER_URL } from "@/src/shared/config/preview-content";
 import AvailablePromptsCard from "./AvailablePromptsCard";
 import BackToMapLink from "./BackToMapLink";
 
-type SettingsPath =
-  | "/dashboard"
-  | "/manage-users"
-  | "/trace-analytics"
-  | "/evals";
+const SUPERUSER_LINKS = [
+  { path: "/manage-users", label: "Manage Users", Icon: UsersThreeIcon },
+  {
+    path: "/alert-subscribers",
+    label: "Active Subscriptions",
+    Icon: BellRingingIcon,
+  },
+  { path: "/trace-analytics", label: "Trace Analytics", Icon: ChartBarIcon },
+  { path: "/evals", label: "Evals", Icon: ExamIcon },
+] as const;
+
+type SettingsPath = "/dashboard" | (typeof SUPERUSER_LINKS)[number]["path"];
 
 interface SettingsShellProps {
   activePath: SettingsPath;
@@ -89,39 +97,19 @@ export default function SettingsShell({
               {t("account.profile")}
             </Link>
           </Button>
-          {userType === "superuser" && (
-            <Button
-              asChild
-              bg={activePath === "/manage-users" ? "bg.muted" : undefined}
-            >
-              <Link href="/manage-users">
-                <UsersThreeIcon />
-                Manage Users
-              </Link>
-            </Button>
-          )}
-          {userType === "superuser" && (
-            <Button
-              asChild
-              bg={activePath === "/trace-analytics" ? "bg.muted" : undefined}
-            >
-              <Link href="/trace-analytics">
-                <ChartBarIcon />
-                Trace Analytics
-              </Link>
-            </Button>
-          )}
-          {userType === "superuser" && (
-            <Button
-              asChild
-              bg={activePath === "/evals" ? "bg.muted" : undefined}
-            >
-              <Link href="/evals">
-                <ExamIcon />
-                Evals
-              </Link>
-            </Button>
-          )}
+          {userType === "superuser" &&
+            SUPERUSER_LINKS.map(({ path, label, Icon }) => (
+              <Button
+                key={path}
+                asChild
+                bg={activePath === path ? "bg.muted" : undefined}
+              >
+                <Link href={path}>
+                  <Icon />
+                  {label}
+                </Link>
+              </Button>
+            ))}
           <Button asChild>
             <Link href={PREVIEW_HELP_CENTER_URL} target="_blank">
               <LifebuoyIcon />

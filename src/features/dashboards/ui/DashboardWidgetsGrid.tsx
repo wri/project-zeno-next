@@ -36,7 +36,9 @@ import {
   useUpdateWidget,
 } from "./dashboardQueries";
 import { GRID_GAP_PX, TWO_COLUMN_QUERY } from "./gridLayout";
+import type { AlertListWidgetProps } from "./alertListWidgetProps";
 import DashboardAlertsWidget from "./DashboardAlertsWidget";
+import DashboardFireAlertsWidget from "./DashboardFireAlertsWidget";
 import DashboardInsightModule from "./DashboardInsightModule";
 import DashboardPendingInsightCard from "./DashboardPendingInsightCard";
 import DashboardSection from "./DashboardSection";
@@ -66,6 +68,18 @@ interface StandaloneBody {
   text?: string;
   placeholder?: Message;
 }
+
+/**
+ * The live alert lists by widget type: one config shape, a card each (the
+ * integrated alerts and the VIIRS fire alerts).
+ */
+const ALERT_LIST_CARDS = new Map<
+  string,
+  React.ComponentType<AlertListWidgetProps>
+>([
+  ["alerts", DashboardAlertsWidget],
+  ["fire_alerts", DashboardFireAlertsWidget],
+]);
 
 function standaloneBody(widget: DashboardWidget): StandaloneBody {
   if (widget.widget_type === "map") {
@@ -253,9 +267,10 @@ function ContainerGrid({
 
   const renderWidget = (widget: DashboardWidget) => {
     const size = topLevelWidgetSize(widget);
-    // Insight and alerts widgets parse their own configs.
+    const AlertList = ALERT_LIST_CARDS.get(widget.widget_type);
+    // Insight and alert list widgets parse their own configs.
     const body =
-      widget.widget_type === "insight" || widget.widget_type === "alerts"
+      widget.widget_type === "insight" || AlertList
         ? null
         : standaloneBody(widget);
     const placeholderText = body?.placeholder && text(body.placeholder);
@@ -305,8 +320,8 @@ function ContainerGrid({
               }
               onRemove={() => deleteWidget.mutate(widget.id)}
             />
-          ) : widget.widget_type === "alerts" ? (
-            <DashboardAlertsWidget
+          ) : AlertList ? (
+            <AlertList
               widget={widget}
               print={print}
               areaAoi={areaAoi}

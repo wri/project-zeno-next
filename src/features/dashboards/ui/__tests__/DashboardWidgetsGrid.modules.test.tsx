@@ -24,6 +24,13 @@ vi.mock("../DashboardAlertsWidget", () => ({
     <div data-testid="alerts-widget">{isDouble ? "double" : "single"}</div>
   ),
 }));
+vi.mock("../DashboardFireAlertsWidget", () => ({
+  default: ({ isDouble, print }: { isDouble: boolean; print: boolean }) => (
+    <div data-testid="fire-alerts-widget">
+      {`${isDouble ? "double" : "single"} ${print ? "print" : "screen"}`}
+    </div>
+  ),
+}));
 
 import DashboardWidgetsGrid from "../DashboardWidgetsGrid";
 import type { Dashboard, DashboardWidget } from "../../api/schemas";
@@ -250,4 +257,45 @@ describe("DashboardWidgetsGrid grouping", () => {
     expect(screen.getByTestId("map-widget")).toBeTruthy();
     expect(screen.queryByText(/isn't supported here yet/)).toBeNull();
   });
+
+  // The fires template's fire alerts widget does the same, and takes the
+  // export's mode: on paper it prints its own document, not the live card.
+  it.each([
+    [false, "double screen"],
+    [true, "double print"],
+  ])(
+    "renders a fire alerts widget through its own component at full width (print: %s)",
+    (print, shown) => {
+      const fireWidget: DashboardWidget = {
+        id: "w-fires",
+        position: 2,
+        widget_type: "fire_alerts",
+        config: { alerts: { aoi: {}, days: 30 }, dataset: {} },
+        created_at: "2026-12-14T00:00:00Z",
+        insight: null,
+      };
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ChakraProvider value={defaultSystem}>
+            <DashboardWidgetsGrid
+              dashboard={{
+                ...dashboard,
+                widgets: [...dashboard.widgets, fireWidget],
+              }}
+              print={print}
+            />
+          </ChakraProvider>
+        </QueryClientProvider>
+      );
+
+      const fires = screen.getByTestId("fire-alerts-widget");
+      expect(fires.textContent).toBe(shown);
+      expect(fires.closest('[data-widget-id="w-fires"]')).toBeTruthy();
+      expect(screen.queryByTestId("alerts-widget")).toBeNull();
+      expect(screen.queryByText(/isn't supported here yet/)).toBeNull();
+    }
+  );
 });

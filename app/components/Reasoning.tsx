@@ -14,7 +14,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
-import { ToolStepData } from "@/app/types/chat";
+import { ToolStepData } from "@/src/entities/chat";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { formatToolName } from "@/app/lib/tool-display";

@@ -1,4 +1,4 @@
-import type { CodeActPart, InsightGeneration } from "@/app/types/chat";
+import type { CodeActPart, InsightGeneration } from "@/src/entities/insight";
 import { describe, expect, it } from "vitest";
 
 import {

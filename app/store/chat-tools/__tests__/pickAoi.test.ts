@@ -13,7 +13,7 @@ vi.mock("@/app/utils/geometryClient", () => ({
 }));
 
 import { isGlobalQuery, selectionLabel } from "../pickAoi";
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 
 describe("isGlobalQuery", () => {
   it("matches the backend's canonical global selection name", () => {

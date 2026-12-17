@@ -25,7 +25,7 @@ function PaneMessage({ children }: { children: React.ReactNode }) {
 export default function CurrentDashboardAnalysisTemplates() {
   const { t } = useTranslation();
   const { dashboard, isOwner } = useCurrentDashboard();
-  const cards = useTemplateCards(isOwner);
+  const cards = useTemplateCards(dashboard, isOwner);
 
   if (!dashboard) {
     return <PaneMessage>{t("dashboards.templates.pane.loading")}</PaneMessage>;

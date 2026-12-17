@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   DATASET_CARDS,
+  DATASET_IDS,
+  ORDERED_DATASET_CARDS,
   NET_FLUX_FEATURE_FLAG,
   isViewOnlyDataset,
   type DatasetCardConfig,
 } from "@/app/constants/datasets";
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
+import { legendSymbology } from "@/app/components/legend/legendModel";
 
 const IFL_DATASET_ID = 101;
 const LGMS_DATASET_ID = 12;
@@ -72,7 +76,7 @@ describe("Intact Forest Landscapes catalogue card", () => {
     expect(ifl!.tile_url).toContain("ifl_intact_forest_landscapes");
     expect(ifl!.legend?.type).toBe("symbol");
     expect(ifl!.legend?.items?.[0]).toEqual({
-      label: "Intact Forest Landscapes",
+      label: "datasets.intactForest.legend.extent",
       color: "#5C8C50",
     });
   });
@@ -112,6 +116,56 @@ describe("the LGMS dataset card", () => {
   });
 });
 
+describe("the catalogue display order", () => {
+  it("gives every dataset card a place, or the picker never lists it", () => {
+    const ordered = new Set(ORDERED_DATASET_CARDS.map((c) => c.dataset_id));
+    const missing = DATASET_CARDS.filter((c) => !ordered.has(c.dataset_id));
+    expect(missing.map((c) => c.dataset_name)).toEqual([]);
+  });
+});
+
+describe("the VIIRS fire alerts card", () => {
+  const viirs = DATASET_CARDS.find(
+    (c) => c.dataset_id === DATASET_IDS.viirsFireAlerts
+  )!;
+  const isListed = (flags: string[]) =>
+    filterDatasetsByFeatureFlag(DATASET_CARDS, new Set(flags)).some(
+      (c) => c.dataset_id === DATASET_IDS.viirsFireAlerts
+    );
+
+  it("is listed only while ?ff=viirs is set", () => {
+    expect(isListed([])).toBe(false);
+    expect(isListed(["unrelated"])).toBe(false);
+    expect(isListed([VIIRS_FEATURE_FLAG])).toBe(true);
+  });
+
+  it("is view-only, as the agent does not offer VIIRS", () => {
+    expect(isViewOnlyDataset(DATASET_IDS.viirsFireAlerts)).toBe(true);
+  });
+
+  it("draws only high-confidence alerts, over the tiles' own date range", () => {
+    expect(viirs.tile_url).toContain("high_confidence_only=true");
+    expect(viirs.tile_url).not.toContain("start_date");
+    expect(viirs.defaultDateRangeUrl).toContain("default_date_range");
+  });
+
+  it("labels the legend with its confidence, alert density and source", () => {
+    const symbology = legendSymbology(viirs.legend!);
+
+    expect(viirs.legend?.title).toBe("VIIRS fire alerts (high confidence)");
+    expect(symbology).toMatchObject({
+      kind: "sequential",
+      minLabel: "1",
+      maxLabel: "16+",
+    });
+    expect(viirs.legend?.note).toBe("Source: NASA FIRMS, VIIRS NOAA-20.");
+  });
+
+  it("shows its dates as days, as alerts move daily", () => {
+    expect(viirs.legendPeriod).toBe("days");
+  });
+});
+
 describe("the LGMS supporting layers", () => {
   const lgms = DATASET_CARDS.find((c) => c.dataset_id === LGMS_DATASET_ID)!;
   // layers[0] ("lgms") is the card's own default layer; layers[1:] are the
@@ -126,9 +180,9 @@ describe("the LGMS supporting layers", () => {
       "LGMS cropland management emissions",
       "LGMS livestock emissions",
     ]);
-    expect(
-      DATASET_CARDS.some((c) => [13, 14, 15, 16].includes(c.dataset_id))
-    ).toBe(false);
+    expect(DATASET_CARDS.some((c) => [14, 15, 16].includes(c.dataset_id))).toBe(
+      false
+    );
   });
 
   // The tile server rejects any other `flux_type` with a 422 and the layer

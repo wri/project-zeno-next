@@ -118,16 +118,19 @@ export function landFilterBody(landFilter: AlertsLandFilter) {
 }
 
 /**
- * Without a `range` the backend picks the window: the 30 days to the latest
- * alert date. `landFilter` restricts the rows to alerts on that land class.
+ * Posts an alerts list request for `aoi` and `range` (the area and dates the
+ * two lists share; `extraBody` adds the rest), parses the answer and maps
+ * any failure to an `AlertsListError`.
  */
-export async function fetchAlertsList(
+export async function postAlertsList<T>(
+  path: string,
   aoi: AlertsAoi,
   range: DateRange | undefined,
-  landFilter: AlertsLandFilter
-): Promise<AlertsList> {
+  extraBody: Record<string, unknown>,
+  parse: (data: unknown) => T
+): Promise<T> {
   try {
-    const data = await readJson<unknown>("/api/alerts/list", {
+    const data = await readJson<unknown>(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -135,11 +138,29 @@ export async function fetchAlertsList(
         src_id: aoi.srcId,
         subtype: aoi.subtype,
         ...(range ? { start_date: range.start, end_date: range.end } : {}),
-        ...landFilterBody(landFilter),
+        ...extraBody,
       }),
     });
-    return toAlertsList(AlertsListResponseSchema.parse(data));
+    return parse(data);
   } catch (error) {
     throw toAlertsListError(error);
   }
+}
+
+/**
+ * Without a `range` the backend picks the window: the 30 days to the latest
+ * alert date. `landFilter` restricts the rows to alerts on that land class.
+ */
+export function fetchAlertsList(
+  aoi: AlertsAoi,
+  range: DateRange | undefined,
+  landFilter: AlertsLandFilter
+): Promise<AlertsList> {
+  return postAlertsList(
+    "/api/alerts/list",
+    aoi,
+    range,
+    landFilterBody(landFilter),
+    (data) => toAlertsList(AlertsListResponseSchema.parse(data))
+  );
 }

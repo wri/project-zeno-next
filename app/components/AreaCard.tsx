@@ -1,6 +1,6 @@
 import { Image } from "@chakra-ui/react";
 import { CrosshairIcon, PolygonIcon } from "@phosphor-icons/react";
-import { AOISelection } from "@/app/types/chat";
+import { AOISelection } from "@/src/entities/aoi";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
 import useMapStore from "@/app/store/mapStore";
@@ -10,6 +10,7 @@ import {
 } from "@/app/store/layerManagerSlice";
 import { unionAoiBboxes } from "@/src/shared/lib/bbox/bbox-utils";
 import { buildStaticMapUrl } from "@/app/utils/areaStaticMapUrl";
+import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
 import { useState } from "react";
 
 function getAreaTypeLabel(aoiSelection: AOISelection): string {
@@ -121,7 +122,7 @@ export function AreaCard({ aoiSelection }: AreaCardProps) {
     <InfoCard
       thumbnail={thumbnail}
       thumbnailBg="gray.100"
-      typeLabel="AREA"
+      typeLabel={ENTITY_KINDS.area.label}
       typeLabelColor="#2D6BE4"
       title={aoiSelection.name}
       description={areaTypeLabel || undefined}

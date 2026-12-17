@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The card's toaster import reaches a .tsx module boundary — stub it.
@@ -495,9 +502,32 @@ describe("DashboardInsightModule", () => {
     );
   });
 
-  describe("the alerts chart's period pills", () => {
-    /** The nrt-monitoring chart: a row for each of the 30 days to 16 October. */
-    const alertsWidget = () =>
+  describe.each([
+    {
+      name: "alerts",
+      template: "nrt-monitoring",
+      title: "Integrated alerts",
+      dataset_id: 11,
+      y_axis: undefined,
+      first: [2026, 8, 17],
+      period: ["2026-09-17", "2026-10-16"],
+      week: ["2026-10-10", "2026-10-16"],
+      fortnight: ["2026-10-03", "2026-10-16"],
+    },
+    {
+      name: "fires",
+      template: "fires-nrt-monitoring",
+      title: "VIIRS fire alerts",
+      dataset_id: 13,
+      y_axis: "alert_count",
+      first: [2026, 10, 14],
+      period: ["2026-11-14", "2026-12-13"],
+      week: ["2026-12-07", "2026-12-13"],
+      fortnight: ["2026-11-30", "2026-12-13"],
+    },
+  ])("the $name chart's period pills", (c) => {
+    /** A row for each of the 30 days of the chart's period. */
+    const periodWidget = () =>
       widget({
         insight: {
           id: "ins-1",
@@ -505,12 +535,15 @@ describe("DashboardInsightModule", () => {
           codeact_parts: [],
           charts: [
             chart({
-              title: "Integrated alerts",
+              title: c.title,
               chart_type: "stacked-bar",
               x_axis: "alert_date",
-              dataset_id: 11,
+              y_axis: c.y_axis,
+              dataset_id: c.dataset_id,
               chart_data: Array.from({ length: 30 }, (_, i) => ({
-                alert_date: new Date(Date.UTC(2026, 8, 17 + i))
+                alert_date: new Date(
+                  Date.UTC(c.first[0], c.first[1], c.first[2] + i)
+                )
                   .toISOString()
                   .slice(0, 10),
               })),
@@ -524,54 +557,76 @@ describe("DashboardInsightModule", () => {
     };
     const pill = (name: string) => screen.getByRole("button", { name });
 
-    it("shows the last 30 days by default and trims to a pill's days", () => {
-      renderModule({
-        widget: alertsWidget(),
-        sectionTemplate: "nrt-monitoring",
-      });
-      expect(pill("Last 30 days").getAttribute("aria-pressed")).toBe("true");
-      expect(shownPeriod()).toEqual([30, "2026-09-17", "2026-10-16"]);
+    it("offers the pills, Last 30 days on by default, and trims to a pill's days", () => {
+      renderModule({ widget: periodWidget(), sectionTemplate: c.template });
+      const pills = within(screen.getByRole("group", { name: "Chart period" }))
+        .getAllByRole("button")
+        .map((button) => [
+          button.textContent,
+          button.getAttribute("aria-pressed"),
+        ]);
+      expect(pills).toEqual([
+        ["Last 30 days", "true"],
+        ["Last 2 weeks", "false"],
+        ["Last week", "false"],
+        ["Custom", "false"],
+      ]);
+      expect(shownPeriod()).toEqual([30, ...c.period]);
 
       fireEvent.click(pill("Last week"));
       expect(pill("Last week").getAttribute("aria-pressed")).toBe("true");
-      expect(shownPeriod()).toEqual([7, "2026-10-10", "2026-10-16"]);
+      expect(shownPeriod()).toEqual([7, ...c.week]);
 
       fireEvent.click(pill("Last 2 weeks"));
-      expect(shownPeriod()).toEqual([14, "2026-10-03", "2026-10-16"]);
+      expect(shownPeriod()).toEqual([14, ...c.fortnight]);
+
+      fireEvent.click(pill("Last 30 days"));
+      expect(shownPeriod()).toEqual([30, ...c.period]);
     });
 
     it("takes custom dates inside the chart's 30 days", async () => {
-      renderModule({
-        widget: alertsWidget(),
-        sectionTemplate: "nrt-monitoring",
-      });
+      renderModule({ widget: periodWidget(), sectionTemplate: c.template });
       fireEvent.click(pill("Last week"));
       fireEvent.click(pill("Custom"));
       expect(pill("Custom").getAttribute("aria-pressed")).toBe("true");
       // The dates open on the range on show.
       const start = await screen.findByLabelText("Custom period start");
-      expect((start as HTMLInputElement).value).toBe("2026-10-10");
+      expect((start as HTMLInputElement).value).toBe(c.week[0]);
 
-      fireEvent.change(start, { target: { value: "2026-10-01" } });
-      expect(shownPeriod()).toEqual([16, "2026-10-01", "2026-10-16"]);
+      // The first day of the chart's period is inside it; the day before is not.
+      const [, last] = c.period;
+      const inside = c.period[0];
+      const before = new Date(Date.parse(inside) - 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      fireEvent.change(start, { target: { value: inside } });
+      expect(shownPeriod()).toEqual([30, inside, last]);
       // Before the chart's first day: ignored, as a half-typed year is.
-      fireEvent.change(start, { target: { value: "2026-09-01" } });
-      expect(shownPeriod()).toEqual([16, "2026-10-01", "2026-10-16"]);
+      fireEvent.change(start, { target: { value: before } });
+      expect(shownPeriod()).toEqual([30, inside, last]);
     });
 
-    it("has no pills outside a Near real-time monitoring section", () => {
-      renderModule({ widget: alertsWidget() });
+    it("has no pills outside a monitoring section", () => {
+      renderModule({ widget: periodWidget() });
       expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
-      expect(shownPeriod()).toEqual([30, "2026-09-17", "2026-10-16"]);
+      expect(shownPeriod()).toEqual([30, ...c.period]);
+
+      cleanup();
+      renderModule({
+        widget: periodWidget(),
+        sectionTemplate: "post-2020-forest-loss",
+      });
+      expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
     });
 
     it("prints the whole period with no pills", () => {
       renderModule({
-        widget: alertsWidget(),
-        sectionTemplate: "nrt-monitoring",
+        widget: periodWidget(),
+        sectionTemplate: c.template,
         print: true,
       });
       expect(screen.queryByRole("button", { name: "Last week" })).toBe(null);
+      expect(shownPeriod()).toEqual([30, ...c.period]);
     });
   });
 });

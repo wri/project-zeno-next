@@ -1,4 +1,4 @@
-import type { AOI } from "@/app/types/chat";
+import type { AOI } from "@/src/entities/aoi";
 
 import type { UserAoi } from "../model/user-aoi";
 

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import { signed } from "@/src/shared/lib/number-format";
 import { FLUX_UNITS } from "@/src/shared/lib/units";
 import { Swatch } from "@/src/shared/ui/Swatch";

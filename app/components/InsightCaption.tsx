@@ -8,6 +8,7 @@ import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { DatasetInfoModal } from "./DatasetInfoModal";
+import { INSIGHT_CAPTION_LABELS } from "@/src/shared/config/ui-labels";
 
 const AI_DISCLAIMER =
   "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";
@@ -149,10 +150,10 @@ export default function InsightCaption({
         whiteSpace="nowrap"
       >
         {!curated ? (
-          "AI-ASSISTED"
+          INSIGHT_CAPTION_LABELS.aiAssisted
         ) : name ? (
           <>
-            {"SOURCE: "}
+            {`${INSIGHT_CAPTION_LABELS.source}: `}
             {card ? (
               <DatasetNameButton name={name} card={card} />
             ) : (
@@ -162,7 +163,7 @@ export default function InsightCaption({
             )}
           </>
         ) : (
-          "SOURCE DATA"
+          INSIGHT_CAPTION_LABELS.sourceData
         )}
         {showLearnMore && (
           // Paper cannot hover, so the whole "Learn more" part is hidden in print.
@@ -173,11 +174,14 @@ export default function InsightCaption({
               content={
                 curated ? (
                   <CaptionTooltip
-                    heading="SOURCE DATA"
+                    heading={INSIGHT_CAPTION_LABELS.sourceData}
                     body={sourceDataNote(name, !!card)}
                   />
                 ) : (
-                  <CaptionTooltip heading="AI-ASSISTED" body={AI_DISCLAIMER} />
+                  <CaptionTooltip
+                    heading={INSIGHT_CAPTION_LABELS.aiAssisted}
+                    body={AI_DISCLAIMER}
+                  />
                 )
               }
               showArrow

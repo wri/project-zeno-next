@@ -10,7 +10,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { ChatMessage } from "@/app/types/chat";
+import { ChatMessage } from "@/src/entities/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
 import { AreaCard } from "./AreaCard";
@@ -49,6 +49,7 @@ import {
   isBlogCitation,
   resolveCitedArticle,
 } from "@/app/lib/blog-citations";
+import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 
 function nodeToText(children: ReactNode): string {
   if (typeof children === "string" || typeof children === "number") {
@@ -302,7 +303,11 @@ function MessageBubble({
     message.viewAnalysisSuggestion
   ) {
     return (
-      <Box mt={2} mb={message.viewAnalysisSuggestion.accepted ? 6 : 2}>
+      <Box
+        mt={2}
+        mb={message.viewAnalysisSuggestion.accepted ? 6 : 2}
+        {...tourAnchor(TOUR_ANCHORS.viewAnalysisNudge)}
+      >
         <ViewAnalysisNudge
           messageId={message.id}
           suggestion={message.viewAnalysisSuggestion}

@@ -11,7 +11,7 @@ import {
   type GeoJsonEntry,
 } from "@/app/store/layerManagerSlice";
 import useMapStore from "@/app/store/mapStore";
-import type { AOISelection } from "@/app/types/chat";
+import type { AOISelection } from "@/src/entities/aoi";
 import { areaSourceLabel } from "@/app/utils/areaSourceLabel";
 import { aoiFlyBounds } from "@/src/shared/lib/bbox/bbox-utils";
 import {

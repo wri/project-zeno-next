@@ -4,6 +4,7 @@ import {
   mapWidgetLayer,
   mapWidgetViewportBbox,
   withTileDates,
+  withTileParam,
   type MapWidgetLayer,
 } from "../mapWidgets";
 
@@ -263,6 +264,33 @@ describe("mapWidgetViewportBbox", () => {
   });
 });
 
+describe("withTileParam", () => {
+  const TILES = "https://tiles.example.org/fires/{z}/{x}/{y}.png";
+
+  it("appends a parameter, after any query the URL has, keeping the placeholders", () => {
+    expect(withTileParam(TILES, "high_confidence_only", "true")).toBe(
+      `${TILES}?high_confidence_only=true`
+    );
+    expect(
+      withTileParam(
+        `${TILES}?start_date=2026-12-01`,
+        "high_confidence_only",
+        "true"
+      )
+    ).toBe(`${TILES}?start_date=2026-12-01&high_confidence_only=true`);
+  });
+
+  it("replaces a parameter in place", () => {
+    expect(
+      withTileParam(
+        `${TILES}?high_confidence_only=false&end_date=2026-12-13`,
+        "high_confidence_only",
+        "true"
+      )
+    ).toBe(`${TILES}?high_confidence_only=true&end_date=2026-12-13`);
+  });
+});
+
 describe("withTileDates", () => {
   const ALERTS_TILE_URL =
     "https://tiles.globalforestwatch.org/gfw_integrated_dist_alerts/latest/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_date=2026-09-17&end_date=2026-10-16";
@@ -371,6 +399,28 @@ describe("mapWidgetLayer: client-rendered imagery", () => {
     });
     expect(layer?.tileUrl).toBe("");
     expect(layer?.sentinel2?.windowDays).toBe(30);
+  });
+
+  it("gives browser-rendered imagery no min zoom, even a saved one", () => {
+    // A legacy widget saved its server mosaic's min zoom; the browser
+    // draws the scenes at every zoom.
+    const layer = mapWidgetLayer({
+      imagery: { provider: "sentinel-2", mosaic_id: TOKEN, min_zoom: 8 },
+    });
+    expect(layer?.minZoom).toBeUndefined();
+  });
+
+  it("carries a tile imagery's saved min zoom, ignoring a missing one", () => {
+    const config = (min_zoom: unknown) => ({
+      imagery: {
+        provider: "planet",
+        tile_url: "https://tiles.example.org/planet/{z}/{x}/{y}.png",
+        mosaic_id: "planet:2026-07",
+        min_zoom,
+      },
+    });
+    expect(mapWidgetLayer(config(10))?.minZoom).toBe(10);
+    expect(mapWidgetLayer(config(null))?.minZoom).toBeUndefined();
   });
 
   it("treats an unknown provider as Sentinel-2 on its tile URL", () => {

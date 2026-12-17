@@ -13,7 +13,7 @@ import {
   netFluxRollups,
   useNetFluxDetail,
 } from "@/src/features/net-flux";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { DashboardWidget } from "../api/schemas";
 import {
@@ -57,9 +57,10 @@ import RemoveAnalysisDialog from "./RemoveAnalysisDialog";
  * nothing to customize, so it has no menu.
  *
  * The alerts chart of a Near real-time monitoring section carries period
- * pills (PZB-1566): the card shows the stored rows of the pill's range, so
- * a pill never fetches. The pill is view state, never persisted, and the
- * export prints the whole period.
+ * pills (PZB-1566), and the fire alerts chart of a fires section the same
+ * (PZB-1756): the card shows the stored rows of the pill's range, so a pill
+ * never fetches. The pill is view state, never persisted, and the export
+ * prints the whole period.
  *
  * In the export (`print`) there is no pager to page, so every shown chart
  * prints, one after another, with the narrative above the first.

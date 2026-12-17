@@ -31,7 +31,7 @@ vi.mock("@/src/features/analysis", async (importOriginal) => ({
 import { analysisService } from "@/src/features/analysis";
 import { createDashboard, listDashboards } from "../../api/dashboards";
 import type { Dashboard } from "../../api/schemas";
-import type { CreateDashboardSuggestion } from "@/app/types/chat";
+import type { CreateDashboardSuggestion } from "@/src/entities/chat";
 import useChatStore from "@/app/store/chatStore";
 import CreateDashboardNudge from "../CreateDashboardNudge";
 

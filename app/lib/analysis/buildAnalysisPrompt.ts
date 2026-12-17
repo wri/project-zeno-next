@@ -1,4 +1,4 @@
-import type { AnalyseSuggestion } from "@/app/types/chat";
+import type { AnalyseSuggestion } from "@/src/entities/chat";
 
 /**
  * Builds the structured prompt injected into the agent when the user accepts

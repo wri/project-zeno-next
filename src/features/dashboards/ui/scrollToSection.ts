@@ -1,5 +1,7 @@
-import { PINNED_HEADER_TOP_OFFSET_PX } from "../hooks/usePinnedHeader";
-import { PINNED_HEADER_ATTR } from "./DashboardPinnedHeader";
+import {
+  PINNED_HEADER_ATTR,
+  PINNED_HEADER_TOP_OFFSET_PX,
+} from "../hooks/usePinnedHeader";
 
 // Space left between the condensed header and the panel scrolled under it.
 const GUTTER_PX = 16;

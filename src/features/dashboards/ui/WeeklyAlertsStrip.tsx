@@ -20,11 +20,10 @@ import {
 } from "../lib/alerts-summary";
 import { NRT_MONITORING } from "../lib/analysis-templates";
 import { firstAlertsWidgetId } from "../lib/widgets";
-import { useAnalysisTemplates } from "./dashboardQueries";
 import { scrollToWidgetWhenRendered } from "./scrollToSection";
 import {
   useApplyAnalysisTemplate,
-  usePendingAnalysisTemplates,
+  useTemplateOffer,
 } from "./useApplyAnalysisTemplate";
 
 const ACTION_BUTTON_PROPS = {
@@ -102,17 +101,13 @@ function AlertsNotice({
   const locale = useLocale();
   const { data: freshness } = useIntegratedAlertsFreshness();
   const alertsWidgetId = firstAlertsWidgetId(dashboard);
-  // The template uses the dashboard's first area; without one it would fail.
-  const canAdd = isOwner && dashboard.aois.length > 0;
-  const { data: templates } = useAnalysisTemplates(canAdd && !alertsWidgetId);
+  const offer = useTemplateOffer(
+    dashboard,
+    NRT_MONITORING,
+    isOwner && !alertsWidgetId
+  );
   const apply = useApplyAnalysisTemplate(dashboard.id);
-  const pendingTemplates = usePendingAnalysisTemplates(dashboard.id);
-  const action = alertsStripAction({
-    alertsWidgetId,
-    canAdd,
-    templateNames: templates?.map((template) => template.name),
-    pendingTemplates,
-  });
+  const action = alertsStripAction({ alertsWidgetId, offer });
 
   return (
     <Flex

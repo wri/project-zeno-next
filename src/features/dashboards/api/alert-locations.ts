@@ -14,10 +14,11 @@ import { landFilterBody } from "./alerts";
 
 /**
  * The alert locations download (project-zeno-data-infra #323, PZB-1603): one
- * row per alert pixel in a GADM area or saved custom area, as CSV or a zipped
- * shapefile. It runs as a job, like the analytics endpoints. The POST answers
- * 202 with a link. The link reports `pending` until the file is written, then
- * a presigned S3 URL that lasts an hour.
+ * row per alert pixel in a GADM area, saved custom area, protected area, KBA
+ * or indigenous land, as CSV or a zipped shapefile. It runs as a job, like
+ * the analytics endpoints. The POST answers 202 with a link. The link reports
+ * `pending` until the file is written, then a presigned S3 URL that lasts an
+ * hour.
  *
  * A plain `fetch`, as for `/latest`: the user's token is for the GNW backend
  * only, and this endpoint needs none.
@@ -146,13 +147,8 @@ function exportBody(request: AlertLocationsRequest) {
 }
 
 /** The area in the analytics API's AOI names. */
-function aoiBody(area: PointsArea) {
-  if (area.kind === "custom")
-    return { type: "custom_aoi", ids: [area.customAreaId] };
-  return {
-    type: "admin",
-    ids: [area.gadmId],
-    provider: "gadm",
-    version: "4.1",
-  };
+function aoiBody({ type, id }: PointsArea) {
+  // Admin areas also name the boundary dataset and its version.
+  const gadm = type === "admin" ? { provider: "gadm", version: "4.1" } : {};
+  return { type, ids: [id], ...gadm };
 }

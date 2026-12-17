@@ -2,6 +2,7 @@ import type { RecordedAnalysisInputs } from "@/src/entities/insight";
 import { ParamChipColorScheme } from "@/src/shared/ui/ParamChip";
 import { shortDatasetName } from "@/app/constants/datasets";
 import { yearParam } from "@/src/shared/lib/format-year-range/format-year-range";
+import { i18n } from "@/src/shared/lib/i18n";
 import { formatCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
 
 export interface ParamChipData {
@@ -17,7 +18,7 @@ export interface ParamChipData {
 /** An AREA chip, its value coloured like the label. */
 export function areaChip(name: string): ParamChipData {
   return {
-    label: "AREA",
+    label: i18n.t("paramChip.area"),
     value: name,
     colorScheme: "blue",
     highlightValue: true,
@@ -27,11 +28,24 @@ export function areaChip(name: string): ParamChipData {
 /** A DATA chip: the short label, with the full dataset name as tooltip. */
 export function datasetChip(name: string): ParamChipData {
   return {
-    label: "DATA",
+    label: i18n.t("paramChip.data"),
     value: shortDatasetName(name),
     colorScheme: "green",
     tooltip: name,
   };
+}
+
+/** The params row of a live alerts card: the area, the dataset and the confidence choice on show. */
+export function alertsParamChips(
+  areaName: string,
+  datasetName: string,
+  confidence: string
+): ParamChipData[] {
+  return [
+    areaChip(areaName),
+    datasetChip(datasetName),
+    { label: "CONFIDENCE", value: confidence, colorScheme: "purple" },
+  ];
 }
 
 /** AREA chips shown before the rest fold into one "+N" chip. */
@@ -57,7 +71,7 @@ export function buildChips(
     ...inputs.datasets.map((dataset) => datasetChip(dataset.name)),
     ...inputs.canopyCover.map(
       (value): ParamChipData => ({
-        label: "CANOPY",
+        label: i18n.t("paramChip.canopy"),
         value: formatCanopyThreshold(value),
         colorScheme: "purple",
       })

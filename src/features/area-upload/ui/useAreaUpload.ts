@@ -1,9 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Polygon } from "geojson";
 
-import { useCustomAreasCreate } from "@/app/hooks/useCustomAreasCreate";
-import { generateRandomName } from "@/src/shared/lib/generate-random-name/generate-random-name";
 import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 import {
   AreaUploadError,
@@ -21,7 +18,7 @@ export interface AreaUploadErrorState {
    * the language on show, or the backend's own text, kept as sent.
    */
   message: Message | string;
-  /** Per-row problems the backend reported for a rejected CSV/shapefile. */
+  /** Per-row problems the backend reported for a rejected file. */
   details: string[];
 }
 
@@ -29,12 +26,12 @@ export interface AreaUpload {
   file: File | null;
   error: AreaUploadErrorState | null;
   isUploading: boolean;
-  /** Validates and selects a file; an invalid file leaves nothing selected. */
-  selectFile: (file: File) => Promise<void>;
+  /** Checks and selects a file; an invalid file leaves nothing selected. */
+  selectFile: (file: File) => void;
   /** Drops the selected file and any error. No-op while uploading. */
   clear: () => void;
   /**
-   * Uploads the selected file: GeoJSON creates one area, CSV/zip one per row.
+   * Uploads the selected file, which creates one area per feature or row.
    * Resolves `undefined` on failure (the error is in `error`) or when an
    * upload is already in flight, so a double click cannot create duplicates.
    */
@@ -47,41 +44,23 @@ export interface AreaUpload {
  */
 export function useAreaUpload(): AreaUpload {
   const queryClient = useQueryClient();
-  const { createAreaAsync } = useCustomAreasCreate();
 
   const [file, setFile] = useState<File | null>(null);
-  // Set for a validated GeoJSON file; null for CSV/zip, which the backend reads.
-  const [polygons, setPolygons] = useState<Polygon[] | null>(null);
   const [error, setError] = useState<AreaUploadErrorState | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  // Refs, not state: the guard must hold between a click and the re-render.
+  // A ref, not state: the guard must hold between a click and the re-render.
   const uploadingRef = useRef(false);
-  const selectionRef = useRef(0);
 
-  const selectFile = useCallback(async (next: File) => {
+  const selectFile = useCallback((next: File) => {
     if (uploadingRef.current) return;
-    // Reading a GeoJSON file is async; a later pick must win over a slow one.
-    const selection = ++selectionRef.current;
-    setError(null);
-
-    const validation = await validateAreaFile(next);
-    if (selection !== selectionRef.current) return;
-
-    if (!validation.ok) {
-      setFile(null);
-      setPolygons(null);
-      setError({ message: validation.error, details: [] });
-      return;
-    }
-    setFile(next);
-    setPolygons(validation.kind === "geojson" ? validation.polygons : null);
+    const problem = validateAreaFile(next);
+    setFile(problem ? null : next);
+    setError(problem ? { message: problem, details: [] } : null);
   }, []);
 
   const clear = useCallback(() => {
     if (uploadingRef.current) return;
-    selectionRef.current++;
     setFile(null);
-    setPolygons(null);
     setError(null);
   }, []);
 
@@ -92,51 +71,26 @@ export function useAreaUpload(): AreaUpload {
     setError(null);
 
     try {
-      let result: UploadedAreas;
-      if (polygons) {
-        try {
-          const area = await createAreaAsync({
-            name: generateRandomName(),
-            geometries: polygons,
-          });
-          result = { kind: "geojson", area };
-        } catch (err) {
-          console.error("Upload error:", err);
-          setError({
-            message: { key: "areaUpload.error.processFailed" },
-            details: [],
-          });
-          return;
-        }
-      } else {
-        try {
-          const response = await uploadCustomAreasFile(file);
-          result = { kind: "batch", areas: response.areas };
-        } catch (err) {
-          console.error("Upload error:", err);
-          setError(uploadErrorState(err));
-          // The file must be fixed before a retry, so go back to the drop
-          // zone, which shows the errors.
-          setFile(null);
-          return;
-        }
-        // The GeoJSON create hook invalidates this itself.
-        queryClient.invalidateQueries({ queryKey: USER_AOIS_QUERY_KEY });
-      }
-
-      setFile(null);
-      setPolygons(null);
-      return result;
+      const { areas } = await uploadCustomAreasFile(file);
+      queryClient.invalidateQueries({ queryKey: USER_AOIS_QUERY_KEY });
+      return areas;
+    } catch (err) {
+      console.error("Upload error:", err);
+      setError(uploadErrorState(err));
+      return;
     } finally {
+      // After a failure the file must be fixed before a retry, so go back to
+      // the drop zone, which shows the errors.
+      setFile(null);
       uploadingRef.current = false;
       setIsUploading(false);
     }
-  }, [file, polygons, createAreaAsync, queryClient]);
+  }, [file, queryClient]);
 
   return { file, error, isUploading, selectFile, clear, upload };
 }
 
-/** The dropzone's error for a failed CSV/shapefile upload. */
+/** The dropzone's error for a failed upload. */
 function uploadErrorState(err: unknown): AreaUploadErrorState {
   if (!(err instanceof AreaUploadError) || err.kind === "unknown") {
     return { message: { key: "areaUpload.error.uploadFailed" }, details: [] };

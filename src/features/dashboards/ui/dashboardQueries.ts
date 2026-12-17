@@ -19,7 +19,11 @@ import {
 } from "../api/dashboards";
 import type { AoiSearchResult } from "@/src/entities/aoi";
 
-import type { Dashboard } from "../api/schemas";
+import type {
+  Dashboard,
+  DatasetDashboardIds,
+  SubscriptionDataset,
+} from "../api/schemas";
 import type { SectionMovePatch } from "../model/dashboard-sections";
 import type { WidgetMovePatch } from "../model/widget-move";
 import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
@@ -331,13 +335,25 @@ export function useSetEmailSubscription(onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
   const detailKey = (id: string) => dashboardKeys.detail(id);
   return useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      setEmailSubscription(id, enabled),
-    onMutate: async ({ id, enabled }) => {
+    mutationFn: ({
+      id,
+      enabled,
+      dataset,
+    }: {
+      id: string;
+      enabled: boolean;
+      /** Integrated alerts unless told otherwise. */
+      dataset?: SubscriptionDataset;
+    }) => setEmailSubscription(id, enabled, dataset),
+    onMutate: async ({ id, enabled, dataset }) => {
       await queryClient.cancelQueries({ queryKey: dashboardKeys.all });
+      const key = dataset === "viirs" ? "firesEmailEnabled" : "emailEnabled";
       const patch = (d: Dashboard): Dashboard => ({
         ...d,
-        subscriptions: d.subscriptions && { emailEnabled: enabled },
+        subscriptions: d.subscriptions && {
+          ...d.subscriptions,
+          [key]: enabled,
+        },
       });
       const detail = queryClient.getQueryData<Dashboard>(detailKey(id));
       const list = queryClient.getQueryData<Dashboard[]>(dashboardKeys.all);
@@ -386,9 +402,9 @@ function useBulkEmailMutation<TData, TVars = void>(
   });
 }
 
-/** Turns email off for every dashboard; `onSuccess` gets the ones that were on. */
+/** Turns email off for every dashboard; `onSuccess` gets the ones that were on, per dataset. */
 export function useTurnOffAllEmails(callbacks: {
-  onSuccess?: (changedIds: string[]) => void;
+  onSuccess?: (changed: DatasetDashboardIds) => void;
   onError?: (error: unknown) => void;
 }) {
   return useBulkEmailMutation(turnOffAllEmailSubscriptions, callbacks);

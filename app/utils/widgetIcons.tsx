@@ -9,7 +9,7 @@ import {
   StackIcon,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 
 /**
  * Maps an InsightWidget type to the Phosphor icon *component* (not an

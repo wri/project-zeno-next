@@ -13,6 +13,9 @@ export const USER_TYPES: readonly UserType[] = [
   "machine",
 ];
 
+/** The order of USER_TYPES is the access level: a higher rank has more access. */
+export const typeRank = (t: UserType) => USER_TYPES.indexOf(t);
+
 /** The types a superuser can give someone, in the same order. */
 export const ASSIGNABLE_USER_TYPES = USER_TYPES.filter(
   (t): t is AssignableUserType => t !== "machine"

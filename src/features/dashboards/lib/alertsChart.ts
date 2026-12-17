@@ -1,8 +1,8 @@
-import type { InsightWidget } from "@/app/types/chat";
+import type { InsightWidget } from "@/src/entities/insight";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
 
-import { NRT_MONITORING } from "./analysis-templates";
+import { FIRES_NRT_MONITORING, NRT_MONITORING } from "./analysis-templates";
 
 /**
  * The period pills of the curated integrated alerts chart in a Near
@@ -11,7 +11,8 @@ import { NRT_MONITORING } from "./analysis-templates";
  * period. The backend stores a row for every day of the section's period
  * (the 30 days to the latest alert date, the quiet days with no values), so
  * the chart's first and last rows are that period, and a pill trims the
- * stored rows without a new request.
+ * stored rows without a new request. The fire alerts chart of a fires
+ * section stores the same 30 days, so it gets the same pills (PZB-1756).
  *
  * Every date is an ISO `YYYY-MM-DD` string, compared lexicographically, as
  * in `alertsWidgets`.
@@ -42,20 +43,27 @@ export const ALERTS_CHART_PRESETS: {
   { value: "last-week", labelKey: "dashboards.alertsChart.lastWeek", days: 7 },
 ];
 
+/** The templates whose daily alerts chart gets the pills: both store the 30 days to the latest alert date. */
+const TEMPLATES_WITH_PILLS: ReadonlySet<string> = new Set([
+  NRT_MONITORING,
+  FIRES_NRT_MONITORING,
+]);
+
 const ALERT_DATE = "alert_date";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Whether `chart` gets the pills: the daily alerts stacked bar, in a section
- * the Near real-time monitoring template built. An alerts chart from before
- * the stacked bars (a line) keeps its stored period as it is.
+ * one of `TEMPLATES_WITH_PILLS` built. An alerts chart from before the
+ * stacked bars (a line) keeps its stored period as it is.
  */
 export function hasAlertsChartPills(
   chart: InsightWidget,
   sectionTemplate: string | undefined
 ): boolean {
   return (
-    sectionTemplate === NRT_MONITORING &&
+    sectionTemplate !== undefined &&
+    TEMPLATES_WITH_PILLS.has(sectionTemplate) &&
     chart.type === "stacked-bar" &&
     chart.xAxis === ALERT_DATE &&
     alertsChartPeriod(chart) !== null

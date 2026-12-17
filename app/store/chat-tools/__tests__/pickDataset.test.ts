@@ -11,7 +11,7 @@ vi.mock("@/app/utils/datasetLayerContext", () => ({
 }));
 
 import { pickDatasetTool } from "../pickDataset";
-import { StreamMessage, ChatMessage } from "@/app/types/chat";
+import { StreamMessage, ChatMessage } from "@/src/entities/chat";
 
 type AddMessageFn = (message: Omit<ChatMessage, "id">) => void;
 

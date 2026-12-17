@@ -1,4 +1,4 @@
-import type { DivergentColors } from "@/app/types/chartColors";
+import type { DivergentColors } from "@/src/entities/insight";
 
 /** A single chart produced by an analysis. Mirrors the API's InsightChartResponse. */
 export interface Chart {

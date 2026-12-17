@@ -1,4 +1,4 @@
-import { InsightWidget } from "@/app/types/chat";
+import { InsightWidget } from "@/src/entities/insight";
 import { soleDataset } from "@/src/entities/insight";
 
 export type AIProvider = "claude" | "chatgpt" | "gemini";

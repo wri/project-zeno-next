@@ -103,45 +103,95 @@ export const AnalysisTemplateListSchema = z.array(AnalysisTemplateSchema);
 // Sent only to the owner and to superusers. The wire lists the subscribed
 // channels per dataset (empty when none is); it settles into a flag here so
 // that shape never leaves api/.
+const DatasetSubscriptionSchema = z.object({
+  channels: z.array(z.string()).default([]),
+});
 const DashboardSubscriptionsSchema = z
   .object({
-    integrated_alerts: z.object({
-      channels: z.array(z.string()).default([]),
-    }),
+    integrated_alerts: DatasetSubscriptionSchema,
+    // Absent from a backend that does not know Fires yet.
+    viirs: DatasetSubscriptionSchema.default({ channels: [] }),
   })
-  .transform(({ integrated_alerts: { channels } }) => ({
-    emailEnabled: channels.includes("email"),
-  }));
+  .transform(
+    ({
+      integrated_alerts,
+      viirs,
+    }): { emailEnabled: boolean; firesEmailEnabled?: boolean } => ({
+      emailEnabled: integrated_alerts.channels.includes("email"),
+      firesEmailEnabled: viirs.channels.includes("email"),
+    })
+  );
+
+/** The datasets a dashboard can be subscribed to, as the wire names them. */
+export type SubscriptionDataset = "integrated_alerts" | "viirs";
+
+// A dashboard's dataset ids, as `DELETE /api/subscriptions` lists the ones it
+// turned off and `PUT` takes them back.
+export const DatasetDashboardIdsSchema = z.object({
+  integrated_alerts: z.array(z.string()).optional(),
+  viirs: z.array(z.string()).optional(),
+});
+export type DatasetDashboardIds = z.infer<typeof DatasetDashboardIdsSchema>;
 
 // DELETE and PUT /api/subscriptions: the dashboards whose email changed, and
 // (PUT only) the requested ones the backend left alone.
 export const BulkSubscriptionsResponseSchema = z.object({
   dashboard_ids: z.array(z.string()),
+  // The same dashboards per dataset; absent from a backend without Fires.
+  datasets: DatasetDashboardIdsSchema.optional(),
   skipped: z.array(z.string()).default([]),
 });
 
-export const DashboardResponseSchema = z.object({
-  id: z.string(),
-  user_id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  is_public: z.boolean(),
-  created_at: z.string(),
-  updated_at: z.string(),
-  aois: z.array(DashboardAoiResponseSchema).default([]),
-  // Defaults to [] so a pre-sections backend parses as "no sections".
-  sections: z.array(DashboardSectionResponseSchema).default([]),
-  // Flat across every container, so `position` alone does NOT give render
-  // order — group with `widgetContainers` (model/dashboard-sections).
-  widgets: z.array(DashboardWidgetResponseSchema).default([]),
-  // Absent for other viewers and from a pre-subscriptions backend. A
-  // malformed value hides the email control rather than failing the page.
-  subscriptions: DashboardSubscriptionsSchema.optional().catch(undefined),
-  // Whether the owner can subscribe to notification emails: the dashboard
-  // has an integrated alerts widget. The backend keeps it current as
-  // widgets change.
-  eligible_for_subscription: z.boolean().catch(false),
-});
+export const DashboardResponseSchema = z
+  .object({
+    id: z.string(),
+    user_id: z.string(),
+    name: z.string(),
+    description: z.string().nullable().optional(),
+    is_public: z.boolean(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    aois: z.array(DashboardAoiResponseSchema).default([]),
+    // Defaults to [] so a pre-sections backend parses as "no sections".
+    sections: z.array(DashboardSectionResponseSchema).default([]),
+    // Flat across every container, so `position` alone does NOT give render
+    // order — group with `widgetContainers` (model/dashboard-sections).
+    widgets: z.array(DashboardWidgetResponseSchema).default([]),
+    // Absent for other viewers and from a pre-subscriptions backend. A
+    // malformed value hides the email control rather than failing the page.
+    subscriptions: DashboardSubscriptionsSchema.optional().catch(undefined),
+    // Whether the owner can subscribe to notification emails: the dashboard
+    // has an integrated alerts widget. The backend keeps it current as
+    // widgets change.
+    eligible_for_subscription: z.boolean().catch(false),
+    // The same per dataset. Only the Fires part is read here: Integrated
+    // alerts stays `eligible_for_subscription`.
+    eligibility: z
+      .object({ viirs: z.boolean().catch(false) })
+      .optional()
+      .catch(undefined),
+  })
+  // Email on a dashboard that is not eligible is never shown as on: a widget
+  // removed in between can leave it on in the backend. Settled here so no
+  // surface re-checks eligibility.
+  .transform(({ eligibility, ...dashboard }) => {
+    const fires = eligibility?.viirs ?? false;
+    const { subscriptions } = dashboard;
+    // The Fires fields are optional in the type so a dashboard built without
+    // them (a backend before Fires, a test) still reads as Fires off.
+    const settled: typeof dashboard & {
+      eligible_for_viirs_subscription?: boolean;
+    } = {
+      ...dashboard,
+      eligible_for_viirs_subscription: fires,
+      subscriptions: subscriptions && {
+        emailEnabled:
+          subscriptions.emailEnabled && dashboard.eligible_for_subscription,
+        firesEmailEnabled: !!subscriptions.firesEmailEnabled && fires,
+      },
+    };
+    return settled;
+  });
 
 export const DashboardListResponseSchema = z.array(DashboardResponseSchema);
 
