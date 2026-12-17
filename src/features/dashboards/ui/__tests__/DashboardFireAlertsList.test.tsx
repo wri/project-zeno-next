@@ -1,12 +1,5 @@
 // @vitest-environment happy-dom
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -23,6 +16,7 @@ import {
   type FireAlertsConfidence,
 } from "../../lib/fireAlertsWidgets";
 import type { DateRange } from "@/src/shared/lib/iso-date";
+import { cellsOf, descriptionOf, kpi, renderPane } from "./alertListHarness";
 import { chooseFromMenu } from "./chakraMenu";
 import DashboardFireAlertsList from "../DashboardFireAlertsList";
 
@@ -62,35 +56,17 @@ function propsFor(
   };
 }
 
-const renderList = (props: Partial<ListProps> = {}) => {
-  const merged: ListProps = { ...propsFor("new-day"), ...props };
-  render(
-    <ChakraProvider value={defaultSystem}>
-      <DashboardFireAlertsList {...merged} />
-    </ChakraProvider>
-  );
-  return merged;
-};
+const renderList = (props: Partial<ListProps> = {}) =>
+  renderPane(DashboardFireAlertsList, { ...propsFor("new-day"), ...props });
 
 const table = () => screen.getByRole("table", { name: "Fire alert days" });
 
 const rowsOf = () => within(table()).getAllByRole("row");
 
-const cellsOf = (row: HTMLElement) =>
-  within(row)
-    .getAllByRole("cell")
-    .map((cell) => cell.textContent);
-
 const headersOf = () =>
   within(table())
     .getAllByRole("columnheader")
     .map((header) => header.textContent);
-
-const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
-
-const descriptionOf = (item: HTMLElement) =>
-  document.getElementById(item.getAttribute("aria-describedby") ?? "")
-    ?.textContent;
 
 describe("DashboardFireAlertsList", () => {
   it("captions the list with its source dataset", () => {
@@ -98,23 +74,21 @@ describe("DashboardFireAlertsList", () => {
     expect(screen.getByText("VIIRS fire alerts")).toBeTruthy();
   });
 
-  it("heads the list with the new day's detections and those of the 30 days to it, whatever the chip", () => {
-    renderList();
-    expect(kpi("New detections")).toBe("15new detectionsDETECTED 13 DEC 2026");
-    expect(kpi("Detections since")).toBe(
-      "150detections since 14 Nov14 NOV – 13 DEC 2026"
-    );
-    expect(screen.queryByRole("group", { name: "Days with detections" })).toBe(
-      null
-    );
-
-    cleanup();
-    renderList(propsFor("last-30-days"));
-    expect(kpi("New detections")).toBe("15new detectionsDETECTED 13 DEC 2026");
-    expect(kpi("Detections since")).toBe(
-      "150detections since 14 Nov14 NOV – 13 DEC 2026"
-    );
-  });
+  it.each(["new-day", "last-30-days"] as const)(
+    "heads the list with the new day's detections and those of the 30 days to it, on the %s chip",
+    (chip) => {
+      renderList(propsFor(chip));
+      expect(kpi("New detections")).toBe(
+        "15new detectionsDETECTED 13 DEC 2026"
+      );
+      expect(kpi("Detections since")).toBe(
+        "150detections since 14 Nov14 NOV – 13 DEC 2026"
+      );
+      expect(
+        screen.queryByRole("group", { name: "Days with detections" })
+      ).toBe(null);
+    }
+  );
 
   it("lists every day of the period, a day without detections at 0, with each level and the total", () => {
     renderList(propsFor("last-30-days"));
@@ -238,21 +212,20 @@ describe("DashboardFireAlertsList", () => {
     });
   });
 
-  it("says what a detection is under the period on show", () => {
-    renderList();
-    expect(
-      screen.getByText(
-        "Fire alert detections on 13 Dec 2026. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false."
-      )
-    ).toBeTruthy();
-    cleanup();
-    renderList(propsFor("last-30-days"));
-    expect(
-      screen.getByText(
-        "Fire alert detections per day from 14 Nov 2026 to 13 Dec 2026, newest first. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false."
-      )
-    ).toBeTruthy();
-  });
+  it.each([
+    ["new-day", "on 13 Dec 2026"],
+    ["last-30-days", "per day from 14 Nov 2026 to 13 Dec 2026, newest first"],
+  ] as const)(
+    "says what a detection is under the period on show, on the %s chip",
+    (chip, period) => {
+      renderList(propsFor(chip));
+      expect(
+        screen.getByText(
+          `Fire alert detections ${period}. Each detection is a heat anomaly seen by the VIIRS satellite sensor, not burned area. Low confidence detections can be false.`
+        )
+      ).toBeTruthy();
+    }
+  );
 
   it("pages at ten days, with the figures of the whole period", () => {
     renderList(propsFor("last-30-days"));

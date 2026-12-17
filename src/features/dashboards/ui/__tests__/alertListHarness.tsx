@@ -1,6 +1,6 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentType } from "react";
 
 import type { DashboardWidget } from "../../api/schemas";
@@ -77,3 +77,27 @@ export const pastSettle = () =>
   act(
     () => new Promise((resolve) => setTimeout(resolve, CUSTOM_SETTLE_MS + 150))
   );
+
+/** The cell texts of a table row. */
+export const cellsOf = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole("cell")
+    .map((cell) => cell.textContent);
+
+/** The line a menu item points at with `aria-describedby`. */
+export const descriptionOf = (item: HTMLElement) =>
+  document.getElementById(item.getAttribute("aria-describedby") ?? "")
+    ?.textContent;
+
+/** Renders an alert list pane, a presentational card body, and returns its props. */
+export function renderPane<Props extends object>(
+  Pane: ComponentType<Props>,
+  props: Props
+) {
+  render(
+    <ChakraProvider value={defaultSystem}>
+      <Pane {...props} />
+    </ChakraProvider>
+  );
+  return props;
+}

@@ -23,6 +23,7 @@ import {
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import { INTEGRATED_ALERTS_DATASET_ID } from "../../lib/widgets";
 import type { DateRange } from "@/src/shared/lib/iso-date";
+import { cellsOf, descriptionOf, kpi, renderPane } from "./alertListHarness";
 import { chooseFromMenu } from "./chakraMenu";
 import DashboardAlertsList from "../DashboardAlertsList";
 import type { AlertsListView } from "../AlertsListFrame";
@@ -71,35 +72,16 @@ function propsFor(
   };
 }
 
-const renderList = (props: Partial<ListProps> = {}) => {
-  const merged: ListProps = { ...propsFor("new-week"), ...props };
-  render(
-    <ChakraProvider value={defaultSystem}>
-      <DashboardAlertsList {...merged} />
-    </ChakraProvider>
-  );
-  return merged;
-};
+const renderList = (props: Partial<ListProps> = {}) =>
+  renderPane(DashboardAlertsList, { ...propsFor("new-week"), ...props });
 
 const rowsOf = () =>
   within(screen.getByRole("table", { name: "Alert days" })).getAllByRole("row");
-
-const cellsOf = (row: HTMLElement) =>
-  within(row)
-    .getAllByRole("cell")
-    .map((cell) => cell.textContent);
 
 const UNAVAILABLE =
   "Integrated alerts data is unavailable right now. Please try again in a moment.";
 
 const dropdown = (name: string) => screen.getByRole("button", { name });
-
-const kpi = (name: string) => screen.getByRole("group", { name }).textContent;
-
-/** The line a menu item points at with `aria-describedby`. */
-const descriptionOf = (item: HTMLElement) =>
-  document.getElementById(item.getAttribute("aria-describedby") ?? "")
-    ?.textContent;
 
 describe("DashboardAlertsList", () => {
   it("captions the list with its source dataset (PZB-1738)", () => {
