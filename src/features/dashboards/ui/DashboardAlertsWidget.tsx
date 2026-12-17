@@ -9,17 +9,17 @@ import {
 } from "@/src/shared/lib/i18n";
 
 import {
-  areaChip,
-  datasetChip,
+  alertsParamChips,
   type ParamChipData,
 } from "@/app/components/widgets/analysis-params-utils";
+import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { fetchAlertsList, type AlertsListError } from "../api/alerts";
-import type { Dashboard, DashboardWidget } from "../api/schemas";
 import { dashboardKeys } from "../api/query-keys";
 import { useIntegratedAlertsFreshness } from "../hooks/useIntegratedAlertsFreshness";
 import { formatFreshness } from "../lib/alerts-summary";
+import { INTEGRATED_ALERTS_DATASET_ID } from "../lib/widgets";
 import {
   alertsCsv,
   alertsCsvFilename,
@@ -34,34 +34,26 @@ import {
   visibleRows,
   widenedWindow,
   type AlertLocationsFormat,
-  type AlertsChip,
   type AlertsConfidence,
   type AlertsLandFilter,
   type AlertsList,
   type AlertsWidgetSpec,
 } from "../lib/alertsWidgets";
 import { AlertsDataDates } from "./AlertsDataDates";
-import DashboardAlertsList, {
-  type AlertsListView,
-} from "./DashboardAlertsList";
+import type { AlertsListView } from "./AlertsListFrame";
+import DashboardAlertsList from "./DashboardAlertsList";
 import DashboardAlertsMapPane from "./DashboardAlertsMapPane";
 import DashboardWidgetCard from "./DashboardWidgetCard";
 import DashboardWidgetDocument from "./DashboardWidgetDocument";
 import { useAlertLocationsDownload } from "./useAlertLocationsDownload";
-import { useSettledValue } from "./useSettledValue";
+import type { AlertListWidgetProps } from "./alertListWidgetProps";
+import { ALERTS_LIST_QUERY, useAlertsPeriod } from "./useAlertsPeriod";
 
-/** A list stays fresh for a few hours: the data moves once a day. */
-const ALERTS_STALE_MS = 3 * 60 * 60 * 1000;
-
-interface CardProps {
-  areaAoi?: Dashboard["aois"][number];
-  isOwner: boolean;
-  isDouble: boolean;
-  onArmDrag: (event: React.PointerEvent) => void;
-  onToggleSize: () => void;
-  onRename: (name: string) => void;
-  onRemove: () => void;
-}
+/** The dataset the list's caption names. */
+const ALERTS_DATASET = {
+  id: INTEGRATED_ALERTS_DATASET_ID,
+  name: DATASET_CARD_BY_ID[INTEGRATED_ALERTS_DATASET_ID].dataset_name,
+};
 
 /**
  * The `widget_type: "alerts"` card (PZB-1468, Stage 1): the live alerts list
@@ -93,7 +85,7 @@ export default function DashboardAlertsWidget({
   widget,
   print = false,
   ...card
-}: { widget: DashboardWidget; print?: boolean } & CardProps) {
+}: AlertListWidgetProps) {
   const { t } = useTranslation();
   const spec = useMemo(
     () => alertsWidgetSpec(widget.config, card.areaAoi?.name),
@@ -111,16 +103,14 @@ export default function DashboardAlertsWidget({
   }
 
   if (!spec) {
+    const { areaAoi, ...shell } = card;
     return (
       <DashboardWidgetCard
         title={t("dashboards.alertsWidget.title")}
         placeholder={t("dashboards.alertsWidget.placeholder")}
         removeMode="widget"
-        isOwner={card.isOwner}
-        isDouble={card.isDouble}
-        onArmDrag={card.onArmDrag}
-        onToggleSize={card.onToggleSize}
-        onRemove={card.onRemove}
+        {...shell}
+        onRename={undefined}
       />
     );
   }
@@ -130,24 +120,17 @@ export default function DashboardAlertsWidget({
 
 function AlertsCard({
   spec,
-  areaAoi,
-  isOwner,
-  isDouble,
-  onArmDrag,
-  onToggleSize,
-  onRename,
-  onRemove,
-}: { spec: AlertsWidgetSpec } & CardProps) {
+  ...card
+}: { spec: AlertsWidgetSpec } & Omit<
+  AlertListWidgetProps,
+  "widget" | "print"
+>) {
+  const { areaAoi, ...shell } = card;
   const { t } = useTranslation();
   const text = useMessageText();
   const locale = useLocale();
-  const [chip, setChip] = useState<AlertsChip>("new-week");
   const [confidence, setConfidence] = useState<AlertsConfidence>("all");
   const [landFilter, setLandFilter] = useState<AlertsLandFilter>("any");
-  const [custom, setCustom] = useState<DateRange>();
-  // The custom range once the typing has paused: the list filters off
-  // `custom` at once, the map follows this one.
-  const [settledCustom, settleCustom] = useSettledValue(custom);
   // The window asked of the backend: none at first (its default), then only
   // ever wider, to reach 30 days before the latest alert date.
   const [requestWindow, setRequestWindow] = useState<DateRange>();
@@ -156,20 +139,21 @@ function AlertsCard({
   const query = useQuery<AlertsList, AlertsListError>({
     queryKey: dashboardKeys.alerts(aoi, requestWindow, landFilter),
     queryFn: () => fetchAlertsList(aoi, requestWindow, landFilter),
-    staleTime: ALERTS_STALE_MS,
-    // A failed pull is a failed analytics job: retrying it blind would only
-    // repeat the wait. The list offers a Retry button instead.
-    retry: false,
+    ...ALERTS_LIST_QUERY,
   });
-
-  // The last list that arrived, so the rows the user is reading stay on show
-  // while another list loads (a wider window, a land filter) and when that
-  // load fails (the list then shows the failure above them). Reconciled
-  // during render, like the card's rename override.
-  const [held, setHeld] = useState<AlertsList>();
-  if (query.data && query.data !== held) setHeld(query.data);
-  const list = query.data ?? held;
-  const failure = query.error ?? undefined;
+  // The rows stay on show while another list loads (a wider window, a land
+  // filter) and when that load fails (the list then shows the failure above
+  // them).
+  const {
+    list,
+    failure,
+    chip,
+    custom,
+    range,
+    settledRange,
+    selectChip,
+    changeCustom,
+  } = useAlertsPeriod(query, "new-week", chipRange);
 
   // The release date comes from the analytics API, the alerts date from the
   // list (the day its rows end on); each shows as soon as it is known, and a
@@ -185,38 +169,14 @@ function AlertsCard({
   );
   const dataDates = dataDatesMessage && text(dataDatesMessage).toUpperCase();
 
-  const range = list ? chipRange(chip, list, custom) : undefined;
-  const settledRange = useMemo(
-    () => (list ? chipRange(chip, list, settledCustom) : undefined),
-    [list, chip, settledCustom]
-  );
   const rows =
     list && range ? visibleRows(rowsInRange(list.rows, range), confidence) : [];
   const view: AlertsListView =
     list && range
-      ? { kind: "ready", range, anchor: list.anchor, failure }
+      ? { kind: "ready", range, bounds: sinceRange(list.anchor), failure }
       : failure
         ? { kind: "error", failure }
         : { kind: "loading" };
-
-  const selectChip = (next: AlertsChip) => {
-    if (!list) return;
-    // The custom dates open on the period on show, so there is something to
-    // adjust from.
-    if (next === "custom" && !custom) {
-      const opening = chipRange(chip, list);
-      setCustom(opening);
-      settleCustom(opening);
-    }
-    setChip(next);
-  };
-
-  // The list pane has already judged the range (inside the 30 days, in
-  // order), so it is taken as it comes.
-  const changeCustom = (next: DateRange) => {
-    setCustom(next);
-    setChip("custom");
-  };
 
   // A list whose window stops short of 30 days before its anchor (the
   // backend counted from today, and the area's alerts lag it) is asked for
@@ -229,18 +189,13 @@ function AlertsCard({
     if (wider !== fetched) setRequestWindow(wider);
   }
 
-  // The params row, as an analysis card's: the area and dataset chips every
-  // chart carries, and the tier on show.
   const paramChips = useMemo<ParamChipData[]>(
-    () => [
-      areaChip(aoi.name),
-      datasetChip("Integrated alerts"),
-      {
-        label: "CONFIDENCE",
-        value: tierText(TIERS[confidence].levels, t),
-        colorScheme: "purple",
-      },
-    ],
+    () =>
+      alertsParamChips(
+        aoi.name,
+        "Integrated alerts",
+        tierText(TIERS[confidence].levels, t)
+      ),
     [aoi.name, confidence, t]
   );
 
@@ -278,12 +233,7 @@ function AlertsCard({
         dataDates ? <AlertsDataDates label={dataDates} /> : undefined
       }
       removeMode="widget"
-      isOwner={isOwner}
-      isDouble={isDouble}
-      onArmDrag={onArmDrag}
-      onToggleSize={onToggleSize}
-      onRename={onRename}
-      onRemove={onRemove}
+      {...shell}
       body={
         <Box px="8px" pb="8px">
           <DashboardAlertsList
@@ -291,11 +241,12 @@ function AlertsCard({
             isFetching={query.isFetching && !!list}
             rows={rows}
             headline={list ? alertsHeadline(list, confidence) : undefined}
+            dataset={ALERTS_DATASET}
             chip={chip}
             confidence={confidence}
             landFilter={landFilter}
             custom={custom}
-            sideBySide={isDouble}
+            sideBySide={shell.isDouble}
             mapPane={
               <DashboardAlertsMapPane
                 title={spec.title}

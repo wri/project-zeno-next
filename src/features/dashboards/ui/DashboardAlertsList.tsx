@@ -2,8 +2,8 @@ import { Box, Table } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
+import type { AnalyzedDataset } from "@/src/entities/insight";
 import DownloadMenu from "@/src/shared/ui/DownloadMenu";
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import {
   useLocale,
   useMessageText,
@@ -25,7 +25,6 @@ import {
   rowArea,
   rowsSummary,
   rowTierIds,
-  sinceRange,
   TIERS,
   tierText,
   type AlertDay,
@@ -36,19 +35,15 @@ import {
   type AlertsLandFilter,
 } from "../lib/alertsWidgets";
 import { paginate } from "../lib/pagination";
-import { INTEGRATED_ALERTS_DATASET_ID } from "../lib/widgets";
-import AlertsListFrame from "./AlertsListFrame";
+import AlertsListFrame, { type AlertsListView } from "./AlertsListFrame";
 import {
   BodyCell,
   HeaderCell,
   HeadlineFigures,
   NewBadge,
   PeriodChips,
-  type AlertsFailure,
 } from "./alertsListParts";
 import { PAGE_SIZE, usePageFor } from "./ListPager";
-
-export type { AlertsFailure } from "./alertsListParts";
 
 const CONFIDENCES = Object.keys(TIERS) as AlertsConfidence[];
 
@@ -81,23 +76,6 @@ function explainer(
         },
       };
 }
-
-/**
- * What the pane has to show, settled once by the container: nothing yet,
- * a failure with no rows behind it, or rows for a period — possibly with a
- * failure above them (a wider window or a land filter that did not load).
- */
-export type AlertsListView =
-  | { kind: "loading" }
-  | { kind: "error"; failure: AlertsFailure }
-  | {
-      kind: "ready";
-      /** The period the rows cover. */
-      range: DateRange;
-      /** The last day a custom range may reach (the latest alert date); bounds the custom inputs. */
-      anchor: string;
-      failure?: AlertsFailure;
-    };
 
 /** The headline over the list: the new week and the 30 days to the latest alert date. */
 function Headline({ headline }: { headline: AlertsHeadline }) {
@@ -150,6 +128,7 @@ export default function DashboardAlertsList({
   isFetching,
   rows,
   headline,
+  dataset,
   chip,
   confidence,
   landFilter,
@@ -171,6 +150,8 @@ export default function DashboardAlertsList({
   rows: readonly AlertDay[];
   /** The figures over the list, once a list has arrived. */
   headline?: AlertsHeadline;
+  /** The dataset the caption names. */
+  dataset: AnalyzedDataset;
   chip: AlertsChip;
   confidence: AlertsConfidence;
   landFilter: AlertsLandFilter;
@@ -213,15 +194,7 @@ export default function DashboardAlertsList({
   return (
     <AlertsListFrame
       state={view}
-      caption={
-        <InsightCaption
-          curated
-          dataset={{
-            id: INTEGRATED_ALERTS_DATASET_ID,
-            name: DATASET_CARD_BY_ID[INTEGRATED_ALERTS_DATASET_ID].dataset_name,
-          }}
-        />
-      }
+      caption={<InsightCaption curated dataset={dataset} />}
       headline={headline && <Headline headline={headline} />}
       toolbar={
         <>
@@ -230,7 +203,7 @@ export default function DashboardAlertsList({
             presetKeys={ALERTS_CHIP_KEYS}
             ready={ready}
             custom={custom}
-            bounds={ready ? sinceRange(view.anchor) : undefined}
+            bounds={ready ? view.bounds : undefined}
             onChip={onChip}
             onCustomChange={onCustomChange}
           />

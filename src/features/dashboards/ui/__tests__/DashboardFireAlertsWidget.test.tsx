@@ -58,7 +58,7 @@ import type { DashboardWidget } from "../../api/schemas";
 import type { FireAlertsList } from "../../lib/fireAlertsWidgets";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import DashboardFireAlertsWidget from "../DashboardFireAlertsWidget";
-import { CUSTOM_SETTLE_MS } from "../useSettledValue";
+import { CUSTOM_SETTLE_MS } from "../useAlertsPeriod";
 import { chooseFromMenu } from "./chakraMenu";
 
 const mockedFetch = vi.mocked(fetchFireAlertsList);

@@ -18,15 +18,15 @@ import {
   visibleRows,
   type AlertsChip,
   type AlertsConfidence,
+  sinceRange,
 } from "../../lib/alertsWidgets";
 import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
 import { INTEGRATED_ALERTS_DATASET_ID } from "../../lib/widgets";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { chooseFromMenu } from "./chakraMenu";
-import DashboardAlertsList, {
-  type AlertsFailure,
-  type AlertsListView,
-} from "../DashboardAlertsList";
+import DashboardAlertsList from "../DashboardAlertsList";
+import type { AlertsListView } from "../AlertsListFrame";
+import type { AlertsFailure } from "../alertsListParts";
 
 const list = toAlertsList(ALERTS_LIST_WIRE);
 
@@ -37,7 +37,7 @@ function readyView(range: DateRange, failure?: AlertsFailure): AlertsListView {
   return {
     kind: "ready",
     range,
-    anchor: list.anchor,
+    bounds: sinceRange(list.anchor),
     failure,
   };
 }
@@ -54,6 +54,7 @@ function propsFor(
     isFetching: false,
     rows: visibleRows(rowsInRange(list.rows, range), confidence),
     headline: alertsHeadline(list, confidence),
+    dataset: { id: 13, name: "Integrated alerts" },
     chip,
     confidence,
     landFilter: "any",

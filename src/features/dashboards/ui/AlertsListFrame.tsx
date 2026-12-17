@@ -1,18 +1,27 @@
 import { Box, Flex, Skeleton, Text } from "@chakra-ui/react";
 
+import type { DateRange } from "@/src/shared/lib/iso-date";
+
 import { TWO_COLUMN_QUERY } from "./gridLayout";
 import { FailureNotice, type AlertsFailure } from "./alertsListParts";
 import { ListPager } from "./ListPager";
 
 /**
- * What a list has to show, as the frame needs it: nothing yet, a failure
- * with no rows behind it, or rows, possibly with a failure above them (a
- * wider window or a filter that did not load).
+ * What a live alert list's pane has to show, settled once by its container:
+ * what the frame needs, plus for rows the period they cover and the first and
+ * last day a custom range may reach.
  */
-export type AlertsListFrameState =
+export type AlertsListView =
   | { kind: "loading" }
   | { kind: "error"; failure: AlertsFailure }
-  | { kind: "ready"; failure?: AlertsFailure };
+  | {
+      kind: "ready";
+      /** The period the rows cover. */
+      range: DateRange;
+      /** The first and last day a custom range may cover. */
+      bounds: DateRange;
+      failure?: AlertsFailure;
+    };
 
 /**
  * The white card both live alert lists draw (the integrated alerts list
@@ -40,7 +49,7 @@ export default function AlertsListFrame({
   actions,
   onRetry,
 }: {
-  state: AlertsListFrameState;
+  state: AlertsListView;
   caption: React.ReactNode;
   /** The figures over the list, once a list has arrived; a skeleton stands in while the first loads. */
   headline?: React.ReactNode;

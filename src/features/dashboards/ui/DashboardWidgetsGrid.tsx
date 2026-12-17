@@ -36,6 +36,7 @@ import {
   useUpdateWidget,
 } from "./dashboardQueries";
 import { GRID_GAP_PX, TWO_COLUMN_QUERY } from "./gridLayout";
+import type { AlertListWidgetProps } from "./alertListWidgetProps";
 import DashboardAlertsWidget from "./DashboardAlertsWidget";
 import DashboardFireAlertsWidget from "./DashboardFireAlertsWidget";
 import DashboardInsightModule from "./DashboardInsightModule";
@@ -72,7 +73,10 @@ interface StandaloneBody {
  * The live alert lists by widget type: one config shape, a card each (the
  * integrated alerts and the VIIRS fire alerts).
  */
-const ALERT_LIST_CARDS = new Map([
+const ALERT_LIST_CARDS = new Map<
+  string,
+  React.ComponentType<AlertListWidgetProps>
+>([
   ["alerts", DashboardAlertsWidget],
   ["fire_alerts", DashboardFireAlertsWidget],
 ]);

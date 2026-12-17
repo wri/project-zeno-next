@@ -19,9 +19,7 @@ import {
 } from "../lib/alertsWidgets";
 import {
   FIRE_ALERTS_CHIP_KEYS,
-  FIRE_COUNT_COLUMNS,
   FIRE_TIERS,
-  fireAlertsPeriod,
   fireRowsSummary,
   formatDetections,
   type FireAlertDay,
@@ -30,14 +28,13 @@ import {
   type FireAlertsHeadline,
 } from "../lib/fireAlertsWidgets";
 import { paginate } from "../lib/pagination";
-import AlertsListFrame from "./AlertsListFrame";
+import AlertsListFrame, { type AlertsListView } from "./AlertsListFrame";
 import {
   BodyCell,
   HeaderCell,
   HeadlineFigures,
   NewBadge,
   PeriodChips,
-  type AlertsFailure,
 } from "./alertsListParts";
 import { PAGE_SIZE, usePageFor } from "./ListPager";
 
@@ -58,23 +55,6 @@ function explainer(range: DateRange, locale: Locale): Message {
         },
       };
 }
-
-/**
- * What the pane has to show, settled once by the container: nothing yet, a
- * failure with no rows behind it, or rows for a period, possibly with a
- * failure above them (a wider window that did not load).
- */
-export type FireAlertsListView =
-  | { kind: "loading" }
-  | { kind: "error"; failure: AlertsFailure }
-  | {
-      kind: "ready";
-      /** The period the rows cover. */
-      range: DateRange;
-      /** The last complete day in the data; bounds the custom inputs. */
-      latestAlertDate: string;
-      failure?: AlertsFailure;
-    };
 
 /** The headline over the list: the new day and the 30 days to it. */
 function Headline({ headline }: { headline: FireAlertsHeadline }) {
@@ -135,7 +115,7 @@ export default function DashboardFireAlertsList({
   onDownloadCsv,
   onRetry,
 }: {
-  view: FireAlertsListView;
+  view: AlertsListView;
   /** A refetch in flight behind rows already on show (a widened window). */
   isFetching: boolean;
   /** Every day of the chosen period, newest first. */
@@ -174,7 +154,7 @@ export default function DashboardFireAlertsList({
     days: summary.daysWithDetections,
     count: summary.detections,
   });
-  const columns = FIRE_COUNT_COLUMNS[confidence];
+  const columns = FIRE_TIERS[confidence].columns;
   const unit = t("dashboards.fireAlertsList.column.unit");
 
   return (
@@ -189,7 +169,7 @@ export default function DashboardFireAlertsList({
             presetKeys={FIRE_ALERTS_CHIP_KEYS}
             ready={ready}
             custom={custom}
-            bounds={ready ? fireAlertsPeriod(view.latestAlertDate) : undefined}
+            bounds={ready ? view.bounds : undefined}
             onChip={onChip}
             onCustomChange={onCustomChange}
           />

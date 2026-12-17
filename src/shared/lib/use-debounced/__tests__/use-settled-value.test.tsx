@@ -2,7 +2,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CUSTOM_SETTLE_MS, useSettledValue } from "../useSettledValue";
+import { useSettledValue } from "../use-settled-value";
+
+const CUSTOM_SETTLE_MS = 400;
 
 describe("useSettledValue", () => {
   beforeEach(() => {
@@ -13,7 +15,7 @@ describe("useSettledValue", () => {
   });
 
   const render = (initial: string | undefined) =>
-    renderHook(({ value }) => useSettledValue(value), {
+    renderHook(({ value }) => useSettledValue(value, CUSTOM_SETTLE_MS), {
       initialProps: { value: initial },
     });
 

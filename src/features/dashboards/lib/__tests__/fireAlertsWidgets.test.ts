@@ -55,7 +55,7 @@ describe("fireAlertsWidgetSpec", () => {
         startDate: "2026-11-14",
         endDate: "2026-12-13",
       }),
-      datasetName: "VIIRS fire alerts",
+      dataset: { id: 13, name: "VIIRS fire alerts" },
     });
     expect(spec).not.toHaveProperty("titleOverride");
   });

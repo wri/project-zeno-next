@@ -4,6 +4,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 
 - `lib/feature-flags/` — hidden-feature gate (`isFeatureEnabled`, `useFeatureFlag`); opt in via the
   `?ff=` URL param, e.g. `?ff=analysis`. Import from `@/src/shared/lib/feature-flags`.
+- `lib/use-debounced/` — `useDebounced` (a value once it has stopped changing) and `useSettledValue`
+  (the same, plus a setter that settles a value at once). Import from `@/src/shared/lib/use-debounced`.
 - `lib/i18n/` — the UI localisation layer: react-i18next with ICU catalogs bundled from `messages/`
   (`en.json` is the source; keys are flat and location-based, e.g. `chat.input.send`), `resolveLocale`
   (the display language; the order is documented on the function), `useLocale`, and the browser

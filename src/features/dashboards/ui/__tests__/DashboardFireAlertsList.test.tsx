@@ -17,6 +17,7 @@ import { FIRE_ALERTS_LIST_WIRE } from "../../api/__tests__/fixtures";
 import { rowsInRange } from "../../lib/alertsWidgets";
 import {
   fireAlertsHeadline,
+  fireAlertsPeriod,
   fireChipRange,
   type FireAlertsChip,
   type FireAlertsConfidence,
@@ -39,7 +40,11 @@ function propsFor(
 ): ListProps {
   const range = fireChipRange(chip, list, custom);
   return {
-    view: { kind: "ready", range, latestAlertDate: list.latestAlertDate },
+    view: {
+      kind: "ready",
+      range,
+      bounds: fireAlertsPeriod(list.latestAlertDate),
+    },
     isFetching: false,
     rows: rowsInRange(list.rows, range),
     headline: fireAlertsHeadline(list, confidence),

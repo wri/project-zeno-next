@@ -3,11 +3,9 @@ import { Box } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
-  areaChip,
-  datasetChip,
+  alertsParamChips,
   type ParamChipData,
 } from "@/app/components/widgets/analysis-params-utils";
-import type { AnalyzedDataset } from "@/src/entities/insight";
 import {
   useLocale,
   useMessageText,
@@ -18,7 +16,6 @@ import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { AlertsListError } from "../api/alerts";
 import { fetchFireAlertsList } from "../api/fire-alerts";
 import { dashboardKeys } from "../api/query-keys";
-import type { Dashboard, DashboardWidget } from "../api/schemas";
 import { formatFreshness } from "../lib/alerts-summary";
 import {
   alertsCsvFilename,
@@ -27,27 +24,24 @@ import {
 } from "../lib/alertsWidgets";
 import {
   FIRE_TIERS,
+  fireAlertsPeriod,
   fireAlertsCsv,
   fireAlertsHeadline,
   fireAlertsMapLayer,
   fireAlertsWidgetSpec,
   fireChipRange,
-  type FireAlertsChip,
   type FireAlertsConfidence,
   type FireAlertsList,
   type FireAlertsWidgetSpec,
 } from "../lib/fireAlertsWidgets";
 import { AlertsDataDates } from "./AlertsDataDates";
 import DashboardAlertsMapPane from "./DashboardAlertsMapPane";
-import DashboardFireAlertsList, {
-  type FireAlertsListView,
-} from "./DashboardFireAlertsList";
+import type { AlertsListView } from "./AlertsListFrame";
+import DashboardFireAlertsList from "./DashboardFireAlertsList";
 import DashboardWidgetCard from "./DashboardWidgetCard";
 import DashboardWidgetDocument from "./DashboardWidgetDocument";
-import { useSettledValue } from "./useSettledValue";
-
-/** A list stays fresh for a few hours: the data moves once a day. */
-const FIRE_ALERTS_STALE_MS = 3 * 60 * 60 * 1000;
+import type { AlertListWidgetProps } from "./alertListWidgetProps";
+import { ALERTS_LIST_QUERY, useAlertsPeriod } from "./useAlertsPeriod";
 
 /** The fire data's tooltip: new data arrives every day. */
 const FIRE_DATA_TOOLTIP = {
@@ -55,20 +49,10 @@ const FIRE_DATA_TOOLTIP = {
   bodyKey: "dashboards.fireAlerts.dataTooltip",
 } as const;
 
-interface CardProps {
-  areaAoi?: Dashboard["aois"][number];
-  isOwner: boolean;
-  isDouble: boolean;
-  onArmDrag: (event: React.PointerEvent) => void;
-  onToggleSize: () => void;
-  onRename: (name: string) => void;
-  onRemove: () => void;
-}
-
 /**
  * The `widget_type: "fire_alerts"` card (PZB-1756): the live VIIRS fire
  * alerts list beside the fire alerts map, in the one shell every widget
- * draws, as the integrated alerts card does. The two panes share one date
+ * draws. The two panes share one date
  * range, so both always show the same period, and one confidence choice:
  * under High the map draws only the high confidence detections.
  *
@@ -79,9 +63,8 @@ interface CardProps {
  * the rows on show stay while it loads. Chips, confidence and the custom
  * range are view state, never persisted.
  *
- * The Download menu saves the daily totals on show, as the integrated alerts
- * card does; there are no alert locations to offer, as no VIIRS points
- * endpoint exists.
+ * The Download menu saves the daily totals on show; there are no alert
+ * locations to offer, as no VIIRS points endpoint exists.
  *
  * The export (`print`) has no static version of the list and map: it prints
  * the title and a pointer to the dashboard, and fetches nothing.
@@ -90,7 +73,7 @@ export default function DashboardFireAlertsWidget({
   widget,
   print = false,
   ...card
-}: { widget: DashboardWidget; print?: boolean } & CardProps) {
+}: AlertListWidgetProps) {
   const { t } = useTranslation();
   const spec = useMemo(
     () => fireAlertsWidgetSpec(widget.config, card.areaAoi?.name),
@@ -112,16 +95,14 @@ export default function DashboardFireAlertsWidget({
   }
 
   if (!spec) {
+    const { areaAoi, ...shell } = card;
     return (
       <DashboardWidgetCard
         title={title}
         placeholder={t("dashboards.fireAlertsWidget.placeholder")}
         removeMode="widget"
-        isOwner={card.isOwner}
-        isDouble={card.isDouble}
-        onArmDrag={card.onArmDrag}
-        onToggleSize={card.onToggleSize}
-        onRemove={card.onRemove}
+        {...shell}
+        onRename={undefined}
       />
     );
   }
@@ -132,44 +113,38 @@ export default function DashboardFireAlertsWidget({
 function FireAlertsCard({
   spec,
   title,
-  areaAoi,
-  isOwner,
-  isDouble,
-  onArmDrag,
-  onToggleSize,
-  onRename,
-  onRemove,
-}: { spec: FireAlertsWidgetSpec; title: string } & CardProps) {
+  ...card
+}: { spec: FireAlertsWidgetSpec; title: string } & Omit<
+  AlertListWidgetProps,
+  "widget" | "print"
+>) {
+  const { areaAoi, ...shell } = card;
   const { t } = useTranslation();
   const text = useMessageText();
   const locale = useLocale();
-  const [chip, setChip] = useState<FireAlertsChip>("new-day");
   const [confidence, setConfidence] = useState<FireAlertsConfidence>("all");
-  const [custom, setCustom] = useState<DateRange>();
-  // The custom range once the typing has paused: the list filters off
-  // `custom` at once, the map and any wider fetch follow this one.
-  const [settledCustom, settleCustom] = useSettledValue(custom);
   // The window asked of the backend: none at first (its default), then only
   // ever wider, to cover a settled custom range.
   const [requestWindow, setRequestWindow] = useState<DateRange>();
 
-  const { aoi } = spec;
+  const { aoi, dataset } = spec;
   const query = useQuery<FireAlertsList, AlertsListError>({
     queryKey: dashboardKeys.fireAlerts(aoi, requestWindow),
     queryFn: () => fetchFireAlertsList(aoi, requestWindow),
-    staleTime: FIRE_ALERTS_STALE_MS,
-    // A failed pull is a failed analytics job: retrying it blind would only
-    // repeat the wait. The list offers a Retry button instead.
-    retry: false,
+    ...ALERTS_LIST_QUERY,
   });
-
-  // The last list that arrived, so the rows the user is reading stay on show
-  // while a wider window loads and when that load fails. Reconciled during
-  // render, as the alerts card does.
-  const [held, setHeld] = useState<FireAlertsList>();
-  if (query.data && query.data !== held) setHeld(query.data);
-  const list = query.data ?? held;
-  const failure = query.error ?? undefined;
+  // The rows stay on show while a wider window loads and when that load fails.
+  const {
+    list,
+    failure,
+    chip,
+    custom,
+    settledCustom,
+    range,
+    settledRange,
+    selectChip,
+    changeCustom,
+  } = useAlertsPeriod(query, "new-day", fireChipRange);
 
   // Only the alerts date: the fire data has no release date to show.
   const dataDatesMessage = formatFreshness(
@@ -179,37 +154,18 @@ function FireAlertsCard({
   );
   const dataDates = dataDatesMessage && text(dataDatesMessage).toUpperCase();
 
-  const range = list ? fireChipRange(chip, list, custom) : undefined;
-  const settledRange = useMemo(
-    () => (list ? fireChipRange(chip, list, settledCustom) : undefined),
-    [list, chip, settledCustom]
-  );
   const rows = list && range ? rowsInRange(list.rows, range) : [];
-  const view: FireAlertsListView =
+  const view: AlertsListView =
     list && range
-      ? { kind: "ready", range, latestAlertDate: list.latestAlertDate, failure }
+      ? {
+          kind: "ready",
+          range,
+          bounds: fireAlertsPeriod(list.latestAlertDate),
+          failure,
+        }
       : failure
         ? { kind: "error", failure }
         : { kind: "loading" };
-
-  const selectChip = (next: FireAlertsChip) => {
-    if (!list) return;
-    // The custom dates open on the period on show, so there is something to
-    // adjust from, and nothing new to fetch or draw.
-    if (next === "custom" && !custom) {
-      const opening = fireChipRange(chip, list);
-      setCustom(opening);
-      settleCustom(opening);
-    }
-    setChip(next);
-  };
-
-  // The list pane has already judged the range (inside the data, in order),
-  // so it is taken as it comes.
-  const changeCustom = (next: DateRange) => {
-    setCustom(next);
-    setChip("custom");
-  };
 
   // A settled custom range reaching outside the rows fetched is asked for,
   // in a window covering both; the rows already held stay on show meanwhile.
@@ -226,19 +182,14 @@ function FireAlertsCard({
     if (wider !== fetched) setRequestWindow(wider);
   }
 
-  // The params row, as the alerts card's: the area, the dataset and the
-  // confidence choice on show.
   const paramChips = useMemo<ParamChipData[]>(
-    () => [
-      areaChip(aoi.name),
-      datasetChip(spec.datasetName),
-      {
-        label: "CONFIDENCE",
-        value: t(FIRE_TIERS[confidence].labelKey),
-        colorScheme: "purple",
-      },
-    ],
-    [aoi.name, spec.datasetName, confidence, t]
+    () =>
+      alertsParamChips(
+        aoi.name,
+        dataset.name,
+        t(FIRE_TIERS[confidence].labelKey)
+      ),
+    [aoi.name, dataset.name, confidence, t]
   );
 
   // The rows as the table shows them: every day of the chip's period, in the
@@ -251,11 +202,6 @@ function FireAlertsCard({
     );
   };
 
-  const dataset = useMemo<AnalyzedDataset>(
-    () => ({ id: spec.layer.datasetId, name: spec.datasetName }),
-    [spec.layer.datasetId, spec.datasetName]
-  );
-
   return (
     <DashboardWidgetCard
       title={title}
@@ -266,12 +212,7 @@ function FireAlertsCard({
         ) : undefined
       }
       removeMode="widget"
-      isOwner={isOwner}
-      isDouble={isDouble}
-      onArmDrag={onArmDrag}
-      onToggleSize={onToggleSize}
-      onRename={onRename}
-      onRemove={onRemove}
+      {...shell}
       body={
         <Box px="8px" pb="8px">
           <DashboardFireAlertsList
@@ -283,7 +224,7 @@ function FireAlertsCard({
             chip={chip}
             confidence={confidence}
             custom={custom}
-            sideBySide={isDouble}
+            sideBySide={shell.isDouble}
             mapPane={
               <DashboardAlertsMapPane
                 title={title}

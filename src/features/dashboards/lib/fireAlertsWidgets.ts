@@ -1,3 +1,4 @@
+import type { AnalyzedDataset } from "@/src/entities/insight";
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
@@ -7,6 +8,7 @@ import {
   rowsInRange,
   sinceRange,
   type AlertsAoi,
+  type AlertsWidgetBase,
 } from "./alertsWidgets";
 import {
   str,
@@ -24,15 +26,10 @@ import {
  */
 
 /** A `widget_type: "fire_alerts"` config, parsed and settled. */
-export interface FireAlertsWidgetSpec {
-  /** The owner's `config.title` override; the card words its own default. */
-  titleOverride?: string;
-  aoi: AlertsAoi;
-  /** The fire alerts tile layer of the map pane. */
-  layer: MapWidgetLayer;
+export type FireAlertsWidgetSpec = Omit<AlertsWidgetBase, "snapshot"> & {
   /** The dataset as the snapshot names it, for the caption and the DATA chip. */
-  datasetName: string;
-}
+  dataset: AnalyzedDataset;
+};
 
 /** One day of fire alerts: detections per confidence level, and all of them. */
 export interface FireAlertDay {
@@ -78,14 +75,10 @@ export function fireAlertsWidgetSpec(
 ): FireAlertsWidgetSpec | null {
   const base = alertsWidgetBase(config, fallbackAreaName);
   if (!base) return null;
-  const datasetName = str(base.snapshot.dataset_name);
-  if (!datasetName) return null;
-  return {
-    ...(base.titleOverride ? { titleOverride: base.titleOverride } : {}),
-    aoi: base.aoi,
-    layer: base.layer,
-    datasetName,
-  };
+  const { snapshot, ...shared } = base;
+  const name = str(snapshot.dataset_name);
+  if (!name) return null;
+  return { ...shared, dataset: { id: base.layer.datasetId, name } };
 }
 
 // ── Dates ──────────────────────────────────────────────────────────────────
@@ -153,30 +146,39 @@ export function fireChipRange(
  */
 export type FireAlertsConfidence = "all" | "high";
 
-/** What each choice counts (the row field) and its name, in the toggle's order. */
+/**
+ * What each choice counts (the row field), its name, and the count columns it
+ * shows in the table and in the CSV alike (every level and the total, or High
+ * alone), in the toggle's order.
+ */
 export const FIRE_TIERS: Record<
   FireAlertsConfidence,
-  { field: "total" | "high"; labelKey: MessageKey }
+  {
+    field: "total" | "high";
+    labelKey: MessageKey;
+    columns: readonly { field: FireCount; labelKey: MessageKey }[];
+  }
 > = {
-  all: { field: "total", labelKey: "dashboards.alertsList.tier.all" },
-  high: { field: "high", labelKey: "dashboards.alertsList.tier.high" },
-};
-
-/**
- * The count columns each choice shows, in the table and in the CSV alike:
- * every level and the total, or High alone.
- */
-export const FIRE_COUNT_COLUMNS: Record<
-  FireAlertsConfidence,
-  readonly { field: FireCount; labelKey: MessageKey }[]
-> = {
-  all: [
-    { field: "low", labelKey: "dashboards.fireAlertsList.column.low" },
-    { field: "nominal", labelKey: "dashboards.fireAlertsList.column.nominal" },
-    { field: "high", labelKey: "dashboards.fireAlertsList.column.high" },
-    { field: "total", labelKey: "dashboards.fireAlertsList.column.total" },
-  ],
-  high: [{ field: "high", labelKey: "dashboards.fireAlertsList.column.high" }],
+  all: {
+    field: "total",
+    labelKey: "dashboards.alertsList.tier.all",
+    columns: [
+      { field: "low", labelKey: "dashboards.fireAlertsList.column.low" },
+      {
+        field: "nominal",
+        labelKey: "dashboards.fireAlertsList.column.nominal",
+      },
+      { field: "high", labelKey: "dashboards.fireAlertsList.column.high" },
+      { field: "total", labelKey: "dashboards.fireAlertsList.column.total" },
+    ],
+  },
+  high: {
+    field: "high",
+    labelKey: "dashboards.alertsList.tier.high",
+    columns: [
+      { field: "high", labelKey: "dashboards.fireAlertsList.column.high" },
+    ],
+  },
 };
 
 /** The detections a day counts under the choice on show. */
@@ -258,7 +260,7 @@ export function fireAlertsCsv(
     })),
     [
       "alert_date",
-      ...FIRE_COUNT_COLUMNS[confidence].map(({ field }) => field),
+      ...FIRE_TIERS[confidence].columns.map(({ field }) => field),
       "new",
     ]
   );
