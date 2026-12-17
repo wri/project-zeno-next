@@ -955,10 +955,13 @@ describe("pick_dataset stream signal → lastSentContext.dataset fold", () => {
 // --- pick_aoi stream signal → area layer + lastSentContext.aoi fold -------
 
 /** One NDJSON line for a resolved pick_aoi turn with a multi-area selection. */
-function pickAoiSelectionLine(aoiSelection: {
-  name: string;
-  aois: Record<string, unknown>[];
-}): string {
+function pickAoiSelectionLine(
+  aoiSelection: {
+    name: string;
+    aois: Record<string, unknown>[];
+  },
+  toolName = "pick_aoi"
+): string {
   return JSON.stringify({
     node: "tools",
     timestamp: "2026-07-30T00:00:00.500Z",
@@ -972,7 +975,7 @@ function pickAoiSelectionLine(aoiSelection: {
           kwargs: {
             content: `Selected ${aoiSelection.name}`,
             type: "tool",
-            name: "pick_aoi",
+            name: toolName,
             id: "m-pick-aoi",
             response_metadata: {},
           },
@@ -1026,6 +1029,41 @@ describe("pick_aoi stream signal → area layer and lastSentContext.aoi fold", (
     useChatStore.getState().reset();
     useMapStore.getState().reset();
     vi.mocked(apiFetch).mockReset();
+  });
+
+  it("puts the outlines of alert patterns on the map", async () => {
+    vi.mocked(apiFetch).mockImplementation(() =>
+      Promise.resolve(
+        ndjsonResponse([
+          pickAoiSelectionLine(
+            {
+              name: "Alert patterns in Querência",
+              aois: [
+                {
+                  name: "Cluster 1",
+                  source: "custom",
+                  src_id: "area-1",
+                  subtype: "custom-area",
+                  geometry: square(0),
+                },
+              ],
+            },
+            "find_alert_patterns"
+          ),
+          agentTextLine("One cluster."),
+        ])
+      )
+    );
+
+    await useChatStore.getState().sendMessage("biggest clusters");
+
+    await vi.waitFor(() =>
+      expect(
+        useMapStore
+          .getState()
+          .layers.some((layer) => layer.id === "Alert patterns in Querência")
+      ).toBe(true)
+    );
   });
 
   it("doesn't re-announce the agent's selection when its first area's geometry failed", async () => {

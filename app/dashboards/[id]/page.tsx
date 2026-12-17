@@ -3,6 +3,7 @@ import { Box } from "@chakra-ui/react";
 import PageHeader from "@/app/components/PageHeader";
 import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
+import { useSelectDashboardArea } from "@/app/hooks/useSelectDashboardArea";
 import { useParams } from "@/src/shared/lib/router";
 import { DashboardDetailPage } from "@/src/features/dashboards";
 import { InsightsPanel } from "@/src/features/insights-history";
@@ -10,6 +11,7 @@ import { InsightsPanel } from "@/src/features/insights-history";
 export default function DashboardDetailRoute() {
   const id = useParams<{ id: string }>()?.id;
   const isReady = useAuthGuard();
+  useSelectDashboardArea();
   if (!isReady) return null;
 
   return (
