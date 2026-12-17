@@ -91,6 +91,23 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
   useEffect(() => {
     useZapPanelStore.getState().setBarWidthPx(columnWidthPx);
   }, [columnWidthPx]);
+  // The browser sends no mouse events from a disabled text box, so the
+  // pointer can leave the bar while zap works without a mouseleave. While
+  // the bar counts as hovered, check the real hover state when the work
+  // ends and on each pointer move.
+  const zapColumnRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!zapHover) return;
+    const check = () => {
+      if (!zapColumnRef.current?.matches(":hover")) setZapHover(false);
+    };
+    document.addEventListener("pointermove", check);
+    const timer = zapBusy || zapCardOpen ? undefined : setTimeout(check, 0);
+    return () => {
+      document.removeEventListener("pointermove", check);
+      clearTimeout(timer);
+    };
+  }, [zapHover, zapBusy, zapCardOpen]);
 
   const topCardRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -162,6 +179,7 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
         transition="width 0.2s ease-in-out"
         minH={0}
         pointerEvents="auto"
+        ref={zapColumnRef}
         {...(zapMode && {
           onMouseEnter: () => setZapHover(true),
           onMouseLeave: () => setZapHover(false),
@@ -252,14 +270,25 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
             {...cardStyle}
             boxShadow="none"
             overflow="hidden"
+            w="full"
           >
-            <PromptQuotaNotice px={3} pt={3} />
-            <ChatInput
-              isChatDisabled={promptsExhausted}
-              onAfterSend={
-                isCollapsed ? () => setChatCollapsed(false) : undefined
-              }
-            />
+            {/* In zap mode the column shrinks to the icon: the input keeps its
+              full width and the card clips it. */}
+            <Box
+              w={{
+                base: "full",
+                md: zapMode ? `${COMPACT_CHAT_PANEL_WIDTH_PX}px` : "full",
+              }}
+              flexShrink={0}
+            >
+              <PromptQuotaNotice px={3} pt={3} />
+              <ChatInput
+                isChatDisabled={promptsExhausted}
+                onAfterSend={
+                  isCollapsed ? () => setChatCollapsed(false) : undefined
+                }
+              />
+            </Box>
           </Flex>
         )}
       </Flex>

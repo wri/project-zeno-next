@@ -40,6 +40,7 @@ import {
   useZapMode,
   useZapPanelStore,
   useZapStore,
+  ZAP_ICON_BAR_PX,
 } from "@/src/features/zap";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import { useRouter, usePathname } from "@/src/shared/lib/router";
@@ -108,6 +109,10 @@ export default function ChatInput({
   const zapBusy = useZapBusy(zapDashboardId);
   // Text that is not sent yet keeps the zap bar open.
   const zapDraft = zapMode && inputValue.trim() !== "";
+  // The collapsed bar shows only the zap icon: hide the text next to it.
+  const zapCollapsed = useZapPanelStore(
+    (s) => zapMode && s.barWidthPx === ZAP_ICON_BAR_PX
+  );
   useEffect(() => {
     useZapPanelStore.getState().setDraft(zapDraft);
   }, [zapDraft]);
@@ -379,7 +384,9 @@ export default function ChatInput({
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            _disabled={{ opacity: 1 }}
+            opacity={zapCollapsed ? 0 : 1}
+            transition="opacity 0.15s ease-in-out"
+            _disabled={{ opacity: zapCollapsed ? 0 : 1 }}
             _focus={{ outline: "none", boxShadow: "none" }}
             _placeholder={{ color: disabled ? "gray.400" : "gray.600" }}
           />
