@@ -51,11 +51,32 @@ const ALERTS_TINT = "#F0F4FF";
 // apart from the banner's and the cards'.
 const MENU_SOURCE = "alerts-menu";
 
-// With the Fires row, the toast that confirms an email names its dataset.
-const ON_TITLE = {
-  integrated_alerts: "dashboards.alertsMenu.integrated.on.title",
-  viirs: "dashboards.alertsMenu.fires.on.title",
-} satisfies Record<SubscriptionDataset, MessageKey>;
+// What each row knows about its dataset: the template whose section unlocks
+// its emails, the unlock button's text, the note once the add worked, and the
+// toast title that confirms an email (named per dataset only with the Fires
+// row, see `confirmAlertsOn`).
+const ROW_COPY = {
+  integrated_alerts: {
+    template: NRT_MONITORING,
+    addKey: "dashboards.alertsStrip.add",
+    addedKey: "dashboards.alertsMenu.email.added",
+    onTitleKey: "dashboards.alertsMenu.integrated.on.title",
+  },
+  viirs: {
+    template: FIRES_NRT_MONITORING,
+    addKey: "dashboards.alertsMenu.fires.add",
+    addedKey: "dashboards.alertsMenu.fires.added",
+    onTitleKey: "dashboards.alertsMenu.fires.on.title",
+  },
+} satisfies Record<
+  SubscriptionDataset,
+  {
+    template: string;
+    addKey: MessageKey;
+    addedKey: MessageKey;
+    onTitleKey: MessageKey;
+  }
+>;
 
 /**
  * The header's alerts button and its popover with the email switch for the
@@ -112,7 +133,7 @@ export default function DashboardAlertsMenu({
 
   function confirmAlertsOn(dataset: SubscriptionDataset) {
     const titleKey = withFires
-      ? ON_TITLE[dataset]
+      ? ROW_COPY[dataset].onTitleKey
       : "dashboards.alertsMenu.on.title";
     toaster.create({
       type: "success",
@@ -235,9 +256,7 @@ export default function DashboardAlertsMenu({
                 action={
                   <SectionUnlock
                     dashboard={dashboard}
-                    template={NRT_MONITORING}
-                    label={t("dashboards.alertsStrip.add")}
-                    addedNote={t("dashboards.alertsMenu.email.added")}
+                    dataset="integrated_alerts"
                     locked={emailLocked}
                     unlockedFocus={emailSwitch}
                   />
@@ -263,9 +282,7 @@ export default function DashboardAlertsMenu({
                   action={
                     <SectionUnlock
                       dashboard={dashboard}
-                      template={FIRES_NRT_MONITORING}
-                      label={t("dashboards.alertsMenu.fires.add")}
-                      addedNote={t("dashboards.alertsMenu.fires.added")}
+                      dataset="viirs"
                       locked={firesLocked}
                       unlockedFocus={firesSwitch}
                     />
@@ -418,31 +435,27 @@ function RowNote({
 }
 
 /**
- * A locked row's way to unlock: the button that adds `template`, the section
- * that makes the dashboard eligible for the row's emails. Offered only where
+ * A locked row's way to unlock: the button that adds the row's template
+ * (`ROW_COPY`), the section that makes the dashboard eligible for the row's emails. Offered only where
  * a single add button offers that template (`useTemplateOffer`). The note
  * shows only after this menu's own add of that template. The page does not
  * scroll to the new section: the menu stays open where it is.
  */
 function SectionUnlock({
   dashboard,
-  template,
-  label,
-  addedNote,
+  dataset,
   locked,
   unlockedFocus,
 }: {
   dashboard: Dashboard;
-  template: string;
-  /** The button's text, e.g. "Add monitoring section". */
-  label: string;
-  /** The note once this menu's add unlocked the row, e.g. "Monitoring section added". */
-  addedNote: string;
+  /** The row's dataset: its template and copy come from `ROW_COPY`. */
+  dataset: SubscriptionDataset;
   locked: boolean;
   /** Takes focus once this button's add unlocks the row, if focus has fallen to the page. */
   unlockedFocus: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
+  const { template, addKey, addedKey } = ROW_COPY[dataset];
   const offer = useTemplateOffer(dashboard, template, locked);
   const apply = useApplyAnalysisTemplate(dashboard.id, {
     source: MENU_SOURCE,
@@ -494,7 +507,7 @@ function SectionUnlock({
           onClick={() => apply.mutate(template)}
         >
           <PlusIcon size={14} />
-          {label}
+          {t(addKey)}
         </Button>
       )}
       {/* Present before its text arrives, so screen readers announce it. */}
@@ -504,7 +517,7 @@ function SectionUnlock({
             iconColor="green.500"
             icon={<CheckIcon size={14} weight="bold" />}
           >
-            {addedNote}
+            {t(addedKey)}
           </RowNote>
         )}
       </Box>

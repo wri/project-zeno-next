@@ -2,13 +2,10 @@ import { Fragment } from "react";
 import { Box, Flex, Grid, Image, Text, type GridProps } from "@chakra-ui/react";
 import { ShapesIcon } from "@phosphor-icons/react";
 
-import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import {
-  ANALYSIS_TEMPLATE_CARDS,
   ANALYSIS_TEMPLATES_BLURB,
-  isTemplateCardOffered,
   templateStatus,
   type AnalysisTemplateCard,
   type TemplateStatus,
@@ -19,6 +16,7 @@ import RunningIcon from "./RunningIcon";
 import { TEMPLATE_FILL, TEMPLATE_OUTLINE } from "./templateColors";
 import {
   useApplyAnalysisTemplate,
+  useOfferedTemplateCards,
   usePendingAnalysisTemplates,
 } from "./useApplyAnalysisTemplate";
 
@@ -154,11 +152,7 @@ export function useTemplateCards(
   enabled = true
 ): AnalysisTemplateCard[] {
   const { data: registry } = useAnalysisTemplates(enabled);
-  const enabledFlags = useEnabledFlags();
-  const aoi = dashboard?.aois[0];
-  const offered = ANALYSIS_TEMPLATE_CARDS.filter((card) =>
-    isTemplateCardOffered(card, { enabledFlags, aoi })
-  );
+  const offered = useOfferedTemplateCards(dashboard);
   if (!registry) return offered;
   return offered.filter((card) => registry.some((t) => t.name === card.name));
 }

@@ -10,10 +10,10 @@ import { useTranslation } from "@/src/shared/lib/i18n";
 import { applyAnalysisTemplate } from "../api/dashboards";
 import { dashboardKeys, invalidateAlertsSummaries } from "../api/query-keys";
 import {
-  ANALYSIS_TEMPLATE_CARDS,
-  isTemplateCardOffered,
+  offeredTemplateCards,
   templateErrorMessage,
   templateOffer,
+  type AnalysisTemplateCard,
   type TemplateStatus,
 } from "../lib/analysis-templates";
 import type { Dashboard } from "../api/schemas";
@@ -123,6 +123,17 @@ export function useAppliedAnalysisTemplates(
 }
 
 /**
+ * The template cards offered on `dashboard` (their `?ff=` flag on, the first
+ * area one their data covers); all of them without a dashboard.
+ */
+export function useOfferedTemplateCards(
+  dashboard: Dashboard | null
+): AnalysisTemplateCard[] {
+  const enabledFlags = useEnabledFlags();
+  return offeredTemplateCards(enabledFlags, dashboard?.aois[0]);
+}
+
+/**
  * Whether a single add button outside the template cards (the alerts banner,
  * the alerts menu) offers `template` on this dashboard, and in which state;
  * undefined when it offers nothing. `wanted` is the caller's own gate (owner,
@@ -135,15 +146,12 @@ export function useTemplateOffer(
   template: string,
   wanted: boolean
 ): TemplateStatus | undefined {
-  const enabledFlags = useEnabledFlags();
-  const card = ANALYSIS_TEMPLATE_CARDS.find((entry) => entry.name === template);
+  const offered = useOfferedTemplateCards(dashboard);
   // The template uses the dashboard's first area; without one it would fail.
-  const aoi = dashboard.aois[0];
   const canAdd =
     wanted &&
-    !!aoi &&
-    !!card &&
-    isTemplateCardOffered(card, { enabledFlags, aoi });
+    dashboard.aois.length > 0 &&
+    offered.some((card) => card.name === template);
   const { data: templates } = useAnalysisTemplates(canAdd);
   const pendingTemplates = usePendingAnalysisTemplates(dashboard.id);
   return templateOffer(template, {

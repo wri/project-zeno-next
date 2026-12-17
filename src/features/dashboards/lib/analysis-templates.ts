@@ -103,13 +103,31 @@ export function isTemplateCardOffered(
   );
 }
 
+/** The card for template `name`; undefined for a template without one. */
+export function templateCard(name: string): AnalysisTemplateCard | undefined {
+  return ANALYSIS_TEMPLATE_CARDS.find((card) => card.name === name);
+}
+
+/**
+ * The cards offered on a dashboard whose first area is `aoi`
+ * (`isTemplateCardOffered`): the one owner of that rule.
+ */
+export function offeredTemplateCards(
+  enabledFlags: ReadonlySet<string>,
+  aoi?: { source: string; subtype: string }
+): AnalysisTemplateCard[] {
+  return ANALYSIS_TEMPLATE_CARDS.filter((card) =>
+    isTemplateCardOffered(card, { enabledFlags, aoi })
+  );
+}
+
 /**
  * A template's name in the app's language: the card's catalog key for a
  * template the cards know, else undefined and the caller falls back to the
  * backend's label (which follows the profile language, not the app's).
  */
 export function templateLabelKey(name: string): MessageKey | undefined {
-  return ANALYSIS_TEMPLATE_CARDS.find((card) => card.name === name)?.labelKey;
+  return templateCard(name)?.labelKey;
 }
 
 /**
