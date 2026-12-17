@@ -26,12 +26,18 @@ import {
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
-import { useTranslation } from "@/src/shared/lib/i18n";
+import {
+  useFeatureFlag,
+  VIIRS_FEATURE_FLAG,
+} from "@/src/shared/lib/feature-flags";
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import type { Dashboard, SubscriptionDataset } from "../api/schemas";
-import { NRT_MONITORING } from "../lib/analysis-templates";
+import {
+  FIRES_NRT_MONITORING,
+  NRT_MONITORING,
+} from "../lib/analysis-templates";
 import BetaTag from "./BetaTag";
 import { useSetEmailSubscription } from "./dashboardQueries";
 import {
@@ -47,6 +53,33 @@ const ALERTS_TINT = "#F0F4FF";
 // Marks the template requests this menu sends, so it can tell its own add
 // apart from the banner's and the cards'.
 const MENU_SOURCE = "alerts-menu";
+
+// What each row knows about its dataset: the template whose section unlocks
+// its emails, the unlock button's text, the note once the add worked, and the
+// toast title that confirms an email (named per dataset only with the Fires
+// row, see `confirmAlertsOn`).
+const ROW_COPY = {
+  integrated_alerts: {
+    template: NRT_MONITORING,
+    addKey: "dashboards.alertsStrip.add",
+    addedKey: "dashboards.alertsMenu.email.added",
+    onTitleKey: "dashboards.alertsMenu.integrated.on.title",
+  },
+  viirs: {
+    template: FIRES_NRT_MONITORING,
+    addKey: "dashboards.alertsMenu.fires.add",
+    addedKey: "dashboards.alertsMenu.fires.added",
+    onTitleKey: "dashboards.alertsMenu.fires.on.title",
+  },
+} satisfies Record<
+  SubscriptionDataset,
+  {
+    template: string;
+    addKey: MessageKey;
+    addedKey: MessageKey;
+    onTitleKey: MessageKey;
+  }
+>;
 
 /**
  * The header's alerts button and its popover with the email switch for the
@@ -66,13 +99,14 @@ export default function DashboardAlertsMenu({
   const { t } = useTranslation();
   const areaName = dashboard.aois[0]?.name ?? dashboard.name;
   // Fires is a second row, with its own switch and eligibility, behind its flag.
-  const withFires = useFeatureFlag("viirs");
+  const withFires = useFeatureFlag(VIIRS_FEATURE_FLAG);
   const integratedOn = !!dashboard.subscriptions?.emailEnabled;
   const firesOn = withFires && !!dashboard.subscriptions?.firesEmailEnabled;
   const emailOn = integratedOn || firesOn;
   const emailLocked = !dashboard.eligible_for_subscription;
   const firesLocked = !dashboard.eligible_for_viirs_subscription;
   const emailSwitch = useRef<HTMLInputElement>(null);
+  const firesSwitch = useRef<HTMLInputElement>(null);
   // One trigger for the popover and the tooltip.
   const triggerId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,9 +135,12 @@ export default function DashboardAlertsMenu({
   }
 
   function confirmAlertsOn(dataset: SubscriptionDataset) {
+    const titleKey = withFires
+      ? ROW_COPY[dataset].onTitleKey
+      : "dashboards.alertsMenu.on.title";
     toaster.create({
       type: "success",
-      title: t("dashboards.alertsMenu.on.title", { area: areaName }),
+      title: t(titleKey, { area: areaName }),
       description: (
         <ChakraLink asChild color="primary.600" textDecoration="underline">
           <Link href="/subscriptions">
@@ -222,6 +259,7 @@ export default function DashboardAlertsMenu({
                 action={
                   <SectionUnlock
                     dashboard={dashboard}
+                    dataset="integrated_alerts"
                     locked={emailLocked}
                     unlockedFocus={emailSwitch}
                   />
@@ -242,6 +280,15 @@ export default function DashboardAlertsMenu({
                     firesLocked
                       ? t("dashboards.alertsMenu.fires.ineligible")
                       : undefined
+                  }
+                  inputRef={firesSwitch}
+                  action={
+                    <SectionUnlock
+                      dashboard={dashboard}
+                      dataset="viirs"
+                      locked={firesLocked}
+                      unlockedFocus={firesSwitch}
+                    />
                   }
                 >
                   {t("dashboards.alertsMenu.fires.description")}
@@ -391,29 +438,35 @@ function RowNote({
 }
 
 /**
- * The Integrated alerts row's way to unlock: the button that adds the Near
- * real-time monitoring section. Offered only when the alerts banner would
- * offer it. The confirmation shows only after this menu's own add. The page
- * does not scroll to the new section: the menu stays open where it is.
+ * A locked row's way to unlock: the button that adds the row's template
+ * (`ROW_COPY`), the section that makes the dashboard eligible for the row's
+ * emails. Offered only where a single add button offers that template
+ * (`useTemplateOffer`). The note shows only after this menu's own add of that
+ * template. The page does not scroll to the new section: the menu stays open
+ * where it is.
  */
 function SectionUnlock({
   dashboard,
+  dataset,
   locked,
   unlockedFocus,
 }: {
   dashboard: Dashboard;
+  /** The row's dataset: its template and copy come from `ROW_COPY`. */
+  dataset: SubscriptionDataset;
   locked: boolean;
   /** Takes focus once this button's add unlocks the row, if focus has fallen to the page. */
   unlockedFocus: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
-  const offer = useTemplateOffer(dashboard, NRT_MONITORING, locked);
+  const { template, addKey, addedKey } = ROW_COPY[dataset];
+  const offer = useTemplateOffer(dashboard, template, locked);
   const apply = useApplyAnalysisTemplate(dashboard.id, {
     source: MENU_SOURCE,
     scrollToSection: false,
   });
   const added = useAppliedAnalysisTemplates(dashboard.id, MENU_SOURCE).includes(
-    NRT_MONITORING
+    template
   );
 
   // The mutation belongs to the header copy that clicked (and resets when the
@@ -455,10 +508,10 @@ function SectionUnlock({
           loading={offer === "building"}
           loadingText={t("dashboards.alertsStrip.adding")}
           disabled={offer !== "idle"}
-          onClick={() => apply.mutate(NRT_MONITORING)}
+          onClick={() => apply.mutate(template)}
         >
           <PlusIcon size={14} />
-          {t("dashboards.alertsStrip.add")}
+          {t(addKey)}
         </Button>
       )}
       {/* Present before its text arrives, so screen readers announce it. */}
@@ -468,7 +521,7 @@ function SectionUnlock({
             iconColor="green.500"
             icon={<CheckIcon size={14} weight="bold" />}
           >
-            {t("dashboards.alertsMenu.email.added")}
+            {t(addedKey)}
           </RowNote>
         )}
       </Box>
