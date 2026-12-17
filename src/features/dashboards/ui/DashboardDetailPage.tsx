@@ -31,8 +31,8 @@ export default function DashboardDetailPage() {
   const isChatFullSize = useSidebarStore((s) => s.isChatFullSize);
   const userId = useAuthStore((s) => s.userId);
   const isOwner = !!userId && userId === dashboard?.user_id;
-  // Zap mode has no chat column: the page centers and the zap bar sits at
-  // the bottom center.
+  // Zap mode has no chat column, only a small bar in the corner: the page
+  // content centers.
   const { active: zapMode } = useZapMode();
   const contentLeftPx = zapMode ? 0 : getDashboardContentLeftPx(isChatFullSize);
   // The chat is a fixed overlay on the left (compact or full-size), so the
@@ -96,7 +96,6 @@ export default function DashboardDetailPage() {
         top="40px"
         bottom={0}
         left={0}
-        right={zapMode ? 0 : undefined}
         zIndex={1100}
         display={{ base: "none", md: "flex" }}
         flexDir="column"

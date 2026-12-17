@@ -1,16 +1,30 @@
 import { create } from "zustand";
 
+import { COMPACT_CHAT_PANEL_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
+
 import useZapDashboardStore from "./zap-dashboard-store";
 import useZapStore, { type ZapStatus } from "./zap-store";
 
 /** How long the panel stays open after a plan is done, in milliseconds. */
 export const COLLAPSE_MS = 1500;
 
+/**
+ * The width of the zap bar when it shows its lightning icon only: the input
+ * padding (16px each side), the 32px toggle and the 1px card border.
+ */
+export const ZAP_ICON_BAR_PX = 66;
+
 interface ZapPanelState {
   /** The plan card shows above the prompt bar. */
   open: boolean;
   /** The card shows the decisions of the plan, with their probabilities. */
   details: boolean;
+  /**
+   * The width of the compact chat column: the full panel, or the zap icon
+   * when zap mode shows its bar as an icon. The map controls sit next to it.
+   */
+  barWidthPx: number;
+  setBarWidthPx: (barWidthPx: number) => void;
   show: (details?: boolean) => void;
   hide: () => void;
   toggleDetails: () => void;
@@ -31,6 +45,8 @@ function clearTimer(): void {
 const useZapPanelStore = create<ZapPanelState>((set, get) => ({
   open: false,
   details: false,
+  barWidthPx: COMPACT_CHAT_PANEL_WIDTH_PX,
+  setBarWidthPx: (barWidthPx) => set({ barWidthPx }),
   show: (details = get().details) => {
     clearTimer();
     set({ open: true, details });

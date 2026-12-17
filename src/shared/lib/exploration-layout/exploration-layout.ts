@@ -26,10 +26,15 @@ export function getCompactChatLeftPx(isCatalogColumnOpen: boolean): number {
   return CATALOG_PANEL_WIDTH_PX + EXPLORATION_PANEL_GAP_PX;
 }
 
-/** Left offset for map chrome (zoom, basemap) beside the chat and/or catalog column panels. */
+/**
+ * Left offset for map chrome (zoom, basemap) beside the chat and/or catalog
+ * column panels. `compactWidthPx` is the width of the compact chat column,
+ * which is narrower when zap mode shows its bar as an icon.
+ */
 export function getMapControlsLeftPx(
   isChatFullSize: boolean,
-  isCatalogColumnOpen: boolean
+  isCatalogColumnOpen: boolean,
+  compactWidthPx: number = COMPACT_CHAT_PANEL_WIDTH_PX
 ): number {
   if (isChatFullSize) {
     if (!isCatalogColumnOpen) {
@@ -42,7 +47,7 @@ export function getMapControlsLeftPx(
 
   return (
     getCompactChatLeftPx(isCatalogColumnOpen) +
-    COMPACT_CHAT_PANEL_WIDTH_PX +
+    compactWidthPx +
     EXPLORATION_PANEL_GAP_PX
   );
 }

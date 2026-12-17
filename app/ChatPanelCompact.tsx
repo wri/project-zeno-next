@@ -22,14 +22,11 @@ import {
   useZapBusy,
   useZapMode,
   useZapPanelStore,
+  ZAP_ICON_BAR_PX,
 } from "@/src/features/zap";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // Intentionally narrower than the full-size panel (see FULLSIZE_CHAT_PANEL_WIDTH_PX).
-
-// Between requests, the zap bar shows its lightning icon only: the input's
-// padding (16px each side), the 32px toggle and the 1px card border.
-const ZAP_ICON_BAR_PX = 66;
 
 // The zap plan card opens and closes above the prompt bar.
 const zapCardMotion = {
@@ -85,8 +82,26 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
   const [zapHover, setZapHover] = useState(false);
   const [zapFocus, setZapFocus] = useState(false);
   const zapBarOpen = !zapMode || zapHover || zapFocus || zapBusy || zapCardOpen;
-  // On a dashboard, zap sits at the bottom center of the page.
-  const zapCentered = zapMode && isDashboardDetailRoute(pathname);
+  const zapColumnRef = useRef<HTMLDivElement>(null);
+  // A sent prompt releases the focus (onBlur clears zapFocus), so the bar
+  // closes when zap is done and the pointer is away.
+  useEffect(() => {
+    if (!zapBusy) return;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      zapColumnRef.current?.contains(active)
+    ) {
+      active.blur();
+    }
+  }, [zapBusy]);
+  const columnWidthPx = zapBarOpen
+    ? COMPACT_CHAT_PANEL_WIDTH_PX
+    : ZAP_ICON_BAR_PX;
+  // The map controls follow the width of the bar.
+  useEffect(() => {
+    useZapPanelStore.getState().setBarWidthPx(columnWidthPx);
+  }, [columnWidthPx]);
 
   const topCardRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -144,17 +159,17 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
       h="100%"
       pt={2}
       pb={1}
-      pl={{ base: 0, md: zapCentered ? 0 : `${chatLeftPx}px` }}
-      alignItems={zapCentered ? "center" : undefined}
+      pl={{ base: 0, md: `${chatLeftPx}px` }}
       transition="padding-left 0.2s ease-in-out"
       pointerEvents="none"
     >
       <Flex
+        ref={zapColumnRef}
         flexDir="column"
         gap="0.5"
         w={{
           base: "full",
-          md: `${zapBarOpen ? COMPACT_CHAT_PANEL_WIDTH_PX : ZAP_ICON_BAR_PX}px`,
+          md: `${columnWidthPx}px`,
         }}
         transition="width 0.2s ease-in-out"
         minH={0}
