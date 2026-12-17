@@ -1,4 +1,4 @@
-import { Box, Flex, Table } from "@chakra-ui/react";
+import { Box, Table } from "@chakra-ui/react";
 import { MapPinIcon } from "@phosphor-icons/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
@@ -41,16 +41,14 @@ import AlertsListFrame from "./AlertsListFrame";
 import {
   BodyCell,
   HeaderCell,
-  Kpi,
+  HeadlineFigures,
   NewBadge,
   PeriodChips,
   type AlertsFailure,
 } from "./alertsListParts";
-import { ListPager, usePageFor } from "./ListPager";
+import { PAGE_SIZE, usePageFor } from "./ListPager";
 
 export type { AlertsFailure } from "./alertsListParts";
-
-const PAGE_SIZE = 10;
 
 const CONFIDENCES = Object.keys(TIERS) as AlertsConfidence[];
 
@@ -107,29 +105,24 @@ function Headline({ headline }: { headline: AlertsHeadline }) {
   const locale = useLocale();
   const { newWeek, since } = headline;
   return (
-    <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
-      <Kpi
-        name={t("dashboards.alertsList.kpi.new")}
-        value={formatHa(newWeek.ha, locale)}
-        label={t("dashboards.alertsList.kpi.new.unit")}
-        period={t("dashboards.alertsList.kpi.detected", {
+    <HeadlineFigures
+      latest={{
+        name: t("dashboards.alertsList.kpi.new"),
+        value: formatHa(newWeek.ha, locale),
+        label: t("dashboards.alertsList.kpi.new.unit"),
+        period: t("dashboards.alertsList.kpi.detected", {
           range: formatRangeCaps(newWeek.range, locale),
-        })}
-        tone="new"
-        pr="24px"
-      />
-      <Box w="1px" bg="#DDE2F5" aria-hidden />
-      <Kpi
-        name={t("dashboards.alertsList.kpi.since")}
-        value={formatHa(since.ha, locale)}
-        label={t("dashboards.alertsList.kpi.since.unit", {
+        }),
+      }}
+      since={{
+        name: t("dashboards.alertsList.kpi.since"),
+        value: formatHa(since.ha, locale),
+        label: t("dashboards.alertsList.kpi.since.unit", {
           date: formatSinceDay(since.range.start, locale),
-        })}
-        period={formatRangeCaps(since.range, locale)}
-        tone="since"
-        px="24px"
-      />
-    </Flex>
+        }),
+        period: formatRangeCaps(since.range, locale),
+      }}
+    />
   );
 }
 
@@ -305,8 +298,8 @@ export default function DashboardAlertsList({
           <>
             {paged.totalPages > 1
               ? t("dashboards.alertsList.showing", {
-                  start: (paged.page - 1) * PAGE_SIZE + 1,
-                  end: Math.min(paged.page * PAGE_SIZE, summary.days),
+                  start: paged.first,
+                  end: paged.last,
                   total: summary.days,
                 })
               : alertDays}
@@ -316,13 +309,7 @@ export default function DashboardAlertsList({
             })}
           </>
         ),
-        pager: paged.totalPages > 1 && (
-          <ListPager
-            page={paged.page}
-            totalPages={paged.totalPages}
-            onPage={setPage}
-          />
-        ),
+        paging: { ...paged, onPage: setPage },
       }}
       mapPane={mapPane}
       sideBySide={sideBySide}

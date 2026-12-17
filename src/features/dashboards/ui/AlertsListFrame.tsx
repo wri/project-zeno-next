@@ -2,6 +2,7 @@ import { Box, Flex, Skeleton, Text } from "@chakra-ui/react";
 
 import { TWO_COLUMN_QUERY } from "./gridLayout";
 import { FailureNotice, type AlertsFailure } from "./alertsListParts";
+import { ListPager } from "./ListPager";
 
 /**
  * What a list has to show, as the frame needs it: nothing yet, a failure
@@ -55,8 +56,15 @@ export default function AlertsListFrame({
   /** Names the loading skeleton for screen readers. */
   loadingLabel: string;
   table: React.ReactNode;
-  /** The footer under a ready list: its summary, and a pager when there are pages. */
-  footer?: { summary: React.ReactNode; pager?: React.ReactNode };
+  /** The footer under a ready list: its summary, and a pager when `paging` has more than one page. */
+  footer?: {
+    summary: React.ReactNode;
+    paging?: {
+      page: number;
+      totalPages: number;
+      onPage: (page: number) => void;
+    };
+  };
   /** The map pane, placed beside the table. */
   mapPane: React.ReactNode;
   /** Whether the map may sit beside the table (a full-width card); it still stacks in a narrow grid. */
@@ -143,7 +151,9 @@ export default function AlertsListFrame({
               <Text fontSize="12px" lineHeight="16px" color="#565E7B">
                 {footer.summary}
               </Text>
-              {footer.pager}
+              {footer.paging && footer.paging.totalPages > 1 && (
+                <ListPager {...footer.paging} />
+              )}
             </Flex>
           )}
         </Flex>

@@ -4,6 +4,9 @@ import { Button, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { pageNumbers } from "../lib/pagination";
 
+/** Days per page in the alert lists' tables. */
+export const PAGE_SIZE = 10;
+
 /**
  * The page of a paged list, back to 1 whenever `key` changes: the key names
  * what the page indexes (a period, a tier, a filter). Reconciled during

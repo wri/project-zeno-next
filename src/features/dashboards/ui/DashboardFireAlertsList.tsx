@@ -1,4 +1,4 @@
-import { Box, Flex, Table, VisuallyHidden } from "@chakra-ui/react";
+import { Box, Table, VisuallyHidden } from "@chakra-ui/react";
 
 import InsightCaption from "@/app/components/InsightCaption";
 import type { AnalyzedDataset } from "@/src/entities/insight";
@@ -34,14 +34,12 @@ import AlertsListFrame from "./AlertsListFrame";
 import {
   BodyCell,
   HeaderCell,
-  Kpi,
+  HeadlineFigures,
   NewBadge,
   PeriodChips,
   type AlertsFailure,
 } from "./alertsListParts";
-import { ListPager, usePageFor } from "./ListPager";
-
-const PAGE_SIZE = 10;
+import { PAGE_SIZE, usePageFor } from "./ListPager";
 
 const CONFIDENCES = Object.keys(FIRE_TIERS) as FireAlertsConfidence[];
 
@@ -84,32 +82,27 @@ function Headline({ headline }: { headline: FireAlertsHeadline }) {
   const locale = useLocale();
   const { newDay, since } = headline;
   return (
-    <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
-      <Kpi
-        name={t("dashboards.fireAlertsList.kpi.new")}
-        value={formatDetections(newDay.detections, locale)}
-        label={t("dashboards.fireAlertsList.kpi.new.unit", {
+    <HeadlineFigures
+      latest={{
+        name: t("dashboards.fireAlertsList.kpi.new"),
+        value: formatDetections(newDay.detections, locale),
+        label: t("dashboards.fireAlertsList.kpi.new.unit", {
           count: newDay.detections,
-        })}
-        period={t("dashboards.fireAlertsList.kpi.detected", {
+        }),
+        period: t("dashboards.fireAlertsList.kpi.detected", {
           date: formatRangeCaps(newDay.range, locale),
-        })}
-        tone="new"
-        pr="24px"
-      />
-      <Box w="1px" bg="#DDE2F5" aria-hidden />
-      <Kpi
-        name={t("dashboards.fireAlertsList.kpi.since")}
-        value={formatDetections(since.detections, locale)}
-        label={t("dashboards.fireAlertsList.kpi.since.unit", {
+        }),
+      }}
+      since={{
+        name: t("dashboards.fireAlertsList.kpi.since"),
+        value: formatDetections(since.detections, locale),
+        label: t("dashboards.fireAlertsList.kpi.since.unit", {
           count: since.detections,
           date: formatSinceDay(since.range.start, locale),
-        })}
-        period={formatRangeCaps(since.range, locale)}
-        tone="since"
-        px="24px"
-      />
-    </Flex>
+        }),
+        period: formatRangeCaps(since.range, locale),
+      }}
+    />
   );
 }
 
@@ -258,18 +251,12 @@ export default function DashboardFireAlertsList({
         summary:
           paged.totalPages > 1
             ? `${t("dashboards.fireAlertsList.showing", {
-                start: (paged.page - 1) * PAGE_SIZE + 1,
-                end: Math.min(paged.page * PAGE_SIZE, summary.days),
+                start: paged.first,
+                end: paged.last,
                 total: summary.days,
               })} · ${figures}`
             : figures,
-        pager: paged.totalPages > 1 && (
-          <ListPager
-            page={paged.page}
-            totalPages={paged.totalPages}
-            onPage={setPage}
-          />
-        ),
+        paging: { ...paged, onPage: setPage },
       }}
       mapPane={mapPane}
       sideBySide={sideBySide}

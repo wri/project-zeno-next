@@ -213,24 +213,30 @@ export function NewBadge() {
   );
 }
 
+/** One figure of a headline, as `Kpi` draws it. */
+export interface KpiFigure {
+  name: string;
+  /** Already formatted. */
+  value: string;
+  /** What the figure counts, beside it. */
+  label: string;
+  /** The period it covers, in mono beneath. */
+  period: string;
+}
+
 /**
- * One figure of a headline (the design's "KPI"): the figure large, already
- * formatted, what it counts beside it, and the period it covers in mono
- * beneath. The `new` tone is red with the NEW dot (the new alerts);
- * `since` is the title blue.
+ * One figure of a headline (the design's "KPI"): the figure large, what it
+ * counts beside it, and the period it covers beneath. The `new` tone is red
+ * with the NEW dot (the new alerts); `since` is the title blue.
  */
-export function Kpi({
+function Kpi({
   name,
   value,
   label,
   period,
   tone,
   ...rest
-}: {
-  name: string;
-  value: string;
-  label: string;
-  period: string;
+}: KpiFigure & {
   tone: "new" | "since";
 } & React.ComponentProps<typeof Flex>) {
   return (
@@ -274,6 +280,23 @@ export function Kpi({
       >
         {period}
       </Text>
+    </Flex>
+  );
+}
+
+/** The headline over a list: the new alerts' figure, a divider and the 30 days' figure. */
+export function HeadlineFigures({
+  latest,
+  since,
+}: {
+  latest: KpiFigure;
+  since: KpiFigure;
+}) {
+  return (
+    <Flex py="4px" align="stretch" wrap="wrap" rowGap="8px">
+      <Kpi {...latest} tone="new" pr="24px" />
+      <Box w="1px" bg="#DDE2F5" aria-hidden />
+      <Kpi {...since} tone="since" px="24px" />
     </Flex>
   );
 }
