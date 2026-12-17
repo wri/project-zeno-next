@@ -38,14 +38,23 @@ import formatChartData, {
   formatTooltipValue,
   toAxisLabel,
 } from "@/app/utils/formatCharts";
-import { InsightWidget } from "@/src/entities/insight";
+import {
+  CURATED_COLUMNS,
+  insightTitle,
+  isCuratedWidget,
+  type InsightWidget,
+} from "@/src/entities/insight";
 import { STROKE_DASH_PATTERNS } from "@/app/utils/ChartColors";
 import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import {
+  dayTitle,
   fillMissingDays,
   isDailyAxis,
+  labelChars,
   pickDailyTicks,
 } from "@/src/shared/lib/date-axis/date-axis";
+import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
+import { formatNumber } from "@/src/shared/lib/number-format";
 
 type ChartType =
   | "bar"
@@ -121,6 +130,18 @@ const chartWrappers: Record<ChartType, ChartWrapperComponent> = {
   pie: PieChart,
   scatter: ScatterChart,
   "stacked-bar-with-line": ComposedChart,
+};
+
+/** What a screen reader calls each chart. */
+const CHART_KIND: Record<ChartType, MessageKey> = {
+  bar: "analysis.chart.kind.bar",
+  "stacked-bar": "analysis.chart.kind.stackedBar",
+  "grouped-bar": "analysis.chart.kind.groupedBar",
+  line: "analysis.chart.kind.line",
+  area: "analysis.chart.kind.area",
+  pie: "analysis.chart.kind.pie",
+  scatter: "analysis.chart.kind.scatter",
+  "stacked-bar-with-line": "analysis.chart.kind.stackedBarWithLine",
 };
 
 interface ChartWidgetProps {
@@ -277,7 +298,7 @@ export function stackPeak(
  * under 10, so a quiet week's 0.4 ha does not read as 0.
  */
 export function formatStackTotal(total: number, yAxis: string): string {
-  const value = total.toLocaleString("en-US", {
+  const value = formatNumber(total, {
     maximumFractionDigits: total < 10 ? 1 : 0,
   });
   const unit = axisUnit(yAxis);
@@ -303,6 +324,19 @@ function niceFloor(min: number, max: number): number {
   const step = Math.pow(10, Math.floor(Math.log10(range)));
   return Math.floor(min / step) * step;
 }
+/**
+ * A column's name on screen: the app's own for a curated chart, else the key
+ * made readable, as the AI wrote it.
+ */
+function columnLabel(
+  key: string,
+  curated: boolean,
+  t: (message: MessageKey) => string
+): string {
+  const message = curated ? CURATED_COLUMNS[key] : undefined;
+  return message ? t(message) : toAxisLabel(key);
+}
+
 interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{
@@ -312,7 +346,12 @@ interface CustomTooltipProps {
   }>;
 }
 
-const CustomScatterTooltip = ({ active, payload }: CustomTooltipProps) => {
+const CustomScatterTooltip = ({
+  active,
+  payload,
+  curated,
+}: CustomTooltipProps & { curated: boolean }) => {
+  const { t } = useTranslation();
   if (active && payload && payload.length >= 2) {
     const dataPoint = payload[0].payload;
     const axisPayloads = [payload[0], payload[1]];
@@ -341,7 +380,7 @@ const CustomScatterTooltip = ({ active, payload }: CustomTooltipProps) => {
             color="fg.muted"
           >
             <Text as="span" mr={4}>
-              {toAxisLabel(axisPayload.name)}
+              {columnLabel(axisPayload.name, curated, t)}
             </Text>
             <Text fontFamily="mono" textAlign="right">
               {formatTooltipValue(axisPayload.value, axisPayload.name)}
@@ -412,9 +451,9 @@ const CustomPieLegend = ({ series, shares }: CustomPieLegendProps) => {
 /** "26%" for most slices, "<1%" for slivers — keeps the legend scannable. */
 function formatShare(value: number, total: number): string | undefined {
   if (!total || total <= 0 || !Number.isFinite(value)) return undefined;
-  const pct = (value / total) * 100;
-  if (pct > 0 && pct < 1) return "<1%";
-  return `${Math.round(pct)}%`;
+  const share = value / total;
+  const percent = (n: number) => formatNumber(n, { style: "percent" });
+  return share > 0 && share < 0.01 ? `<${percent(0.01)}` : percent(share);
 }
 
 /**
@@ -431,7 +470,7 @@ function StackPeakLabel({
 }) {
   const plotArea = usePlotArea();
   if (!plotArea || viewBox?.x == null || viewBox?.y == null) return null;
-  const half = (text.length * PEAK_CHAR_PX) / 2;
+  const half = (labelChars(text) * PEAK_CHAR_PX) / 2;
   const x = Math.min(
     Math.max(viewBox.x, plotArea.x + half),
     plotArea.x + plotArea.width - half
@@ -499,7 +538,14 @@ const CustomPieTooltip = ({
   if (active && payload && payload.length) {
     const dataPoint = payload[0];
     const value = Number(dataPoint.value);
-    const pct = total && total > 0 ? ((value / total) * 100).toFixed(1) : null;
+    const pct =
+      total && total > 0
+        ? formatNumber(value / total, {
+            style: "percent",
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })
+        : null;
     return (
       <Box bg="bg.panel" p={2} py={1} borderRadius="sm" boxShadow="sm">
         <Flex
@@ -523,7 +569,7 @@ const CustomPieTooltip = ({
             {formatTooltipValue(value)}
             {pct !== null && (
               <Text as="span" color="fg.subtle" ml={1}>
-                ({pct}%)
+                ({pct})
               </Text>
             )}
           </Text>
@@ -565,6 +611,8 @@ export default function ChartWidget({
   yAxisLabel,
   tooltipContent,
 }: ChartWidgetProps) {
+  const { t } = useTranslation();
+  const curated = isCuratedWidget(widget);
   const {
     data,
     xAxis,
@@ -625,10 +673,10 @@ export default function ChartWidget({
     () =>
       series.map((s) =>
         s.name === yAxis || s.name.includes("_")
-          ? { ...s, label: toAxisLabel(s.name) }
+          ? { ...s, label: columnLabel(s.name, curated, t) }
           : s
       ),
-    [series, yAxis]
+    [series, yAxis, curated, t]
   );
 
   const chart = useChart({ data: formattedData, series: labelledSeries });
@@ -641,18 +689,16 @@ export default function ChartWidget({
     return formattedData.reduce((sum, d) => sum + (Number(d[yAxis]) || 0), 0);
   }, [type, yAxis, formattedData]);
 
-  const pieShares = useMemo(() => {
-    if (type !== "pie" || !yAxis || !xAxis || pieTotal <= 0) return undefined;
-    const shares = new Map<string, string>();
+  if (!xAxis || (type === "scatter" && !yAxis)) {
+    return <ChartFallback message={t("analysis.chart.missingAxis")} />;
+  }
+
+  const pieShares = new Map<string, string>();
+  if (type === "pie") {
     for (const row of formattedData) {
       const share = formatShare(Number(row[yAxis]), pieTotal);
-      if (share) shares.set(String(row[xAxis]), share);
+      if (share) pieShares.set(String(row[xAxis]), share);
     }
-    return shares;
-  }, [type, xAxis, yAxis, formattedData, pieTotal]);
-
-  if (!xAxis || (type === "scatter" && !yAxis)) {
-    return <ChartFallback message="Chart is missing axis configuration." />;
   }
 
   if (!ChartTypeWrapper || formattedData.length === 0 || series.length === 0) {
@@ -660,8 +706,8 @@ export default function ChartWidget({
       <ChartFallback
         message={
           !ChartTypeWrapper
-            ? `Unsupported chart type: "${type}"`
-            : "No data available for this chart."
+            ? t("analysis.chart.unsupported", { type })
+            : t("analysis.chart.noData")
         }
       />
     );
@@ -723,7 +769,10 @@ export default function ChartWidget({
       type === "scatter"
         ? formatYAxisLabel(Number(row[xAxis]), xAxis)
         : xTickLabel(row[xAxis] as string | number);
-    longestXTickChars = Math.max(longestXTickChars, String(xFormatted).length);
+    longestXTickChars = Math.max(
+      longestXTickChars,
+      labelChars(String(xFormatted))
+    );
 
     for (const k of yKeys) {
       const v = Number(row[k]);
@@ -736,7 +785,10 @@ export default function ChartWidget({
       // Measuring them regardless let an unrounded "-559.12" widen the gutter
       // that only ever draws "-500", leaving a gap between title and ticks.
       if (!yTicks) {
-        longestYTickChars = Math.max(longestYTickChars, yTickLabel(v).length);
+        longestYTickChars = Math.max(
+          longestYTickChars,
+          labelChars(yTickLabel(v))
+        );
       }
     }
   }
@@ -752,7 +804,10 @@ export default function ChartWidget({
   // Pinned ticks can sit outside the data range (the domain is padded out to
   // the next round number), so they get measured too.
   for (const tick of yTicks ?? []) {
-    longestYTickChars = Math.max(longestYTickChars, yTickLabel(tick).length);
+    longestYTickChars = Math.max(
+      longestYTickChars,
+      labelChars(yTickLabel(tick))
+    );
   }
 
   const xAxisHeight = needsAngledTicks
@@ -764,7 +819,7 @@ export default function ChartWidget({
       )
     : TICK_MARGIN + TICK_FONT_PX + TITLE_BAND;
 
-  const yAxisTitle = yAxisLabel ?? toAxisLabel(yAxis);
+  const yAxisTitle = yAxisLabel ?? columnLabel(yAxis, curated, t);
   const yAxisWidth = computeYAxisWidth(longestYTickChars, Boolean(yAxisTitle));
 
   // A daily axis takes as many calendar-aligned ticks as fit the plot's
@@ -784,7 +839,7 @@ export default function ChartWidget({
     xTicks = picked.ticks;
     dailyTickLabels = picked.labels;
     longestXTickChars = Math.max(
-      ...[...picked.labels.values()].map((label) => label.length)
+      ...[...picked.labels.values()].map(labelChars)
     );
   }
 
@@ -958,11 +1013,14 @@ export default function ChartWidget({
 
   const pointsSummary =
     type === "pie"
-      ? `${formattedData.length} slices`
-      : `${formattedData.length} data points`;
+      ? t("analysis.chart.slices", { count: formattedData.length })
+      : t("analysis.chart.points", { count: formattedData.length });
   const chartLabel = [
-    `${type} chart: ${widget.title || ""}.`,
-    `${pointsSummary}.`,
+    t("analysis.chart.label", {
+      kind: t(CHART_KIND[type as ChartType]),
+      title: insightTitle(widget),
+      summary: pointsSummary,
+    }),
     widget.description || "",
   ]
     .join(" ")
@@ -1092,7 +1150,7 @@ export default function ChartWidget({
               >
                 {xAxis && (
                   <Label
-                    value={toAxisLabel(xAxis)}
+                    value={columnLabel(xAxis, curated, t)}
                     position="insideBottom"
                     offset={2}
                     style={{
@@ -1166,13 +1224,16 @@ export default function ChartWidget({
             wrapperStyle={{ zIndex: 9000 }}
             content={
               type === "scatter" ? (
-                <CustomScatterTooltip />
+                <CustomScatterTooltip curated={curated} />
               ) : type === "pie" ? (
                 <CustomPieTooltip total={pieTotal} />
               ) : tooltipContent ? (
                 createElement(tooltipContent, { seriesOrder: yKeys })
               ) : (
                 <Chart.Tooltip
+                  labelFormatter={
+                    dailyAxis ? (day) => dayTitle(String(day)) : undefined
+                  }
                   formatter={(value) =>
                     formatTooltipValue(value, chart.key(yAxis))
                   }

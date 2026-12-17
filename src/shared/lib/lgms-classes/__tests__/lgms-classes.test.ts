@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { i18n } from "@/src/shared/lib/i18n";
 import {
-  LGMS_CLASS_DESCRIPTIONS,
+  LGMS_CLASSES,
   lgmsClassDescription,
-} from "../lgms-descriptions";
+  lgmsClassLabel,
+  lgmsClassShortLabel,
+} from "../lgms-classes";
 
 /**
  * Every class id project-zeno's `LGMSChartGenerator` emits
@@ -71,7 +74,7 @@ describe("lgmsClassDescription", () => {
   );
 
   it("describes nothing the backend does not emit", () => {
-    expect(Object.keys(LGMS_CLASS_DESCRIPTIONS).sort()).toEqual(
+    expect(Object.keys(LGMS_CLASSES).sort()).toEqual(
       [...EVERY_BACKEND_CLASS_ID].sort()
     );
   });
@@ -81,7 +84,7 @@ describe("lgmsClassDescription", () => {
   });
 
   it("keys the copy by id, not label, so a class rename can't drop it", () => {
-    // The product renames this class to "Non-tree vegetation" (`lgms-labels`);
+    // The product renames this class to "Non-tree vegetation";
     // the backend id it arrives under is what the lookup uses.
     expect(lgmsClassDescription("non_trees_remaining_non_trees")).toContain(
       "short vegetation"
@@ -101,5 +104,44 @@ describe("lgmsClassDescription", () => {
     expect(lgmsClassDescription("agriculture")).toBe(
       "Sum of cropland management and livestock."
     );
+  });
+});
+
+describe("lgmsClassLabel", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it("names the non-trees class by its land cover, not the backend's transition", () => {
+    expect(
+      lgmsClassLabel(
+        "non_trees_remaining_non_trees",
+        "Non-trees remaining non-trees"
+      )
+    ).toBe("Non-tree vegetation");
+  });
+
+  it("names the tree's cropland node as the time series does", () => {
+    expect(lgmsClassLabel("cropland", "Crop management")).toBe(
+      "Cropland management"
+    );
+  });
+
+  it("names a class in the language on show", async () => {
+    await i18n.changeLanguage("fr");
+    expect(lgmsClassLabel("mineral_soil", "Mineral soil")).toBe(
+      "Sols minéraux"
+    );
+  });
+
+  it("falls back to the caller's label for a class it does not know", () => {
+    expect(lgmsClassLabel("peat_burning", "peat burning")).toBe("peat burning");
+  });
+});
+
+describe("lgmsClassShortLabel", () => {
+  it("abbreviates the class whose name does not fit, and no other", () => {
+    expect(lgmsClassShortLabel("trees_remaining_trees", "full name")).toBe(
+      "Trees rem. trees"
+    );
+    expect(lgmsClassShortLabel("livestock", "full name")).toBe("full name");
   });
 });

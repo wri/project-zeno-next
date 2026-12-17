@@ -1,15 +1,19 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { formatDistanceToNow } from "date-fns";
-import { InsightWidget } from "@/src/entities/insight";
+import { insightTitle, type InsightWidget } from "@/src/entities/insight";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
 import { widgetVerification } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
+import { formatTimeAgo } from "@/src/shared/lib/format-date";
+import { useLocale, useTranslation, type Locale } from "@/src/shared/lib/i18n";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
 
-function formatRelativeTime(timestamp: string): string | null {
+function formatRelativeTime(timestamp: string, locale: Locale): string | null {
   const date = new Date(timestamp);
   if (isNaN(date.getTime())) return null;
-  return formatDistanceToNow(date, { addSuffix: true });
+  return locale === "en"
+    ? formatDistanceToNow(date, { addSuffix: true })
+    : formatTimeAgo(date, locale);
 }
 
 interface AnalysisCardProps {
@@ -26,17 +30,19 @@ export function AnalysisCard({
   selected,
   timestamp,
 }: AnalysisCardProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const Icon = WidgetIconComponent[widget.type];
   const eyebrow = VERIFICATION_EYEBROW[widgetVerification(widget)];
   const EyebrowIcon = eyebrow.Icon;
-  const relativeTime = timestamp ? formatRelativeTime(timestamp) : null;
+  const relativeTime = timestamp ? formatRelativeTime(timestamp, locale) : null;
 
   return (
     <Flex direction="column" gap="4px" w="100%">
       <InfoCard
         thumbnail={<Icon size={32} color="#0049AA" />}
         thumbnailBg="#F7F9FF"
-        typeLabel={eyebrow.label}
+        typeLabel={t(eyebrow.labelKey)}
         typeLabelColor={eyebrow.color}
         typeLabelIcon={
           EyebrowIcon && (
@@ -47,7 +53,7 @@ export function AnalysisCard({
             />
           )
         }
-        title={widget.title}
+        title={insightTitle(widget)}
         description={relativeTime ?? undefined}
         onClick={onClick}
         selected={selected}
@@ -63,7 +69,7 @@ export function AnalysisCard({
             overflow="hidden"
             textOverflow="ellipsis"
           >
-            Source: {widget.datasetName}
+            {t("analysis.card.source", { dataset: widget.datasetName })}
           </Text>
         </Flex>
       )}

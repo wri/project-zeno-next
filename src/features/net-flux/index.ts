@@ -21,9 +21,7 @@ export {
 export {
   collapseNetFluxRollups,
   collapseNetFluxSiblings,
-  netFluxDetailLabel,
   netFluxRollups,
-  netFluxWidgetDetailLabel,
   netFluxWidgetDetailPillLabel,
   netFluxGroupKey,
   netFluxSiblings,

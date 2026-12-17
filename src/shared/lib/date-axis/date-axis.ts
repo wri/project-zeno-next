@@ -7,6 +7,9 @@ import {
   startOfMonth,
 } from "date-fns";
 
+import { formatDate, formatMonth } from "@/src/shared/lib/format-date";
+import { activeLocale } from "@/src/shared/lib/i18n";
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 // A span this long filled day by day would be tens of thousands of points;
 // past it the axis stays as the data came.
@@ -88,6 +91,18 @@ function stepTicks(first: Date, last: Date, step: TickStep): Date[] {
   return ticks;
 }
 
+/** A day on the axis: "11 Sep", in the language on show. */
+const dayLabel = (day: Date, year: boolean) =>
+  formatDate(day, { month: "short", year, order: "day-first" }, activeLocale());
+
+/**
+ * The day an axis value names, with its year, for the chart's tooltip. Other
+ * text comes back as it is: Chakra's tooltip passes a placeholder ("value")
+ * until a day is hovered.
+ */
+export const dayTitle = (value: string) =>
+  ISO_DAY.test(value) ? dayLabel(parseISO(value), true) : value;
+
 function stepLabels(
   ticks: Date[],
   step: TickStep,
@@ -97,14 +112,20 @@ function stepLabels(
     const newYear = i === 0 || d.getFullYear() !== ticks[i - 1].getFullYear();
     // Days name the year only when the axis spans more than one, and then on
     // the first tick and at each change: "1 Dec 2025 … 12 Jan 2026 … 26 Jan".
-    if (step.unit === "day")
-      return format(d, crossesYear && newYear ? "d MMM yyyy" : "d MMM");
+    if (step.unit === "day") return dayLabel(d, crossesYear && newYear);
     if (step.every === 12) return format(d, "yyyy");
     // The year rides on the first tick and wherever it changes, so a label
-    // is never ambiguous and the rest stay three letters.
-    return format(d, newYear ? "MMM yyyy" : "MMM");
+    // is never ambiguous and the rest stay short.
+    return formatMonth(d, { year: newYear }, activeLocale());
   });
 }
+
+/**
+ * A label's width in Latin characters: an ideograph ("9月") takes the room of
+ * about two.
+ */
+export const labelChars = (label: string) =>
+  label.length + (label.match(/\p{Script=Han}/gu)?.length ?? 0);
 
 /**
  * Whether the labels clear each other at `plotWidth`: each tick sits at its
@@ -125,7 +146,8 @@ function labelsFit(
   );
   for (let i = 1; i < ticks.length; i++) {
     const needed =
-      ((labels[i - 1].length + labels[i].length) / 2) * charPx + TICK_GAP_PX;
+      ((labelChars(labels[i - 1]) + labelChars(labels[i])) / 2) * charPx +
+      TICK_GAP_PX;
     if (x[i] - x[i - 1] < needed) return false;
   }
   return true;
@@ -162,7 +184,7 @@ export function pickDailyTicks(
 
   const chosen = fallback ?? {
     ticks: [first],
-    labels: [format(first, "d MMM")],
+    labels: [dayLabel(first, false)],
   };
   const days = chosen.ticks.map((d) => format(d, "yyyy-MM-dd"));
   return {

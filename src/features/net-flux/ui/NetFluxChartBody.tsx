@@ -5,21 +5,12 @@ import ChartWidget from "@/app/components/widgets/ChartWidget";
 import type { InsightWidget } from "@/src/entities/insight";
 import { abbreviateYear, formatXAxisLabel } from "@/app/utils/formatCharts";
 import { formatTick } from "@/src/shared/lib/chart-ticks";
-import { signed } from "@/src/shared/lib/number-format";
-import { FLUX_UNITS } from "@/src/shared/lib/units";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { formatSigned } from "@/src/shared/lib/number-format";
 
-import {
-  NET_FLUX_LINE_FIELD,
-  type NetFluxVariant,
-} from "../model/net-flux-variants";
+import type { NetFluxVariant } from "../model/net-flux-variants";
 import { NetFluxHatchDefs, NetFluxLegend } from "./NetFluxLegend";
 import { NetFluxTooltip } from "./NetFluxTooltip";
-
-/**
- * Named after the line series so the axis title, the table column and the
- * tooltip's total all read as the same quantity.
- */
-const Y_AXIS_LABEL = `${NET_FLUX_LINE_FIELD} (${FLUX_UNITS})`;
 
 interface NetFluxChartBodyProps {
   /** The widget already narrowed to the active measure. */
@@ -59,6 +50,7 @@ function TimeSeriesHeader({
   variant: NetFluxVariant;
   xAxis: string;
 }) {
+  const { t } = useTranslation();
   const ends = endpoints(variant, xAxis);
   if (!ends) return null;
 
@@ -74,26 +66,26 @@ function TimeSeriesHeader({
         fontSize="15px"
         lineHeight="normal"
       >
-        Net land flux:{" "}
+        {t("analysis.flux.net.headline")}{" "}
         <Text as="span" color={tint(first.value)}>
-          {signed.format(first.value)}
+          {formatSigned(first.value)}
         </Text>{" "}
         <Text as="span" fontSize="12px" color="#565E7B">
           ({first.year})
         </Text>{" "}
         →{" "}
         <Text as="span" color={tint(last.value)}>
-          {signed.format(last.value)}
+          {formatSigned(last.value)}
         </Text>{" "}
         <Text as="span" fontSize="12px" color="#565E7B">
           ({last.year})
         </Text>{" "}
         <Text as="span" fontSize="14px" color="#565E7B">
-          {FLUX_UNITS}
+          {t("analysis.flux.unit")}
         </Text>
       </Text>
       <Text fontFamily="body" fontSize="13px" color="neutral.700" mt="2px">
-        Land use: varies by year · Agriculture: fixed 2020 value
+        {t("analysis.flux.note.overTime")}
       </Text>
     </Box>
   );
@@ -119,6 +111,7 @@ export function NetFluxChartBody({
   fitYAxis,
   fullWidth,
 }: NetFluxChartBodyProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isNarrow, setIsNarrow] = useState(false);
 
@@ -146,7 +139,9 @@ export function NetFluxChartBody({
           yTicks={variant.yTicks}
           yDomain={variant.yDomain}
           yTickFormatter={formatTick}
-          yAxisLabel={Y_AXIS_LABEL}
+          yAxisLabel={t("analysis.flux.net.axis", {
+            unit: t("analysis.flux.unit"),
+          })}
           tooltipContent={NetFluxTooltip}
           xTickFormatter={
             isNarrow

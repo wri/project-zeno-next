@@ -15,7 +15,14 @@ export {
   type Locale,
 } from "./locale";
 export { catalogs, type Message, type MessageKey } from "./catalogs";
-export { createI18n, englishT, englishText, i18n, messageText } from "./i18n";
+export {
+  activeLocale,
+  createI18n,
+  englishT,
+  englishText,
+  i18n,
+  messageText,
+} from "./i18n";
 export { applyLocale, followPreferredLocale, rememberLocale } from "./browser";
 export { useLocale } from "./use-locale";
 export { useMessageText } from "./use-message-text";

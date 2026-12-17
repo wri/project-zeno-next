@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { paginateRows, resolveTableColumns } from "../TableWidget";
+import {
+  isYearColumn,
+  paginateRows,
+  resolveTableColumns,
+} from "../TableWidget";
 
 describe("resolveTableColumns", () => {
   const allHeaders = ["year", "id", "parent_id", "vegetation_emissions"];
@@ -65,4 +69,17 @@ describe("paginateRows", () => {
       needsPagination: false,
     });
   });
+});
+
+describe("isYearColumn", () => {
+  it.each(["year", "Year", "tree_cover_loss_year"])("is one: %s", (key) => {
+    expect(isYearColumn(key)).toBe(true);
+  });
+
+  it.each(["area_ha", "loss_ha_per_year", "yearly_loss_ha"])(
+    "is a magnitude, so keeps its separators: %s",
+    (key) => {
+      expect(isYearColumn(key)).toBe(false);
+    }
+  );
 });

@@ -142,7 +142,7 @@ describe("imageryLegendParams", () => {
       {
         label: "DATES",
         value: "Jun 12 – Jun 16, 2026",
-        maxValueWidth: "26ch",
+        maxValueWidth: "38ch",
       },
       { label: "CLOUD", value: "<50%" },
       { label: "AREA", value: "Paracas National Reserve" },
@@ -176,7 +176,7 @@ describe("imageryLegendParams", () => {
       {
         label: "DATES",
         value: "Jul 1 – Jul 31, 2026",
-        maxValueWidth: "26ch",
+        maxValueWidth: "38ch",
       },
       { label: "AREA", value: "Tabatinga, Amazonas, Brazil" },
     ]);

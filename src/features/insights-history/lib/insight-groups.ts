@@ -81,8 +81,7 @@ export function analysisResultToGroup(
     id: result.id,
     title: generateInsightTitle({
       datasetName,
-      locationName: areaName,
-      areaLabel: areaName,
+      location: areaName,
     }),
     source: datasetName,
     createdAt: result.createdAt,

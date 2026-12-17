@@ -25,15 +25,8 @@ import {
 import useOnboardingStore from "../../model/onboarding-store";
 import {
   analyseNudgeLabel,
-  ANALYSIS_CARD_LABEL,
   BOUNDARIES_TAB_LABEL,
   DATA_CATALOG_LABEL,
-  DOWNLOAD_ITEM_LABELS,
-  DOWNLOAD_LABEL,
-  INSIGHT_CAPTION_LABELS,
-  viewAnalysisNudgeLabel,
-  WHAT_WAS_ANALYZED_LABEL,
-  WIDGET_CONTROL_LABELS,
 } from "@/src/shared/config/ui-labels";
 import { PREVIEW_FEEDBACK_FORM } from "@/src/shared/config/preview-content";
 import { ENTITY_KINDS } from "@/src/shared/ui/entity-card";
@@ -87,7 +80,7 @@ import type { UiTour } from "../types";
 // UI labels come from the components that render them, so a rename reaches
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
 const TCL_NAME = TREE_COVER_LOSS_CARD.dataset_name;
-const VIEW_NUDGE = viewAnalysisNudgeLabel(TCL_NAME, "…");
+const VIEW_NUDGE_VALUES = { dataset: TCL_NAME, area: "…" };
 const GENERATE_NUDGE = analyseNudgeLabel(TCL_NAME, "…");
 
 /**
@@ -124,8 +117,8 @@ const TAKE_THE_TOUR_LATER = (
 /** What Show params lists, the same on the hand-run and the answer's chart. */
 const SHOW_PARAMS_TEXT = (
   <>
-    <b>{WHAT_WAS_ANALYZED_LABEL}</b> shows the area, dataset, years and, for
-    some datasets, the canopy threshold.
+    <UiLabel bold i18nKey="analysis.params.toggle" /> shows the area, dataset,
+    years and, for some datasets, the canopy threshold.
   </>
 );
 
@@ -262,26 +255,27 @@ function AiChartStepBody() {
       <p>Look at the label at the top of the chart:</p>
       <ul>
         <li>
-          <b>{INSIGHT_CAPTION_LABELS.aiAssisted}</b>: the{" "}
-          <UiLabel i18nKey="chat.header.title" /> made the chart from your
+          <UiLabel bold i18nKey="analysis.caption.aiAssisted" />
+          : the <UiLabel i18nKey="chat.header.title" /> made the chart from your
           question. AI can make mistakes.
         </li>
         <li>
-          <b>{INSIGHT_CAPTION_LABELS.source}</b>: the chart comes directly from
-          the source data, like the chart you made manually.
+          <UiLabel bold i18nKey="analysis.caption.source" />: the chart comes
+          directly from the source data, like the chart you made manually.
         </li>
       </ul>
       {showsWorking ? (
         <p>
           After the tour, click <InlineIcon icon={MicroscopeIcon} />{" "}
-          <b>{WIDGET_CONTROL_LABELS.showWorking}</b> to see how the chart was
-          made. {SHOW_PARAMS_TEXT}
+          <UiLabel bold i18nKey="analysis.widget.showWorking" /> to see how the
+          chart was made. {SHOW_PARAMS_TEXT}
         </p>
       ) : (
         <p>
           The <UiLabel i18nKey="chat.header.title" /> chose the data for your
           question. The chart comes directly from the source data, so its label
-          starts with <b>{INSIGHT_CAPTION_LABELS.source}</b>. {SHOW_PARAMS_TEXT}
+          starts with <UiLabel bold i18nKey="analysis.caption.source" />.{" "}
+          {SHOW_PARAMS_TEXT}
         </p>
       )}
       <Tip>{MORE_CHARTS_TIP}</Tip>
@@ -375,11 +369,9 @@ export function createFirstRunTour(): UiTour {
         body: (
           <p>
             Click <InlineIcon icon={StackSimpleIcon} />{" "}
-            <b>
-              <UiLabel i18nKey="chat.context.datasets" />
-            </b>{" "}
-            in the chat box. The <b>{DATA_CATALOG_LABEL}</b> lists all the
-            datasets you can show on the map.
+            <UiLabel bold i18nKey="chat.context.datasets" /> in the chat box.
+            The <b>{DATA_CATALOG_LABEL}</b> lists all the datasets you can show
+            on the map.
           </p>
         ),
         waitFor: isDataCatalogOpen,
@@ -434,12 +426,9 @@ export function createFirstRunTour(): UiTour {
           <>
             <p>
               <InlineIcon icon={PolygonIcon} />{" "}
-              <b>
-                <UiLabel i18nKey="chat.context.areas" />
-              </b>{" "}
-              in the chat box opens this panel. Type <b>Kenya</b> in the search
-              box at the top. Then click the toggle <ToggleIcon /> on the{" "}
-              <b>Kenya</b> row.
+              <UiLabel bold i18nKey="chat.context.areas" /> in the chat box
+              opens this panel. Type <b>Kenya</b> in the search box at the top.
+              Then click the toggle <ToggleIcon /> on the <b>Kenya</b> row.
             </p>
             <Tip>
               You can also click <b>{BOUNDARIES_TAB_LABEL}</b>, the blue button
@@ -473,7 +462,12 @@ export function createFirstRunTour(): UiTour {
               Your dataset and area now show as tags at the top of the chat box.
               The pink color on the map shows where tree cover was lost each
               year since {TREE_COVER_LOSS_CARD.defaultStartYear}. In the chat,
-              click <InlineIcon icon={ChartLineIcon} /> <b>{VIEW_NUDGE}</b>
+              click <InlineIcon icon={ChartLineIcon} />{" "}
+              <UiLabel
+                bold
+                i18nKey="analysis.nudge.view"
+                values={VIEW_NUDGE_VALUES}
+              />
             </p>
             <p>
               This button does not use any of your daily prompts: the questions
@@ -488,7 +482,7 @@ export function createFirstRunTour(): UiTour {
           </>
         ),
         waitFor: hasAcceptedViewAnalysis,
-        hint: `Click ${VIEW_NUDGE}`,
+        hint: `Click ${uiLabelText("analysis.nudge.view", VIEW_NUDGE_VALUES)}`,
         // No area (the search skipped): nothing is offered to analyse.
         skipIf: () => !hasSelectedArea(),
         skipNote: "There is no area on the map.",
@@ -516,24 +510,27 @@ export function createFirstRunTour(): UiTour {
         body: (
           <>
             <p>
-              The chart opens in the card marked <b>{ANALYSIS_CARD_LABEL}</b> on
-              the right. The label at the top of the chart starts with{" "}
-              <b>{INSIGHT_CAPTION_LABELS.source}</b>. This means that the chart
-              comes directly from the source data, with no AI.
+              The chart opens in the card marked{" "}
+              <UiLabel bold i18nKey="analysis.card.label" /> on the right. The
+              label at the top of the chart starts with{" "}
+              <UiLabel bold i18nKey="analysis.caption.source" />. This means
+              that the chart comes directly from the source data, with no AI.
             </p>
             <ul>
               <li>
                 <InlineIcon icon={ChartBarIcon} />{" "}
-                <b>{WIDGET_CONTROL_LABELS.chart}</b> and{" "}
+                <UiLabel bold i18nKey="analysis.widget.chart" /> and{" "}
                 <InlineIcon icon={TableIcon} />{" "}
-                <b>{WIDGET_CONTROL_LABELS.table}</b> change the view.{" "}
-                <b>{WIDGET_CONTROL_LABELS.fullScreen}</b> makes it bigger.
+                <UiLabel bold i18nKey="analysis.widget.table" /> change the
+                view. <UiLabel bold i18nKey="analysis.widget.fullScreen" />{" "}
+                makes it bigger.
               </li>
               <li>
-                <InlineIcon icon={DownloadSimpleIcon} /> <b>{DOWNLOAD_LABEL}</b>{" "}
-                gives you <b>{DOWNLOAD_ITEM_LABELS.csv}</b>, or{" "}
-                <b>{DOWNLOAD_ITEM_LABELS.image}</b> in{" "}
-                <b>{WIDGET_CONTROL_LABELS.chart}</b> view.
+                <InlineIcon icon={DownloadSimpleIcon} />{" "}
+                <UiLabel bold i18nKey="downloadMenu.label" /> gives you{" "}
+                <UiLabel bold i18nKey="downloadMenu.csv" />, or{" "}
+                <UiLabel bold i18nKey="downloadMenu.image" /> in{" "}
+                <UiLabel bold i18nKey="analysis.widget.chart" /> view.
               </li>
               <li>{SHOW_PARAMS_TEXT}</li>
             </ul>
@@ -623,7 +620,7 @@ export function createFirstRunTour(): UiTour {
                       <StackSimpleIcon /> Manually
                     </>
                   ),
-                  text: `${uiLabelText("chat.context.datasets")} → ${uiLabelText("chat.context.areas")} → ${viewAnalysisNudgeLabel("…", "…")}`,
+                  text: `${uiLabelText("chat.context.datasets")} → ${uiLabelText("chat.context.areas")} → ${uiLabelText("analysis.nudge.view", { dataset: "…", area: "…" })}`,
                 },
                 {
                   title: (

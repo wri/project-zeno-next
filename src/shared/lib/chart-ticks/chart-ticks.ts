@@ -1,3 +1,5 @@
+import { formatNumber } from "@/src/shared/lib/number-format";
+
 /**
  * Round-number axis ticks for the curated LGMS charts.
  *
@@ -49,11 +51,6 @@ export function niceTicks([min, max]: [number, number]): number[] {
  * sub-1 step leaves behind (`0.6000000000000001`) — reachable now that values
  * are scaled to megatonnes, where a small AOI can land under 1 Mt.
  */
-const tickLabel = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 2,
-  useGrouping: false,
-});
-
 export function formatTick(value: number): string {
-  return tickLabel.format(value);
+  return formatNumber(value, { maximumFractionDigits: 2, useGrouping: false });
 }

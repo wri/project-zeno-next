@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { saveUrl } from "@/src/shared/lib/download";
-import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { formatNumber } from "@/src/shared/lib/number-format";
 import {
   prepareAlertLocations,
   type AlertLocationsRequest,
@@ -34,7 +35,6 @@ export function useAlertLocationsDownload(): (
   request: AlertLocationsRequest
 ) => void {
   const { t } = useTranslation();
-  const locale = useLocale();
   const [inFlight] = useState(() => new Set<AbortController>());
   useEffect(
     () => () => inFlight.forEach((controller) => controller.abort()),
@@ -52,7 +52,7 @@ export function useAlertLocationsDownload(): (
         type: "success",
         title: t("dashboards.alertsList.locations.saved", {
           count: file.pointCount,
-          formatted: new Intl.NumberFormat(locale).format(file.pointCount),
+          formatted: formatNumber(file.pointCount),
         }),
         description: file.truncated
           ? t("dashboards.alertsList.locations.truncated")

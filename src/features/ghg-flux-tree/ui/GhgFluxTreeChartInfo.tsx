@@ -1,24 +1,18 @@
 import { Box, Text } from "@chakra-ui/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { InfoTitle, InfoTooltip } from "@/src/shared/ui/InfoTooltip";
 
 export function GhgFluxTreeChartInfo() {
+  const { t } = useTranslation();
   return (
     <InfoTooltip>
       <Box>
-        <InfoTitle>About this chart</InfoTitle>
-        <Text mb="8px">
-          This graph reports average annual emissions, removals, and net flux
-          from land use and agriculture between 2016 and 2024 for the specified
-          area. Net flux is the difference between gross emissions (positive)
-          and gross removals (negative).
-        </Text>
-        <Text mb="8px">
-          The graph is organized hierarchically, with land use and agriculture
-          as the primary components.
-        </Text>
+        <InfoTitle>{t("analysis.flux.info.title")}</InfoTitle>
+        <Text mb="8px">{t("analysis.flux.info.average")}</Text>
+        <Text mb="8px">{t("analysis.flux.info.average.levels")}</Text>
         <Text color="#8A8F98" fontSize="11px">
-          More information about each component can be found next to it.
+          {t("analysis.flux.info.average.more")}
         </Text>
       </Box>
     </InfoTooltip>

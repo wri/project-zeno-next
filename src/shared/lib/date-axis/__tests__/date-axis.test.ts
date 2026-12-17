@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import { fillMissingDays, isDailyAxis, pickDailyTicks } from "../date-axis";
+import { i18n } from "@/src/shared/lib/i18n";
+import {
+  dayTitle,
+  fillMissingDays,
+  isDailyAxis,
+  labelChars,
+  pickDailyTicks,
+} from "../date-axis";
 
 describe("isDailyAxis", () => {
   it("accepts YYYY-MM-DD days only", () => {
@@ -176,5 +183,34 @@ describe("pickDailyTicks", () => {
   it("falls back to the coarsest step that has a tick when nothing fits", () => {
     const r = pickDailyTicks("2026-09-11", "2026-09-25", 40, CHAR_PX);
     expect(r.ticks.length).toBeGreaterThan(0);
+  });
+});
+
+describe("in the language on show", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it.each([
+    ["en", "11 Sep 2026", "Jan 2026"],
+    ["fr", "11 sept. 2026", "janv. 2026"],
+    ["zh", "2026年9月11日", "2026年1月"],
+  ])("names the days and months in %s", async (locale, day, firstMonth) => {
+    await i18n.changeLanguage(locale);
+    expect(dayTitle("2026-09-11")).toBe(day);
+    const { ticks, labels } = pickDailyTicks(
+      "2026-01-01",
+      "2026-12-31",
+      500,
+      6
+    );
+    expect(labels.get(ticks[0])).toBe(firstMonth);
+  });
+
+  it("leaves text that is not a day alone", () => {
+    expect(dayTitle("value")).toBe("value");
+  });
+
+  it("counts an ideograph as two characters", () => {
+    expect(labelChars("Sep")).toBe(3);
+    expect(labelChars("9月")).toBe(3);
   });
 });

@@ -4,7 +4,7 @@ import type { Chart } from "@/src/entities/insight";
 import {
   collapseNetFluxSiblings,
   isNetFluxWidget,
-  netFluxWidgetDetailLabel,
+  netFluxWidgetDetailPillLabel,
 } from "@/src/features/net-flux";
 import { isFluxTreeWidget } from "@/src/features/ghg-flux-tree";
 import type { InsightWidget } from "@/src/entities/insight";
@@ -125,8 +125,8 @@ describe("LGMS analysis → insight workspace pager", () => {
   it("keeps the DETAIL labels distinct under the shared display title", () => {
     const { widgets } = pagerEntries();
     const rollUps = widgets.filter(isNetFluxWidget);
-    expect(rollUps.map(netFluxWidgetDetailLabel)).toEqual([
-      "Full detail",
+    expect(rollUps.map(netFluxWidgetDetailPillLabel)).toEqual([
+      "Full",
       "Category",
       "Summary",
     ]);

@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
+import { i18n } from "@/src/shared/lib/i18n";
 import {
   buildYearParam,
   formatDateRange,
@@ -61,5 +62,21 @@ describe("formatDateRange", () => {
 
   it("returns undefined when a bound is not an ISO date", () => {
     expect(formatDateRange("not-a-date", "2025-10-31")).toBeUndefined();
+  });
+});
+
+describe("formatDateRange in the language on show", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it.each([
+    ["fr", "1 mars – 31 oct. 2025", "28 déc. 2025 – 4 janv. 2026"],
+    ["zh", "2025/3/1 – 2025/10/31", "2025/12/28 – 2026/1/4"],
+  ])("writes the range as %s does", async (locale, oneYear, acrossYears) => {
+    await i18n.changeLanguage(locale);
+    // Intl sets thin spaces around the dash.
+    const range = (start: string, end: string) =>
+      formatDateRange(start, end)?.replace(/\s/g, " ");
+    expect(range("2025-03-01", "2025-10-31")).toBe(oneYear);
+    expect(range("2025-12-28", "2026-01-04")).toBe(acrossYears);
   });
 });

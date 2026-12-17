@@ -2,11 +2,12 @@
  * Shared date-range formatting for parameter chips. Both the insight workspace
  * (AnalysisParamsChips) and the map legend (LayerEntry) surface the same
  * "YEAR(S)" chip, and the legend and imagery legend share the "DATES" chip;
- * this keeps their parsing, labelling and chip shape identical. Labels are
- * worded in the language on show when the chip is built.
+ * this keeps their parsing, labelling and chip shape identical. Labels
+ * and dates are worded in the language on show when the chip is built.
  */
 import { format, isValid, parseISO } from "date-fns";
-import { i18n } from "@/src/shared/lib/i18n";
+import { formatDateSpan } from "@/src/shared/lib/format-date";
+import { activeLocale, i18n } from "@/src/shared/lib/i18n";
 import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
 
 const EN_DASH = "–";
@@ -64,16 +65,18 @@ export function buildDatesParam(value: string): ParamChipValue {
   return {
     label: i18n.t("paramChip.dates"),
     value,
-    // Wide enough for a cross-year range ("Dec 28, 2025 – Jan 4, 2026"); the
-    // default 15ch would hide the end date behind an ellipsis.
-    maxValueWidth: "26ch",
+    // Wide enough for a cross-year range in any language ("28 de dez. de 2025
+    // – 4 de jan. de 2026" is the longest); the default 15ch would hide the
+    // end date behind an ellipsis.
+    maxValueWidth: "38ch",
   };
 }
 
 /**
  * Compact date range for a DATES chip, e.g. "May 28 – Jun 3, 2026". The start
  * year is left out within one year, so the chip fits the dashboard legend's
- * 300px width. Undefined when a bound is not an ISO date.
+ * 300px width; other languages get their own form ("28 mai – 3 juin 2026").
+ * Undefined when a bound is not an ISO date.
  */
 export function formatDateRange(
   startIso: string,
@@ -82,6 +85,13 @@ export function formatDateRange(
   const start = parseISO(startIso);
   const end = parseISO(endIso);
   if (!isValid(start) || !isValid(end)) return undefined;
+  const locale = activeLocale();
+  if (locale !== "en") {
+    return formatDateSpan(start, end, locale, {
+      withYear: true,
+      order: "month-first",
+    });
+  }
   const startLabel =
     start.getFullYear() === end.getFullYear()
       ? format(start, "MMM d")

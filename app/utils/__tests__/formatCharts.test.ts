@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
+import { i18n } from "@/src/shared/lib/i18n";
 import formatChartData, {
   abbreviateYear,
   toAxisLabel,
@@ -74,6 +75,25 @@ describe("formatYAxisLabel", () => {
   it("formats negative magnitudes", () => {
     expect(formatYAxisLabel(-45_000)).toBe("-45K");
     expect(formatYAxisLabel(-2_500_000)).toBe("-2.5M");
+  });
+
+  describe("in the language on show", () => {
+    afterEach(() => i18n.changeLanguage("en"));
+
+    it.each([
+      ["fr", "1,5\u00a0k", "4,5\u00a0M", "1\u00a0M", "0,5"],
+      ["zh", "1500", "451万", "100万", "0.5"],
+    ])(
+      "compacts as %s does",
+      async (locale, thousands, millions, promoted, small) => {
+        await i18n.changeLanguage(locale);
+        expect(formatYAxisLabel(1500)).toBe(thousands);
+        expect(formatYAxisLabel(4_510_000)).toBe(millions);
+        expect(formatYAxisLabel(999_950)).toBe(promoted);
+        expect(formatYAxisLabel(0.5)).toBe(small);
+        expect(formatYAxisLabel(2023, "year")).toBe("2023");
+      }
+    );
   });
 });
 

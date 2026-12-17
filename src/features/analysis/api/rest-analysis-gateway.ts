@@ -106,14 +106,11 @@ export class RestAnalysisGateway implements AnalysisGateway {
         body: responseBody,
         selection,
       });
-      throw new AnalysisError(
-        "Unable to start the analysis. Please try again.",
-        {
-          status: response.status,
-          url: response.url,
-          method: "POST",
-        }
-      );
+      throw new AnalysisError("analysis.run.startFailed", {
+        status: response.status,
+        url: response.url,
+        method: "POST",
+      });
     }
 
     const body = (await response.json()) as { id: string };
@@ -138,14 +135,11 @@ export class RestAnalysisGateway implements AnalysisGateway {
         jobId,
         body: responseBody,
       });
-      throw new AnalysisError(
-        "Unable to check analysis progress. Please try again.",
-        {
-          status: response.status,
-          url: response.url,
-          method: "GET",
-        }
-      );
+      throw new AnalysisError("analysis.run.progressFailed", {
+        status: response.status,
+        url: response.url,
+        method: "GET",
+      });
     }
 
     const body = (await response.json()) as RawJobResponse;
@@ -198,14 +192,11 @@ export class RestAnalysisGateway implements AnalysisGateway {
         resourceUrl,
         body: responseBody,
       });
-      throw new AnalysisError(
-        "Unable to retrieve analysis results. Please try again.",
-        {
-          status: response.status,
-          url: response.url,
-          method: "GET",
-        }
-      );
+      throw new AnalysisError("analysis.run.resultFailed", {
+        status: response.status,
+        url: response.url,
+        method: "GET",
+      });
     }
 
     const body = (await response.json()) as RawInsightResponse;

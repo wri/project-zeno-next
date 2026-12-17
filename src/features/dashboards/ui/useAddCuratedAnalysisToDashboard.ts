@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
-import { generateInsightTitle } from "@/src/entities/insight";
+import { insightTitleMessage } from "@/src/entities/insight";
+import { messageText } from "@/src/shared/lib/i18n";
 import {
   DEFAULT_ANALYSIS_END_DATE,
   DEFAULT_ANALYSIS_START_DATE,
@@ -41,16 +42,17 @@ export function useCuratedSelection(
   );
 }
 
-/** The curated module title, "{Dataset} in {Area}". */
+/** The curated module title, "{Dataset} in {Area}", in the language on show. */
 export function curatedAnalysisTitle(
   spec: CuratedAnalysisSpec,
   area: CurrentDashboardArea
 ): string {
-  return generateInsightTitle({
-    datasetName: spec.datasetName,
-    locationName: area.name,
-    areaLabel: area.name,
-  });
+  return messageText(
+    insightTitleMessage({
+      datasetName: spec.datasetName,
+      location: area.name,
+    })
+  );
 }
 
 /**

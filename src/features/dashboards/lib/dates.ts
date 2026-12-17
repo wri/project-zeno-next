@@ -1,27 +1,9 @@
 import type { Locale, Message } from "@/src/shared/lib/i18n";
-import { formatDate, type DateParts } from "@/src/shared/lib/format-date";
-
-/** Largest first: the unit a span of time is told in, and its length. */
-const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 24 * 60 * 60 * 1000],
-  ["month", 30 * 24 * 60 * 60 * 1000],
-  ["day", 24 * 60 * 60 * 1000],
-  ["hour", 60 * 60 * 1000],
-  ["minute", 60 * 1000],
-  ["second", 1000],
-];
-
-/** "3 days ago", "il y a 4 mois", "yesterday": the largest whole unit, rounded. */
-function timeAgo(date: Date, locale: Locale): string {
-  const elapsed = date.getTime() - Date.now();
-  const [unit, ms] =
-    RELATIVE_UNITS.find(([, length]) => -elapsed >= length) ??
-    RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
-  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
-    Math.round(elapsed / ms),
-    unit
-  );
-}
+import {
+  formatDate,
+  formatTimeAgo,
+  type DateParts,
+} from "@/src/shared/lib/format-date";
 
 export function updatedLabel(isoDate: string, locale: Locale): Message {
   const date = new Date(isoDate);
@@ -30,7 +12,7 @@ export function updatedLabel(isoDate: string, locale: Locale): Message {
   }
   return {
     key: "dashboards.updated.relative",
-    values: { when: timeAgo(date, locale) },
+    values: { when: formatTimeAgo(date, locale) },
   };
 }
 

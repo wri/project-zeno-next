@@ -4,6 +4,7 @@ import CHART_COLOR_MAPPING, {
   DATASET_DIVERGENT_COLORS,
 } from "@/app/config/chartColorMappings";
 import type { ChartColorFields } from "@/src/entities/insight";
+import { formatNumber } from "@/src/shared/lib/number-format";
 
 interface InputData {
   [key: string]: unknown | unknown;
@@ -601,7 +602,8 @@ export const abbreviateYear = (value: string | number): string => {
   return str.length === 4 ? `'${str.slice(2)}` : str;
 };
 
-// Custom formatter for Y-axis (format large numbers)
+// Custom formatter for Y-axis: large numbers in the compact notation of the
+// language on show ("1.5K", "1,5 k", "1.5万")
 export const formatYAxisLabel = (value: number, key?: string) => {
   // Check if the axis key is 'year' to prevent special formatting
   if (key?.toString().toLowerCase() === "year") {
@@ -612,25 +614,18 @@ export const formatYAxisLabel = (value: number, key?: string) => {
     return "0";
   }
   if (Number(value)) {
-    if (Math.abs(value) < 1000) return value.toLocaleString();
-    // Pick the unit from the *rounded* magnitude so 999,950 → "1M", not "1000K"
-    const units: [number, string][] = [
-      [1e9, "B"],
-      [1e6, "M"],
-      [1e3, "K"],
-    ];
-    for (const [divisor, suffix] of units) {
-      const scaled = Math.round((value / divisor) * 10) / 10;
-      if (Math.abs(scaled) >= 1) {
-        return `${scaled.toFixed(1).replace(/\.0$/, "")}${suffix}`;
-      }
-    }
+    if (Math.abs(value) < 1000) return formatNumber(value);
+    return formatNumber(value, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
   }
   return value.toString();
 };
 
 /**
- * Full-precision locale formatting for tooltips: "1234567.891" → "1,234,567.89".
+ * Full precision for tooltips, in the language on show: "1234567.891" →
+ * "1,234,567.89".
  * Years and non-numeric values pass through unchanged.
  */
 export const formatTooltipValue = (value: unknown, key?: string): string => {
@@ -639,5 +634,5 @@ export const formatTooltipValue = (value: unknown, key?: string): string => {
   if (!Number.isFinite(num) || value === "" || value === null) {
     return String(value);
   }
-  return num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return formatNumber(num, { maximumFractionDigits: 2 });
 };

@@ -1,8 +1,8 @@
-import {
-  NET_FLUX_TOTAL_LABEL,
-  type FluxTooltipModel,
-  type FluxTooltipRow,
+import type {
+  FluxTooltipModel,
+  FluxTooltipRow,
 } from "@/src/shared/lib/flux-tooltip";
+import { i18n } from "@/src/shared/lib/i18n";
 
 import type { FluxMeasure, FluxRow } from "./hierarchy";
 import { EMISSIONS_COLOR, REMOVALS_COLOR } from "./palette";
@@ -26,7 +26,7 @@ export function fluxTreeTooltipModel(
     if (avgEmissions != null) {
       rows.push({
         key: "emissions",
-        label: "Emissions",
+        label: i18n.t("analysis.flux.emissions"),
         value: avgEmissions,
         color: EMISSIONS_COLOR,
       });
@@ -34,7 +34,7 @@ export function fluxTreeTooltipModel(
     if (avgRemovals != null) {
       rows.push({
         key: "removals",
-        label: "Removals",
+        label: i18n.t("analysis.flux.removals"),
         value: avgRemovals,
         color: REMOVALS_COLOR,
       });
@@ -44,6 +44,8 @@ export function fluxTreeTooltipModel(
   return {
     rows,
     total:
-      row.net == null ? null : { label: NET_FLUX_TOTAL_LABEL, value: row.net },
+      row.net == null
+        ? null
+        : { label: i18n.t("analysis.flux.net"), value: row.net },
   };
 }

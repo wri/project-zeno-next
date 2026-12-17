@@ -1,6 +1,11 @@
 "use client";
 
-import { i18n, useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
+import {
+  i18n,
+  useTranslation,
+  type Message,
+  type MessageKey,
+} from "@/src/shared/lib/i18n";
 
 /*
  * The name of a control whose component renders an i18n message. The tour
@@ -10,12 +15,24 @@ import { i18n, useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
  */
 
 /** For copy in JSX. A hook, so the name changes when the locale does. */
-export function UiLabel({ i18nKey }: { i18nKey: MessageKey }) {
+export function UiLabel({
+  i18nKey,
+  values,
+  bold = false,
+}: {
+  i18nKey: MessageKey;
+  values?: Message["values"];
+  bold?: boolean;
+}) {
   const { t } = useTranslation();
-  return <>{t(i18nKey)}</>;
+  const label = t(i18nKey, values);
+  return bold ? <b>{label}</b> : <>{label}</>;
 }
 
 /** For copy that must be a string (status lines, hints): the locale now. */
-export function uiLabelText(i18nKey: MessageKey): string {
-  return i18n.t(i18nKey);
+export function uiLabelText(
+  i18nKey: MessageKey,
+  values?: Message["values"]
+): string {
+  return i18n.t(i18nKey, values);
 }

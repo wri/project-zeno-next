@@ -45,6 +45,19 @@ export function formatDate(
   return intlFormat(locale, parts).format(date);
 }
 
+/** A month on a chart axis: "Dec 2025" or "Dec", "déc. 2025", "2025年12月". */
+export function formatMonth(
+  date: Date,
+  { year }: { year: boolean },
+  locale: Locale
+): string {
+  if (locale === "en") return format(date, year ? "MMM yyyy" : "MMM");
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    ...(year ? { year: "numeric" } : {}),
+  }).format(date);
+}
+
 /**
  * A span of days, writing each part once where the two ends share it and a
  * single date when they are the same day. English keeps the designed forms
@@ -73,4 +86,26 @@ export function formatDateSpan(
       ? format(start, "d")
       : format(start, englishPattern({ ...parts, year: false }));
   return `${startText} – ${endText}`;
+}
+
+/** Largest first: the unit a span of time is told in, and its length. */
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 60 * 60 * 1000],
+  ["month", 30 * 24 * 60 * 60 * 1000],
+  ["day", 24 * 60 * 60 * 1000],
+  ["hour", 60 * 60 * 1000],
+  ["minute", 60 * 1000],
+  ["second", 1000],
+];
+
+/** "3 days ago", "il y a 4 mois", "yesterday": the largest whole unit, rounded. */
+export function formatTimeAgo(date: Date, locale: Locale): string {
+  const elapsed = date.getTime() - Date.now();
+  const [unit, ms] =
+    RELATIVE_UNITS.find(([, length]) => -elapsed >= length) ??
+    RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+    Math.round(elapsed / ms),
+    unit
+  );
 }

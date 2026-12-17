@@ -13,11 +13,14 @@ import {
 } from "recharts";
 
 import { formatTick, niceTicks } from "@/src/shared/lib/chart-ticks";
-import { signed } from "@/src/shared/lib/number-format";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { lgmsClassShortLabel } from "@/src/shared/lib/lgms-classes";
+import { formatSigned } from "@/src/shared/lib/number-format";
 import { FLUX_TOOLTIP_WIDTH, FluxTooltip } from "@/src/shared/ui/FluxTooltip";
 import { LgmsClassInfo } from "@/src/shared/ui/LgmsClassInfo";
 
 import {
+  nodeLabel,
   singleSidedLabel,
   type FluxMeasure,
   type FluxRow,
@@ -40,10 +43,6 @@ import {
   ROW_HEIGHT,
   TREE_COLUMN_MAX_WIDTH,
 } from "./tree-chart-constants";
-
-const TREE_LABEL_ABBREVS: Readonly<Record<string, string>> = {
-  trees_remaining_trees: "Trees rem. trees",
-};
 
 interface PlotRow {
   id: string;
@@ -127,12 +126,14 @@ function TreeLabel({
   row: FluxRow;
   onToggle: (nodeId: string) => void;
 }) {
+  const { t } = useTranslation();
   const isRoot = row.depth === 0;
   const Caret = row.expanded ? CaretDownIcon : CaretRightIcon;
   // The root is always open in the design — it carries an info icon, not a
   // caret — so only descendants get a disclosure control.
   const showCaret = row.hasChildren && !isRoot;
-  const displayLabel = TREE_LABEL_ABBREVS[row.node.id] ?? row.node.label;
+  const name = nodeLabel(row.node);
+  const displayLabel = lgmsClassShortLabel(row.node.id, name);
 
   return (
     <Flex
@@ -157,7 +158,11 @@ function TreeLabel({
           _hover={{ color: "#172B7A" }}
           onClick={() => onToggle(row.node.id)}
           aria-expanded={row.expanded}
-          aria-label={`${row.expanded ? "Collapse" : "Expand"} ${row.node.label}`}
+          aria-label={
+            row.expanded
+              ? t("analysis.flux.collapse", { name })
+              : t("analysis.flux.expand", { name })
+          }
         >
           <Caret size={12} weight="fill" />
         </IconButton>
@@ -172,13 +177,13 @@ function TreeLabel({
         fontWeight={isRoot || row.hasChildren ? "medium" : "normal"}
         color={isRoot ? "#172B7A" : "#282D33"}
         lineHeight="1.25"
-        title={row.node.label}
+        title={name}
       >
         {displayLabel}
       </Text>
       <LgmsClassInfo
         classId={row.node.id}
-        label={row.node.label}
+        label={name}
         size={NODE_INFO_ICON_SIZE}
       />
     </Flex>
@@ -205,7 +210,7 @@ function ValueCell({ row }: { row: FluxRow }) {
         color={isRoot ? "#172B7A" : "#282D33"}
         css={{ fontVariantNumeric: "tabular-nums" }}
       >
-        {row.net == null ? "—" : signed.format(row.net)}
+        {row.net == null ? "—" : formatSigned(row.net)}
       </Text>
     </Flex>
   );
@@ -254,7 +259,7 @@ export function TreeTooltipContent({
       zIndex={1}
       pointerEvents="none"
     >
-      <FluxTooltip title={row.node.label} rows={lines} total={total} />
+      <FluxTooltip title={nodeLabel(row.node)} rows={lines} total={total} />
     </Box>
   );
 }
@@ -281,6 +286,7 @@ export function GhgFluxTreeChart({
   measure,
   onToggle,
 }: GhgFluxTreeChartProps) {
+  const { t } = useTranslation();
   const plotRows: PlotRow[] = rows.map((row) => ({
     id: row.node.id,
     avgEmissions: row.node.avgEmissions,
@@ -433,7 +439,7 @@ export function GhgFluxTreeChart({
                 color="#9AA0AB"
                 pointerEvents="none"
               >
-                n/a
+                {t("analysis.flux.notApplicable")}
               </Text>
             );
           })}
@@ -453,7 +459,7 @@ export function GhgFluxTreeChart({
             color="#9AA0AB"
             whiteSpace="nowrap"
           >
-            Mt CO₂e/yr
+            {t("analysis.flux.unit")}
           </Text>
         </Flex>
         {rows.map((row) => (

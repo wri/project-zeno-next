@@ -19,7 +19,7 @@ const baseGroup: ImageryLegendGroup = {
   subtitle: "Sentinel-2 · True color",
   opacity: 100,
   params: [
-    { label: "DATES", value: "Jun 12 – Jun 16, 2026", maxValueWidth: "26ch" },
+    { label: "DATES", value: "Jun 12 – Jun 16, 2026", maxValueWidth: "38ch" },
     { label: "CLOUD", value: "<50%" },
     { label: "AREA", value: "Paracas National Reserve" },
   ],

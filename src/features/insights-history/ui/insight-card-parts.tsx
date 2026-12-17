@@ -11,7 +11,6 @@ import { CATALOG_CARD_WIDTH_PX } from "@/src/shared/lib/exploration-layout/explo
 import InsightCaption from "@/app/components/InsightCaption";
 import InsightChartPills from "@/app/components/InsightChartPills";
 import WidgetMessage from "@/app/components/WidgetMessage";
-import { INPUTS_NOT_RECORDED } from "@/app/components/widgets/AnalysisParameters";
 import { describeCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
 import { yearParam } from "@/src/shared/lib/format-year-range/format-year-range";
 import {
@@ -19,6 +18,7 @@ import {
   netFluxRollups,
   useNetFluxDetail,
 } from "@/src/features/net-flux";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
 import type {
@@ -71,6 +71,7 @@ export function AnalyzedInputsPanel({
   /** The stored insight's timestamp; "" when unknown (the Run row is left out). */
   createdAt: string;
 }) {
+  const { t } = useTranslation();
   const run = formatGeneratedAt(createdAt);
   const rows: [term: string, values: string[]][] = [];
   if (inputs.recorded) {
@@ -119,7 +120,9 @@ export function AnalyzedInputsPanel({
         WHAT WAS ANALYZED
       </Text>
       {!inputs.recorded && (
-        <Text mb={shown.length > 0 ? "8px" : 0}>{INPUTS_NOT_RECORDED}</Text>
+        <Text mb={shown.length > 0 ? "8px" : 0}>
+          {t("analysis.params.notRecorded")}
+        </Text>
       )}
       {shown.length > 0 && (
         <Box

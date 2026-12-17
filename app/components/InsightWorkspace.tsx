@@ -18,7 +18,7 @@ import {
   ChartLineIcon,
 } from "@phosphor-icons/react";
 import useInsightStore from "@/app/store/insightStore";
-import { orderInsightsForPager } from "@/src/entities/insight";
+import { insightTitle, orderInsightsForPager } from "@/src/entities/insight";
 import useChatStore from "@/app/store/chatStore";
 import WidgetMessage from "./WidgetMessage";
 import {
@@ -42,7 +42,7 @@ import {
 } from "@/src/features/ghg-flux-tree";
 import InsightChartPills, { hasChartPills } from "./InsightChartPills";
 import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
-import { ANALYSIS_CARD_LABEL } from "@/src/shared/config/ui-labels";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * Placeholder shown while the very first analysis is generating (no chart in
@@ -99,6 +99,7 @@ function WorkspaceSkeleton() {
 }
 
 export default function InsightWorkspace() {
+  const { t } = useTranslation();
   const allInsights = useInsightStore((state) => state.insights);
   const netFluxDetail = useNetFluxDetailSelection();
   // Two passes to get the pager list. First: the three LGMS time-series
@@ -165,6 +166,7 @@ export default function InsightWorkspace() {
 
   // `insights` is already in pager order, so index 0 is the lead entry.
   const widget = insights[currentIndex];
+  const title = insightTitle(widget);
   const isNetFlux = isNetFluxWidget(widget);
   const isFluxTree = isFluxTreeWidget(widget);
   const inputs = widget.analysisInputs;
@@ -251,7 +253,7 @@ export default function InsightWorkspace() {
             color="fg.muted"
             whiteSpace="nowrap"
           >
-            {ANALYSIS_CARD_LABEL}
+            {t("analysis.card.label")}
           </Text>
         </Flex>
         <Flex align="center" gap="8px" flexShrink={0}>
@@ -274,7 +276,7 @@ export default function InsightWorkspace() {
                 color="fg.muted"
                 whiteSpace="nowrap"
               >
-                INSIGHTS LOADING
+                {t("analysis.workspace.loading")}
               </Text>
             </Flex>
           )}
@@ -285,7 +287,11 @@ export default function InsightWorkspace() {
             minW="16px"
             w="16px"
             color="#656E7B"
-            aria-label={isCollapsed ? "Expand insight" : "Collapse insight"}
+            aria-label={
+              isCollapsed
+                ? t("analysis.workspace.expand")
+                : t("analysis.workspace.collapse")
+            }
             flexShrink={0}
             onClick={() => setWorkspaceCollapsed(!isCollapsed)}
           >
@@ -321,10 +327,10 @@ export default function InsightWorkspace() {
                   color="primary.fg"
                   minW={0}
                   truncate
-                  title={widget.title}
+                  title={title}
                   mb={0}
                 >
-                  {widget.title}
+                  {title}
                 </Heading>
                 {isNetFlux && <NetFluxChartInfo />}
                 {isFluxTree && <GhgFluxTreeChartInfo />}
@@ -372,13 +378,16 @@ export default function InsightWorkspace() {
               justify="space-between"
               align="center"
             >
-              <Tooltip content="Previous insight (←)" openDelay={400}>
+              <Tooltip
+                content={`${t("analysis.workspace.previous")} (←)`}
+                openDelay={400}
+              >
                 <IconButton
                   size="xs"
                   variant="ghost"
                   border="1px solid"
                   borderColor="border.emphasized"
-                  aria-label="Previous insight"
+                  aria-label={t("analysis.workspace.previous")}
                   disabled={!canGoPrev}
                   onClick={() => setCurrentIndex((i) => i - 1)}
                 >
@@ -391,15 +400,21 @@ export default function InsightWorkspace() {
                 aria-live="polite"
                 css={{ fontVariantNumeric: "tabular-nums" }}
               >
-                {currentIndex + 1} of {total} available analyses
+                {t("analysis.workspace.counter", {
+                  index: currentIndex + 1,
+                  total,
+                })}
               </Text>
-              <Tooltip content="Next insight (→)" openDelay={400}>
+              <Tooltip
+                content={`${t("analysis.workspace.next")} (→)`}
+                openDelay={400}
+              >
                 <IconButton
                   size="xs"
                   variant="ghost"
                   border="1px solid"
                   borderColor="border.emphasized"
-                  aria-label="Next insight"
+                  aria-label={t("analysis.workspace.next")}
                   disabled={!canGoNext}
                   onClick={() => setCurrentIndex((i) => i + 1)}
                 >

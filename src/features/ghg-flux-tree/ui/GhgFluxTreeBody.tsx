@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 
 import type { InsightWidget } from "@/src/entities/insight";
-import { signed } from "@/src/shared/lib/number-format";
-import { FLUX_UNITS } from "@/src/shared/lib/units";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { formatSigned } from "@/src/shared/lib/number-format";
 import { Swatch } from "@/src/shared/ui/Swatch";
 
 import {
@@ -36,15 +36,22 @@ function LegendEntry({ color, label }: { color: string; label: string }) {
 
 /** Emissions/removals key, plus the net marker when the gross view shows one. */
 function TreeLegend({ measure }: { measure: FluxMeasure }) {
+  const { t } = useTranslation();
   return (
     <Flex bg={LEGEND_BG} rounded="4px" p="10px" gap="20px" wrap="wrap" w="full">
-      <LegendEntry color={REMOVALS_COLOR} label="Sink/gross removals (−)" />
-      <LegendEntry color={EMISSIONS_COLOR} label="Source/gross emissions (+)" />
+      <LegendEntry
+        color={REMOVALS_COLOR}
+        label={t("analysis.flux.legend.removals")}
+      />
+      <LegendEntry
+        color={EMISSIONS_COLOR}
+        label={t("analysis.flux.legend.emissions")}
+      />
       {measure === "gross" && (
         <Flex align="center" gap="6px">
           <Box w="3px" h="12px" bg={NET_TICK_COLOR} flexShrink={0} />
           <Text fontFamily="body" fontSize="11px" color="#3A4048">
-            Net
+            {t("analysis.flux.measure.net")}
           </Text>
         </Flex>
       )}
@@ -59,6 +66,7 @@ function TreeLegend({ measure }: { measure: FluxMeasure }) {
  * vertical bars and a fixed height.
  */
 export function GhgFluxTreeBody({ widget }: { widget: InsightWidget }) {
+  const { t } = useTranslation();
   // `parseFluxNodes` builds a fresh array every call; memoize on the source
   // data so `useTreeView`'s expansion-seeding effect (keyed on this array's
   // identity) doesn't refire on every unrelated re-render.
@@ -81,7 +89,7 @@ export function GhgFluxTreeBody({ widget }: { widget: InsightWidget }) {
         p={4}
       >
         <Text fontSize="sm" color="fg.muted">
-          No hierarchy data available for this chart.
+          {t("analysis.flux.noHierarchy")}
         </Text>
       </Flex>
     );
@@ -97,16 +105,16 @@ export function GhgFluxTreeBody({ widget }: { widget: InsightWidget }) {
           fontSize="15px"
           lineHeight="normal"
         >
-          Net land flux:{" "}
+          {t("analysis.flux.net.headline")}{" "}
           <Text as="span" color={headlineColor}>
-            {rootNet == null ? "—" : signed.format(rootNet)}
+            {rootNet == null ? "—" : formatSigned(rootNet)}
           </Text>{" "}
           <Text as="span" fontSize="14px" color="#565E7B">
-            {FLUX_UNITS}
+            {t("analysis.flux.unit")}
           </Text>
         </Text>
         <Text fontFamily="body" fontSize="13px" color="neutral.700" mt="2px">
-          Land use: 2016–24 annual average · Agriculture: fixed 2020 value
+          {t("analysis.flux.note.average")}
         </Text>
       </Box>
 

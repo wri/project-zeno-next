@@ -84,10 +84,11 @@ export function InfoDefinition({
   term: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <Text _notLast={{ mb: "8px" }}>
       <Text as="span" fontWeight="bold">
-        {term}:
+        {t("infoTooltip.term", { label: term })}
       </Text>{" "}
       {children}
     </Text>

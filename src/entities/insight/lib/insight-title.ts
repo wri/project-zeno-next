@@ -1,17 +1,28 @@
-export interface InsightTitleInput {
+import { englishText, messageText, type Message } from "@/src/shared/lib/i18n";
+
+import type { InsightWidget } from "../model/insight-widget";
+
+interface InsightTitleInput {
   datasetName: string;
-  /** Resolved geographic name for the analysis, e.g. "Para". May be missing. */
-  locationName?: string;
-  /** The area's own label — always present, used when locationName isn't. */
-  areaLabel: string;
+  /** The analysed area's name, e.g. "Para". */
+  location: string;
 }
 
-/** Generates a curated insight's title as "{dataset} in {location}". */
-export function generateInsightTitle({
+/** A curated insight's title, "{dataset} in {location}", still to be worded. */
+export const insightTitleMessage = ({
   datasetName,
-  locationName,
-  areaLabel,
-}: InsightTitleInput): string {
-  const location = locationName?.trim() ? locationName : areaLabel;
-  return `${datasetName} in ${location}`;
-}
+  location,
+}: InsightTitleInput): Message => ({
+  key: "analysis.title.datasetInLocation",
+  values: { dataset: datasetName, location },
+});
+
+/** `insightTitleMessage` in English. */
+export const generateInsightTitle = (input: InsightTitleInput): string =>
+  englishText(insightTitleMessage(input));
+
+/** The title to show for a widget, in the language on show where it has one. */
+export const insightTitle = (
+  widget: Pick<InsightWidget, "title" | "titleMessage">
+): string =>
+  widget.titleMessage ? messageText(widget.titleMessage) : widget.title;

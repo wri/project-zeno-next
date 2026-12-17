@@ -2,8 +2,9 @@ import { Box, Flex } from "@chakra-ui/react";
 
 import useInsightStore from "@/app/store/insightStore";
 import type { InsightWidget } from "@/src/entities/insight";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { InfoDefinition, InfoTitle } from "@/src/shared/ui/InfoTooltip";
-import { MeasureInfo } from "@/src/shared/ui/MeasureInfo";
+import { MEASURE_LABEL, MeasureInfo } from "@/src/shared/ui/MeasureInfo";
 import { Pill } from "@/src/shared/ui/Pill";
 
 import { useNetFluxDetail, useNetFluxView } from "./use-net-flux-view";
@@ -15,30 +16,24 @@ import {
 import { netFluxViewKey } from "../model/net-flux-view-store";
 import { type NetFluxMeasure } from "../model/net-flux-variants";
 
-const MEASURE_LABEL: Record<NetFluxMeasure, string> = {
-  gross: "Gross",
-  net: "Net",
-};
 const MEASURE_OPTIONS: NetFluxMeasure[] = ["gross", "net"];
 
 /** What the DETAIL pill selects by: the sibling's id, or its title for one rehydrated without an id. */
 const detailValue = (w: InsightWidget) => w.id ?? w.title;
 
 function DetailInfo() {
+  const { t } = useTranslation();
   return (
     <Box>
-      <InfoTitle>Detail</InfoTitle>
-      <InfoDefinition term="Summary (low detail)">
-        Vegetation and soil are combined into land use. Cropland management and
-        livestock are combined into agriculture.
+      <InfoTitle>{t("analysis.flux.detail.info.title")}</InfoTitle>
+      <InfoDefinition term={t("analysis.flux.detail.info.summary")}>
+        {t("analysis.flux.detail.info.summary.text")}
       </InfoDefinition>
-      <InfoDefinition term="Categories (medium detail)">
-        Vegetation and soil are separate. Cropland management and livestock are
-        separate.
+      <InfoDefinition term={t("analysis.flux.detail.info.category")}>
+        {t("analysis.flux.detail.info.category.text")}
       </InfoDefinition>
-      <InfoDefinition term="Full (high detail)">
-        Vegetation and soil fluxes are separated into components. Cropland
-        management and livestock are separate.
+      <InfoDefinition term={t("analysis.flux.detail.info.full")}>
+        {t("analysis.flux.detail.info.full.text")}
       </InfoDefinition>
     </Box>
   );
@@ -80,6 +75,7 @@ export function NetFluxToolbar({
    */
   print?: boolean;
 }) {
+  const { t } = useTranslation();
   const insights = useInsightStore((s) => s.insights);
   const siblings = siblingsProp ?? netFluxSiblings(insights, widget);
   const groupKey = groupKeyProp ?? netFluxGroupKey(widget);
@@ -92,7 +88,7 @@ export function NetFluxToolbar({
       <Flex gap="8px" wrap="wrap">
         {siblings.length > 1 && (
           <Pill
-            label="DETAIL"
+            label={t("analysis.flux.detail")}
             value={detailValue(print ? widget : (selected ?? widget))}
             options={(print ? [widget] : siblings).map((w) => ({
               value: detailValue(w),
@@ -104,11 +100,11 @@ export function NetFluxToolbar({
           />
         )}
         <Pill
-          label="MEASURE"
+          label={t("analysis.flux.measure")}
           value={measure}
           options={MEASURE_OPTIONS.map((value) => ({
             value,
-            label: MEASURE_LABEL[value],
+            label: t(MEASURE_LABEL[value]),
           }))}
           onSelect={setMeasure}
           minW="160px"

@@ -20,7 +20,6 @@ import {
   ChartBarIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react";
-import { InsightWidget } from "@/src/entities/insight";
 import { DatasetInfo } from "@/src/entities/dataset";
 import InsightCaption from "./InsightCaption";
 import InsightChartPills from "./InsightChartPills";
@@ -46,11 +45,16 @@ import {
 import { WidgetIcons } from "../utils/widgetIcons";
 import { AddToDashboardToggle } from "@/src/features/dashboards";
 import {
+  curatedTableHeader,
+  insightTitle,
   isCuratedWidget,
   showsWorking,
   soleDataset,
+  withCuratedLabels,
+  type InsightWidget,
+  type TableRow,
 } from "@/src/entities/insight";
-import { WIDGET_CONTROL_LABELS } from "@/src/shared/config/ui-labels";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
 import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
@@ -157,6 +161,8 @@ export default function WidgetMessage({
   fullWidth,
   print = false,
 }: WidgetMessageProps) {
+  const { t } = useTranslation();
+  const title = insightTitle(widget);
   const [showAsTable, setShowAsTable] = useState(false);
   const [fitYAxis, setFitYAxis] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
@@ -178,8 +184,11 @@ export default function WidgetMessage({
   // Memoize the spread operation to preserve object identity, so formatChartData's
   // stable-data assumption holds and recharts doesn't re-render on every parent render.
   const displayWidget: InsightWidget = useMemo(
-    () => (netFluxVariant ? { ...widget, ...netFluxVariant } : widget),
-    [widget, netFluxVariant]
+    () =>
+      netFluxVariant
+        ? { ...widget, ...netFluxVariant }
+        : withCuratedLabels(widget, t),
+    [widget, netFluxVariant, t]
   );
 
   if (widget.type === "dataset-card") {
@@ -202,9 +211,8 @@ export default function WidgetMessage({
     } catch (error) {
       console.error("Chart image export failed:", error);
       toaster.create({
-        title: "Image export failed",
-        description:
-          "The chart couldn't be saved as an image. You can still download the data as CSV.",
+        title: t("analysis.widget.imageFailed.title"),
+        description: t("analysis.widget.imageFailed.description"),
         type: "error",
         duration: 4000,
       });
@@ -216,10 +224,11 @@ export default function WidgetMessage({
   const handleDownloadCsv = () => {
     // The chart's own data is scaled to Mt for display; the download must
     // always report the backend's raw Mg values, so net-flux widgets read
-    // their own unscaled rows rather than `displayWidget.data`.
+    // their own unscaled rows. Any other chart's rows go as the backend sent
+    // them, not with the names `displayWidget` shows.
     const data = isNetFlux
       ? netFluxCsvRows(widget, netFluxView.measure)
-      : displayWidget.data;
+      : widget.data;
     if (!Array.isArray(data) || data.length === 0) return;
     const rows = data as Record<string, unknown>[];
     const rowKeys = Object.keys(rows[0]);
@@ -239,8 +248,10 @@ export default function WidgetMessage({
     const method = exportToAI(displayWidget, provider);
     if (method === "clipboard") {
       toaster.create({
-        title: "Prompt copied to clipboard",
-        description: `Paste it into ${AI_PROVIDERS[provider].label} to continue your analysis.`,
+        title: t("analysis.widget.promptCopied.title"),
+        description: t("analysis.widget.promptCopied.description", {
+          provider: AI_PROVIDERS[provider].label,
+        }),
         type: "info",
         duration: 5000,
       });
@@ -262,17 +273,19 @@ export default function WidgetMessage({
   // This chart renders its own tree + plot + legend composition rather than
   // going through ChartWidget, whose axis block assumes vertical bars.
   const isFluxTree = isFluxTreeWidget(widget);
-  // Per-chart-type table display config — every other chart type keeps
-  // TableWidget's fully generic default (no props).
+  const isCurated = isCuratedWidget(widget);
+  // Per-chart-type table display config. Other curated charts only name their
+  // columns; an AI-assisted one keeps TableWidget's fully generic default.
   const tableProps = netFluxVariant
     ? netFluxTableProps(netFluxVariant, widget.xAxis, netFluxView.measure)
     : isFluxTree
       ? fluxTreeTableProps()
-      : undefined;
+      : isCurated
+        ? { columnLabel: curatedTableHeader(displayWidget.seriesFields) }
+        : undefined;
   const hasData =
     Array.isArray(displayWidget.data) && displayWidget.data.length > 0;
   const showDisclaimer = (isChartType || widget.type === "table") && hasData;
-  const isCurated = isCuratedWidget(widget);
   const supportsAxisFit = AXIS_FIT_TYPES.has(widget.type);
   return (
     <Box
@@ -300,9 +313,9 @@ export default function WidgetMessage({
             m={0}
             minW={0}
             truncate
-            title={widget.title}
+            title={title}
           >
-            {widget.title}
+            {title}
           </Heading>
           {isNetFlux && <NetFluxChartInfo />}
           {isFluxTree && <GhgFluxTreeChartInfo />}
@@ -333,7 +346,7 @@ export default function WidgetMessage({
                 rounded="md"
                 overflow="hidden"
                 role="group"
-                aria-label="Visualization format"
+                aria-label={t("analysis.widget.format")}
               >
                 <Button
                   size="xs"
@@ -346,7 +359,7 @@ export default function WidgetMessage({
                   aria-pressed={!showAsTable}
                 >
                   <ChartBarIcon size={14} />
-                  {WIDGET_CONTROL_LABELS.chart}
+                  {t("analysis.widget.chart")}
                 </Button>
                 <Button
                   size="xs"
@@ -359,7 +372,7 @@ export default function WidgetMessage({
                   aria-pressed={showAsTable}
                 >
                   <TableIcon size={14} />
-                  {WIDGET_CONTROL_LABELS.table}
+                  {t("analysis.widget.table")}
                 </Button>
               </Flex>
             )}
@@ -375,10 +388,10 @@ export default function WidgetMessage({
                 rounded="sm"
                 color={fitYAxis ? undefined : "neutral.500"}
                 aria-pressed={fitYAxis}
-                title="Rescale the y-axis to the data range instead of starting at zero"
+                title={t("analysis.widget.fitYAxis.tooltip")}
               >
                 <AxisBreakIcon />
-                Fit y-axis
+                {t("analysis.widget.fitYAxis")}
               </Button>
             )}
             {/* Show full-screen */}
@@ -392,13 +405,13 @@ export default function WidgetMessage({
                 color="neutral.500"
               >
                 <ArrowsOutIcon size={14} />
-                {WIDGET_CONTROL_LABELS.fullScreen}
+                {t("analysis.widget.fullScreen")}
               </Button>
             )}
           </Flex>
         )}
         {isChartType && !showAsTable && (
-          <WidgetErrorBoundary fallbackTitle="Unable to render chart">
+          <WidgetErrorBoundary fallbackTitle={t("analysis.error.chart")}>
             <Box ref={chartRef}>
               <ChartBody
                 netFluxVariant={netFluxVariant}
@@ -411,16 +424,11 @@ export default function WidgetMessage({
           </WidgetErrorBoundary>
         )}
         {isChartType && showAsTable && Array.isArray(displayWidget.data) && (
-          <WidgetErrorBoundary fallbackTitle="Unable to render table">
+          <WidgetErrorBoundary fallbackTitle={t("analysis.error.table")}>
             <ScrollableTableWrapper>
               <TableWidget
-                data={
-                  displayWidget.data as Record<
-                    string,
-                    string | number | boolean
-                  >[]
-                }
-                caption={widget.title}
+                data={displayWidget.data as TableRow[]}
+                caption={title}
                 {...tableProps}
               />
             </ScrollableTableWrapper>
@@ -428,24 +436,22 @@ export default function WidgetMessage({
         )}
 
         {widget.type === "table" && (
-          <WidgetErrorBoundary fallbackTitle="Unable to render table">
+          <WidgetErrorBoundary fallbackTitle={t("analysis.error.table")}>
             {print ? (
               // Paper cannot scroll: every row, headers wrapping to fit.
               <TableWidget
-                data={
-                  widget.data as Record<string, string | number | boolean>[]
-                }
-                caption={widget.title}
+                data={widget.data as TableRow[]}
+                caption={title}
+                {...tableProps}
                 pageSize={Infinity}
                 wrap
               />
             ) : (
               <ScrollableTableWrapper>
                 <TableWidget
-                  data={
-                    widget.data as Record<string, string | number | boolean>[]
-                  }
-                  caption={widget.title}
+                  data={widget.data as TableRow[]}
+                  caption={title}
+                  {...tableProps}
                 />
               </ScrollableTableWrapper>
             )}
@@ -453,15 +459,10 @@ export default function WidgetMessage({
         )}
         {/* Bottom action row — provenance + download + continue in AI */}
         {(isChartType || widget.type === "table") && hasData && !print && (
-          <Flex
-            justify="flex-start"
-            gap={1}
-            flexWrap={inWorkspace ? "nowrap" : "wrap"}
-            align="center"
-          >
+          <Flex justify="flex-start" gap={1} flexWrap="wrap" align="center">
             {showsWorking(widget) && (
               <Tooltip
-                content="View how this was generated"
+                content={t("analysis.widget.showWorking.tooltip")}
                 variant="dark"
                 showArrow
                 positioning={{ placement: "top" }}
@@ -477,10 +478,10 @@ export default function WidgetMessage({
                   h={6}
                   rounded="sm"
                   _hover={{ bg: open ? "blue.100" : undefined }}
-                  aria-label="View how this was generated"
+                  aria-label={t("analysis.widget.showWorking.tooltip")}
                 >
                   <Microscope size={12} />
-                  {WIDGET_CONTROL_LABELS.showWorking}
+                  {t("analysis.widget.showWorking")}
                 </Button>
               </Tooltip>
             )}
@@ -500,10 +501,10 @@ export default function WidgetMessage({
                   rounded="sm"
                   color="neutral.500"
                   px={2}
-                  aria-label="Ask AI about this insight"
+                  aria-label={t("analysis.widget.askAi")}
                 >
                   <SparkleIcon size={10} />
-                  Continue in...
+                  {t("analysis.widget.continueIn")}
                   <CaretDownIcon size={10} />
                 </Button>
               </Menu.Trigger>
@@ -518,7 +519,9 @@ export default function WidgetMessage({
                           value={provider}
                           onSelect={() => handleExportToAI(provider)}
                           color="fg.muted"
-                          aria-label={`Continue in ${AI_PROVIDERS[provider].label}`}
+                          aria-label={t("analysis.widget.continueInProvider", {
+                            provider: AI_PROVIDERS[provider].label,
+                          })}
                         >
                           <Flex
                             w="full"
@@ -574,7 +577,7 @@ export default function WidgetMessage({
                   <Flex align="center" gap={2}>
                     {WidgetIcons[widget.type]}
                     <Dialog.Title fontSize="md" fontWeight="medium">
-                      {widget.title}
+                      {title}
                     </Dialog.Title>
                   </Flex>
                   <Dialog.CloseTrigger
@@ -583,7 +586,10 @@ export default function WidgetMessage({
                     top={3}
                     right={3}
                   >
-                    <CloseButton size="sm" />
+                    <CloseButton
+                      size="sm"
+                      aria-label={t("analysis.widget.closeFullScreen")}
+                    />
                   </Dialog.CloseTrigger>
                 </Dialog.Header>
                 <Dialog.Body
@@ -596,7 +602,9 @@ export default function WidgetMessage({
                   overflow="auto"
                 >
                   <Box flex="1" minW={0}>
-                    <WidgetErrorBoundary fallbackTitle="Unable to render chart">
+                    <WidgetErrorBoundary
+                      fallbackTitle={t("analysis.error.chart")}
+                    >
                       <ChartBody
                         netFluxVariant={netFluxVariant}
                         isFluxTree={isFluxTree}
@@ -624,7 +632,7 @@ export default function WidgetMessage({
                       {widget.description && (
                         <Box>
                           <Heading size="xs" mb={1}>
-                            About this insight
+                            {t("analysis.widget.about")}
                           </Heading>
                           <Text fontSize="sm" color="fg.muted">
                             {widget.description}
@@ -634,7 +642,7 @@ export default function WidgetMessage({
                       {widget.analysisInputs && (
                         <Box>
                           <Heading size="xs" mb={2}>
-                            What was analyzed
+                            {t("analysis.params.toggle")}
                           </Heading>
                           <AnalysisInputsChips inputs={widget.analysisInputs} />
                         </Box>
@@ -642,7 +650,7 @@ export default function WidgetMessage({
                       {widget.datasetName && (
                         <Box>
                           <Heading size="xs" mb={1}>
-                            Dataset
+                            {t("analysis.widget.dataset")}
                           </Heading>
                           <Text fontSize="sm" color="fg.muted">
                             {widget.datasetName}

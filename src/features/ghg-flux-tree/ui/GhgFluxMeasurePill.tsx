@@ -2,17 +2,14 @@ import { useMemo } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 
 import type { InsightWidget } from "@/src/entities/insight";
-import { MeasureInfo } from "@/src/shared/ui/MeasureInfo";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { MEASURE_LABEL, MeasureInfo } from "@/src/shared/ui/MeasureInfo";
 import { Pill } from "@/src/shared/ui/Pill";
 
 import { parseFluxNodes, type FluxMeasure } from "../model/hierarchy";
 import { treeViewKey } from "../model/tree-view-store";
 import { useTreeView } from "./use-tree-view";
 
-const MEASURE_LABEL: Record<FluxMeasure, string> = {
-  net: "Net",
-  gross: "Gross",
-};
 const MEASURE_OPTIONS: FluxMeasure[] = ["net", "gross"];
 
 /**
@@ -31,6 +28,7 @@ export function GhgFluxMeasurePill({
   widget: InsightWidget;
   showDivider?: boolean;
 }) {
+  const { t } = useTranslation();
   // See GhgFluxTreeBody: memoize on the source data so the expansion-seeding
   // effect in useTreeView doesn't refire on every unrelated re-render.
   const nodes = useMemo(() => parseFluxNodes(widget.data), [widget.data]);
@@ -41,11 +39,11 @@ export function GhgFluxMeasurePill({
       {showDivider && <Box borderTop="1px solid" borderColor="#DDE2F5" />}
       <Flex>
         <Pill
-          label="MEASURE"
+          label={t("analysis.flux.measure")}
           value={measure}
           options={MEASURE_OPTIONS.map((value) => ({
             value,
-            label: MEASURE_LABEL[value],
+            label: t(MEASURE_LABEL[value]),
           }))}
           onSelect={setMeasure}
           info={<MeasureInfo />}

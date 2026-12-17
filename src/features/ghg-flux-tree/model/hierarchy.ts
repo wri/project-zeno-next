@@ -1,5 +1,6 @@
-import type { InsightWidget } from "@/src/entities/insight";
-import { lgmsClassLabel } from "@/src/shared/lib/lgms-labels";
+import type { InsightWidget, TableRow } from "@/src/entities/insight";
+import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
+import { lgmsClassLabel } from "@/src/shared/lib/lgms-classes";
 import { mgToMt } from "@/src/shared/lib/units";
 
 /**
@@ -14,12 +15,21 @@ import { mgToMt } from "@/src/shared/lib/units";
 export interface FluxNode {
   id: string;
   parentId: string | null;
+  /** The backend's own label; `nodeLabel` is the one to show. */
   label: string;
   /** Gross emissions, positive. Null when the metric doesn't apply. */
   avgEmissions: number | null;
   /** Gross removals, negative. Null when the metric doesn't apply. */
   avgRemovals: number | null;
 }
+
+/**
+ * A node's name in the language on show. Read when it is drawn, not when the
+ * rows are parsed: the parsed nodes are memoised, and rebuilding them for a
+ * new language would reset which branches are open.
+ */
+export const nodeLabel = (node: FluxNode): string =>
+  lgmsClassLabel(node.id, node.label);
 
 export type FluxMeasure = "net" | "gross";
 
@@ -125,6 +135,13 @@ export function rootNodes(nodes: FluxNode[]): FluxNode[] {
   return nodes.filter((n) => n.parentId === null);
 }
 
+/** The table's headers, by the raw column they name. */
+const TABLE_COLUMNS: Record<string, MessageKey | undefined> = {
+  label: "analysis.column.label",
+  avg_emissions: "analysis.column.averageEmissions",
+  avg_removals: "analysis.column.averageRemovals",
+};
+
 /**
  * Table display config for this chart's raw (untransformed) `chart_data`:
  * the backend's own `id`/`parent_id` columns are implementation detail, not
@@ -135,13 +152,24 @@ export function rootNodes(nodes: FluxNode[]): FluxNode[] {
  */
 export function fluxTreeTableProps(): {
   hiddenColumns: string[];
-  boldRowWhen: (row: Record<string, string | number | boolean>) => boolean;
+  boldRowWhen: (row: TableRow) => boolean;
   pageSize: number;
+  columnLabel: (column: string) => string | undefined;
+  cellText: (row: TableRow, column: string) => string | undefined;
 } {
   return {
     hiddenColumns: ["id", "parent_id"],
     boldRowWhen: (row) => !row.parent_id,
     pageSize: Infinity,
+    columnLabel: (column) => {
+      const key = TABLE_COLUMNS[column];
+      return key && i18n.t(key);
+    },
+    // The rows name the classes as the tree does.
+    cellText: (row, column) =>
+      column === "label"
+        ? lgmsClassLabel(String(row.id), String(row.label))
+        : undefined,
   };
 }
 
@@ -160,9 +188,7 @@ function readMegatonnes(value: unknown): number | null {
 /**
  * Anti-corruption layer for the chart's row shape. `chartsToWidgets` passes
  * `chart_data` through untouched, so rows arrive in the backend's snake_case;
- * this is the single place that knows those key names. It also applies the
- * product's class renames over the backend's labels, so the tree names a
- * class the way the time-series chart does.
+ * this is the single place that knows those key names.
  */
 export function parseFluxNodes(data: unknown): FluxNode[] {
   if (!Array.isArray(data)) return [];
@@ -176,10 +202,7 @@ export function parseFluxNodes(data: unknown): FluxNode[] {
       {
         id,
         parentId: typeof parentId === "string" && parentId ? parentId : null,
-        label: lgmsClassLabel(
-          id,
-          typeof row.label === "string" ? row.label : id
-        ),
+        label: typeof row.label === "string" ? row.label : id,
         avgEmissions: readMegatonnes(row.avg_emissions),
         avgRemovals: readMegatonnes(row.avg_removals),
       },

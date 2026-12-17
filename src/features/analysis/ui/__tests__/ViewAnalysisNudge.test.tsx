@@ -31,6 +31,7 @@ vi.mock("../use-analysis", () => ({
   }),
 }));
 
+import { AnalysisError } from "../../model/analysis-error";
 import ViewAnalysisNudge from "../ViewAnalysisNudge";
 import useChatStore from "@/app/store/chatStore";
 import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
@@ -112,11 +113,23 @@ describe("ViewAnalysisNudge", () => {
     ).toBeTruthy();
   });
 
-  it("shows the error message on failure", () => {
+  it("shows the message of a failure the app knows", () => {
     analysisState.status = "error";
-    analysisState.error = new Error("Boom");
+    analysisState.error = new AnalysisError("analysis.run.startFailed");
     renderNudge(<ViewAnalysisNudge messageId="m1" suggestion={suggestion} />);
 
-    expect(screen.getByText("Boom")).toBeTruthy();
+    expect(
+      screen.getByText("Unable to start the analysis. Please try again.")
+    ).toBeTruthy();
+  });
+
+  it("shows a plain message for any other failure, not the raw error", () => {
+    analysisState.status = "error";
+    analysisState.error = new TypeError("Failed to fetch");
+    renderNudge(<ViewAnalysisNudge messageId="m1" suggestion={suggestion} />);
+
+    expect(
+      screen.getByText("The analysis couldn't be completed. Please try again.")
+    ).toBeTruthy();
   });
 });

@@ -4,7 +4,7 @@ import type {
   FluxTooltipModel,
   FluxTooltipTotal,
 } from "@/src/shared/lib/flux-tooltip";
-import { signed } from "@/src/shared/lib/number-format";
+import { formatSigned } from "@/src/shared/lib/number-format";
 
 import { Swatch } from "./Swatch";
 
@@ -69,7 +69,7 @@ function Line({ label, value, color, emphasis, ruled }: LineProps) {
         whiteSpace="nowrap"
         css={{ fontVariantNumeric: "tabular-nums" }}
       >
-        {signed.format(value)}
+        {formatSigned(value)}
       </Text>
     </Flex>
   );

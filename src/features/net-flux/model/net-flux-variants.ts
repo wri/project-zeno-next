@@ -1,12 +1,15 @@
-import type { InsightWidget } from "@/src/entities/insight";
+import { curatedColumnLabel, type InsightWidget } from "@/src/entities/insight";
 import { niceTicks } from "@/src/shared/lib/chart-ticks";
-import { lgmsClassLabel } from "@/src/shared/lib/lgms-labels";
-import { mgToMt, FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
+import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
 import {
-  NET_FLUX_TOTAL_LABEL,
-  type FluxTooltipModel,
-  type FluxTooltipRow,
-  type FluxTooltipTotal,
+  lgmsClassLabel,
+  lgmsClassShortLabel,
+} from "@/src/shared/lib/lgms-classes";
+import { mgToMt, FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
+import type {
+  FluxTooltipModel,
+  FluxTooltipRow,
+  FluxTooltipTotal,
 } from "@/src/shared/lib/flux-tooltip";
 
 export type NetFluxMeasure = "gross" | "net";
@@ -33,18 +36,21 @@ export function isNetFluxWidget(widget: InsightWidget): boolean {
   return widget.type === "stacked-bar-with-line";
 }
 
-/** Net-flux line overlay: the signed total of the bars shown. */
+/**
+ * Net-flux line overlay: the signed total of the bars shown. A data key, not
+ * a label: `netFluxColumnLabel` names it on screen.
+ */
 export const NET_FLUX_LINE_FIELD = "Net flux";
 
-/** Bar rendered for the "net" measure — tinted by sign. */
+/** Data key of the bar rendered for the "net" measure, tinted by sign. */
 const NET_MEASURE_FIELD = "Net source";
 
 /**
  * What the net bar reads as at each sign — the legend's two entries and the
  * tooltip's single row share these so they can never disagree.
  */
-const NET_SOURCE_LABEL = "Net source";
-const NET_SINK_LABEL = "Net sink";
+const NET_SOURCE_LABEL = "analysis.flux.netSource" satisfies MessageKey;
+const NET_SINK_LABEL = "analysis.flux.netSink" satisfies MessageKey;
 
 const NET_SOURCE_COLOR = "#8c510a";
 const NET_SINK_COLOR = "#01665e";
@@ -54,34 +60,15 @@ export const NET_FLUX_DIVERGENT_COLORS = {
   negative: NET_SINK_COLOR,
 };
 
-/**
- * Display label per LGMS class. The six leaf classes mirror the backend's own
- * `LGMS_CLASS_LABELS` (`src/api/services/charts/lgms.py`); the aggregate levels
- * and livestock, which it doesn't name, are supplied here. Product renames are
- * not written into this table: `seriesLabel` applies them from the shared
- * `lgms-labels` module, which the tree chart reads too — cropland has no entry
- * here because that module names it.
- */
-const CLASS_LABELS: Record<string, string> = {
-  tree_loss: "Tree loss",
-  tree_gain: "Tree gain",
-  trees_remaining_trees: "Trees remaining trees",
-  // Renders as "Non-tree vegetation" — see `LGMS_CLASS_RENAMES`.
-  non_trees_remaining_non_trees: "Non-trees remaining non-trees",
-  mineral_soil: "Mineral soil",
-  organic_soil: "Organic soil",
-  livestock: "Livestock",
-  vegetation: "Vegetation",
-  soil: "Soil",
-  land_use: "Land use",
-  agriculture: "Agriculture",
-};
+/** A class's name; one the product has no name for yet reads as its raw id. */
+const classLabel = (className: string) =>
+  lgmsClassLabel(className, className.replace(/_/g, " "));
 
 /**
  * The agriculture classes are a fixed 2020 figure repeated across every year
  * (the same caveat the chart header's subtitle spells out), which the design
- * surfaces in the legend itself. `seriesLabel` appends the caveat *after* the
- * shared renames, so a product rename of one of these classes can't drop it.
+ * surfaces in the legend itself. `seriesLabel` wraps the class's name in the
+ * caveat, so renaming one of these classes can't drop it.
  */
 const STATIC_2020_CLASSES: ReadonlySet<string> = new Set([
   "cropland",
@@ -190,44 +177,39 @@ export function seriesGroup(field: string): NetFluxGroup | null {
 }
 
 /**
- * Human label for a series field: its class label with the product's renames
- * applied and, for the fixed-2020 agriculture classes, the static caveat.
+ * Human label for a series field: its class label and, for the fixed-2020
+ * agriculture classes, the static caveat.
  */
 export function seriesLabel(field: string): string {
   if (!seriesGroup(field)) return field;
   const className = seriesClass(field);
-  const base = lgmsClassLabel(
-    className,
-    CLASS_LABELS[className] ?? className.replace(/_/g, " ")
-  );
-  return STATIC_2020_CLASSES.has(className) ? `${base} (2020, static)` : base;
+  const name = classLabel(className);
+  return STATIC_2020_CLASSES.has(className)
+    ? i18n.t("analysis.flux.static", { name })
+    : name;
 }
 
 /**
- * Shorter still for the hover tooltip, which is about half the legend's width
- * and puts the value in its own right-hand column. The longest emissions label
- * needs it, and so do the two agriculture classes, which keep the "static"
- * caveat but drop the year — the chart header already dates it.
+ * The two agriculture classes in the hover tooltip, which is about half the
+ * legend's width: they keep the "static" caveat but drop the year, which the
+ * chart header already gives.
  */
-const TOOLTIP_LABELS: Record<string, string> = {
-  trees_remaining_trees: "Trees rem. trees",
-  cropland: "Cropland mgmt (static)",
-  livestock: "Livestock (static)",
+const STATIC_TOOLTIP_LABELS: Record<string, MessageKey | undefined> = {
+  cropland: "analysis.flux.class.short.cropland",
+  livestock: "analysis.flux.class.short.livestock",
 };
 
 /** Human label for a series field as the hover tooltip prints it. */
 export function tooltipSeriesLabel(field: string): string {
-  const short = TOOLTIP_LABELS[seriesClass(field)];
-  if (short) return short;
-  return seriesLabel(field);
+  const className = seriesClass(field);
+  const key = STATIC_TOOLTIP_LABELS[className];
+  return key ? i18n.t(key) : lgmsClassShortLabel(className, seriesLabel(field));
 }
 
 /**
  * Column name for a net-flux field in a downloaded CSV: unit-suffixed,
  * snake_case, independent of the field's on-screen label (`seriesLabel`) or
- * its in-app table/tooltip name (`NET_FLUX_LINE_FIELD` itself, "Net flux",
- * which this must not disturb since it's also what the tooltip and TableWidget
- * display).
+ * its in-app table name (`netFluxColumnLabel`), and the same in every language.
  */
 export function csvColumnName(field: string): string {
   if (field === NET_FLUX_LINE_FIELD) {
@@ -277,7 +259,7 @@ function inStackOrder(
 function netMeasureTotal(value: number): FluxTooltipTotal {
   const sink = value < 0;
   return {
-    label: sink ? NET_SINK_LABEL : NET_SOURCE_LABEL,
+    label: i18n.t(sink ? NET_SINK_LABEL : NET_SOURCE_LABEL),
     value,
     color: sink ? NET_SINK_COLOR : NET_SOURCE_COLOR,
   };
@@ -340,7 +322,8 @@ export function netFluxTooltipRows(
     rows: [...emissions.reverse(), ...removals].filter(
       (row) => row.value !== 0
     ),
-    total: net == null ? null : { label: NET_FLUX_TOTAL_LABEL, value: net },
+    total:
+      net == null ? null : { label: i18n.t("analysis.flux.net"), value: net },
   };
 }
 
@@ -390,10 +373,25 @@ const CLASS_ALIASES: Record<string, string> = {
 };
 
 /** The LGMS class a series field belongs to, in the backend's raw spelling. */
-function seriesClass(field: string): string {
+export function seriesClass(field: string): string {
   const group = seriesGroup(field);
   const className = group ? field.slice(0, -(group.length + 1)) : field;
   return CLASS_ALIASES[className] ?? className;
+}
+
+/**
+ * A net-flux table column's header: "Tree loss emissions", "Net flux". The
+ * group is part of the name because a class has a column for each. The x axis
+ * takes the name every curated chart gives it.
+ */
+function netFluxColumnLabel(field: string): string | undefined {
+  if (field === NET_FLUX_LINE_FIELD) return i18n.t("analysis.flux.net");
+  const group = seriesGroup(field);
+  if (!group) return curatedColumnLabel(field);
+  const name = classLabel(seriesClass(field));
+  return group === "emissions"
+    ? i18n.t("analysis.flux.column.emissions", { name })
+    : i18n.t("analysis.flux.column.removals", { name });
 }
 
 /**
@@ -411,6 +409,7 @@ export function netFluxTableProps(
   columnOrder: string[];
   hiddenColumns: string[];
   boldColumns: string[];
+  columnLabel: (field: string) => string | undefined;
 } {
   return {
     columnOrder: [
@@ -420,6 +419,7 @@ export function netFluxTableProps(
     ],
     hiddenColumns: measure === "net" ? [NET_MEASURE_FIELD] : [],
     boldColumns: [variant.lineField],
+    columnLabel: netFluxColumnLabel,
   };
 }
 
@@ -570,8 +570,8 @@ export function deriveNetFluxVariant(
       legend: {
         layout: "flat",
         emissions: [
-          { label: `${NET_SOURCE_LABEL} (+)`, color: NET_SOURCE_COLOR },
-          { label: `${NET_SINK_LABEL} (−)`, color: NET_SINK_COLOR },
+          { label: `${i18n.t(NET_SOURCE_LABEL)} (+)`, color: NET_SOURCE_COLOR },
+          { label: `${i18n.t(NET_SINK_LABEL)} (−)`, color: NET_SINK_COLOR },
         ],
         removals: [],
       },

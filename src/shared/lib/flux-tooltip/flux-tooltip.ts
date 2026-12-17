@@ -29,6 +29,3 @@ export interface FluxTooltipModel {
   /** Null when the hovered point has no net figure to close on. */
   total: FluxTooltipTotal | null;
 }
-
-/** What the total is called when the chart has a gross breakdown above it. */
-export const NET_FLUX_TOTAL_LABEL = "Net flux";
