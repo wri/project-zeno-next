@@ -1,6 +1,7 @@
 import { isValid, parseISO } from "date-fns";
 
 import type { Locale, Message } from "@/src/shared/lib/i18n";
+import { formatNumber } from "@/src/shared/lib/number-format";
 
 import type {
   DashboardAlertsSummaryResponse,
@@ -116,10 +117,9 @@ export function formatHectares(
   locale: Locale,
   options: Intl.NumberFormatOptions
 ): string {
-  const number = new Intl.NumberFormat(locale, options);
-  const text = number.format(ha);
-  if (ha > 0 && text === number.format(0)) {
-    return `<${new Intl.NumberFormat(locale).format(0.1)}`;
+  const text = formatNumber(ha, options, locale);
+  if (ha > 0 && text === formatNumber(0, options, locale)) {
+    return `<${formatNumber(0.1, {}, locale)}`;
   }
   return text;
 }

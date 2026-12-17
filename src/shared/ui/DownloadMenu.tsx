@@ -7,10 +7,7 @@ import {
   FileCsvIcon,
   ImageIcon,
 } from "@phosphor-icons/react";
-import {
-  DOWNLOAD_ITEM_LABELS,
-  DOWNLOAD_LABEL,
-} from "@/src/shared/config/ui-labels";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**
  * The widget action bar's "Download ▾" menu: the data as CSV and, for a
@@ -23,7 +20,7 @@ import {
  */
 export default function DownloadMenu({
   onCsv,
-  csvLabel = DOWNLOAD_ITEM_LABELS.csv,
+  csvLabel,
   csvDescription,
   onImage,
   loading,
@@ -42,12 +39,13 @@ export default function DownloadMenu({
   /** Files the server prepares on request. Their values must not be "csv" or "png". */
   requestItems?: DownloadItem[];
 }) {
+  const { t } = useTranslation();
   const instant = (
     <>
       <DownloadMenuItem
         value="csv"
         icon={<FileCsvIcon size={14} />}
-        label={csvLabel}
+        label={csvLabel ?? t("downloadMenu.csv")}
         description={csvDescription}
         onSelect={onCsv}
       />
@@ -55,7 +53,7 @@ export default function DownloadMenu({
         <DownloadMenuItem
           value="png"
           icon={<ImageIcon size={14} />}
-          label={DOWNLOAD_ITEM_LABELS.image}
+          label={t("downloadMenu.image")}
           onSelect={onImage}
         />
       )}
@@ -75,7 +73,7 @@ export default function DownloadMenu({
           disabled={disabled}
         >
           <DownloadSimpleIcon size={14} />
-          {DOWNLOAD_LABEL}
+          {t("downloadMenu.label")}
           <CaretDownIcon size={12} />
         </Button>
       </Menu.Trigger>
@@ -85,14 +83,14 @@ export default function DownloadMenu({
             {requestItems ? (
               <>
                 <Menu.ItemGroup>
-                  <GroupLabel>Instant</GroupLabel>
+                  <GroupLabel>{t("downloadMenu.instant")}</GroupLabel>
                   {instant}
                 </Menu.ItemGroup>
                 <Menu.Separator />
                 <Menu.ItemGroup>
                   <GroupLabel color="primary.500">
                     <ClockIcon size={12} />
-                    Prepared on request
+                    {t("downloadMenu.onRequest")}
                   </GroupLabel>
                   {requestItems.map((item) => (
                     <DownloadMenuItem key={item.value} {...item} />

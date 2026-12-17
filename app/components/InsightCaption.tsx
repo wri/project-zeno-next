@@ -8,18 +8,15 @@ import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { DatasetInfoModal } from "./DatasetInfoModal";
-import { INSIGHT_CAPTION_LABELS } from "@/src/shared/config/ui-labels";
-
-const AI_DISCLAIMER =
-  "This visualization includes AI-generated charts and data summaries. AI models may produce incomplete or incorrect information. Please verify all outputs before using them in your work.";
+import { i18n, useTranslation } from "@/src/shared/lib/i18n";
 
 // A curated chart can sit beside text the model wrote, so the note
 // vouches for the charts and figures only, never the whole answer.
 function sourceDataNote(datasetName: string | undefined, linked: boolean) {
-  const note = `The charts and figures come straight from ${datasetName ?? "the source data"} through a direct data query. No AI model made them.`;
+  if (!datasetName) return i18n.t("analysis.caption.note");
   return linked
-    ? `${note} Select the dataset name to see how the data was made.`
-    : note;
+    ? i18n.t("analysis.caption.note.linked", { dataset: datasetName })
+    : i18n.t("analysis.caption.note.named", { dataset: datasetName });
 }
 
 function CaptionTooltip({ heading, body }: { heading: string; body: string }) {
@@ -126,6 +123,7 @@ export default function InsightCaption({
   dataset?: AnalyzedDataset;
   showLearnMore?: boolean;
 }) {
+  const { t } = useTranslation();
   // One rule for an empty name, so the label and the note never disagree.
   const named = curated && dataset?.name ? dataset : undefined;
   const name = named?.name;
@@ -150,10 +148,10 @@ export default function InsightCaption({
         whiteSpace="nowrap"
       >
         {!curated ? (
-          INSIGHT_CAPTION_LABELS.aiAssisted
+          t("analysis.caption.aiAssisted")
         ) : name ? (
           <>
-            {`${INSIGHT_CAPTION_LABELS.source}: `}
+            {t("infoTooltip.term", { label: t("analysis.caption.source") })}{" "}
             {card ? (
               <DatasetNameButton name={name} card={card} />
             ) : (
@@ -163,7 +161,7 @@ export default function InsightCaption({
             )}
           </>
         ) : (
-          INSIGHT_CAPTION_LABELS.sourceData
+          t("analysis.caption.sourceData")
         )}
         {showLearnMore && (
           // Paper cannot hover, so the whole "Learn more" part is hidden in print.
@@ -174,13 +172,13 @@ export default function InsightCaption({
               content={
                 curated ? (
                   <CaptionTooltip
-                    heading={INSIGHT_CAPTION_LABELS.sourceData}
+                    heading={t("analysis.caption.sourceData")}
                     body={sourceDataNote(name, !!card)}
                   />
                 ) : (
                   <CaptionTooltip
-                    heading={INSIGHT_CAPTION_LABELS.aiAssisted}
-                    body={AI_DISCLAIMER}
+                    heading={t("analysis.caption.aiAssisted")}
+                    body={t("analysis.disclaimer")}
                   />
                 )
               }
@@ -196,11 +194,11 @@ export default function InsightCaption({
                 tabIndex={0}
                 aria-label={
                   curated
-                    ? "Learn more about source data"
-                    : "Learn more about AI-assisted analysis"
+                    ? t("analysis.caption.learnMore.sourceData")
+                    : t("analysis.caption.learnMore.aiAssisted")
                 }
               >
-                Learn more
+                {t("analysis.caption.learnMore")}
               </Box>
             </Tooltip>
           </Box>

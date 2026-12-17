@@ -71,6 +71,18 @@ const I18N_LABEL_HOMES: Partial<Record<MessageKey, string>> = {
   "chat.header.title": "app/ChatPanelHeader.tsx",
   "chat.context.datasets": "src/shared/ui/ContextButton.tsx",
   "chat.context.areas": "src/shared/ui/ContextButton.tsx",
+  "analysis.params.toggle": "app/components/widgets/AnalysisParameters.tsx",
+  "analysis.caption.aiAssisted": "app/components/InsightCaption.tsx",
+  "analysis.caption.source": "app/components/InsightCaption.tsx",
+  "analysis.widget.showWorking": "app/components/WidgetMessage.tsx",
+  "analysis.widget.chart": "app/components/WidgetMessage.tsx",
+  "analysis.widget.table": "app/components/WidgetMessage.tsx",
+  "analysis.widget.fullScreen": "app/components/WidgetMessage.tsx",
+  "analysis.card.label": "app/components/InsightWorkspace.tsx",
+  "downloadMenu.csv": "src/shared/ui/DownloadMenu.tsx",
+  "downloadMenu.image": "src/shared/ui/DownloadMenu.tsx",
+  "downloadMenu.label": "src/shared/ui/DownloadMenu.tsx",
+  "analysis.nudge.view": "src/features/analysis/ui/ViewAnalysisNudge.tsx",
 };
 
 /** Verbs the copy puts before a label ("Click Datasets"). */

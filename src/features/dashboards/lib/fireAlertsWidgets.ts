@@ -2,6 +2,7 @@ import type { AnalyzedDataset } from "@/src/entities/insight";
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import type { Locale, MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
+import { formatNumber } from "@/src/shared/lib/number-format";
 import { alertsChartRange } from "./alertsChart";
 import {
   alertsWidgetBase,
@@ -237,7 +238,7 @@ export function fireAlertsHeadline(
 
 /** A count of detections in the app's language: "1,234". */
 export function formatDetections(count: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale).format(count);
+  return formatNumber(count, {}, locale);
 }
 
 // ── Download ───────────────────────────────────────────────────────────────

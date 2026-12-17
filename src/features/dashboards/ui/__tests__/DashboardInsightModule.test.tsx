@@ -302,6 +302,7 @@ describe("DashboardInsightModule", () => {
               position: 1,
               title: "Net GHG Flux — Full Detail",
               chart_type: "stacked-bar-with-line",
+              series_fields: ["tree_loss_emissions"],
               chart_data: [{ year: 2020, tree_loss_emissions: 1 }],
             }),
             chart({
@@ -309,6 +310,7 @@ describe("DashboardInsightModule", () => {
               position: 2,
               title: "Net GHG Flux by Category",
               chart_type: "stacked-bar-with-line",
+              series_fields: ["vegetation_emissions"],
               chart_data: [{ year: 2020, vegetation_emissions: 1 }],
             }),
             chart({
@@ -316,6 +318,7 @@ describe("DashboardInsightModule", () => {
               position: 3,
               title: "Net GHG Flux Summary",
               chart_type: "stacked-bar-with-line",
+              series_fields: ["land_use_emissions"],
               chart_data: [{ year: 2020, land_use_emissions: 1 }],
             }),
           ],

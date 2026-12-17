@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@chakra-ui/react";
 import { CheckIcon, SquaresFourIcon } from "@phosphor-icons/react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
+
 import RemoveAnalysisDialog from "./RemoveAnalysisDialog";
 import { useAddInsightToDashboard } from "./useAddInsightToDashboard";
 
@@ -19,6 +21,7 @@ export default function AddToDashboardToggle({
 }: {
   insightId: string;
 }) {
+  const { t } = useTranslation();
   const { addable, added, removeNeedsConfirm, pending, toggle } =
     useAddInsightToDashboard(insightId);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -39,12 +42,14 @@ export default function AddToDashboardToggle({
         aria-pressed={added}
         title={
           added
-            ? "Remove this analysis from the dashboard"
-            : "Add this analysis to the dashboard"
+            ? t("dashboards.addAnalysis.remove.tooltip")
+            : t("dashboards.addAnalysis.add.tooltip")
         }
       >
         {added ? <CheckIcon size={12} /> : <SquaresFourIcon size={12} />}
-        {added ? "On dashboard" : "Add to dashboard"}
+        {added
+          ? t("dashboards.modules.onDashboard")
+          : t("dashboards.addAnalysis.add")}
       </Button>
       <RemoveAnalysisDialog
         open={confirmOpen}

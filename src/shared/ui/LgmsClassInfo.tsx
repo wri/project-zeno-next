@@ -1,13 +1,13 @@
 import { Box, Text } from "@chakra-ui/react";
 
-import { lgmsClassDescription } from "@/src/shared/lib/lgms-descriptions";
+import { lgmsClassDescription } from "@/src/shared/lib/lgms-classes";
 
 import { InfoTitle, InfoTooltip } from "./InfoTooltip";
 
 /**
  * The per-class info icon both LGMS charts hang beside a class name — a row of
  * the annual-average tree, a legend entry of the time series — opening what
- * that class measures (`lgms-descriptions`). Renders nothing when there is no
+ * that class measures (`lgms-classes`). Renders nothing when there is no
  * class or no description for it, so callers need no guard and a class the
  * backend adds later just loses its icon.
  */

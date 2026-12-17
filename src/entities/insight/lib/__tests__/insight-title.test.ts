@@ -1,44 +1,30 @@
-import { describe, expect, it } from "vitest";
-import { generateInsightTitle } from "../insight-title";
+import { afterEach, describe, expect, it } from "vitest";
+import { englishText, i18n } from "@/src/shared/lib/i18n";
+import { insightTitle, insightTitleMessage } from "../insight-title";
 
-describe("generateInsightTitle", () => {
-  it("joins dataset and location name for a country-level area", () => {
-    expect(
-      generateInsightTitle({
-        datasetName: "Tree cover loss",
-        locationName: "Para",
-        areaLabel: "Para",
-      })
-    ).toBe("Tree cover loss in Para");
+const INPUT = { datasetName: "Tree cover loss", location: "Para" };
+
+describe("insight titles", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it("generates an English title whatever the language on show", async () => {
+    await i18n.changeLanguage("fr");
+    expect(englishText(insightTitleMessage(INPUT))).toBe(
+      "Tree cover loss in Para"
+    );
   });
 
-  it("joins dataset and location name for a different dataset/area type", () => {
-    expect(
-      generateInsightTitle({
-        datasetName: "Integrated alerts",
-        locationName: "Central African Republic",
-        areaLabel: "Central African Republic",
-      })
-    ).toBe("Integrated alerts in Central African Republic");
+  it("shows a title the app words in the language on show", async () => {
+    await i18n.changeLanguage("fr");
+    const widget = {
+      title: englishText(insightTitleMessage(INPUT)),
+      titleMessage: insightTitleMessage(INPUT),
+    };
+    expect(insightTitle(widget)).toBe("Tree cover loss : Para");
   });
 
-  it("falls back to the area's own label when locationName is undefined", () => {
-    expect(
-      generateInsightTitle({
-        datasetName: "Tree cover loss",
-        locationName: undefined,
-        areaLabel: "My uploaded area",
-      })
-    ).toBe("Tree cover loss in My uploaded area");
-  });
-
-  it("falls back to the area's own label when locationName is empty", () => {
-    expect(
-      generateInsightTitle({
-        datasetName: "Tree cover loss",
-        locationName: "",
-        areaLabel: "My uploaded area",
-      })
-    ).toBe("Tree cover loss in My uploaded area");
+  it("shows the backend's or the AI's title as written", async () => {
+    await i18n.changeLanguage("fr");
+    expect(insightTitle({ title: "Loss by state" })).toBe("Loss by state");
   });
 });

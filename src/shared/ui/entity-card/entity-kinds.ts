@@ -8,6 +8,8 @@ import {
   type IconWeight,
 } from "@phosphor-icons/react";
 
+import type { MessageKey } from "@/src/shared/lib/i18n";
+
 import { SOURCE_DATA_ICON_COLOR, SourceDataIcon } from "../source-data-icon";
 
 /**
@@ -88,15 +90,18 @@ export const EYEBROW_TEXT_STYLE = {
  * analysis, a grey sparkle for an AI-assisted one. `InsightCaption` reads
  * the same spec for its badge.
  */
-export const VERIFICATION_EYEBROW: Record<AnalysisVerification, EyebrowSpec> = {
+export const VERIFICATION_EYEBROW: Record<
+  AnalysisVerification,
+  Omit<EyebrowSpec, "label"> & { labelKey: MessageKey }
+> = {
   verified: {
-    label: "SOURCE DATA ANALYSIS",
+    labelKey: "analysis.eyebrow.sourceData",
     color: "#656E7B",
     Icon: SourceDataIcon,
     iconColor: SOURCE_DATA_ICON_COLOR,
   },
   "ai-generated": {
-    label: "AI-ASSISTED ANALYSIS",
+    labelKey: "analysis.eyebrow.aiAssisted",
     color: "#737C94",
     Icon: SparkleIcon,
     iconColor: "#737C94",

@@ -37,4 +37,13 @@ describe("toSentenceCase", () => {
   it("handles multiple consecutive separators", () => {
     expect(toSentenceCase("foo__bar")).toBe("Foo Bar");
   });
+
+  it.each([
+    ["confiança máxima", "Confiança Máxima"],
+    ["élevée", "Élevée"],
+    ["e\u0301leve\u0301e", "E\u0301leve\u0301e"],
+    ["天然林", "天然林"],
+  ])("keeps letters beyond a to z: %s", (text, expected) => {
+    expect(toSentenceCase(text)).toBe(expected);
+  });
 });

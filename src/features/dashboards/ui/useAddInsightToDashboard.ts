@@ -1,3 +1,4 @@
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
 import useViewContextStore from "@/app/store/viewContextStore";
@@ -55,6 +56,7 @@ export interface AddInsightToDashboard {
 export function useAddInsightToDashboard(
   insightId?: string
 ): AddInsightToDashboard {
+  const { t } = useTranslation();
   const viewContext = useViewContextStore((s) => s.viewContext);
   const dashboardId =
     viewContext?.page === "dashboard" ? viewContext.dashboard_id : "";
@@ -85,8 +87,8 @@ export function useAddInsightToDashboard(
       // flip `added`.
       if (httpStatus(err) === 409) return;
       toaster.create({
-        title: "Couldn't add to dashboard",
-        description: "The analysis wasn't added. Please try again.",
+        title: t("dashboards.addAnalysis.addFailed.title"),
+        description: t("dashboards.addAnalysis.addFailed.description"),
         type: "error",
         duration: 4000,
       });
@@ -99,8 +101,8 @@ export function useAddInsightToDashboard(
       deleteWidget.mutate(existing.id, {
         onError: () =>
           toaster.create({
-            title: "Couldn't remove from dashboard",
-            description: "The widget wasn't removed. Please try again.",
+            title: t("dashboards.addAnalysis.removeFailed.title"),
+            description: t("dashboards.addAnalysis.removeFailed.description"),
             type: "error",
             duration: 4000,
           }),

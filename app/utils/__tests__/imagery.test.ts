@@ -141,8 +141,8 @@ describe("imageryLegendParams", () => {
     expect(params).toEqual([
       {
         label: "DATES",
-        value: "Jun 12 – Jun 16, 2026",
-        maxValueWidth: "26ch",
+        value: "Jun 12–16, 2026",
+        maxValueWidth: "38ch",
       },
       { label: "CLOUD", value: "<50%" },
       { label: "AREA", value: "Paracas National Reserve" },
@@ -175,8 +175,8 @@ describe("imageryLegendParams", () => {
     expect(imageryLegendParams(toImageryMeta(planetMeta))).toEqual([
       {
         label: "DATES",
-        value: "Jul 1 – Jul 31, 2026",
-        maxValueWidth: "26ch",
+        value: "Jul 1–31, 2026",
+        maxValueWidth: "38ch",
       },
       { label: "AREA", value: "Tabatinga, Amazonas, Brazil" },
     ]);

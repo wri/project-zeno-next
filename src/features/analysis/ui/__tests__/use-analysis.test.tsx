@@ -328,16 +328,6 @@ describe("useAnalysis", () => {
       "Land GHG flux over time",
       "Net GHG flux (annual average)",
     ]);
-    // ...but each keeps its own backend title, which is what the DETAIL pill
-    // parses to label its three options.
-    expect(
-      widgets.map((w: { backendTitle?: string }) => w.backendTitle)
-    ).toEqual([
-      "Net GHG Flux — Full Detail",
-      "Net GHG Flux by Category",
-      "Net GHG Flux Summary",
-      "Net GHG Flux — Annual Average",
-    ]);
   });
 
   it("shows the stored insight's recorded inputs, not the selection", async () => {

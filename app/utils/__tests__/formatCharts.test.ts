@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
+import { curatedColumnLabel } from "@/src/entities/insight";
+import { i18n } from "@/src/shared/lib/i18n";
 import formatChartData, {
   abbreviateYear,
   toAxisLabel,
@@ -44,11 +46,34 @@ describe("toAxisLabel", () => {
   it("returns empty string for empty input", () => {
     expect(toAxisLabel("")).toBe("");
   });
+
+  it.each([
+    "tree_cover_loss_year",
+    "tree_cover_gain_period",
+    "year",
+    "alert_date",
+    "land_cover_class",
+    "natural_lands_class",
+    "tree_cover_loss_driver",
+    "flux",
+    "cause",
+    "name",
+    "gas_type",
+    "area_ha",
+    "carbon_emissions_MgCO2e",
+    "carbon_MgCO2e",
+    "emissions_tCO2e",
+    "tree_cover_loss_from_fires_area_ha",
+    "tree_cover_loss_non_fires_area_ha",
+  ])("reads as a curated chart names the column: %s", (column) => {
+    expect(curatedColumnLabel(column)).toBe(toAxisLabel(column));
+  });
 });
 
 describe("formatYAxisLabel", () => {
   it("passes years through unchanged", () => {
     expect(formatYAxisLabel(2023, "year")).toBe("2023");
+    expect(formatYAxisLabel(2023, "tree_cover_loss_year")).toBe("2023");
   });
 
   it("returns 0 for zero", () => {
@@ -74,6 +99,25 @@ describe("formatYAxisLabel", () => {
   it("formats negative magnitudes", () => {
     expect(formatYAxisLabel(-45_000)).toBe("-45K");
     expect(formatYAxisLabel(-2_500_000)).toBe("-2.5M");
+  });
+
+  describe("in the language on show", () => {
+    afterEach(() => i18n.changeLanguage("en"));
+
+    it.each([
+      ["fr", "1,5\u00a0k", "4,5\u00a0M", "1\u00a0M", "0,5"],
+      ["zh", "1500", "451万", "100万", "0.5"],
+    ])(
+      "compacts as %s does",
+      async (locale, thousands, millions, promoted, small) => {
+        await i18n.changeLanguage(locale);
+        expect(formatYAxisLabel(1500)).toBe(thousands);
+        expect(formatYAxisLabel(4_510_000)).toBe(millions);
+        expect(formatYAxisLabel(999_950)).toBe(promoted);
+        expect(formatYAxisLabel(0.5)).toBe(small);
+        expect(formatYAxisLabel(2023, "year")).toBe("2023");
+      }
+    );
   });
 });
 
@@ -113,6 +157,7 @@ describe("formatTooltipValue", () => {
 
   it("passes years through unchanged", () => {
     expect(formatTooltipValue(2023, "year")).toBe("2023");
+    expect(formatTooltipValue(2023, "tree_cover_loss_year")).toBe("2023");
   });
 
   it("parses numeric strings", () => {

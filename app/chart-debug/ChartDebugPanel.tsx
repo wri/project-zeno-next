@@ -1170,7 +1170,6 @@ const RAW_FIXTURES: { label: string; notes: string; widget: InsightWidget }[] =
         "Same insight at project-zeno's 'Full detail' level — one series per LGMS leaf class (11 total) instead of the 6-series category roll-up, with the design frame's own figures. Exercises the legend and the per-series tooltip at a density the category fixture doesn't reach.",
       widget: {
         type: "stacked-bar-with-line",
-        // The em-dash form is what `netFluxDetailLabel` parses to "Full detail".
         title: "Net GHG Flux — Full Detail",
         description:
           "Gross emissions and removals by LGMS leaf class, with the net-flux line.",

@@ -1,20 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { i18n } from "@/src/shared/lib/i18n";
 import {
   collapseNetFluxRollups,
   collapseNetFluxSiblings,
   defaultNetFluxSibling,
-  netFluxDetailLabel,
   netFluxWidgetDetailPillLabel,
   netFluxGroupKey,
   netFluxRollups,
   netFluxSiblings,
-  netFluxWidgetDetailLabel,
 } from "../net-flux-siblings";
 import type { InsightWidget } from "@/src/entities/insight";
+
+const FULL_FIELDS = ["tree_loss_emissions", "livestock_emissions"];
+const CATEGORY_FIELDS = ["soil_emissions", "livestock_emissions"];
+const SUMMARY_FIELDS = ["land_use_emissions", "agriculture_emissions"];
 
 const chart = (
   id: string,
   title: string,
+  seriesFields: string[] = [],
   type: InsightWidget["type"] = "stacked-bar-with-line"
 ): InsightWidget => ({
   id,
@@ -25,19 +29,24 @@ const chart = (
   description: "",
   xAxis: "year",
   yAxis: "",
+  seriesFields,
   data: [],
 });
 
 // One LGMS analysis: three time-series roll-ups plus the annual-average
 // chart, ided the way RestAnalysisGateway does (`{insightId}-chart-{n}`).
-const FULL = chart("ins1-chart-0", "Net GHG Flux — Full Detail");
-const CATEGORY = chart("ins1-chart-1", "Net GHG Flux by Category");
-const SUMMARY = chart("ins1-chart-2", "Net GHG Flux Summary");
+const FULL = chart("ins1-chart-0", "Net GHG Flux — Full Detail", FULL_FIELDS);
+const CATEGORY = chart(
+  "ins1-chart-1",
+  "Net GHG Flux by Category",
+  CATEGORY_FIELDS
+);
+const SUMMARY = chart("ins1-chart-2", "Net GHG Flux Summary", SUMMARY_FIELDS);
 // The generator sends this one as "hierarchical-bar", a type this branch
 // doesn't know, so `chartsToWidgets` falls it back to "bar" (PZB-1248 adds the
 // type). Either way it is not this slice's chart and must not join the group.
-const TREE = chart("ins1-chart-3", "Net GHG Flux — Annual Average", "bar");
-const OTHER = chart("ins2-chart-0", "Tree cover loss", "bar");
+const TREE = chart("ins1-chart-3", "Net GHG Flux — Annual Average", [], "bar");
+const OTHER = chart("ins2-chart-0", "Tree cover loss", [], "bar");
 
 const ANALYSIS = [FULL, CATEGORY, SUMMARY, TREE, OTHER];
 
@@ -59,64 +68,32 @@ describe("netFluxGroupKey", () => {
   });
 });
 
-describe("netFluxDetailLabel", () => {
-  it("reads the detail off the backend's own titles, in sentence case", () => {
-    expect(netFluxDetailLabel("Net GHG Flux — Full Detail")).toBe(
-      "Full detail"
-    );
-    expect(netFluxDetailLabel("Net GHG Flux by Category")).toBe("Category");
-    expect(netFluxDetailLabel("Net GHG Flux Summary")).toBe("Summary");
-  });
-
-  it("falls back to the whole title when it recognises nothing", () => {
-    expect(netFluxDetailLabel("Something else")).toBe("Something else");
-  });
-});
-
 describe("netFluxWidgetDetailPillLabel", () => {
-  it("abbreviates only the longest option, as the design's pill does", () => {
-    const pill = (backendTitle: string) =>
-      netFluxWidgetDetailPillLabel({
-        ...chart("ins1-chart-0", "LGMS total net GHG flux in Peru"),
-        backendTitle,
-      });
-    expect(pill("Net GHG Flux — Full Detail")).toBe("Full");
-    expect(pill("Net GHG Flux by Category")).toBe("Category");
-    expect(pill("Net GHG Flux Summary")).toBe("Summary");
-  });
-});
+  afterEach(() => i18n.changeLanguage("en"));
 
-describe("netFluxWidgetDetailLabel", () => {
-  // useAnalysis overwrites every chart's title with one "{dataset} in
-  // {location}" string, so all three roll-ups would otherwise read alike.
-  const overridden = (backendTitle: string): InsightWidget => ({
-    ...chart("ins1-chart-0", "LGMS total net GHG flux in Peru"),
-    backendTitle,
-  });
-
-  it("reads the backend title through the display-title override", () => {
-    expect(
-      netFluxWidgetDetailLabel(overridden("Net GHG Flux — Full Detail"))
-    ).toBe("Full detail");
-    expect(
-      netFluxWidgetDetailLabel(overridden("Net GHG Flux by Category"))
-    ).toBe("Category");
-    expect(netFluxWidgetDetailLabel(overridden("Net GHG Flux Summary"))).toBe(
-      "Summary"
+  it("names the three roll-ups as the design's pill does", () => {
+    expect([FULL, CATEGORY, SUMMARY].map(netFluxWidgetDetailPillLabel)).toEqual(
+      ["Full", "Category", "Summary"]
     );
   });
 
-  it("gives the three roll-ups distinct labels", () => {
-    const labels = [
-      "Net GHG Flux — Full Detail",
-      "Net GHG Flux by Category",
-      "Net GHG Flux Summary",
-    ].map((t) => netFluxWidgetDetailLabel(overridden(t)));
-    expect(new Set(labels).size).toBe(3);
+  it("follows the language on show, not the one the backend titled it in", async () => {
+    await i18n.changeLanguage("fr");
+    expect(
+      netFluxWidgetDetailPillLabel({
+        ...CATEGORY,
+        title: "Fluxo líquido de GEE por categoria",
+      })
+    ).toBe(i18n.t("analysis.flux.detail.category"));
   });
 
-  it("falls back to title when no backend title was preserved", () => {
-    expect(netFluxWidgetDetailLabel(FULL)).toBe("Full detail");
+  it("names the full detail of an area that has only agriculture", () => {
+    expect(
+      netFluxWidgetDetailPillLabel({
+        ...FULL,
+        seriesFields: ["cropland_emissions", "livestock_emissions"],
+      })
+    ).toBe("Full");
   });
 });
 
@@ -137,19 +114,21 @@ describe("netFluxSiblings", () => {
     ]);
   });
 
-  it("sorts a detail it doesn't recognise after the known three", () => {
-    const odd = chart("ins1-chart-4", "Net GHG Flux — Experimental");
-    expect(
-      netFluxSiblings([odd, FULL, CATEGORY, SUMMARY], FULL).map((w) => w.id)
-    ).toEqual(["ins1-chart-2", "ins1-chart-1", "ins1-chart-0", "ins1-chart-4"]);
-  });
-
   it("returns just the widget when it has no group", () => {
     expect(netFluxSiblings(ANALYSIS, TREE)).toEqual([TREE]);
   });
 });
 
 describe("defaultNetFluxSibling", () => {
+  it("opens on Category when the backend titles are in another language", () => {
+    const portuguese = [
+      { ...FULL, title: "Fluxo líquido de GEE — Detalhe completo" },
+      { ...CATEGORY, title: "Fluxo líquido de GEE por categoria" },
+      { ...SUMMARY, title: "Resumo do fluxo líquido de GEE" },
+    ];
+    expect(defaultNetFluxSibling(portuguese)).toBe(portuguese[1]);
+  });
+
   it("opens on Category wherever it sits in the group", () => {
     expect(defaultNetFluxSibling([FULL, SUMMARY, CATEGORY])).toBe(CATEGORY);
   });
@@ -201,8 +180,8 @@ describe("collapseNetFluxSiblings", () => {
 
   it("keeps groups from separate analyses independent", () => {
     const second = [
-      chart("ins9-chart-0", "Net GHG Flux — Full Detail"),
-      chart("ins9-chart-1", "Net GHG Flux by Category"),
+      chart("ins9-chart-0", "Net GHG Flux — Full Detail", FULL_FIELDS),
+      chart("ins9-chart-1", "Net GHG Flux by Category", CATEGORY_FIELDS),
     ];
     const out = collapseNetFluxSiblings([...ANALYSIS, ...second], {
       ins9: "ins9-chart-1",
@@ -222,10 +201,14 @@ describe("collapseNetFluxSiblings", () => {
 
 // The same analysis as it arrives off the dashboards API and the stored
 // insights list as one module holds it: no workspace to group across.
-const UUID_TREE = chart("d4e5f6", "Net GHG Flux — Annual Average", "bar");
-const UUID_FULL = chart("a1b2c3", "Net GHG Flux — Full Detail");
-const UUID_CATEGORY = chart("b2c3d4", "Net GHG Flux by Category");
-const UUID_SUMMARY = chart("c3d4e5", "Net GHG Flux Summary");
+const UUID_TREE = chart("d4e5f6", "Net GHG Flux — Annual Average", [], "bar");
+const UUID_FULL = chart("a1b2c3", "Net GHG Flux — Full Detail", FULL_FIELDS);
+const UUID_CATEGORY = chart(
+  "b2c3d4",
+  "Net GHG Flux by Category",
+  CATEGORY_FIELDS
+);
+const UUID_SUMMARY = chart("c3d4e5", "Net GHG Flux Summary", SUMMARY_FIELDS);
 const UUID_ANALYSIS = [UUID_TREE, UUID_FULL, UUID_CATEGORY, UUID_SUMMARY];
 
 describe("netFluxRollups", () => {

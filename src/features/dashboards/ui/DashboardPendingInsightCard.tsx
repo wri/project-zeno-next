@@ -5,6 +5,7 @@ import {
   ChartCardSkeleton,
   skeletonToneCss,
 } from "@/src/shared/ui/ChartCardSkeleton";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import type { PendingInsightWidget } from "../model/pending-insight-widgets-store";
 
 /**
@@ -26,6 +27,7 @@ export default function DashboardPendingInsightCard({
   /** Keeps the title aligned with real cards, which reserve room for the drag handle. */
   isOwner: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <Flex
       flexDir="column"
@@ -37,7 +39,9 @@ export default function DashboardPendingInsightCard({
       css={skeletonToneCss}
       role="status"
       aria-busy="true"
-      aria-label={`Running ${pending.title}`}
+      aria-label={t("dashboards.pendingInsight.label", {
+        title: pending.title,
+      })}
       data-testid="pending-insight-card"
     >
       {/* Header — mirrors DashboardWidgetCard: handle slot · title · actions */}
@@ -73,7 +77,7 @@ export default function DashboardPendingInsightCard({
             color="#656E7B"
             whiteSpace="nowrap"
           >
-            RUNNING ANALYSIS
+            {t("dashboards.pendingInsight.running")}
           </Text>
         </Flex>
       </Flex>
@@ -118,7 +122,10 @@ export default function DashboardPendingInsightCard({
             color="fg.muted"
             css={{ fontVariantNumeric: "tabular-nums" }}
           >
-            1 of {pending.chartCountHint} charts
+            {t("dashboards.module.chartCounter", {
+              index: 1,
+              total: pending.chartCountHint,
+            })}
           </Text>
           <Skeleton boxSize="24px" rounded="md" />
         </Flex>

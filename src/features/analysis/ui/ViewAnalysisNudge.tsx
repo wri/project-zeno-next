@@ -4,8 +4,9 @@ import { CheckIcon, ChartLineIcon } from "@phosphor-icons/react";
 import useChatStore from "@/app/store/chatStore";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import type { ViewAnalysisSuggestion } from "@/src/entities/chat";
-import { viewAnalysisNudgeLabel } from "@/src/shared/config/ui-labels";
+import { useTranslation } from "@/src/shared/lib/i18n";
 
+import { analysisErrorKey } from "../model/analysis-error";
 import { useAnalysis } from "./use-analysis";
 
 /**
@@ -23,6 +24,7 @@ export default function ViewAnalysisNudge({
   messageId: string;
   suggestion: ViewAnalysisSuggestion;
 }) {
+  const { t } = useTranslation();
   const { status, error, run } = useAnalysis();
   // Accepted state lives on the message so the card survives re-mounts and
   // accepted nudges persist in the thread when a new selection is made.
@@ -47,10 +49,10 @@ export default function ViewAnalysisNudge({
     });
   };
 
-  const label = viewAnalysisNudgeLabel(
-    suggestion.datasetName,
-    suggestion.area.name
-  );
+  const label = t("analysis.nudge.view", {
+    dataset: suggestion.datasetName,
+    area: suggestion.area.name,
+  });
 
   return (
     <>
@@ -86,12 +88,12 @@ export default function ViewAnalysisNudge({
           />
         )}
         {running
-          ? `Loading chart data for "${suggestion.area.name}"...`
+          ? t("analysis.nudge.loading", { area: suggestion.area.name })
           : label}
       </Button>
       {status === "error" && error && (
         <Text color="red.500" fontSize="xs" mt={1}>
-          {error.message}
+          {t(analysisErrorKey(error))}
         </Text>
       )}
     </>

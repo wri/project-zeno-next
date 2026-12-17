@@ -19,7 +19,7 @@ export const AXIS_HEIGHT = 28;
  * without that allowance the icon would be taken out of the label's share and
  * clip the very label the ceiling was sized for. The frame's own longest label,
  * "Non-trees remaining non-trees", needed 269px and clipped; the product has
- * since renamed that class "Non-tree vegetation" (see `lgms-labels`), which
+ * since renamed that class "Non-tree vegetation" (see `lgms-classes`), which
  * fits within the ceiling.
  *
  * It is a *maximum*, not a fixed width: the column flexes below it when the

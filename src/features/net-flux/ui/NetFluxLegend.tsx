@@ -108,7 +108,7 @@ function NetFluxLineEntry() {
         fontWeight="normal"
         color="#3A4048"
       >
-        {t("legend.netFlux.line")}
+        {t("analysis.flux.net")}
       </Text>
     </Flex>
   );
@@ -136,6 +136,7 @@ function GroupHeading({ children }: { children: string }) {
  * for the "net" measure, which has no emissions/removals split.
  */
 export function NetFluxLegend({ legend }: { legend: NetFluxLegendSpec }) {
+  const { t } = useTranslation();
   return (
     <Box bg="#F6F6F6" rounded="4px" p="8px" w="full">
       {legend.layout === "flat" ? (
@@ -148,7 +149,7 @@ export function NetFluxLegend({ legend }: { legend: NetFluxLegendSpec }) {
       ) : (
         <Flex gap="20px" align="stretch" wrap="wrap">
           <Flex direction="column" gap="4px">
-            <GroupHeading>Emissions</GroupHeading>
+            <GroupHeading>{t("analysis.flux.emissions")}</GroupHeading>
             <Flex direction="column" gap="4px">
               {legend.emissions.map((item) => (
                 <LegendEntry key={item.label} item={item} />
@@ -157,7 +158,7 @@ export function NetFluxLegend({ legend }: { legend: NetFluxLegendSpec }) {
           </Flex>
           <Flex direction="column" justify="space-between" gap="20px">
             <Flex direction="column" gap="4px">
-              <GroupHeading>Removals</GroupHeading>
+              <GroupHeading>{t("analysis.flux.removals")}</GroupHeading>
               <Flex direction="column" gap="4px">
                 {legend.removals.map((item) => (
                   <LegendEntry key={item.label} item={item} />

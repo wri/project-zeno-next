@@ -26,6 +26,7 @@ import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vs } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import {
   buildProvenanceMarkdown,
@@ -120,9 +121,10 @@ function extractDataUrls(code: string): string[] {
 // --- Components ---
 
 function CopyButton({ value, label }: { value: string; label: string }) {
+  const { t } = useTranslation();
   const { copy, copied } = useClipboard({ value });
   return (
-    <Tooltip content="Copy">
+    <Tooltip content={t("analysis.provenance.copy")}>
       <IconButton size="xs" variant="outline" onClick={copy} aria-label={label}>
         {copied ? <Check /> : <Copy />}
       </IconButton>
@@ -131,6 +133,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 }
 
 function CodeBlockViewer({ code, step }: { code: string; step?: number }) {
+  const { t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
 
   const dataUrls = useMemo(() => extractDataUrls(code), [code]);
@@ -160,7 +163,7 @@ function CodeBlockViewer({ code, step }: { code: string; step?: number }) {
       }
     } catch (err) {
       console.error("Download error:", err);
-      alert("Failed to download data.");
+      alert(t("analysis.provenance.downloadFailed"));
     } finally {
       setDownloading(false);
     }
@@ -185,29 +188,29 @@ function CodeBlockViewer({ code, step }: { code: string; step?: number }) {
         <Flex gap={2} align="center">
           <Image src="/python-logo.svg" alt="Python" w="14px" h="14px" />
           <Text fontSize="xs" color="neutral.600">
-            Code
+            {t("analysis.provenance.code")}
             {step !== undefined && (
               <Text as="span" color="neutral.500" fontFamily="mono" ml={1}>
-                · step {step}
+                · {t("analysis.provenance.step", { step })}
               </Text>
             )}
           </Text>
         </Flex>
         <Flex gap={2}>
           {dataUrls.length > 0 && (
-            <Tooltip content="Download Source files">
+            <Tooltip content={t("analysis.provenance.downloadSources")}>
               <IconButton
                 size="xs"
                 variant="outline"
                 onClick={handleDownload}
                 disabled={downloading}
-                aria-label="Download Source files"
+                aria-label={t("analysis.provenance.downloadSources")}
               >
                 <DownloadSimple />
               </IconButton>
             </Tooltip>
           )}
-          <CopyButton value={code} label="Copy code" />
+          <CopyButton value={code} label={t("analysis.provenance.copyCode")} />
         </Flex>
       </Flex>
       <Box m={0} p={0} bg="white" overflowX="auto">
@@ -236,6 +239,7 @@ export default function InsightProvenanceDrawer({
   generation,
   title,
 }: InsightProvenanceDrawerProps) {
+  const { t } = useTranslation();
   const parts = generation?.codeact_parts || [];
 
   const handleDownloadRecord = () => {
@@ -273,7 +277,7 @@ export default function InsightProvenanceDrawer({
             >
               <Box maxW="calc(100% - 160px)">
                 <Heading size="sm" m={0}>
-                  {title ? `${title}` : "How this was generated"}
+                  {title || t("analysis.provenance.title")}
                 </Heading>
                 <Text
                   fontSize="10px"
@@ -282,12 +286,14 @@ export default function InsightProvenanceDrawer({
                   color="neutral.500"
                   mt={1}
                 >
-                  GENERATION RECORD · AI-ASSISTED ANALYSIS
+                  {t("analysis.provenance.eyebrow")}
                 </Text>
               </Box>
               <Flex gap={2}>
                 {parts.length > 0 && (
-                  <Tooltip content="Download this record as Markdown for archiving or audit">
+                  <Tooltip
+                    content={t("analysis.provenance.saveRecord.tooltip")}
+                  >
                     <Button
                       size="xs"
                       variant="outline"
@@ -299,7 +305,7 @@ export default function InsightProvenanceDrawer({
                       onClick={handleDownloadRecord}
                     >
                       <DownloadSimple />
-                      Save record
+                      {t("analysis.provenance.saveRecord")}
                     </Button>
                   </Tooltip>
                 )}
@@ -316,7 +322,7 @@ export default function InsightProvenanceDrawer({
                     rounded="sm"
                   >
                     <X />
-                    Close
+                    {t("analysis.provenance.close")}
                   </Button>
                 </Drawer.CloseTrigger>
               </Flex>
@@ -324,7 +330,7 @@ export default function InsightProvenanceDrawer({
             <Drawer.Body bg="neutral.200" pt={0}>
               {parts.length === 0 ? (
                 <Text fontSize="sm" color="neutral.600">
-                  No generation details available.
+                  {t("analysis.provenance.empty")}
                 </Text>
               ) : (
                 <Flex direction="column" gap={6}>
@@ -417,21 +423,24 @@ export default function InsightProvenanceDrawer({
                                 <Flex gap={2} align="center">
                                   <Terminal size={14} />
                                   <Text fontSize="xs" color="neutral.600">
-                                    Execution output
+                                    {t("analysis.provenance.output")}
                                     <Text
                                       as="span"
                                       color="neutral.500"
                                       fontFamily="mono"
                                       ml={1}
                                     >
-                                      · step {i + 1}
+                                      ·{" "}
+                                      {t("analysis.provenance.step", {
+                                        step: i + 1,
+                                      })}
                                     </Text>
                                   </Text>
                                 </Flex>
                                 <Flex gap={2}>
                                   <CopyButton
                                     value={content}
-                                    label="Copy output"
+                                    label={t("analysis.provenance.copyOutput")}
                                   />
                                 </Flex>
                               </Flex>
@@ -460,7 +469,7 @@ export default function InsightProvenanceDrawer({
                     generation.source_urls.length > 0 && (
                       <Box>
                         <Heading size="xs" mb={2}>
-                          Sources
+                          {t("analysis.provenance.sources")}
                         </Heading>
                         <Flex direction="column" gap={1} as="ol" pl={0} m={0}>
                           {generation.source_urls.map((url, idx) => (

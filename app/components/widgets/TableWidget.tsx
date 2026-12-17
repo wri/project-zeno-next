@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
+import type { TableRow } from "@/src/entities/insight";
 import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import { formatNumber } from "@/src/shared/lib/number-format";
+import { isYearColumn } from "@/src/shared/lib/year-column";
 import {
   Badge,
   Box,
@@ -63,7 +67,7 @@ export function resolveTableColumns(
 }
 
 interface TableWidgetProps {
-  data: Record<string, string | number | boolean>[];
+  data: TableRow[];
   caption?: string;
   /**
    * Preferred column order (exact key match). Columns not listed keep their
@@ -75,7 +79,7 @@ interface TableWidgetProps {
   /** Columns to omit entirely (exact key match), e.g. internal id fields. */
   hiddenColumns?: string[];
   /** Row predicate for emphasis, e.g. a hierarchy's root/total row. */
-  boldRowWhen?: (row: Record<string, string | number | boolean>) => boolean;
+  boldRowWhen?: (row: TableRow) => boolean;
   /** Columns to render bold (exact key match), e.g. a derived net/total column. */
   boldColumns?: string[];
   /** Rows per page (default 10). `Infinity` renders every row, no paging. */
@@ -85,6 +89,10 @@ interface TableWidgetProps {
    * relying on a horizontal scroll (paper has none).
    */
   wrap?: boolean;
+  /** A column's header, in place of its key made readable. */
+  columnLabel?: (column: string) => string | undefined;
+  /** A cell's text, for a column whose values the app names itself. */
+  cellText?: (row: TableRow, column: string) => string | undefined;
 }
 
 type SortDir = "asc" | "desc" | null;
@@ -98,7 +106,10 @@ export default function TableWidget({
   boldColumns,
   pageSize = DEFAULT_PAGE_SIZE,
   wrap = false,
+  columnLabel,
+  cellText,
 }: TableWidgetProps) {
+  const { t } = useTranslation();
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
   const [page, setPage] = useState(0);
@@ -137,13 +148,13 @@ export default function TableWidget({
   // magnitudes — a thousands separator ("2,017") would misread as a value.
   const formatValue = (
     value: string | number | boolean,
-    key?: string
+    key: string
   ): string | number | boolean => {
-    if (key?.toLowerCase() === "year") return value;
-    return typeof value === "number"
-      ? new Intl.NumberFormat("en-US").format(value)
-      : value;
+    if (isYearColumn(key)) return value;
+    return typeof value === "number" ? formatNumber(value) : value;
   };
+
+  const headerText = (key: string) => columnLabel?.(key) ?? toSentenceCase(key);
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -174,7 +185,7 @@ export default function TableWidget({
         striped
         bg="transparent"
         size="sm"
-        aria-label={caption || "Data table"}
+        aria-label={caption || t("analysis.table.label")}
       >
         {caption && (
           <Table.Caption
@@ -221,9 +232,11 @@ export default function TableWidget({
                     outlineOffset: "1px",
                     borderRadius: "xs",
                   }}
-                  aria-label={`Sort by ${toSentenceCase(key)}`}
+                  aria-label={t("analysis.table.sortBy", {
+                    column: headerText(key),
+                  })}
                 >
-                  {toSentenceCase(key)}
+                  {headerText(key)}
                   {sortKey === key ? (
                     sortDir === "asc" ? (
                       <CaretUpIcon size={12} />
@@ -241,71 +254,70 @@ export default function TableWidget({
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {pageData.map(
-            (
-              row: Record<string, string | number | boolean>,
-              rowIndex: number
-            ) => {
-              const isBoldRow = boldRowWhen?.(row) ?? false;
-              return (
-                <Table.Row key={startIndex + rowIndex} bg="transparent">
-                  {headers.map((key: string, cellIndex: number) => {
-                    const value = row[key];
+          {pageData.map((row: TableRow, rowIndex: number) => {
+            const isBoldRow = boldRowWhen?.(row) ?? false;
+            return (
+              <Table.Row key={startIndex + rowIndex} bg="transparent">
+                {headers.map((key: string, cellIndex: number) => {
+                  const value = row[key];
 
-                    const isRankKey = key.toLowerCase() === "rank";
-                    // Years are ordinary data, not ranks — don't badge them.
-                    const isFirstNumericColumn =
-                      cellIndex === 0 &&
-                      typeof value === "number" &&
-                      key.toLowerCase() !== "year";
+                  const isRankKey = key.toLowerCase() === "rank";
+                  // Years are ordinary data, not ranks — don't badge them.
+                  const isFirstNumericColumn =
+                    cellIndex === 0 &&
+                    typeof value === "number" &&
+                    !isYearColumn(key);
 
-                    if (isRankKey || isFirstNumericColumn) {
-                      return (
-                        <Table.Cell key={key} textAlign="center">
-                          <Badge
-                            colorPalette="primary"
-                            px={2}
-                            py={1}
-                            borderRadius="full"
-                            variant="solid"
-                          >
-                            {formatValue(value, key)}
-                          </Badge>
-                        </Table.Cell>
-                      );
-                    }
+                  if (isRankKey || isFirstNumericColumn) {
                     return (
-                      <Table.Cell
-                        key={key}
-                        textAlign={numericColumns.has(key) ? "end" : undefined}
-                        css={{
-                          "&:nth-child(2)": { fontWeight: "medium" },
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                        fontWeight={
-                          isBoldRow
-                            ? "bold"
-                            : boldColumns?.includes(key)
-                              ? "medium"
-                              : undefined
-                        }
-                      >
-                        {formatValue(value, key)}
+                      <Table.Cell key={key} textAlign="center">
+                        <Badge
+                          colorPalette="primary"
+                          px={2}
+                          py={1}
+                          borderRadius="full"
+                          variant="solid"
+                        >
+                          {formatValue(value, key)}
+                        </Badge>
                       </Table.Cell>
                     );
-                  })}
-                </Table.Row>
-              );
-            }
-          )}
+                  }
+                  return (
+                    <Table.Cell
+                      key={key}
+                      textAlign={numericColumns.has(key) ? "end" : undefined}
+                      css={{
+                        "&:nth-child(2)": { fontWeight: "medium" },
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                      fontWeight={
+                        isBoldRow
+                          ? "bold"
+                          : boldColumns?.includes(key)
+                            ? "medium"
+                            : undefined
+                      }
+                    >
+                      {cellText?.(row, key) ?? formatValue(value, key)}
+                    </Table.Cell>
+                  );
+                })}
+              </Table.Row>
+            );
+          })}
         </Table.Body>
       </Table.Root>
       {needsPagination && (
         <Flex align="center" justify="space-between" mt={2} px={1}>
           <Text fontSize="xs" color="fg.muted">
-            Showing {startIndex + 1}–
-            {Math.min(startIndex + pageSize, sortedData.length)} of{" "}
-            {sortedData.length}
+            {t("analysis.table.range", {
+              from: formatNumber(startIndex + 1),
+              to: formatNumber(
+                Math.min(startIndex + pageSize, sortedData.length)
+              ),
+              total: formatNumber(sortedData.length),
+            })}
           </Text>
           <Flex gap={1}>
             <Button
@@ -314,7 +326,7 @@ export default function TableWidget({
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
             >
-              Previous
+              {t("analysis.table.previous")}
             </Button>
             <Button
               size="xs"
@@ -322,7 +334,7 @@ export default function TableWidget({
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
             >
-              Next
+              {t("analysis.table.next")}
             </Button>
           </Flex>
         </Flex>
