@@ -23,8 +23,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   where each one is set. Import from `@/src/shared/lib/tour-anchors`.
 - `lib/paint/` — `isPaintReference`, true for an SVG `url(#…)` paint reference as opposed to a CSS colour.
   Import from `@/src/shared/lib/paint`.
-- `lib/iso-date/` — `shiftIsoDate`, `todayIso`: timezone-free day arithmetic on ISO `YYYY-MM-DD` strings,
-  shared by the dashboards alerts widget and the trace-analytics date presets. Import from
+- `lib/iso-date/` — `shiftIsoDate`, `todayIso`, `daysBetweenIso`, `weekStartIso` (the Monday): timezone-free
+  day arithmetic on ISO `YYYY-MM-DD` strings, and `utcInstant` (a backend timestamp with no zone, read as UTC), shared by the dashboards alerts widget, the trace-analytics date
+  presets and the Active Subscriptions page. Import from
   `@/src/shared/lib/iso-date`.
 - `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and
   `formatLoadedAt` ("2:41 PM", or "Nov 22, 2:41 PM" on another day: when a list loaded). Import from
@@ -40,7 +41,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   analysis `SystemClock` and the alert locations export's polling. Import from `@/src/shared/lib/wait`.
 - `lib/router/` — the only routing API (`Link`, `useRouter`, `useSearchParams`, `usePathname`, `useParams`),
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
-  imports are lint errors outside it and `src/app/main.tsx`.
+  imports are lint errors outside it and `src/app/{main,routes,entry-server}.tsx` (`eslint.config.mjs`).
 - `api/api-client.ts` — the backend transport: `apiFetch`, `getAuthHeaders`, and the `auth_token` helpers (`getToken`/`setToken`/`clearToken`). Import from `@/src/shared/api/api-client`.
 - `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`, and `ui-labels.ts` (the control and panel labels the onboarding tour names; one owner, so a rename reaches the component and the tour). Import each from `@/src/shared/config/<name>`.
 - `lib/analytics/` — `track-event.ts` (generic event tracking) and `ortto.ts` (Ortto profile submit). Import from `@/src/shared/lib/analytics/<name>`.

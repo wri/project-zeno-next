@@ -8,6 +8,17 @@ export type DatasetMetadata = Pick<
 
 /**
  * A boundary layer's info text and facts. Its name is the layer's own, from
- * the map's list of boundary layers.
+ * the map's list of boundary layers. Every layer has all of these fields.
  */
-export type BoundaryLayerMetadata = Omit<DatasetDetails, "dataset_name">;
+export type BoundaryLayerMetadata = Required<
+  Pick<
+    DatasetDetails,
+    | "summary"
+    | "description"
+    | "cautions"
+    | "citation"
+    | "cadence"
+    | "geographic_coverage"
+    | "provider"
+  >
+>;

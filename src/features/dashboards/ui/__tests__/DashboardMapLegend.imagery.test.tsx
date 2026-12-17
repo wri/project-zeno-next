@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import DashboardMapLegend from "../DashboardMapLegend";
 import type { MapWidgetLayer } from "../../lib/mapWidgets";
 import type { Scene, SceneSearchResult } from "@/src/features/imagery";
+import { i18n } from "@/src/shared/lib/i18n";
 
 const request = {
   aois: [{ source: "gadm", srcId: "PER.11.3_1" }],
@@ -78,7 +79,7 @@ function renderLegend(
 describe("DashboardMapLegend for imagery", () => {
   it("shows the explorer's imagery chips, with no window or scene count", () => {
     renderLegend(sentinel2, found([scene], 40));
-    for (const label of ["DATES", "CLOUD", "AREA", "ON TOP"]) {
+    for (const label of ["DATES", "CLOUD", "AREA", "On top"]) {
       expect(screen.getByText(label)).toBeDefined();
     }
     expect(screen.queryByText("WINDOW")).toBeNull();
@@ -100,7 +101,7 @@ describe("DashboardMapLegend for imagery", () => {
 
   it("prints the parameters without buttons", () => {
     renderLegend(sentinel2, found([scene]), true);
-    expect(screen.getByText("ON TOP")).toBeDefined();
+    expect(screen.getByText("On top")).toBeDefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -118,6 +119,30 @@ describe("DashboardMapLegend for imagery", () => {
       },
     });
     expect(screen.getByText("DATES")).toBeDefined();
-    expect(screen.queryByText("ON TOP")).toBeNull();
+    expect(screen.queryByText("On top")).toBeNull();
+  });
+});
+
+describe("DashboardMapLegend for imagery in Spanish", () => {
+  it("names the info button and its popover in Spanish, with Spanish chips", async () => {
+    await act(() => i18n.changeLanguage("es"));
+    try {
+      renderLegend(sentinel2, found([scene], 40));
+
+      const info = screen.getByRole("button", {
+        name: "Acerca de Satellite Imagery",
+      });
+      for (const label of ["FECHAS", "NUBES", "ÁREA", "Prioridad"]) {
+        expect(screen.getByText(label)).toBeDefined();
+      }
+
+      await act(async () => {
+        fireEvent.click(info);
+      });
+      expect(await screen.findByText("Información de la capa")).toBeDefined();
+      expect(screen.queryByText("Layer information")).toBeNull();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 });

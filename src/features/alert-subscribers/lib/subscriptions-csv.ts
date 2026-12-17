@@ -3,7 +3,7 @@ import { todayIso } from "@/src/shared/lib/iso-date";
 import type { AlertSubscription } from "../model/alert-subscription";
 
 // The API's field names and codes, with audience and country added, so the
-// file reads like the endpoint's JSON.
+// file reads like the endpoint's JSON. `created_at` gets its UTC zone ("Z").
 const CSV_COLUMNS = [
   "subscription_id",
   "dashboard_id",
@@ -14,6 +14,7 @@ const CSV_COLUMNS = [
   "aoi_id",
   "country",
   "dataset",
+  "created_at",
 ] as const;
 
 type CsvRow = Record<(typeof CSV_COLUMNS)[number], string | null>;
@@ -33,6 +34,7 @@ export function subscriptionsToCsv(
       aoi_id: s.aoiId,
       country: s.country?.value ?? null,
       dataset: s.dataset.value,
+      created_at: s.subscribedAt,
     })
   );
   return rowsToCsv(rows, [...CSV_COLUMNS]);

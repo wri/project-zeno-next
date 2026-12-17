@@ -33,11 +33,4 @@ describe("Legend — boundary pill", () => {
     ).toBeTruthy();
     expect(screen.getByText("Cautions")).toBeTruthy();
   });
-
-  it("has no info button when the layer has no text (GADM)", () => {
-    renderLegend({ title: "Administrative Areas" });
-
-    expect(screen.getByText("Administrative Areas")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^About/ })).toBeNull();
-  });
 });

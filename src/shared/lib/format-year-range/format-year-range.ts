@@ -2,15 +2,17 @@
  * Shared date-range formatting for parameter chips. Both the insight workspace
  * (AnalysisParamsChips) and the map legend (LayerEntry) surface the same
  * "YEAR(S)" chip, and the legend and imagery legend share the "DATES" chip;
- * this keeps their parsing, labelling and chip shape identical.
+ * this keeps their parsing, labelling and chip shape identical. Labels are
+ * worded in the language on show when the chip is built.
  */
 import { format, isValid, parseISO } from "date-fns";
+import { i18n } from "@/src/shared/lib/i18n";
 import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
 
 const EN_DASH = "–";
 
 export interface YearParam {
-  label: "YEAR" | "YEARS";
+  label: string;
   value: string;
 }
 
@@ -31,11 +33,14 @@ function toYear(value: number | string): number | null {
  */
 export function yearParam(startYear: number, endYear: number): YearParam {
   if (startYear === endYear) {
-    return { label: "YEAR", value: String(startYear) };
+    return { label: i18n.t("paramChip.year"), value: String(startYear) };
   }
   // Compact end year to its last two digits: 2020–2023 → "2020–23".
   const endShort = String(endYear).slice(-2);
-  return { label: "YEARS", value: `${startYear}${EN_DASH}${endShort}` };
+  return {
+    label: i18n.t("paramChip.years"),
+    value: `${startYear}${EN_DASH}${endShort}`,
+  };
 }
 
 /**
@@ -57,7 +62,7 @@ export function buildYearParam(
 /** The DATES chip around an already-formatted date range. */
 export function buildDatesParam(value: string): ParamChipValue {
   return {
-    label: "DATES",
+    label: i18n.t("paramChip.dates"),
     value,
     // Wide enough for a cross-year range ("Dec 28, 2025 – Jan 4, 2026"); the
     // default 15ch would hide the end date behind an ellipsis.

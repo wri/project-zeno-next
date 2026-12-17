@@ -50,7 +50,7 @@ Cross-cutting ADRs that are not part of the boundary-analysis design but live he
 
 ## Status
 
-Design accepted; not yet implemented. Known deferrals: insight deduplication ([0009](decisions/0009-insight-dedup-deferred.md)); telemetry adapter (`TelemetrySink` → Grafana Faro) is planned and appears dashed/"planned" in the diagrams.
+Design accepted and implemented in `src/features/analysis`. Known deferrals: insight deduplication ([0009](decisions/0009-insight-dedup-deferred.md)); telemetry adapter (`TelemetrySink` → Grafana Faro) is planned and appears dashed/"planned" in the diagrams.
 
 ## Glossary
 

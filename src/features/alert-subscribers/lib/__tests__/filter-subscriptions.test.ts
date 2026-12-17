@@ -15,12 +15,14 @@ const subscriptions = [
     aoi_id: "BRA.1.2_1",
     dashboard_id: "4d2e9a10-0000-4000-8000-000000000001",
     user_id: "u-ana-1f3a",
+    created_at: "2026-11-04T09:00:00",
   }),
   subscription("2", {
     user_email: "bo@gmail.com",
     aoi_type: "protected_area",
     aoi_id: "555512345",
     dashboard_id: "7b3c0e21-0000-4000-8000-000000000002",
+    created_at: "2026-11-20T23:59:59",
   }),
   subscription("3", {
     user_email: "cy@example.org",
@@ -28,6 +30,7 @@ const subscriptions = [
     aoi_id: "8a1f6a2e",
     dataset: "viirs_fire_alerts",
     dashboard_id: "9c8d7e6f-0000-4000-8000-000000000003",
+    created_at: "2026-12-01T00:00:00",
   }),
 ];
 
@@ -49,6 +52,14 @@ describe("filterSubscriptions", () => {
     ["dataset", { dataset: "viirs_fire_alerts" }, ["sub-3"]],
     ["country", { country: "BRA" }, ["sub-1"]],
     ["country excludes rows without one", { country: "IDN" }, []],
+    // Both bounds count their own day.
+    ["subscribed from", { subscribedFrom: "2026-11-20" }, ["sub-2", "sub-3"]],
+    ["subscribed to", { subscribedTo: "2026-11-20" }, ["sub-1", "sub-2"]],
+    [
+      "subscribed from and to the same day",
+      { subscribedFrom: "2026-11-20", subscribedTo: "2026-11-20" },
+      ["sub-2"],
+    ],
     [
       "filters combine",
       { audience: "external", dataset: "integrated_alerts" },
@@ -68,6 +79,8 @@ describe("hasFilters", () => {
     [{ aoiType: "admin" }, true],
     [{ dataset: "integrated_alerts" }, true],
     [{ country: "BRA" }, true],
+    [{ subscribedFrom: "2026-11-20" }, true],
+    [{ subscribedTo: "2026-11-20" }, true],
   ])("%j is %s", (f, expected) => {
     expect(hasFilters({ ...NO_FILTERS, ...f })).toBe(expected);
   });

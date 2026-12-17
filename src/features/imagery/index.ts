@@ -21,7 +21,7 @@ export {
   DEFAULT_SORT,
   DEFAULT_WINDOW_DAYS,
   FIRST_SCENE_DATE,
-  SORT_LABELS,
+  SORT_LABEL_KEYS,
   decodeRecipe,
   encodeRecipe,
   normalizeRequest,
@@ -35,10 +35,7 @@ export {
   type Scene,
   type SceneSummary,
 } from "./model/scenes";
-export {
-  CAPTURE_STATUS_COPY,
-  EDIT_ADDS_CAPTURE_NOTE,
-} from "./model/status-copy";
+export { CAPTURE_STATUS_COPY } from "./model/status-copy";
 export { toFeatureCollection } from "./lib/search";
 export {
   droppedByLimits,

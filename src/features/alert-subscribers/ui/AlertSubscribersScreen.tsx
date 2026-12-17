@@ -31,8 +31,10 @@ import {
   optionsOf,
   type SubscriptionFilters,
 } from "../lib/filter-subscriptions";
+import { newPerWeek } from "../lib/new-per-week";
 import {
   DEFAULT_SORT,
+  firstDirection,
   sortSubscriptions,
   type SortKey,
 } from "../lib/sort-subscriptions";
@@ -40,14 +42,14 @@ import {
   subscriptionsCsvFilename,
   subscriptionsToCsv,
 } from "../lib/subscriptions-csv";
-import { summarize } from "../lib/summary";
+import { asOfDay, summarize } from "../lib/summary";
 import { SubscriptionFiltersBar } from "./SubscriptionFiltersBar";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { SubscriptionSummaryTiles } from "./SubscriptionSummaryTiles";
 
 const subscriptionsLabel = (n: number) => countLabel(n, "subscription");
 
-/** The superuser Active Subscribers page: every alert email subscription. */
+/** The superuser Active Subscriptions page: every alert email subscription. */
 export function AlertSubscribersScreen() {
   const list = useAdminSubscriptions();
 
@@ -65,7 +67,20 @@ export function AlertSubscribersScreen() {
     () => sortSubscriptions(filteredRows, sort),
     [filteredRows, sort]
   );
-  const summary = useMemo(() => summarize(filteredRows), [filteredRows]);
+  // One reference day from all loaded rows, so the figures and the chart
+  // agree and do not move as the filters change.
+  const today = useMemo(
+    () => asOfDay(subscriptions ?? [], list.dataUpdatedAt),
+    [subscriptions, list.dataUpdatedAt]
+  );
+  const summary = useMemo(
+    () => summarize(filteredRows, today),
+    [filteredRows, today]
+  );
+  const weekly = useMemo(
+    () => newPerWeek(filteredRows, filters, today),
+    [filteredRows, filters, today]
+  );
   // The choices come from the rows, so a value the backend adds is listed.
   const aoiTypeOptions = useMemo(
     () => optionsOf(subscriptions?.map((s) => s.aoiType) ?? []),
@@ -88,7 +103,7 @@ export function AlertSubscribersScreen() {
   };
   const clearFilters = () => updateFilters(NO_FILTERS);
   const sortBy = (key: SortKey) => {
-    setSort((s) => nextSort(s, key));
+    setSort((s) => nextSort(s, key, firstDirection(key)));
     setPage(1);
   };
   const changePageSize = (size: PageSize) => {
@@ -136,7 +151,7 @@ export function AlertSubscribersScreen() {
         <Flex alignItems="center" gap={2} color="fg.muted">
           <BellRingingIcon size={24} />
           <Heading as="h1" size="2xl" fontWeight="normal">
-            Active Subscribers
+            Active Subscriptions
           </Heading>
         </Flex>
         <Button
@@ -182,7 +197,7 @@ export function AlertSubscribersScreen() {
                   The figures below count the filtered subscriptions only.
                 </Text>
               )}
-              <SubscriptionSummaryTiles summary={summary} />
+              <SubscriptionSummaryTiles summary={summary} weekly={weekly} />
             </>
           )}
           <ListStatusBar

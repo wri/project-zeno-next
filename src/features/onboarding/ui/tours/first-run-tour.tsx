@@ -23,7 +23,6 @@ import {
   type TourOutcome,
 } from "../../model/onboarding-progress";
 import useOnboardingStore from "../../model/onboarding-store";
-import { ChatContextOptions } from "@/src/shared/ui/ContextButton";
 import {
   analyseNudgeLabel,
   ANALYSIS_CARD_LABEL,
@@ -87,8 +86,6 @@ import type { UiTour } from "../types";
 
 // UI labels come from the components that render them, so a rename reaches
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
-const DATASETS_LABEL = ChatContextOptions.layer.label;
-const AREAS_LABEL = ChatContextOptions.area.label;
 const TCL_NAME = TREE_COVER_LOSS_CARD.dataset_name;
 const VIEW_NUDGE = viewAnalysisNudgeLabel(TCL_NAME, "…");
 const GENERATE_NUDGE = analyseNudgeLabel(TCL_NAME, "…");
@@ -377,7 +374,10 @@ export function createFirstRunTour(): UiTour {
         onEnter: clearMapOnce,
         body: (
           <p>
-            Click <InlineIcon icon={StackSimpleIcon} /> <b>{DATASETS_LABEL}</b>{" "}
+            Click <InlineIcon icon={StackSimpleIcon} />{" "}
+            <b>
+              <UiLabel i18nKey="chat.context.datasets" />
+            </b>{" "}
             in the chat box. The <b>{DATA_CATALOG_LABEL}</b> lists all the
             datasets you can show on the map.
           </p>
@@ -385,7 +385,7 @@ export function createFirstRunTour(): UiTour {
         waitFor: isDataCatalogOpen,
         // The user reads what their click did, then moves on with Next.
         autoAdvance: false,
-        hint: `Click ${DATASETS_LABEL}`,
+        hint: `Click ${uiLabelText("chat.context.datasets")}`,
         readyHint: `The ${DATA_CATALOG_LABEL} is open. Click ${NEXT_LABEL}.`,
         onSkip: openDataCatalog,
       },
@@ -433,9 +433,13 @@ export function createFirstRunTour(): UiTour {
         body: (
           <>
             <p>
-              <InlineIcon icon={PolygonIcon} /> <b>{AREAS_LABEL}</b> in the chat
-              box opens this panel. Type <b>Kenya</b> in the search box at the
-              top. Then click the toggle <ToggleIcon /> on the <b>Kenya</b> row.
+              <InlineIcon icon={PolygonIcon} />{" "}
+              <b>
+                <UiLabel i18nKey="chat.context.areas" />
+              </b>{" "}
+              in the chat box opens this panel. Type <b>Kenya</b> in the search
+              box at the top. Then click the toggle <ToggleIcon /> on the{" "}
+              <b>Kenya</b> row.
             </p>
             <Tip>
               You can also click <b>{BOUNDARIES_TAB_LABEL}</b>, the blue button
@@ -619,7 +623,7 @@ export function createFirstRunTour(): UiTour {
                       <StackSimpleIcon /> Manually
                     </>
                   ),
-                  text: `${DATASETS_LABEL} → ${AREAS_LABEL} → ${viewAnalysisNudgeLabel("…", "…")}`,
+                  text: `${uiLabelText("chat.context.datasets")} → ${uiLabelText("chat.context.areas")} → ${viewAnalysisNudgeLabel("…", "…")}`,
                 },
                 {
                   title: (

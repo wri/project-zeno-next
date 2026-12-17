@@ -55,7 +55,7 @@ export function mapLegendFor(layer: MapWidgetLayer): MapLegend | null {
   const symbology: MapLegend["symbology"] =
     "classes" in s ? { kind: "classes", classes: s.classes } : s;
 
-  const params = buildParams(card, layer)
+  const params = buildParams(card, layer, undefined)
     .map((p) => `${p.label} ${p.value}`)
     .join(" · ");
 

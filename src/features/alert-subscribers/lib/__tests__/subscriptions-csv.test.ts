@@ -6,7 +6,7 @@ import {
 import { subscription } from "./fixtures";
 
 describe("subscriptionsToCsv", () => {
-  it("writes the API's codes, with audience and country, one row each", () => {
+  it("writes the API's codes, with audience, country and a UTC start, one row each", () => {
     expect(
       subscriptionsToCsv([
         subscription("1", { user_email: "ana@wri.org" }),
@@ -18,9 +18,9 @@ describe("subscriptionsToCsv", () => {
       ])
     ).toBe(
       [
-        "subscription_id,dashboard_id,user_id,user_email,audience,aoi_type,aoi_id,country,dataset",
-        "sub-1,dash-1,user-1,ana@wri.org,internal,admin,BRA.1.2_1,BRA,integrated_alerts",
-        "sub-2,dash-2,user-2,2@example.org,external,custom,8a1f6a2e,,viirs_fire_alerts",
+        "subscription_id,dashboard_id,user_id,user_email,audience,aoi_type,aoi_id,country,dataset,created_at",
+        "sub-1,dash-1,user-1,ana@wri.org,internal,admin,BRA.1.2_1,BRA,integrated_alerts,2026-11-20T14:03:11.000Z",
+        "sub-2,dash-2,user-2,2@example.org,external,custom,8a1f6a2e,,viirs_fire_alerts,2026-11-20T14:03:11.000Z",
       ].join("\n")
     );
   });

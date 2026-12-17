@@ -5,6 +5,7 @@
  * Mirrors the backend, so change both together.
  */
 import { endOfMonth, format, parseISO, subMonths } from "date-fns";
+import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /** The first monthly mosaic (PlanetImageryProvider.START_DATE). */
 export const PLANET_FIRST_MONTH = "2020-09";
@@ -49,10 +50,9 @@ export type PlanetServiceStatus = "available" | "unavailable" | "error";
 export type PlanetStatusFailure = Exclude<PlanetServiceStatus, "available">;
 
 /** What the month Edit says when the status check stops it. */
-export const PLANET_STATUS_COPY: Record<PlanetStatusFailure, string> = {
-  unavailable:
-    "Planet imagery is unavailable until next month. Try Sentinel-2 imagery instead.",
-  error: "Couldn't reach Planet imagery. Try again soon.",
+export const PLANET_STATUS_COPY: Record<PlanetStatusFailure, MessageKey> = {
+  unavailable: "imagery.planet.unavailable",
+  error: "imagery.planet.error",
 };
 
 const MONTH_PARAM = /([?&]month=)\d{4}-\d{2}/;

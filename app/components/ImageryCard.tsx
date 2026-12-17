@@ -1,6 +1,7 @@
 import { Popover, Portal, Text } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { InfoCard } from "@/src/shared/ui/InfoCard";
+import { useLocale } from "@/src/shared/lib/i18n";
 import { SceneThumbnail } from "@/src/features/imagery";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -31,6 +32,8 @@ export type ImageryCardProps = {
  * the map), it shows the request it was made for.
  */
 export function ImageryCard({ imagery }: ImageryCardProps) {
+  // Re-renders on a locale change, so the status caption is worded anew.
+  useLocale();
   const layer = useMapStore((s) =>
     shownCapture(s.layers, imageryLayerId(imagery.mosaic_id))
   );

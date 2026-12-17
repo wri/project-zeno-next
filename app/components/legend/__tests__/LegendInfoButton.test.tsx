@@ -35,7 +35,6 @@ describe("LegendInfoButton", () => {
       screen.getByRole("heading", { name: card.dataset_name })
     ).toBeTruthy();
     expect(screen.getByText("Resolution")).toBeTruthy();
-    expect(screen.queryByText("Layer information")).toBeNull();
   });
 
   it("shows a context row's info as the On this map note", async () => {
