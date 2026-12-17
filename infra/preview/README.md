@@ -213,23 +213,23 @@ The role needs no CloudFront permissions, because the cache headers make invalid
 
 These go under **Settings → Secrets and variables → Actions** and need repo admin rights.
 
-| Kind     | Name                                                                     | Example                                                       |
-| -------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| Variable | `AWS_PREVIEW_ROLE_ARN`                                                   | `arn:aws:iam::<account-id>:role/gh-project-zeno-next-preview` |
-| Variable | `AWS_REGION`                                                             | `us-east-1`                                                   |
-| Variable | `PREVIEW_BUCKET`                                                         | `gnw-pr-previews` (setting this turns the workflow on)        |
-| Variable | `PREVIEW_DOMAIN`                                                         | `gnw-preview.example.org` (without `*.` or `https://`)        |
-| Secret   | `PREVIEW_MAPBOX_ACCESS_TOKEN`                                            | `pk.…`                                                        |
-| Variable | `PREVIEW_API_HOST` (optional)                                            | defaults to staging (`app/config/api.ts`)                     |
-| Variable | `PREVIEW_LANDING_PAGE_VERSION` (optional)                                | `public`                                                      |
-| Variable | `PREVIEW_ENABLE_DEBUG_TOOLS` (optional)                                  | `true`                                                        |
-| Variable | `PREVIEW_RW_API_URL`, `PREVIEW_ANALYTICS_API_HOST`, `PREVIEW_EOAPI_HOST` | optional overrides; empty values use the app defaults         |
+| Kind     | Name                                               | Example                                                       |
+| -------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| Variable | `AWS_PREVIEW_ROLE_ARN`                             | `arn:aws:iam::<account-id>:role/gh-project-zeno-next-preview` |
+| Variable | `AWS_REGION`                                       | `us-east-1`                                                   |
+| Variable | `PREVIEW_BUCKET`                                   | `gnw-pr-previews` (setting this turns the workflow on)        |
+| Variable | `PREVIEW_DOMAIN`                                   | `gnw-preview.example.org` (without `*.` or `https://`)        |
+| Secret   | `PREVIEW_MAPBOX_ACCESS_TOKEN`                      | `pk.…`                                                        |
+| Variable | `PREVIEW_API_HOST` (optional)                      | defaults to staging (`app/config/api.ts`)                     |
+| Variable | `PREVIEW_LANDING_PAGE_VERSION` (optional)          | `public`                                                      |
+| Variable | `PREVIEW_ENABLE_DEBUG_TOOLS` (optional)            | `true`                                                        |
+| Variable | `PREVIEW_RW_API_URL`, `PREVIEW_ANALYTICS_API_HOST` | optional overrides; empty values use the app defaults         |
 
 ## Outside AWS
 
 These let the preview talk to the backends and log in:
 
-- **Backend CORS:** the staging API, the analytics API and eoAPI must allow the origin `https://*.<preview-domain>`.
+- **Backend CORS:** the staging API and the analytics API must allow the origin `https://*.<preview-domain>`.
 - **Login:** the RW API must accept `callbackUrl=https://pr-<N>.<preview-domain>/auth/callback`.
 - **Mapbox:** if the token has URL restrictions, add `*.<preview-domain>`.
 
