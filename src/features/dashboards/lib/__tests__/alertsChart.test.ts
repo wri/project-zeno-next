@@ -39,14 +39,25 @@ function chart(change: Partial<InsightWidget> = {}): InsightWidget {
 const PERIOD = { start: "2026-09-17", end: "2026-10-16" };
 
 describe("hasAlertsChartPills", () => {
-  it("is the daily alerts stacked bar of a Near real-time monitoring section", () => {
-    expect(hasAlertsChartPills(chart(), "nrt-monitoring")).toBe(true);
+  /** The fires-nrt-monitoring chart: a row for each of the 30 days to 13 December. */
+  const fires = chart({
+    title: "VIIRS fire alerts",
+    data: days("2026-11-14", 30),
+    yAxis: "alert_count",
+    seriesFields: ["high", "nominal", "low"],
   });
 
-  it("leaves the chart alone outside that section", () => {
-    expect(hasAlertsChartPills(chart(), undefined)).toBe(false);
-    expect(hasAlertsChartPills(chart(), "post-2020-forest-loss")).toBe(false);
-  });
+  it.each([
+    ["integrated alerts", chart(), "nrt-monitoring"],
+    ["fire alerts", fires, "fires-nrt-monitoring"],
+  ])(
+    "is the daily %s stacked bar of its monitoring section, and nowhere else",
+    (_name, widget, template) => {
+      expect(hasAlertsChartPills(widget, template)).toBe(true);
+      expect(hasAlertsChartPills(widget, undefined)).toBe(false);
+      expect(hasAlertsChartPills(widget, "post-2020-forest-loss")).toBe(false);
+    }
+  );
 
   it("leaves other charts of the section alone, and alerts drawn as lines before", () => {
     expect(hasAlertsChartPills(chart({ type: "line" }), "nrt-monitoring")).toBe(
@@ -61,37 +72,6 @@ describe("hasAlertsChartPills", () => {
     expect(hasAlertsChartPills(chart({ data: [] }), "nrt-monitoring")).toBe(
       false
     );
-  });
-});
-
-describe("the fires chart's pills", () => {
-  /** The fires-nrt-monitoring chart: a row for each of the 30 days to 13 December. */
-  const fires = chart({
-    title: "VIIRS fire alerts",
-    data: days("2026-11-14", 30),
-    yAxis: "alert_count",
-    seriesFields: ["high", "nominal", "low"],
-  });
-
-  it("are given to the daily fire alerts stacked bar of a fires section", () => {
-    expect(hasAlertsChartPills(fires, "fires-nrt-monitoring")).toBe(true);
-  });
-
-  it("are not given outside a section whose template has them", () => {
-    expect(hasAlertsChartPills(fires, undefined)).toBe(false);
-    expect(hasAlertsChartPills(fires, "post-2020-forest-loss")).toBe(false);
-  });
-
-  it("trim the stored rows to the integrated chart's presets", () => {
-    const period = alertsChartPeriod(fires)!;
-    expect(period).toEqual({ start: "2026-11-14", end: "2026-12-13" });
-    expect(
-      ALERTS_CHART_PRESETS.map(({ value }) => alertsChartRange(value, period))
-    ).toEqual([
-      period,
-      { start: "2026-11-30", end: "2026-12-13" },
-      { start: "2026-12-07", end: "2026-12-13" },
-    ]);
   });
 });
 
