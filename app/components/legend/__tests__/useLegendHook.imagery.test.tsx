@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLegendHook } from "../useLegendHook";
@@ -20,6 +22,15 @@ vi.mock("@/app/hooks/useDatasetsCatalog", () => {
   return { useDatasetsCatalog: () => catalog };
 });
 
+// The legend reads tile services' default date ranges through React Query.
+function withQueryClient({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      {children}
+    </QueryClientProvider>
+  );
+}
+
 const capture = (id: string, visible: boolean): Layer => ({
   id,
   name: "Satellite Imagery",
@@ -38,7 +49,9 @@ const area: Layer = {
 };
 
 const removeAll = () => {
-  const { result } = renderHook(() => useLegendHook());
+  const { result } = renderHook(() => useLegendHook(), {
+    wrapper: withQueryClient,
+  });
   act(() =>
     result.current.handleLayerAction({
       action: "remove",
@@ -133,7 +146,9 @@ describe("useLegendHook imagery actions", () => {
   });
 
   it("shows the month the Planet Edit asks for as the live capture", () => {
-    const { result } = renderHook(() => useLegendHook());
+    const { result } = renderHook(() => useLegendHook(), {
+      wrapper: withQueryClient,
+    });
 
     act(() =>
       result.current.handleLayerAction({
