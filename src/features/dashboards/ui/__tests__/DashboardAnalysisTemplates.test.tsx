@@ -300,20 +300,19 @@ describe("DashboardAnalysisTemplates: the fires template", () => {
   });
   afterEach(() => setFlags());
 
-  it("is hidden without ?ff=viirs, even while the registry loads", async () => {
+  it.each([
+    ["while the registry loads", false],
+    ["once the registry lists it", true],
+  ])("is hidden without ?ff=viirs, %s", async (_when, resolved) => {
     setFlags();
-    vi.mocked(listAnalysisTemplates).mockReturnValue(new Promise(() => {}));
+    if (!resolved) {
+      vi.mocked(listAnalysisTemplates).mockReturnValue(new Promise(() => {}));
+    }
     renderTemplates();
+    if (resolved) await nrtCard();
     expect(
       screen.getByRole("button", { name: "Near real-time monitoring" })
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: FIRES_LABEL })).toBeNull();
-  });
-
-  it("is hidden without ?ff=viirs once the registry lists it", async () => {
-    setFlags();
-    renderTemplates();
-    await nrtCard();
     expect(screen.queryByRole("button", { name: FIRES_LABEL })).toBeNull();
   });
 
@@ -336,18 +335,11 @@ describe("DashboardAnalysisTemplates: the fires template", () => {
     );
   });
 
+  // The full area table is the registry's, in lib/__tests__/analysis-templates.test.ts.
   it.each([
     [
       "a protected area",
       { source: "wdpa", src_id: "555", subtype: "protected-area" },
-    ],
-    [
-      "a custom area",
-      { source: "custom", src_id: "c1", subtype: "custom-area" },
-    ],
-    [
-      "a GADM municipality",
-      { source: "gadm", src_id: "BRA.18.1.2_1", subtype: "municipality" },
     ],
   ])("is hidden with ?ff=viirs on %s", async (_area, area) => {
     setFlags("viirs");

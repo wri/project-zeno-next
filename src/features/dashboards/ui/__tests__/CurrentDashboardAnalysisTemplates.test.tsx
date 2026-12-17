@@ -83,12 +83,19 @@ describe("CurrentDashboardAnalysisTemplates", () => {
         args_schema: {},
         widgets: ["chart", "layer", "imagery"],
       },
+      {
+        name: "fires-nrt-monitoring",
+        label: "Fires near-real-time monitoring",
+        args_schema: {},
+        widgets: ["chart", "fire_alerts", "imagery"],
+      },
     ]);
     useAuthStore.setState({ userId: "u1" });
     useViewContextStore
       .getState()
       .setViewContext({ page: "dashboard", dashboard_id: "d1" });
   });
+  afterEach(() => window.history.replaceState({}, "", "/"));
 
   it("offers the current dashboard's templates to its owner", async () => {
     renderPane();
@@ -132,47 +139,18 @@ describe("CurrentDashboardAnalysisTemplates", () => {
 
     expect(screen.getByText("Loading this dashboard...")).toBeTruthy();
   });
-});
 
-describe("CurrentDashboardAnalysisTemplates: the fires template", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(listAnalysisTemplates).mockResolvedValue([
-      {
-        name: "nrt-monitoring",
-        label: "Near-real-time monitoring",
-        args_schema: {},
-        widgets: ["chart", "layer", "imagery"],
-      },
-      {
-        name: "fires-nrt-monitoring",
-        label: "Fires near-real-time monitoring",
-        args_schema: {},
-        widgets: ["chart", "fire_alerts", "imagery"],
-      },
-    ]);
-    useAuthStore.setState({ userId: "u1" });
-    useViewContextStore
-      .getState()
-      .setViewContext({ page: "dashboard", dashboard_id: "d1" });
-  });
-  afterEach(() => window.history.replaceState({}, "", "/"));
-
-  it("offers it on the current GADM dashboard only with ?ff=viirs", async () => {
-    window.history.replaceState({}, "", "/?ff=viirs");
-    renderPane();
-    expect(
-      await screen.findByRole("button", {
-        name: "Fires near real-time monitoring",
-      })
-    ).toBeTruthy();
-  });
-
-  it("leaves it out without ?ff=viirs", async () => {
+  it.each([
+    ["/?ff=viirs", true],
+    ["/", false],
+  ])("offers the fires card on %s: %s", async (url, offered) => {
+    window.history.replaceState({}, "", url);
     renderPane();
     await screen.findByRole("button", { name: LABEL });
     expect(
-      screen.queryByRole("button", { name: "Fires near real-time monitoring" })
-    ).toBeNull();
+      !!screen.queryByRole("button", {
+        name: "Fires near real-time monitoring",
+      })
+    ).toBe(offered);
   });
 });
