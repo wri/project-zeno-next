@@ -9,7 +9,6 @@ import useAgentProfileStore from "@/app/store/agentProfileStore";
 import useAuthStore from "@/app/store/authStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import useViewContextStore from "@/app/store/viewContextStore";
-import { useZapMode } from "@/src/features/zap";
 import usePinnedHeader from "../hooks/usePinnedHeader";
 import { hasDashboardContent } from "../lib/widgets";
 import { useDashboard } from "./dashboardQueries";
@@ -33,7 +32,7 @@ export default function DashboardDetailPage() {
   const isOwner = !!userId && userId === dashboard?.user_id;
   // Zap mode has no chat column, only a small bar in the corner: the page
   // content centers.
-  const { active: zapMode } = useZapMode();
+  const zapMode = useSidebarStore((s) => s.zapBarPx !== null);
   const contentLeftPx = zapMode ? 0 : getDashboardContentLeftPx(isChatFullSize);
   // The chat is a fixed overlay on the left (compact or full-size), so the
   // page content pads past it and its centered container re-centers in the

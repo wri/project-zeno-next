@@ -1,21 +1,11 @@
 import { queryClient } from "@/src/shared/api/query-client";
 import { analysisService } from "@/src/features/analysis";
-// Deep imports, not the dashboards barrel: the barrel exports the dashboard
-// page, which mounts the chat panel, which mounts the zap panel.
-import {
-  addSection,
-  addWidget,
-  applyAnalysisTemplate,
-  deleteSection,
-  deleteWidget,
-  renameDashboard,
-  updateSection,
-  updateWidget,
-} from "@/src/features/dashboards/api/dashboards";
-import type { Dashboard } from "@/src/features/dashboards/api/schemas";
-import { dashboardKeys } from "@/src/features/dashboards/api/query-keys";
 
 import { fetchZapPlan } from "../api/zap-client";
+import {
+  zapDashboards,
+  type ZapDashboard as Dashboard,
+} from "../model/dashboard-port";
 import useZapDashboardStore from "../model/zap-dashboard-store";
 import {
   canUndoRow,
@@ -61,7 +51,7 @@ async function addMapWidget(
   dashboardId: string,
   widget: ZapWidgetBody
 ): Promise<StepResult> {
-  const dashboard = await addWidget(dashboardId, widget);
+  const dashboard = await zapDashboards().addWidget(dashboardId, widget);
   return {
     edited: {
       widget_ids: newestWidgetId(
@@ -104,7 +94,7 @@ const STEP_RUNNERS: { [K in ZapDashboardStep["kind"]]: StepRunner<K> } = {
   add_chart: async ({ dashboard_id, dataset_name, analyze: body, widget }) => {
     const insightId = await analyze(body, dataset_name);
     try {
-      const dashboard = await addWidget(dashboard_id, {
+      const dashboard = await zapDashboards().addWidget(dashboard_id, {
         ...widget,
         insight_id: insightId,
       });
@@ -129,10 +119,14 @@ const STEP_RUNNERS: { [K in ZapDashboardStep["kind"]]: StepRunner<K> } = {
   add_map: ({ dashboard_id, widget }) => addMapWidget(dashboard_id, widget),
 
   add_template: async ({ dashboard_id, template, args }) => {
-    const result = await applyAnalysisTemplate(dashboard_id, template, args);
+    const result = await zapDashboards().applyAnalysisTemplate(
+      dashboard_id,
+      template,
+      args
+    );
     // The response has the expanded dashboard, so no refetch is necessary.
     queryClient.setQueryData(
-      dashboardKeys.detail(dashboard_id),
+      zapDashboards().dashboardKeys.detail(dashboard_id),
       result.dashboard
     );
     return {
@@ -148,7 +142,10 @@ const STEP_RUNNERS: { [K in ZapDashboardStep["kind"]]: StepRunner<K> } = {
   add_imagery: ({ dashboard_id, widget }) => addMapWidget(dashboard_id, widget),
 
   add_section: async ({ dashboard_id, section }) => {
-    const dashboard = await addSection(dashboard_id, section.title);
+    const dashboard = await zapDashboards().addSection(
+      dashboard_id,
+      section.title
+    );
     const newest = [...dashboard.sections].sort((a, b) =>
       b.created_at.localeCompare(a.created_at)
     )[0];
@@ -157,26 +154,26 @@ const STEP_RUNNERS: { [K in ZapDashboardStep["kind"]]: StepRunner<K> } = {
 
   move: async ({ dashboard_id, widget_id, patch }) => {
     // `patch.section_id` null moves the widget to the top level.
-    await updateWidget(dashboard_id, widget_id, patch);
+    await zapDashboards().updateWidget(dashboard_id, widget_id, patch);
     return { edited: { widget_ids: [widget_id] } };
   },
 
   resize: async ({ dashboard_id, widget_id, patch }) => {
     // `patch.config` is the full config: the endpoint replaces it.
-    await updateWidget(dashboard_id, widget_id, patch);
+    await zapDashboards().updateWidget(dashboard_id, widget_id, patch);
     return { edited: { widget_ids: [widget_id] } };
   },
 
   rename: async ({ dashboard_id, target_type, section_id, title, patch }) => {
     if (target_type === "dashboard") {
-      await renameDashboard(
+      await zapDashboards().renameDashboard(
         dashboard_id,
         typeof patch.name === "string" ? patch.name : title
       );
       return { edited: {} };
     }
     if (!section_id) throw new Error("The plan names no section.");
-    await updateSection(dashboard_id, section_id, patch);
+    await zapDashboards().updateSection(dashboard_id, section_id, patch);
     return { edited: { section_ids: [section_id] } };
   },
 
@@ -187,7 +184,7 @@ const STEP_RUNNERS: { [K in ZapDashboardStep["kind"]]: StepRunner<K> } = {
       ? await analyze(args.analyze, args.dataset_name)
       : null;
     // The new widget, in the section of the old one. The old one stays.
-    const dashboard = await addWidget(dashboard_id, {
+    const dashboard = await zapDashboards().addWidget(dashboard_id, {
       ...widget,
       ...(insightId ? { insight_id: insightId } : {}),
     });
@@ -281,8 +278,8 @@ function refreshDashboard(step: ZapDashboardStep, force = false): void {
     step.kind === "rename" && step.args.target_type === "dashboard";
   void queryClient.invalidateQueries({
     queryKey: renamed
-      ? dashboardKeys.all
-      : dashboardKeys.detail(step.args.dashboard_id),
+      ? zapDashboards().dashboardKeys.all
+      : zapDashboards().dashboardKeys.detail(step.args.dashboard_id),
   });
 }
 
@@ -392,18 +389,19 @@ async function undoStep(step: ZapDashboardStep, ids: ZapEditIds) {
     case "add_map":
     case "add_imagery":
     case "change_period":
-      for (const id of ids.widget_ids) await deleteWidget(dashboard_id, id);
+      for (const id of ids.widget_ids)
+        await zapDashboards().deleteWidget(dashboard_id, id);
       return;
     case "add_section":
     case "add_template":
       // With its widgets: the widgets of a template came with it.
       for (const id of ids.section_ids) {
-        await deleteSection(dashboard_id, id, true);
+        await zapDashboards().deleteSection(dashboard_id, id, true);
       }
       return;
     case "move":
     case "resize":
-      await updateWidget(
+      await zapDashboards().updateWidget(
         dashboard_id,
         step.args.widget_id,
         step.args.undo_patch
@@ -413,12 +411,16 @@ async function undoStep(step: ZapDashboardStep, ids: ZapEditIds) {
       const { target_type, section_id, undo_patch, old_title } = step.args;
       if (target_type === "dashboard") {
         const name = undo_patch.name;
-        await renameDashboard(
+        await zapDashboards().renameDashboard(
           dashboard_id,
           typeof name === "string" ? name : old_title
         );
       } else if (section_id) {
-        await updateSection(dashboard_id, section_id, undo_patch);
+        await zapDashboards().updateSection(
+          dashboard_id,
+          section_id,
+          undo_patch
+        );
       }
       return;
     }

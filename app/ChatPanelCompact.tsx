@@ -88,9 +88,11 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
     ? COMPACT_CHAT_PANEL_WIDTH_PX
     : ZAP_ICON_BAR_PX;
   // The map controls follow the width of the bar.
+  const zapBarPx = zapMode ? columnWidthPx : null;
   useEffect(() => {
-    useZapPanelStore.getState().setBarWidthPx(columnWidthPx);
-  }, [columnWidthPx]);
+    useSidebarStore.getState().setZapBarPx(zapBarPx);
+  }, [zapBarPx]);
+  useEffect(() => () => useSidebarStore.getState().setZapBarPx(null), []);
   // The browser sends no mouse events from a disabled text box, so the
   // pointer can leave the bar while zap works without a mouseleave. While
   // the bar counts as hovered, check the real hover state when the work
@@ -292,8 +294,9 @@ function ChatPanelCompact({ onToggleSize }: ChatPanelCompactProps) {
           </Flex>
         )}
       </Flex>
-      {/* Frosted-glass disclaimer — sits just below the input card */}
-      {!chatHistoryOpen && zapBarOpen && (
+      {/* Frosted-glass disclaimer — sits just below the input card. Zap
+        mode is a prompt bar only, without it. */}
+      {!chatHistoryOpen && !zapMode && (
         <ChatPanelDisclaimer variant="frosted" />
       )}
     </Flex>

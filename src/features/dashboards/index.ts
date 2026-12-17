@@ -21,3 +21,14 @@ export {
   useCurrentDashboardArea,
   type CurrentDashboardArea,
 } from "./ui/useCurrentDashboardArea";
+export {
+  addSection,
+  addWidget,
+  applyAnalysisTemplate,
+  deleteSection,
+  deleteWidget,
+  renameDashboard,
+  updateSection,
+  updateWidget,
+} from "./api/dashboards";
+export type { Dashboard } from "./api/schemas";

@@ -4,8 +4,34 @@ import PageHeader from "@/app/components/PageHeader";
 import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
 import { useParams } from "@/src/shared/lib/router";
-import { DashboardDetailPage } from "@/src/features/dashboards";
+import {
+  DashboardDetailPage,
+  addSection,
+  addWidget,
+  applyAnalysisTemplate,
+  dashboardKeys,
+  deleteSection,
+  deleteWidget,
+  renameDashboard,
+  updateSection,
+  updateWidget,
+} from "@/src/features/dashboards";
 import { InsightsPanel } from "@/src/features/insights-history";
+import { setZapDashboardPort } from "@/src/features/zap";
+
+// Zap edits the dashboard through this port, set here (app layer) so the zap
+// and dashboards features never import each other.
+setZapDashboardPort({
+  addSection,
+  addWidget,
+  applyAnalysisTemplate,
+  dashboardKeys,
+  deleteSection,
+  deleteWidget,
+  renameDashboard,
+  updateSection,
+  updateWidget,
+});
 
 export default function DashboardDetailRoute() {
   const id = useParams<{ id: string }>()?.id;

@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ZapDashboardStep, ZapPlan } from "../../model/zap-plan";
 import useZapDashboardStore from "../../model/zap-dashboard-store";
+import {
+  setZapDashboardPort,
+  type ZapDashboardPort,
+} from "../../model/dashboard-port";
 
 const fetchZapPlan = vi.fn();
 const addWidget = vi.fn();
@@ -18,16 +22,6 @@ const setQueryData = vi.fn();
 
 vi.mock("../../api/zap-client", () => ({
   fetchZapPlan: (...args: unknown[]) => fetchZapPlan(...args),
-}));
-vi.mock("@/src/features/dashboards/api/dashboards", () => ({
-  addWidget: (...args: unknown[]) => addWidget(...args),
-  applyAnalysisTemplate: (...args: unknown[]) => applyAnalysisTemplate(...args),
-  addSection: (...args: unknown[]) => addSection(...args),
-  updateWidget: (...args: unknown[]) => updateWidget(...args),
-  updateSection: (...args: unknown[]) => updateSection(...args),
-  renameDashboard: (...args: unknown[]) => renameDashboard(...args),
-  deleteWidget: (...args: unknown[]) => deleteWidget(...args),
-  deleteSection: (...args: unknown[]) => deleteSection(...args),
 }));
 vi.mock("@/src/features/analysis", () => ({
   analysisService: { run: (...args: unknown[]) => runAnalysis(...args) },
@@ -230,6 +224,21 @@ function resetStore() {
   });
   useZapDashboardStore.getState().open(D);
 }
+
+setZapDashboardPort({
+  addWidget: (...args: unknown[]) => addWidget(...args),
+  applyAnalysisTemplate: (...args: unknown[]) => applyAnalysisTemplate(...args),
+  addSection: (...args: unknown[]) => addSection(...args),
+  updateWidget: (...args: unknown[]) => updateWidget(...args),
+  updateSection: (...args: unknown[]) => updateSection(...args),
+  renameDashboard: (...args: unknown[]) => renameDashboard(...args),
+  deleteWidget: (...args: unknown[]) => deleteWidget(...args),
+  deleteSection: (...args: unknown[]) => deleteSection(...args),
+  dashboardKeys: {
+    all: ["dashboards"],
+    detail: (id: string) => ["dashboards", id],
+  },
+} as unknown as ZapDashboardPort);
 
 describe("runDashboardZap", () => {
   beforeEach(() => {

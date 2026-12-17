@@ -4,11 +4,9 @@ import {
   isAppRoute,
   isDashboardDetailRoute,
 } from "@/app/utils/threadNavigation";
-// A deep import, not the dashboards barrel: the barrel exports the dashboard
-// page, which mounts the chat panel, which uses this hook.
-import { useDashboard } from "@/src/features/dashboards/ui/dashboardQueries";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 
+import { useZapDashboardOwner } from "./use-zap-dashboard-owner";
 import useZapStore from "../model/zap-store";
 
 /** Zap mode is hidden until the user opts in with `?ff=zap`. */
@@ -33,8 +31,8 @@ function dashboardIdOf(pathname: string | null): string | null {
 function useOwnsDashboard(dashboardId: string | null): boolean {
   const userId = useAuthStore((s) => s.userId);
   // Disabled, with no fetch, when the id is "".
-  const { data: dashboard } = useDashboard(dashboardId ?? "");
-  return !!userId && !!dashboard && dashboard.user_id === userId;
+  const ownerId = useZapDashboardOwner(dashboardId ?? "");
+  return !!userId && ownerId === userId;
 }
 
 /**

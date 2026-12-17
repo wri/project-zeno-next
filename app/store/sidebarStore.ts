@@ -28,6 +28,13 @@ interface SidebarState {
   isChatFullSize: boolean;
   setChatFullSize: (value: boolean) => void;
   /**
+   * The width of the zap bar in the compact chat column, or null when the
+   * column shows the chat. The map controls sit next to it, and dashboards
+   * center their content while zap mode is on. `ChatPanelCompact` sets it.
+   */
+  zapBarPx: number | null;
+  setZapBarPx: (px: number | null) => void;
+  /**
    * Whether the compact chat panel is collapsed to its header bar. Kept here
    * rather than in the panel because the full-size panel's Collapse control
    * lands on the collapsed compact panel. Full-size is never collapsed.
@@ -87,6 +94,8 @@ const useSidebarStore = create<SidebarState>(() => ({
   setMenuOpen: (open) => useSidebarStore.setState({ menuOpen: open }),
   apiStatus: "Idle",
   isChatFullSize: false,
+  zapBarPx: null,
+  setZapBarPx: (zapBarPx) => useSidebarStore.setState({ zapBarPx }),
   setChatFullSize: (value) =>
     useSidebarStore.setState(
       value

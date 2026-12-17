@@ -3,11 +3,11 @@ import { useCallback, useState } from "react";
 import { Button, Flex, Text, useBreakpointValue } from "@chakra-ui/react";
 import { MagnifyingGlassPlusIcon } from "@phosphor-icons/react";
 import useMapStore from "@/app/store/mapStore";
-import { useZapBarWidthPx } from "@/src/features/zap";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { useMapWidth } from "@/app/hooks/useMapWidth";
 import { useMapZoom } from "@/app/hooks/useMapZoom";
 import {
+  COMPACT_CHAT_PANEL_WIDTH_PX,
   EXPLORATION_PANEL_GAP_PX,
   getMapControlsLeftPx,
 } from "@/src/shared/lib/exploration-layout/exploration-layout";
@@ -43,7 +43,9 @@ export function ImageryZoomHint() {
   // left edge, so the canvas centre sits left of the map the user can see.
   // Mobile's chat is a bottom sheet, leaving the full width visible.
   const isDesktop = useBreakpointValue({ base: false, md: true });
-  const compactWidthPx = useZapBarWidthPx();
+  const compactWidthPx = useSidebarStore(
+    (s) => s.zapBarPx ?? COMPACT_CHAT_PANEL_WIDTH_PX
+  );
   const coveredLeftPx = isDesktop
     ? getMapControlsLeftPx(
         isChatFullSize,

@@ -1,7 +1,5 @@
 import { create } from "zustand";
 
-import { COMPACT_CHAT_PANEL_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
-
 import useZapDashboardStore from "./zap-dashboard-store";
 import useZapStore, { type ZapStatus } from "./zap-store";
 
@@ -19,12 +17,6 @@ interface ZapPanelState {
   open: boolean;
   /** The card shows the decisions of the plan, with their probabilities. */
   details: boolean;
-  /**
-   * The width of the compact chat column: the full panel, or the zap icon
-   * when zap mode shows its bar as an icon. The map controls sit next to it.
-   */
-  barWidthPx: number;
-  setBarWidthPx: (barWidthPx: number) => void;
   /** The prompt bar holds text that is not sent yet: the bar stays open. */
   draft: boolean;
   setDraft: (draft: boolean) => void;
@@ -48,8 +40,6 @@ function clearTimer(): void {
 const useZapPanelStore = create<ZapPanelState>((set, get) => ({
   open: false,
   details: false,
-  barWidthPx: COMPACT_CHAT_PANEL_WIDTH_PX,
-  setBarWidthPx: (barWidthPx) => set({ barWidthPx }),
   draft: false,
   setDraft: (draft) => set({ draft }),
   show: (details = get().details) => {

@@ -12,9 +12,12 @@ export { ZapBarActions } from "./ui/ZapBarActions";
 export { ZapRunner } from "./ui/ZapRunner";
 export { submitZap, useZapBusy } from "./ui/submit-zap";
 export { useZapMode, ZAP_FEATURE_FLAG } from "./ui/use-zap-mode";
-export { useZapBarWidthPx } from "./ui/use-zap-bar-width";
 export { default as useZapStore, type ZapMode } from "./model/zap-store";
 export {
   default as useZapPanelStore,
   ZAP_ICON_BAR_PX,
 } from "./model/zap-panel-store";
+export {
+  setZapDashboardPort,
+  type ZapDashboardPort,
+} from "./model/dashboard-port";

@@ -110,8 +110,8 @@ export default function ChatInput({
   // Text that is not sent yet keeps the zap bar open.
   const zapDraft = zapMode && inputValue.trim() !== "";
   // The collapsed bar shows only the zap icon: hide the text next to it.
-  const zapCollapsed = useZapPanelStore(
-    (s) => zapMode && s.barWidthPx === ZAP_ICON_BAR_PX
+  const zapCollapsed = useSidebarStore(
+    (s) => zapMode && s.zapBarPx === ZAP_ICON_BAR_PX
   );
   useEffect(() => {
     useZapPanelStore.getState().setDraft(zapDraft);

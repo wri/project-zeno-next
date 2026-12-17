@@ -12,8 +12,10 @@ import { Tooltip } from "@/src/shared/ui/tooltip";
 import { BasemapSelector } from "./map/BasemapSelector";
 import { ScaleBar } from "./map/ScaleBar";
 import useSidebarStore from "../store/sidebarStore";
-import { getMapControlsLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
-import { useZapBarWidthPx } from "@/src/features/zap";
+import {
+  COMPACT_CHAT_PANEL_WIDTH_PX,
+  getMapControlsLeftPx,
+} from "@/src/shared/lib/exploration-layout/exploration-layout";
 
 function Wrapper({
   children,
@@ -62,7 +64,9 @@ function MapAreaControls({
   const catalogColumnOpen =
     dataCatalogOpen || areasPanelOpen || insightsPanelOpen;
   // In zap mode the compact column can be the zap icon only.
-  const compactWidthPx = useZapBarWidthPx();
+  const compactWidthPx = useSidebarStore(
+    (s) => s.zapBarPx ?? COMPACT_CHAT_PANEL_WIDTH_PX
+  );
   const mapControlsLeft = `${getMapControlsLeftPx(isChatFullSize, catalogColumnOpen, compactWidthPx)}px`;
 
   const [showTools, setShowTools] = useState(false);
