@@ -3,8 +3,7 @@ import { z } from "zod";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import type { AlertsAoi } from "../lib/alertsWidgets";
 import type { FireAlertsList } from "../lib/fireAlertsWidgets";
-import { toAlertsListError } from "./alerts";
-import { readJson } from "./http";
+import { postAlertsList } from "./alerts";
 
 /**
  * `POST /api/fire-alerts/list` (project-zeno, PZB-1756): the live rows behind
@@ -60,23 +59,11 @@ export function toFireAlertsList(wire: FireAlertsListWire): FireAlertsList {
  * complete day. A range is clamped by the backend to the days the data
  * keeps. The request takes no land filter.
  */
-export async function fetchFireAlertsList(
+export function fetchFireAlertsList(
   aoi: AlertsAoi,
   range: DateRange | undefined
 ): Promise<FireAlertsList> {
-  try {
-    const data = await readJson<unknown>("/api/fire-alerts/list", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        source: aoi.source,
-        src_id: aoi.srcId,
-        subtype: aoi.subtype,
-        ...(range ? { start_date: range.start, end_date: range.end } : {}),
-      }),
-    });
-    return toFireAlertsList(FireAlertsListResponseSchema.parse(data));
-  } catch (error) {
-    throw toAlertsListError(error);
-  }
+  return postAlertsList("/api/fire-alerts/list", aoi, range, {}, (data) =>
+    toFireAlertsList(FireAlertsListResponseSchema.parse(data))
+  );
 }
