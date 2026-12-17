@@ -910,6 +910,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.viirsFireAlerts,
+    layerKey: "viirs-alerts",
     dataset_name: "VIIRS fire alerts",
     shortName: "VIIRS fire alerts",
     featureFlag: VIIRS_FEATURE_FLAG,
