@@ -1,4 +1,4 @@
-import { VIIRS_FEATURE_FLAG } from "@/app/constants/datasets";
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /**

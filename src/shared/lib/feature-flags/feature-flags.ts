@@ -5,6 +5,9 @@
  */
 const FLAGS_PARAM = "ff";
 
+/** Gates the VIIRS fire alerts while they are built. Opt in with `?ff=viirs`. */
+export const VIIRS_FEATURE_FLAG = "viirs";
+
 /**
  * The full set of flags opted into by the URL. Callers that gate a list against
  * many flags at once (e.g. the dataset catalogue) read the set instead of

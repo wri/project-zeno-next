@@ -7,6 +7,7 @@ export {
   enabledFlags,
   withFlags,
   carryFlags,
+  VIIRS_FEATURE_FLAG,
 } from "./feature-flags";
 export {
   useFeatureFlag,

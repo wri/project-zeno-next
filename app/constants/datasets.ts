@@ -1,4 +1,5 @@
 import type { DatasetInfo } from "@/src/entities/dataset";
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 
 import {
@@ -467,9 +468,6 @@ export const CONTEXT_LAYER_METADATA: Record<string, ContextLayerMetadata> = {
  * reviewed (PZB-1247/1248). Opt in with `?ff=net-flux`.
  */
 export const NET_FLUX_FEATURE_FLAG = "net-flux";
-
-/** Feature flag gating the VIIRS fire alerts while they are built. Opt in with `?ff=viirs`. */
-export const VIIRS_FEATURE_FLAG = "viirs";
 
 const VIIRS_TILES =
   "https://tiles.globalforestwatch.org/nasa_viirs_fire_alerts/datashader";
