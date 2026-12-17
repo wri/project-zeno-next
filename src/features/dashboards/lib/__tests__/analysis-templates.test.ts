@@ -2,13 +2,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { VIIRS_FEATURE_FLAG } from "@/app/constants/datasets";
 import { englishT } from "@/src/shared/lib/i18n";
 import {
   ANALYSIS_TEMPLATE_CARDS,
   FIRES_NRT_MONITORING,
   isTemplateCardOffered,
   NRT_MONITORING,
-  VIIRS_FEATURE_FLAG,
   templateErrorMessage,
   templateLabelKey,
   templateOffer,

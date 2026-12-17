@@ -1,3 +1,4 @@
+import { VIIRS_FEATURE_FLAG } from "@/app/constants/datasets";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /**
@@ -13,9 +14,6 @@ export const NRT_MONITORING = "nrt-monitoring";
  * imagery. The backend lists it to every client; the cards gate it.
  */
 export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
-
-/** The `?ff=` flag that shows the fires template to testers until the fire data is out (FE only). */
-export const VIIRS_FEATURE_FLAG = "viirs";
 
 /**
  * The areas the fire alerts list covers: GADM countries, states or provinces
