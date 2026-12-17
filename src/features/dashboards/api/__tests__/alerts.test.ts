@@ -11,25 +11,12 @@ import {
   toAlertsList,
   toAlertsListError,
 } from "../alerts";
-import { ALERTS_LIST_WIRE } from "./fixtures";
+import { ALERTS_LIST_WIRE, GUARAPUAVA_AOI, jsonResponse } from "./fixtures";
 
 const mockedFetch = vi.mocked(apiFetch);
 
-const aoi = {
-  source: "gadm",
-  srcId: "BRA.16.137_2",
-  subtype: "district",
-  name: "Guarapuava",
-};
+const aoi = GUARAPUAVA_AOI;
 const range = { start: "2026-09-17", end: "2026-10-16" };
-
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    statusText: status === 200 ? "OK" : "Error",
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 describe("AlertsListResponseSchema", () => {
   it("accepts the contract fixture", () => {
@@ -125,7 +112,7 @@ describe("fetchAlertsList", () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       source: "gadm",
       src_id: "BRA.16.137_2",
-      subtype: "district",
+      subtype: "district-county",
       start_date: "2026-09-17",
       end_date: "2026-10-16",
     });
@@ -138,7 +125,7 @@ describe("fetchAlertsList", () => {
     expect(JSON.parse(mockedFetch.mock.calls[0][1]?.body as string)).toEqual({
       source: "gadm",
       src_id: "BRA.16.137_2",
-      subtype: "district",
+      subtype: "district-county",
     });
   });
 

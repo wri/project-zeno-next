@@ -3,31 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
-import { AlertsListError, isRetryable } from "../alerts";
+import { AlertsListError } from "../alerts";
 import {
   FireAlertsListResponseSchema,
   fetchFireAlertsList,
   toFireAlertsList,
 } from "../fire-alerts";
-import { FIRE_ALERTS_LIST_WIRE } from "./fixtures";
+import {
+  FIRE_ALERTS_LIST_WIRE,
+  GUARAPUAVA_AOI,
+  jsonResponse,
+} from "./fixtures";
 
 const mockedFetch = vi.mocked(apiFetch);
 
-const aoi = {
-  source: "gadm",
-  srcId: "BRA.16.137_2",
-  subtype: "district-county",
-  name: "Guarapuava",
-};
+const aoi = GUARAPUAVA_AOI;
 const range = { start: "2026-06-01", end: "2026-12-13" };
-
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    statusText: status === 200 ? "OK" : "Error",
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 const bodyOf = (call: number) =>
   JSON.parse(mockedFetch.mock.calls[call][1]?.body as string);
@@ -131,31 +122,14 @@ describe("fetchFireAlertsList", () => {
     });
   });
 
-  it("turns a 502 into a retryable `unavailable` carrying the backend's sentence", async () => {
-    const detail =
-      "Fire alerts data is unavailable right now. Please try again in a moment.";
-    mockedFetch.mockResolvedValue(jsonResponse(502, { detail }));
-    const error = await fetchFireAlertsList(aoi, range).catch((e) => e);
-    expect(error).toBeInstanceOf(AlertsListError);
-    expect(error).toMatchObject({ kind: "unavailable", detail });
-    expect(isRetryable(error.kind)).toBe(true);
-  });
-
-  it("keeps a 422's reason, final", async () => {
+  it("routes a failed request and a body the schema rejects through the shared error mapping", async () => {
+    // `postAlertsList` owns the status mapping, tested in alerts.test.ts.
     const detail =
       "The fire alerts list is not available for 'protected-area' areas.";
     mockedFetch.mockResolvedValue(jsonResponse(422, { detail }));
-    const error = await fetchFireAlertsList(aoi, range).catch((e) => e);
-    expect(error).toMatchObject({ kind: "rejected", detail });
-    expect(isRetryable(error.kind)).toBe(false);
-  });
-
-  it("marks a 401 as unauthenticated and a body the schema rejects as unknown", async () => {
-    mockedFetch.mockResolvedValue(
-      jsonResponse(401, { detail: "Unauthorized" })
-    );
-    const unauthorized = await fetchFireAlertsList(aoi, range).catch((e) => e);
-    expect(unauthorized.kind).toBe("unauthenticated");
+    const rejected = await fetchFireAlertsList(aoi, range).catch((e) => e);
+    expect(rejected).toBeInstanceOf(AlertsListError);
+    expect(rejected).toMatchObject({ kind: "rejected", detail });
 
     mockedFetch.mockResolvedValue(jsonResponse(200, { rows: "not a list" }));
     const malformed = await fetchFireAlertsList(aoi, range).catch((e) => e);

@@ -9,16 +9,9 @@ import {
   turnOffAllEmailSubscriptions,
 } from "../dashboards";
 import { DashboardResponseSchema } from "../schemas";
+import { jsonResponse } from "./fixtures";
 
 const mockedFetch = vi.mocked(apiFetch);
-
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    statusText: status === 200 ? "OK" : "Error",
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 beforeEach(() => mockedFetch.mockReset());
 

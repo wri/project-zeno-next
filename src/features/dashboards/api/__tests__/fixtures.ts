@@ -1,4 +1,22 @@
+import type { AlertsAoi } from "../../lib/alertsWidgets";
 import type { AlertsListWire } from "../alerts";
+
+/** A fetch `Response` with a JSON body, as `apiFetch` resolves one. */
+export function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    statusText: status === 200 ? "OK" : "Error",
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** The area every alerts and fire alerts fixture is for, as the lists take it. */
+export const GUARAPUAVA_AOI: AlertsAoi = {
+  source: "gadm",
+  srcId: "BRA.16.137_2",
+  subtype: "district-county",
+  name: "Guarapuava",
+};
 
 /**
  * A `POST /api/alerts/list` response shaped exactly as project-zeno sends it
@@ -217,15 +235,7 @@ export const FIRE_ALERTS_TILE_URL =
  * whose tile URL carries no dates and which has no land layers.
  */
 export const FIRE_ALERTS_WIDGET_CONFIG: Record<string, unknown> = {
-  alerts: {
-    aoi: {
-      source: "gadm",
-      src_id: "BRA.16.137_2",
-      subtype: "district-county",
-      name: "Guarapuava",
-    },
-    days: 30,
-  },
+  alerts: ALERTS_WIDGET_CONFIG.alerts,
   dataset: {
     dataset_id: 13,
     dataset_name: "VIIRS fire alerts",
