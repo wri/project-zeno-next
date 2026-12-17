@@ -15,7 +15,9 @@ export const EDGE_ALLOWLIST: EdgeAllow[] = [];
 export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
   {
     // TODO(fsd) PZB-1712: ChatPanel ↔ dashboards cycle; the dashboard screens
-    // move out of F/dashboards into pages.
+    // move out of F/dashboards into pages. DashboardFireAlertsWidget joins it
+    // as DashboardAlertsWidget does: the grid renders it, and it renders
+    // DashboardWidgetCard and DashboardWidgetDocument.
     ticket: "PZB-1712",
     members: [
       "app/ChatPanel.tsx",
@@ -28,6 +30,7 @@ export const FILE_CYCLE_ALLOWLIST: CycleAllow[] = [
       "src/features/dashboards/index.ts",
       "src/features/dashboards/ui/DashboardAlertsWidget.tsx",
       "src/features/dashboards/ui/DashboardDetailPage.tsx",
+      "src/features/dashboards/ui/DashboardFireAlertsWidget.tsx",
       "src/features/dashboards/ui/DashboardInsightModule.tsx",
       "src/features/dashboards/ui/DashboardReportPage.tsx",
       "src/features/dashboards/ui/DashboardWidgetBody.tsx",

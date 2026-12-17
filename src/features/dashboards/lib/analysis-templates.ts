@@ -1,3 +1,4 @@
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 
 /**
@@ -6,6 +7,23 @@ import type { MessageKey } from "@/src/shared/lib/i18n";
  * it to add an alerts list, and the alerts menu to unlock alert emails.
  */
 export const NRT_MONITORING = "nrt-monitoring";
+
+/**
+ * The fires near real-time monitoring template's registry name (PZB-1756):
+ * a VIIRS fire alerts chart, the fire alerts list beside its map, and
+ * imagery. The backend lists it to every client; the cards gate it.
+ */
+export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
+
+/**
+ * The areas the fire alerts list covers: GADM countries, states or provinces
+ * and districts, the analytics API's admin levels (project-zeno
+ * `ANALYTICS_ADMIN_SUBTYPES`). Custom areas follow with PZB-1634.
+ */
+const FIRE_ALERTS_AREAS = {
+  sources: ["gadm"],
+  subtypes: ["country", "state-province", "district-county"],
+} as const;
 
 /**
  * A card in the "Add an analysis template" row (Figma node 3938:12209).
@@ -17,6 +35,13 @@ export interface AnalysisTemplateCard {
   labelKey: MessageKey;
   /** Thumbnail under /public. */
   image: string;
+  /** Offered only with this `?ff=` flag on. */
+  featureFlag?: string;
+  /**
+   * Offered only on a dashboard whose area is from one of `sources` and,
+   * when given, of one of `subtypes`: the areas the template's data covers.
+   */
+  areas?: { sources: readonly string[]; subtypes?: readonly string[] };
 }
 
 /** The line above the template cards, in the footer and the Analyses pane. */
@@ -35,6 +60,13 @@ export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
     image: "/analysis_template_nrt_monitoring.jpg",
   },
   {
+    name: FIRES_NRT_MONITORING,
+    labelKey: "dashboards.templates.firesNrtMonitoring",
+    image: "/analysis_template_fires_nrt_monitoring.jpg",
+    featureFlag: VIIRS_FEATURE_FLAG,
+    areas: FIRE_ALERTS_AREAS,
+  },
+  {
     name: "post-2020-forest-loss",
     labelKey: "dashboards.templates.post2020ForestLoss",
     image: "/analysis_template_post_2020_forest_loss.jpg",
@@ -45,6 +77,31 @@ export const ANALYSIS_TEMPLATE_CARDS: readonly AnalysisTemplateCard[] = [
     image: "/analysis_template_forest_loss_drivers.jpg",
   },
 ];
+
+/**
+ * Whether a card is offered: its flag is on, and the dashboard's area (the
+ * one a template uses, its first) is one its data covers. A card with an
+ * area rule is not offered without an area.
+ */
+export function isTemplateCardOffered(
+  card: AnalysisTemplateCard,
+  {
+    enabledFlags,
+    aoi,
+  }: {
+    enabledFlags: ReadonlySet<string>;
+    aoi?: { source: string; subtype: string };
+  }
+): boolean {
+  if (card.featureFlag && !enabledFlags.has(card.featureFlag)) return false;
+  const { areas } = card;
+  if (!areas) return true;
+  return (
+    !!aoi &&
+    areas.sources.includes(aoi.source) &&
+    (!areas.subtypes || areas.subtypes.includes(aoi.subtype))
+  );
+}
 
 /**
  * A template's name in the app's language: the card's catalog key for a

@@ -5,10 +5,10 @@ import {
   DATASET_IDS,
   ORDERED_DATASET_CARDS,
   NET_FLUX_FEATURE_FLAG,
-  VIIRS_FEATURE_FLAG,
   isViewOnlyDataset,
   type DatasetCardConfig,
 } from "@/app/constants/datasets";
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
 import { legendSymbology } from "@/app/components/legend/legendModel";
 

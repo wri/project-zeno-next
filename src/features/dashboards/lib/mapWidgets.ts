@@ -214,7 +214,7 @@ export function mapWidgetViewportBbox(
  * appended otherwise. A string edit on purpose: `new URL()` would percent-
  * encode the `{z}/{x}/{y}` placeholders in the path.
  */
-function withQueryParam(url: string, key: string, value: string): string {
+export function withTileParam(url: string, key: string, value: string): string {
   const present = new RegExp(`([?&])${key}=[^&#]*`);
   if (present.test(url)) return url.replace(present, `$1${key}=${value}`);
   return `${url}${url.includes("?") ? "&" : "?"}${key}=${value}`;
@@ -234,8 +234,8 @@ export function withTileDates(
 ): MapWidgetLayer {
   return {
     ...layer,
-    tileUrl: withQueryParam(
-      withQueryParam(layer.tileUrl, "start_date", range.start),
+    tileUrl: withTileParam(
+      withTileParam(layer.tileUrl, "start_date", range.start),
       "end_date",
       range.end
     ),

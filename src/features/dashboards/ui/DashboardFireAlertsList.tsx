@@ -1,0 +1,256 @@
+import { Box, Table, VisuallyHidden } from "@chakra-ui/react";
+
+import InsightCaption from "@/app/components/InsightCaption";
+import type { AnalyzedDataset } from "@/src/entities/insight";
+import {
+  useLocale,
+  useMessageText,
+  useTranslation,
+  type Locale,
+  type Message,
+} from "@/src/shared/lib/i18n";
+import type { DateRange } from "@/src/shared/lib/iso-date";
+import DownloadMenu from "@/src/shared/ui/DownloadMenu";
+import { Pill } from "@/src/shared/ui/Pill";
+import {
+  formatAlertDate,
+  formatRangeCaps,
+  formatSinceDay,
+} from "../lib/alertsWidgets";
+import {
+  FIRE_ALERTS_CHIP_KEYS,
+  FIRE_TIERS,
+  fireRowsSummary,
+  formatDetections,
+  type FireAlertDay,
+  type FireAlertsChip,
+  type FireAlertsConfidence,
+  type FireAlertsHeadline,
+} from "../lib/fireAlertsWidgets";
+import { paginate } from "../lib/pagination";
+import AlertsListFrame, { type AlertsListView } from "./AlertsListFrame";
+import {
+  BodyCell,
+  HeaderCell,
+  HeadlineFigures,
+  NewBadge,
+  PeriodChips,
+} from "./alertsListParts";
+import { PAGE_SIZE, usePageFor } from "./ListPager";
+
+const CONFIDENCES = Object.keys(FIRE_TIERS) as FireAlertsConfidence[];
+
+/** The line under the toolbar: the period on show, and what a detection is. */
+function explainer(range: DateRange, locale: Locale): Message {
+  return range.start === range.end
+    ? {
+        key: "dashboards.fireAlertsList.explainer.day",
+        values: { date: formatAlertDate(range.start, locale) },
+      }
+    : {
+        key: "dashboards.fireAlertsList.explainer.span",
+        values: {
+          start: formatAlertDate(range.start, locale),
+          end: formatAlertDate(range.end, locale),
+        },
+      };
+}
+
+/** The headline over the list: the new day and the 30 days to it. */
+function Headline({ headline }: { headline: FireAlertsHeadline }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { newDay, since } = headline;
+  return (
+    <HeadlineFigures
+      latest={{
+        name: t("dashboards.fireAlertsList.kpi.new"),
+        value: formatDetections(newDay.detections, locale),
+        label: t("dashboards.fireAlertsList.kpi.new.unit", {
+          count: newDay.detections,
+        }),
+        period: t("dashboards.fireAlertsList.kpi.detected", {
+          date: formatRangeCaps(newDay.range, locale),
+        }),
+      }}
+      since={{
+        name: t("dashboards.fireAlertsList.kpi.since"),
+        value: formatDetections(since.detections, locale),
+        label: t("dashboards.fireAlertsList.kpi.since.unit", {
+          count: since.detections,
+          date: formatSinceDay(since.range.start, locale),
+        }),
+        period: formatRangeCaps(since.range, locale),
+      }}
+    />
+  );
+}
+
+/**
+ * The white card of the fire alerts widget, on the frame the integrated
+ * alerts list draws: the curated caption, the headline figures, the period
+ * chips with the Custom popover and the Confidence dropdown, an explainer,
+ * then the table of every day in the period (a day without detections is a
+ * result, so it is listed at zero; the new day carries the NEW badge) with
+ * its footer, the map pane beside it,
+ * and the Download menu with the daily totals on show. No alert locations
+ * in the menu and no land filter: the fire data has neither.
+ * Presentational: the rows arrive filtered to the period, every choice goes
+ * back up through a callback, and nothing here fetches.
+ */
+export default function DashboardFireAlertsList({
+  view,
+  isFetching,
+  rows,
+  headline,
+  dataset,
+  chip,
+  confidence,
+  custom,
+  mapPane,
+  sideBySide,
+  onChip,
+  onConfidence,
+  onCustomChange,
+  onDownloadCsv,
+  onRetry,
+}: {
+  view: AlertsListView;
+  /** A refetch in flight behind rows already on show (a widened window). */
+  isFetching: boolean;
+  /** Every day of the chosen period, newest first. */
+  rows: readonly FireAlertDay[];
+  /** The figures over the list, once a list has arrived. */
+  headline?: FireAlertsHeadline;
+  /** The dataset the caption names. */
+  dataset: AnalyzedDataset;
+  chip: FireAlertsChip;
+  confidence: FireAlertsConfidence;
+  /** The committed custom range, once the Custom pill has been opened. */
+  custom?: DateRange;
+  /** The map pane, placed beside the table. */
+  mapPane: React.ReactNode;
+  /** Whether the map may sit beside the table (a full-width card); it still stacks in a narrow grid. */
+  sideBySide: boolean;
+  onChip: (chip: FireAlertsChip) => void;
+  onConfidence: (confidence: FireAlertsConfidence) => void;
+  onCustomChange: (range: DateRange) => void;
+  /** Saves the rows on show, in the columns on show, as CSV. */
+  onDownloadCsv: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  const text = useMessageText();
+  const locale = useLocale();
+  const ready = view.kind === "ready";
+  const range = ready ? view.range : undefined;
+
+  const [page, setPage] = usePageFor(
+    `${chip}|${confidence}|${range?.start}|${range?.end}`
+  );
+  const paged = paginate(rows, page, PAGE_SIZE);
+  const summary = fireRowsSummary(rows, confidence);
+  const figures = t("dashboards.fireAlertsList.summary", {
+    days: summary.daysWithDetections,
+    count: summary.detections,
+  });
+  const columns = FIRE_TIERS[confidence].columns;
+  const unit = t("dashboards.fireAlertsList.column.unit");
+
+  return (
+    <AlertsListFrame
+      state={view}
+      caption={<InsightCaption curated dataset={dataset} />}
+      headline={headline && <Headline headline={headline} />}
+      toolbar={
+        <>
+          <PeriodChips
+            chip={chip}
+            presetKeys={FIRE_ALERTS_CHIP_KEYS}
+            ready={ready}
+            custom={custom}
+            bounds={ready ? view.bounds : undefined}
+            onChip={onChip}
+            onCustomChange={onCustomChange}
+          />
+          <Box w="1px" h="20px" bg="#DDE2F5" aria-hidden />
+          <Pill
+            variant="text"
+            label={t("dashboards.alertsList.confidence")}
+            value={confidence}
+            options={CONFIDENCES.map((value) => ({
+              value,
+              label: t(FIRE_TIERS[value].labelKey),
+            }))}
+            onSelect={onConfidence}
+          />
+        </>
+      }
+      explainer={range && text(explainer(range, locale))}
+      isFetching={isFetching}
+      isEmpty={rows.length === 0}
+      emptyText={t("dashboards.fireAlertsList.empty")}
+      loadingLabel={t("dashboards.alertsList.loading")}
+      table={
+        <Table.Root
+          size="sm"
+          variant="line"
+          bg="transparent"
+          aria-label={t("dashboards.fireAlertsList.table")}
+        >
+          <Table.Header>
+            <Table.Row>
+              <HeaderCell />
+              <HeaderCell>
+                {t("dashboards.fireAlertsList.column.date")}
+              </HeaderCell>
+              {columns.map(({ field, labelKey }) => (
+                <HeaderCell key={field} numeric>
+                  {t(labelKey)}
+                  <VisuallyHidden> {unit}</VisuallyHidden>
+                </HeaderCell>
+              ))}
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {paged.items.map((row) => (
+              <Table.Row key={row.date} bg="transparent">
+                <BodyCell w="76px">{row.isNew && <NewBadge />}</BodyCell>
+                <BodyCell>{formatAlertDate(row.date, locale)}</BodyCell>
+                {columns.map(({ field }) => (
+                  <BodyCell key={field} numeric>
+                    {formatDetections(row[field], locale)}
+                  </BodyCell>
+                ))}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+      }
+      footer={{
+        summary:
+          paged.totalPages > 1
+            ? `${t("dashboards.fireAlertsList.showing", {
+                start: paged.first,
+                end: paged.last,
+                total: summary.days,
+              })} · ${figures}`
+            : figures,
+        paging: { ...paged, onPage: setPage },
+      }}
+      mapPane={mapPane}
+      sideBySide={sideBySide}
+      actions={
+        <DownloadMenu
+          onCsv={onDownloadCsv}
+          csvLabel={t("dashboards.alertsList.download.csv")}
+          csvDescription={t("dashboards.alertsList.download.csv.about", {
+            days: t("dashboards.fireAlertsList.days", { count: summary.days }),
+          })}
+          disabled={rows.length === 0}
+        />
+      }
+      onRetry={onRetry}
+    />
+  );
+}

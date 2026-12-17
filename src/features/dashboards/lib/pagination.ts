@@ -12,6 +12,9 @@ export interface PaginatedResult<T> {
   page: number;
   /** Always at least 1, so an empty list still has a valid page 1. */
   totalPages: number;
+  /** 1-based positions of the first and last item shown. */
+  first: number;
+  last: number;
 }
 
 /**
@@ -33,10 +36,14 @@ export function paginate<T>(
   const safePage = Math.min(Math.max(Math.trunc(page), 1), totalPages);
   const start = (safePage - 1) * pageSize;
 
+  const pageItems = items.slice(start, start + pageSize);
+
   return {
-    items: items.slice(start, start + pageSize),
+    items: pageItems,
     page: safePage,
     totalPages,
+    first: start + 1,
+    last: start + pageItems.length,
   };
 }
 

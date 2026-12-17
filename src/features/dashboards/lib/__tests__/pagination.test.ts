@@ -6,11 +6,15 @@ const items = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 
 describe("paginate", () => {
   it("reports a single valid page for an empty list", () => {
-    expect(paginate([], 1, 8)).toEqual({ items: [], page: 1, totalPages: 1 });
+    expect(paginate([], 1, 8)).toMatchObject({
+      items: [],
+      page: 1,
+      totalPages: 1,
+    });
   });
 
   it("returns the whole list when it fits on one page", () => {
-    expect(paginate(items.slice(0, 8), 1, 8)).toEqual({
+    expect(paginate(items.slice(0, 8), 1, 8)).toMatchObject({
       items: ["a", "b", "c", "d", "e", "f", "g", "h"],
       page: 1,
       totalPages: 1,
@@ -28,7 +32,7 @@ describe("paginate", () => {
       "g",
       "h",
     ]);
-    expect(paginate(items, 2, 8)).toEqual({
+    expect(paginate(items, 2, 8)).toMatchObject({
       items: ["i", "j"],
       page: 2,
       totalPages: 2,
@@ -42,7 +46,7 @@ describe("paginate", () => {
 
   it("clamps a page past the end back to the last page", () => {
     // Held state says page 3, but two deletions left only one page of items.
-    expect(paginate(items.slice(0, 6), 3, 8)).toEqual({
+    expect(paginate(items.slice(0, 6), 3, 8)).toMatchObject({
       items: ["a", "b", "c", "d", "e", "f"],
       page: 1,
       totalPages: 1,

@@ -31,6 +31,19 @@ export const dashboardKeys = {
       range?.end ?? null,
       landFilter,
     ] as const,
+  // One live fire alerts list per area and fetched window (the fire alerts
+  // widget); no window is the backend's default. Its own prefix, so it never
+  // shares an entry with the alerts list of the same area, and outside `all`
+  // for the same reason as the alerts lists.
+  fireAlerts: (aoi: AlertsAoi, range: DateRange | undefined) =>
+    [
+      "dashboard-fire-alerts",
+      aoi.source,
+      aoi.srcId,
+      aoi.subtype,
+      range?.start ?? null,
+      range?.end ?? null,
+    ] as const,
   // The dataset's own dates, the same for every user and dashboard, so no
   // dashboard write invalidates them.
   alertsFreshness: ["integrated-alerts-freshness"] as const,

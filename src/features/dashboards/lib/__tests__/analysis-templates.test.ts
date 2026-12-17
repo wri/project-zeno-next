@@ -2,9 +2,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
 import { englishT } from "@/src/shared/lib/i18n";
 import {
   ANALYSIS_TEMPLATE_CARDS,
+  FIRES_NRT_MONITORING,
+  isTemplateCardOffered,
+  NRT_MONITORING,
   templateErrorMessage,
   templateLabelKey,
   templateOffer,
@@ -56,6 +60,68 @@ describe("templateLabelKey", () => {
 
   it("has no key for a template the cards do not know", () => {
     expect(templateLabelKey("land-cover-change")).toBeUndefined();
+  });
+
+  // A fires section built by a tester stays named in every viewer's app,
+  // whatever their flags: the label is not gated, only the card.
+  it("names the fires template whether or not its card is offered", () => {
+    expect(englishT(templateLabelKey(FIRES_NRT_MONITORING)!)).toBe(
+      "Fires near real-time monitoring"
+    );
+  });
+});
+
+describe("isTemplateCardOffered", () => {
+  const card = (name: string) =>
+    ANALYSIS_TEMPLATE_CARDS.find((entry) => entry.name === name)!;
+  const viirs = new Set([VIIRS_FEATURE_FLAG]);
+  const none = new Set<string>();
+
+  it.each<[string, { source: string; subtype: string } | undefined, boolean]>([
+    ["a GADM country", { source: "gadm", subtype: "country" }, true],
+    ["a GADM state", { source: "gadm", subtype: "state-province" }, true],
+    ["a GADM district", { source: "gadm", subtype: "district-county" }, true],
+    ["a GADM municipality", { source: "gadm", subtype: "municipality" }, false],
+    ["a protected area", { source: "wdpa", subtype: "protected-area" }, false],
+    ["a KBA", { source: "kba", subtype: "key-biodiversity-area" }, false],
+    [
+      "an indigenous land",
+      { source: "landmark", subtype: "indigenous-and-community-land" },
+      false,
+    ],
+    ["a concession", { source: "concessions", subtype: "concession" }, false],
+    ["a custom area", { source: "custom", subtype: "custom-area" }, false],
+    ["no area", undefined, false],
+  ])(
+    "offers the fires template with ?ff=viirs on %s: %s",
+    (_area, aoi, offered) => {
+      expect(
+        isTemplateCardOffered(card(FIRES_NRT_MONITORING), {
+          enabledFlags: viirs,
+          aoi,
+        })
+      ).toBe(offered);
+    }
+  );
+
+  it("never offers the fires template without ?ff=viirs", () => {
+    expect(
+      isTemplateCardOffered(card(FIRES_NRT_MONITORING), {
+        enabledFlags: none,
+        aoi: { source: "gadm", subtype: "state-province" },
+      })
+    ).toBe(false);
+  });
+
+  it("offers an ungated card everywhere, with or without an area", () => {
+    for (const aoi of [
+      { source: "wdpa", subtype: "protected-area" },
+      undefined,
+    ]) {
+      expect(
+        isTemplateCardOffered(card(NRT_MONITORING), { enabledFlags: none, aoi })
+      ).toBe(true);
+    }
   });
 });
 

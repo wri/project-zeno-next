@@ -95,8 +95,8 @@ describe("topLevelWidgetSize", () => {
   const size = (widget_type: string, config: Record<string, unknown> = {}) =>
     topLevelWidgetSize({ widget_type, config });
 
-  it("spans both columns by default for insight, map and alerts widgets", () => {
-    for (const type of ["insight", "map", "alerts"]) {
+  it("spans both columns by default for insight, map and alert list widgets", () => {
+    for (const type of ["insight", "map", "alerts", "fire_alerts"]) {
       expect(size(type)).toBe("double");
       expect(size(type, { size: "garbage" })).toBe("double");
     }
@@ -996,5 +996,25 @@ describe("firstAlertsWidgetId", () => {
 
   it("finds none on a dashboard without an alerts widget", () => {
     expect(firstAlertsWidgetId(dashboard([widget()]))).toBeUndefined();
+  });
+
+  // The banner and the alerts menu are about the integrated alerts, so a fire
+  // alerts list ahead of the alerts list is never the one they link to.
+  it("passes over fire alerts widgets", () => {
+    const fires = (id: string, sectionId: string | null, position: number) => ({
+      ...alertsWidget(id, sectionId, position),
+      widget_type: "fire_alerts",
+    });
+    expect(
+      firstAlertsWidgetId(
+        dashboard([
+          fires("w-fires", null, 0),
+          alertsWidget("w-alerts", "s1", 0),
+        ])
+      )
+    ).toBe("w-alerts");
+    expect(
+      firstAlertsWidgetId(dashboard([fires("w-fires", null, 0)]))
+    ).toBeUndefined();
   });
 });

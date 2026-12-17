@@ -232,18 +232,33 @@ function isAnalyticsAoiSource(source: string): source is AnalyticsAoiSource {
 }
 
 /**
- * Parses an alerts widget's config into a renderable spec, or null when it
- * cannot be rendered (no `alerts.aoi` identity, or no alerts layer to put on
- * the map — the caller shows a placeholder). The backend validates the config
- * on create, so null means a malformed or future config shape.
+ * What every live alert list's config holds: the integrated alerts widget
+ * (`widget_type: "alerts"`) and the fire alerts widget (`"fire_alerts"`)
+ * share one config shape, and the type says which list to fetch.
+ */
+export interface AlertsWidgetBase {
+  /** The owner's `config.title` override, when set. */
+  titleOverride?: string;
+  aoi: AlertsAoi;
+  /** The tile layer of the map pane (`config.dataset`, as a map widget's). */
+  layer: MapWidgetLayer;
+  /** The raw `config.dataset` snapshot the layer came from. */
+  snapshot: Record<string, unknown>;
+}
+
+/**
+ * Parses what a live alert list's config shares, or null when it cannot be
+ * rendered (no `alerts.aoi` identity, or no layer to put on the map — the
+ * caller shows a placeholder). The backend validates the config on create,
+ * so null means a malformed or future config shape.
  *
  * `fallbackAreaName` is the dashboard's area name, for a config whose `aoi`
  * carries no name.
  */
-export function alertsWidgetSpec(
+export function alertsWidgetBase(
   config: Record<string, unknown>,
   fallbackAreaName?: string
-): AlertsWidgetSpec | null {
+): AlertsWidgetBase | null {
   const alerts = config.alerts;
   if (!alerts || typeof alerts !== "object") return null;
   const a = alerts as Record<string, unknown>;
@@ -260,22 +275,43 @@ export function alertsWidgetSpec(
   if (!dataset || typeof dataset !== "object") return null;
   const layer = mapWidgetLayer({ dataset });
   if (!layer) return null;
+
+  const titleOverride = str(config.title);
+  return {
+    ...(titleOverride ? { titleOverride } : {}),
+    aoi: { source, srcId, subtype, name },
+    layer,
+    snapshot: dataset as Record<string, unknown>,
+  };
+}
+
+/**
+ * Parses an integrated alerts widget's config into a renderable spec, or
+ * null when it cannot be rendered (see `alertsWidgetBase`).
+ */
+export function alertsWidgetSpec(
+  config: Record<string, unknown>,
+  fallbackAreaName?: string
+): AlertsWidgetSpec | null {
+  const base = alertsWidgetBase(config, fallbackAreaName);
+  if (!base) return null;
+  const { aoi, layer, snapshot } = base;
   // The snapshot's `context_layer` is null; an entry in its `context_layers`
   // becomes the active one only for the matching Intersects choice.
   const overlays: AlertsWidgetSpec["overlays"] = {};
   for (const name of LAND_OVERLAYS) {
     const overlay = mapWidgetLayer({
-      dataset: { ...dataset, context_layer: name },
+      dataset: { ...snapshot, context_layer: name },
     });
     if (overlay?.context) overlays[name] = overlay;
   }
 
   return {
-    title: str(config.title) ?? `Integrated alerts in ${name}`,
-    aoi: { source, srcId, subtype, name },
+    title: base.titleOverride ?? `Integrated alerts in ${aoi.name}`,
+    aoi,
     layer,
     overlays,
-    pointsArea: selectAnalyticsAoiType(source, srcId),
+    pointsArea: selectAnalyticsAoiType(aoi.source, aoi.srcId),
   };
 }
 
@@ -363,10 +399,11 @@ export function widenedWindow(range: DateRange, window: DateRange): DateRange {
 
 // ── Rows ───────────────────────────────────────────────────────────────────
 
-export function rowsInRange(
-  rows: readonly AlertDay[],
+/** The rows of the days in `range`, both ends counted (either list's rows). */
+export function rowsInRange<Row extends { date: string }>(
+  rows: readonly Row[],
   range: DateRange
-): AlertDay[] {
+): Row[] {
   return rows.filter((row) => row.date >= range.start && row.date <= range.end);
 }
 
@@ -484,15 +521,23 @@ export function alertsCsv(
   );
 }
 
-/** `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to ASCII. */
-export function alertsCsvFilename(areaName: string, range: DateRange): string {
+/**
+ * `integrated-alerts-<area>-<start>-<end>.csv`, the area name slugged to
+ * ASCII; the fire alerts list names its file the same way, after its own
+ * data.
+ */
+export function alertsCsvFilename(
+  areaName: string,
+  range: DateRange,
+  data: "integrated-alerts" | "fire-alerts" = "integrated-alerts"
+): string {
   const area = areaName
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `integrated-alerts-${area || "area"}-${range.start}-${range.end}.csv`;
+  return `${data}-${area || "area"}-${range.start}-${range.end}.csv`;
 }
 
 /**

@@ -52,8 +52,8 @@ export const pillProps = (selected: boolean) =>
  * comment; one whose end is before its start says so. Only a range that
  * can be taken reaches `onChange`.
  *
- * The alerts list and the alerts chart share it, so their custom periods
- * look and behave alike.
+ * The alerts list, the fire alerts list and the alerts chart share it, so
+ * their custom periods look and behave alike.
  */
 export function CustomPeriodPill({
   selected,

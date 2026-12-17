@@ -35,6 +35,19 @@ export function datasetChip(name: string): ParamChipData {
   };
 }
 
+/** The params row of a live alerts card: the area, the dataset and the confidence choice on show. */
+export function alertsParamChips(
+  areaName: string,
+  datasetName: string,
+  confidence: string
+): ParamChipData[] {
+  return [
+    areaChip(areaName),
+    datasetChip(datasetName),
+    { label: "CONFIDENCE", value: confidence, colorScheme: "purple" },
+  ];
+}
+
 /** AREA chips shown before the rest fold into one "+N" chip. */
 const AREA_CHIP_LIMIT = 3;
 

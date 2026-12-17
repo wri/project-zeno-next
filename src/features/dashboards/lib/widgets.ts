@@ -34,9 +34,10 @@ export type WidgetSize = "single" | "double";
 
 /**
  * The widget kinds that span both columns until the owner shrinks them: a
- * map, an analysis card with its pager, the alerts list beside its map.
+ * map, an analysis card with its pager, the alerts and fire alerts lists
+ * beside their maps.
  */
-const FULL_WIDTH_TYPES = new Set(["insight", "map", "alerts"]);
+const FULL_WIDTH_TYPES = new Set(["insight", "map", "alerts", "fire_alerts"]);
 
 /**
  * A top-level item's column span: its persisted `size` when it has one,
