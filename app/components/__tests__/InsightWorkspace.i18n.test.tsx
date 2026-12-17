@@ -64,7 +64,6 @@ const netFlux: InsightWidget = {
   insightId: "i2",
   title: "Land GHG flux over time",
   titleMessage: { key: "analysis.title.landFlux" },
-  backendTitle: CATEGORY_WIDGET.title,
   curated: true,
 };
 
@@ -179,7 +178,9 @@ const SAMPLE_VALUES = {
  * The generated chart's own "Name" and "Area (ha)" are the model's words.
  */
 const ENGLISH = (Object.keys(catalogs.en) as MessageKey[])
-  .filter((key) => /^(analysis|downloadMenu|paramChip|infoTooltip)\./.test(key))
+  .filter((key) =>
+    /^(analysis|disclosure|downloadMenu|paramChip|infoTooltip)\./.test(key)
+  )
   .filter((key) => catalogs[LOCALE][key] !== catalogs.en[key])
   .map((key) => englishT(key, SAMPLE_VALUES));
 
@@ -288,7 +289,7 @@ describe("an analysis card in a non-English locale", () => {
     renderWorkspace(fluxTree);
     fireEvent.click(
       screen.getByRole("button", {
-        name: i18n.t("analysis.flux.collapse", {
+        name: i18n.t("disclosure.collapse", {
           name: "Utilisation des terres",
         }),
       })
@@ -296,7 +297,7 @@ describe("an analysis card in a non-English locale", () => {
     await act(() => i18n.changeLanguage("es"));
     expect(
       screen.getByRole("button", {
-        name: i18n.t("analysis.flux.expand", { name: "Uso del suelo" }),
+        name: i18n.t("disclosure.expand", { name: "Uso del suelo" }),
       })
     ).toBeTruthy();
   });

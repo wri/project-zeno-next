@@ -1,8 +1,10 @@
 import { Flex, Text } from "@chakra-ui/react";
-import { formatDistanceToNow } from "date-fns";
-import { insightTitle, type InsightWidget } from "@/src/entities/insight";
+import {
+  insightTitle,
+  widgetVerification,
+  type InsightWidget,
+} from "@/src/entities/insight";
 import { WidgetIconComponent } from "@/app/utils/widgetIcons";
-import { widgetVerification } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { formatTimeAgo } from "@/src/shared/lib/format-date";
 import { useLocale, useTranslation, type Locale } from "@/src/shared/lib/i18n";
@@ -11,9 +13,7 @@ import { InfoCard } from "@/src/shared/ui/InfoCard";
 function formatRelativeTime(timestamp: string, locale: Locale): string | null {
   const date = new Date(timestamp);
   if (isNaN(date.getTime())) return null;
-  return locale === "en"
-    ? formatDistanceToNow(date, { addSuffix: true })
-    : formatTimeAgo(date, locale);
+  return formatTimeAgo(date, locale);
 }
 
 interface AnalysisCardProps {

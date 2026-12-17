@@ -5,13 +5,9 @@ import type { InsightWidget } from "@/src/entities/insight";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { formatSigned } from "@/src/shared/lib/number-format";
 import { Swatch } from "@/src/shared/ui/Swatch";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
-import {
-  nodeNet,
-  parseFluxNodes,
-  rootNodes,
-  type FluxMeasure,
-} from "../model/hierarchy";
+import { nodeNet, parseFluxNodes, rootNodes } from "../model/hierarchy";
 import {
   EMISSIONS_COLOR,
   LEGEND_BG,

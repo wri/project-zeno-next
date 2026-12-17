@@ -1,4 +1,5 @@
 import { afterEach, describe, it, expect } from "vitest";
+import { curatedColumnLabel } from "@/src/entities/insight";
 import { i18n } from "@/src/shared/lib/i18n";
 import formatChartData, {
   abbreviateYear,
@@ -45,11 +46,34 @@ describe("toAxisLabel", () => {
   it("returns empty string for empty input", () => {
     expect(toAxisLabel("")).toBe("");
   });
+
+  it.each([
+    "tree_cover_loss_year",
+    "tree_cover_gain_period",
+    "year",
+    "alert_date",
+    "land_cover_class",
+    "natural_lands_class",
+    "tree_cover_loss_driver",
+    "flux",
+    "cause",
+    "name",
+    "gas_type",
+    "area_ha",
+    "carbon_emissions_MgCO2e",
+    "carbon_MgCO2e",
+    "emissions_tCO2e",
+    "tree_cover_loss_from_fires_area_ha",
+    "tree_cover_loss_non_fires_area_ha",
+  ])("reads as a curated chart names the column: %s", (column) => {
+    expect(curatedColumnLabel(column)).toBe(toAxisLabel(column));
+  });
 });
 
 describe("formatYAxisLabel", () => {
   it("passes years through unchanged", () => {
     expect(formatYAxisLabel(2023, "year")).toBe("2023");
+    expect(formatYAxisLabel(2023, "tree_cover_loss_year")).toBe("2023");
   });
 
   it("returns 0 for zero", () => {
@@ -133,6 +157,7 @@ describe("formatTooltipValue", () => {
 
   it("passes years through unchanged", () => {
     expect(formatTooltipValue(2023, "year")).toBe("2023");
+    expect(formatTooltipValue(2023, "tree_cover_loss_year")).toBe("2023");
   });
 
   it("parses numeric strings", () => {

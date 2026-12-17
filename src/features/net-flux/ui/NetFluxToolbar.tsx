@@ -4,8 +4,9 @@ import useInsightStore from "@/app/store/insightStore";
 import type { InsightWidget } from "@/src/entities/insight";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { InfoDefinition, InfoTitle } from "@/src/shared/ui/InfoTooltip";
-import { MEASURE_LABEL, MeasureInfo } from "@/src/shared/ui/MeasureInfo";
+import { MeasurePill } from "@/src/shared/ui/MeasurePill";
 import { Pill } from "@/src/shared/ui/Pill";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
 import { useNetFluxDetail, useNetFluxView } from "./use-net-flux-view";
 import {
@@ -14,9 +15,8 @@ import {
   netFluxWidgetDetailPillLabel,
 } from "../model/net-flux-siblings";
 import { netFluxViewKey } from "../model/net-flux-view-store";
-import { type NetFluxMeasure } from "../model/net-flux-variants";
 
-const MEASURE_OPTIONS: NetFluxMeasure[] = ["gross", "net"];
+const MEASURE_OPTIONS: FluxMeasure[] = ["gross", "net"];
 
 /** What the DETAIL pill selects by: the sibling's id, or its title for one rehydrated without an id. */
 const detailValue = (w: InsightWidget) => w.id ?? w.title;
@@ -99,16 +99,11 @@ export function NetFluxToolbar({
             info={<DetailInfo />}
           />
         )}
-        <Pill
-          label={t("analysis.flux.measure")}
+        <MeasurePill
           value={measure}
-          options={MEASURE_OPTIONS.map((value) => ({
-            value,
-            label: t(MEASURE_LABEL[value]),
-          }))}
+          options={MEASURE_OPTIONS}
           onSelect={setMeasure}
           minW="160px"
-          info={<MeasureInfo />}
         />
       </Flex>
     </Flex>

@@ -4,8 +4,8 @@ import useNetFluxViewStore, {
   DEFAULT_NET_FLUX_VIEW,
 } from "../model/net-flux-view-store";
 import type { InsightWidget } from "@/src/entities/insight";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 import { defaultNetFluxSibling } from "../model/net-flux-siblings";
-import type { NetFluxMeasure } from "../model/net-flux-variants";
 
 /**
  * Driving adapter for the net-flux view store: binds the shared MEASURE
@@ -19,7 +19,7 @@ export function useNetFluxView(widgetId: string) {
   const setView = useNetFluxViewStore((s) => s.setView);
 
   const setMeasure = useCallback(
-    (measure: NetFluxMeasure) => setView(widgetId, { measure }),
+    (measure: FluxMeasure) => setView(widgetId, { measure }),
     [setView, widgetId]
   );
 

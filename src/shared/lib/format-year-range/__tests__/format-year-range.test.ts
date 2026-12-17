@@ -54,6 +54,10 @@ describe("formatDateRange", () => {
     );
   });
 
+  it("writes the month once within one month", () => {
+    expect(formatDateRange("2026-06-12", "2026-06-16")).toBe("Jun 12–16, 2026");
+  });
+
   it("gives both years for a cross-year range", () => {
     expect(formatDateRange("2023-12-01", "2026-11-06")).toBe(
       "Dec 1, 2023 – Nov 6, 2026"

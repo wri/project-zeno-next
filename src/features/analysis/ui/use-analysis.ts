@@ -159,10 +159,6 @@ export function useAnalysis(
           // fixtures may omit it). That name is resolved per chart, not per
           // analysis: a TCL analysis returns a loss chart AND a GHG-emissions
           // chart, which must not share one title.
-          //
-          // Either way `backendTitle` keeps the backend's own title — the LGMS
-          // time-series charts all collapse to a single display title, so the
-          // DETAIL pill needs the original to tell them apart.
           const datasetName = selection.dataset.name;
           const widgets = rawWidgets.map((widget) => {
             const curatedTitle = CURATED_CHART_TITLES[widget.type];
@@ -174,7 +170,6 @@ export function useAnalysis(
             if (!titleMessage) return widget;
             return {
               ...widget,
-              backendTitle: widget.title,
               title: englishText(titleMessage),
               titleMessage,
             };

@@ -13,6 +13,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   for code outside React, such as the formatters below. Import from `@/src/shared/lib/i18n`.
 - `lib/units/` — `mgToMt`, converting the LGMS backend's megagram (metric ton) flux fields to the
   megatonnes the curated charts display. Import from `@/src/shared/lib/units`.
+- `lib/year-column/` — `isYearColumn`, true for a column of years, whose values print with no separators.
+  Import from `@/src/shared/lib/year-column`.
 - `lib/chart-ticks/` — `niceStep`, `niceTicks`, `formatTick`, round-number y-axis ticks for the
   curated LGMS charts. Import from `@/src/shared/lib/chart-ticks`.
 - `lib/number-format/` — `formatNumber`, a number as the language on show writes it; `formatSigned`, the
@@ -20,7 +22,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   English only for the admin pages, `formatCount` ("1,400") and `countLabel` ("1 user", "1,400 users").
   Import from `@/src/shared/lib/number-format`.
 - `lib/flux-tooltip/` — the hover-tooltip model (`FluxTooltipRow`/`Total`/`Model`)
-  the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Import from
+  the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Also `FluxMeasure`, their
+  gross/net choice. Import from
   `@/src/shared/lib/flux-tooltip`.
 - `lib/tour-anchors/` — `TOUR_ANCHORS`, `tourAnchor(id)` and the `TourAnchorId` type, the `data-tour` ids
   components put on elements a guided tour can spotlight. `tests/architecture/tour-contract.test.ts` pins
@@ -58,8 +61,10 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `ui/InfoTooltip.tsx` — the info icon + dark tooltip used by the curated chart titles and the
   pills, with `InfoTitle` / `InfoDefinition` for laying out its body. Import from
   `@/src/shared/ui/InfoTooltip`.
-- `ui/MeasureInfo.tsx` — the Gross/Net MEASURE labels and tooltip copy shared by the net-flux and flux-tree
-  pills. Import from `@/src/shared/ui/MeasureInfo`.
+- `ui/MeasurePill.tsx` — the Gross/Net MEASURE pill, with its tooltip, of the net-flux and flux-tree
+  charts. Import from `@/src/shared/ui/MeasurePill`.
+- `ui/FluxChartInfo.tsx` — the "About this chart" tooltip beside the title of the same two charts.
+  Import from `@/src/shared/ui/FluxChartInfo`.
 - `ui/FluxTooltip.tsx` — the dark hover-tooltip panel (heading, swatched rows, bold net total) shared
   by the net-flux and flux-tree charts; each chart supplies a `lib/flux-tooltip` model. Import from
   `@/src/shared/ui/FluxTooltip`.

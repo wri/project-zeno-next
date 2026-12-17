@@ -1,31 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { toAxisLabel } from "@/app/utils/formatCharts";
 import { i18n } from "@/src/shared/lib/i18n";
-import {
-  CURATED_COLUMNS,
-  curatedColumnLabel,
-  curatedTableHeader,
-} from "../curated-columns";
+import { curatedColumnLabel, curatedTableHeader } from "../curated-columns";
 
 describe("curatedColumnLabel", () => {
   afterEach(() => i18n.changeLanguage("en"));
 
-  // Only a table shows these two, and "Aoi" is the backend's own jargon.
-  const TABLE_ONLY = ["aoi_id", "aoi_type"];
-
-  it.each(Object.keys(CURATED_COLUMNS).filter((c) => !TABLE_ONLY.includes(c)))(
-    "reads in English as the axis always has: %s",
-    (column) => {
-      expect(curatedColumnLabel(column)).toBe(toAxisLabel(column));
-    }
-  );
-
   it("names the area columns without the backend's jargon", () => {
-    expect(TABLE_ONLY.map(curatedColumnLabel)).toEqual([
-      "Area ID",
-      "Area type",
-    ]);
+    expect(curatedColumnLabel("aoi_id")).toBe("Area ID");
+    expect(curatedColumnLabel("aoi_type")).toBe("Area type");
   });
 
   it("follows the language on show", async () => {
@@ -39,6 +22,8 @@ describe("curatedColumnLabel", () => {
 });
 
 describe("curatedTableHeader", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
   const header = curatedTableHeader(["Confiance élevée", "peat_depth_m"]);
 
   it("shows a series the app has worded as it is", () => {
@@ -47,6 +32,22 @@ describe("curatedTableHeader", () => {
 
   it("names a column of the table", () => {
     expect(header("area_ha")).toBe("Area (ha)");
+  });
+
+  it("names every column of the land cover transitions table", async () => {
+    await i18n.changeLanguage("fr");
+    const transitions = {
+      land_cover_class_start: "Tree cover",
+      land_cover_class_end: "Cropland",
+      area_ha: 1200,
+      aoi_id: "BRA.4.56",
+    };
+    expect(Object.keys(transitions).map(curatedTableHeader())).toEqual([
+      "Classe initiale d’occupation du sol",
+      "Classe finale d’occupation du sol",
+      "Superficie (ha)",
+      i18n.t("analysis.column.areaId"),
+    ]);
   });
 
   it("leaves a key to be made readable, a series or not", () => {

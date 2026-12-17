@@ -1,4 +1,5 @@
 export type {
+  FluxMeasure,
   FluxTooltipModel,
   FluxTooltipRow,
   FluxTooltipTotal,

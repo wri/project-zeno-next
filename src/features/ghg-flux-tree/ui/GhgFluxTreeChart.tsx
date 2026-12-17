@@ -18,13 +18,9 @@ import { lgmsClassShortLabel } from "@/src/shared/lib/lgms-classes";
 import { formatSigned } from "@/src/shared/lib/number-format";
 import { FLUX_TOOLTIP_WIDTH, FluxTooltip } from "@/src/shared/ui/FluxTooltip";
 import { LgmsClassInfo } from "@/src/shared/ui/LgmsClassInfo";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
-import {
-  nodeLabel,
-  singleSidedLabel,
-  type FluxMeasure,
-  type FluxRow,
-} from "../model/hierarchy";
+import { nodeLabel, singleSidedLabel, type FluxRow } from "../model/hierarchy";
 import {
   EMISSIONS_COLOR,
   NET_TICK_COLOR,
@@ -160,8 +156,8 @@ function TreeLabel({
           aria-expanded={row.expanded}
           aria-label={
             row.expanded
-              ? t("analysis.flux.collapse", { name })
-              : t("analysis.flux.expand", { name })
+              ? t("disclosure.collapse", { name })
+              : t("disclosure.expand", { name })
           }
         >
           <Caret size={12} weight="fill" />

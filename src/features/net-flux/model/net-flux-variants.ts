@@ -7,12 +7,12 @@ import {
 } from "@/src/shared/lib/lgms-classes";
 import { mgToMt, FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
 import type {
+  FluxMeasure,
   FluxTooltipModel,
   FluxTooltipRow,
   FluxTooltipTotal,
 } from "@/src/shared/lib/flux-tooltip";
 
-export type NetFluxMeasure = "gross" | "net";
 export type NetFluxGroup = "emissions" | "removals";
 
 /**
@@ -404,7 +404,7 @@ function netFluxColumnLabel(field: string): string | undefined {
 export function netFluxTableProps(
   variant: NetFluxVariant,
   xAxis: string,
-  measure: NetFluxMeasure
+  measure: FluxMeasure
 ): {
   columnOrder: string[];
   hiddenColumns: string[];
@@ -494,7 +494,7 @@ function buildFluxRows(
   rows: Record<string, unknown>[],
   fields: string[],
   xAxis: string,
-  measure: NetFluxMeasure
+  measure: FluxMeasure
 ): Record<string, unknown>[] {
   if (measure === "net") {
     return rows.map((row) => {
@@ -525,7 +525,7 @@ function netFluxSeriesFields(widget: InsightWidget): string[] {
  */
 export function netFluxCsvRows(
   widget: InsightWidget,
-  measure: NetFluxMeasure
+  measure: FluxMeasure
 ): Record<string, unknown>[] {
   const rawRows = Array.isArray(widget.data)
     ? (widget.data as Record<string, unknown>[])
@@ -544,7 +544,7 @@ export function netFluxCsvRows(
  */
 export function deriveNetFluxVariant(
   widget: InsightWidget,
-  measure: NetFluxMeasure
+  measure: FluxMeasure
 ): NetFluxVariant {
   const xAxis = widget.xAxis;
   const rawRows = Array.isArray(widget.data)

@@ -30,19 +30,18 @@ import AnalysisParametersToggle, {
   AnalysisInputsChips,
 } from "./widgets/AnalysisParameters";
 import {
-  NetFluxChartInfo,
   collapseNetFluxSiblings,
   isNetFluxWidget,
   useNetFluxDetailSelection,
 } from "@/src/features/net-flux";
 import {
   FLUX_TREE_CARD_WIDTH,
-  GhgFluxTreeChartInfo,
   isFluxTreeWidget,
 } from "@/src/features/ghg-flux-tree";
 import InsightChartPills, { hasChartPills } from "./InsightChartPills";
 import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 import { useTranslation } from "@/src/shared/lib/i18n";
+import { FluxChartInfo } from "@/src/shared/ui/FluxChartInfo";
 
 /**
  * Placeholder shown while the very first analysis is generating (no chart in
@@ -332,8 +331,8 @@ export default function InsightWorkspace() {
                 >
                   {title}
                 </Heading>
-                {isNetFlux && <NetFluxChartInfo />}
-                {isFluxTree && <GhgFluxTreeChartInfo />}
+                {isNetFlux && <FluxChartInfo chart="overTime" />}
+                {isFluxTree && <FluxChartInfo chart="average" />}
               </Flex>
               {inputs && (
                 <AnalysisParametersToggle

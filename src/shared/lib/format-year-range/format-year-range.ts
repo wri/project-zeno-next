@@ -5,7 +5,7 @@
  * this keeps their parsing, labelling and chip shape identical. Labels
  * and dates are worded in the language on show when the chip is built.
  */
-import { format, isValid, parseISO } from "date-fns";
+import { isValid, parseISO } from "date-fns";
 import { formatDateSpan } from "@/src/shared/lib/format-date";
 import { activeLocale, i18n } from "@/src/shared/lib/i18n";
 import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
@@ -73,10 +73,10 @@ export function buildDatesParam(value: string): ParamChipValue {
 }
 
 /**
- * Compact date range for a DATES chip, e.g. "May 28 – Jun 3, 2026". The start
- * year is left out within one year, so the chip fits the dashboard legend's
- * 300px width; other languages get their own form ("28 mai – 3 juin 2026").
- * Undefined when a bound is not an ISO date.
+ * Compact date range for a DATES chip, e.g. "May 28 – Jun 3, 2026" or "28 mai
+ * – 3 juin 2026". The parts the two ends share are written once, so the chip
+ * fits the dashboard legend's 300px width. Undefined when a bound is not an
+ * ISO date.
  */
 export function formatDateRange(
   startIso: string,
@@ -85,16 +85,8 @@ export function formatDateRange(
   const start = parseISO(startIso);
   const end = parseISO(endIso);
   if (!isValid(start) || !isValid(end)) return undefined;
-  const locale = activeLocale();
-  if (locale !== "en") {
-    return formatDateSpan(start, end, locale, {
-      withYear: true,
-      order: "month-first",
-    });
-  }
-  const startLabel =
-    start.getFullYear() === end.getFullYear()
-      ? format(start, "MMM d")
-      : format(start, "MMM d, yyyy");
-  return `${startLabel} ${EN_DASH} ${format(end, "MMM d, yyyy")}`;
+  return formatDateSpan(start, end, activeLocale(), {
+    withYear: true,
+    order: "month-first",
+  });
 }

@@ -31,8 +31,6 @@ export interface FluxNode {
 export const nodeLabel = (node: FluxNode): string =>
   lgmsClassLabel(node.id, node.label);
 
-export type FluxMeasure = "net" | "gross";
-
 /**
  * This slice is the only producer of the chart type, so the type doubles as the
  * discriminator for its bespoke rendering path.

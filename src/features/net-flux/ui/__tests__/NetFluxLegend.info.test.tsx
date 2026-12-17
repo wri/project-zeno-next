@@ -4,18 +4,16 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { InsightWidget } from "@/src/entities/insight";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 import {
   CATEGORY_WIDGET,
   DETAIL_LEVEL_WIDGETS,
   FULL_DETAIL_WIDGET,
 } from "../../model/__tests__/fixtures";
-import {
-  deriveNetFluxVariant,
-  type NetFluxMeasure,
-} from "../../model/net-flux-variants";
+import { deriveNetFluxVariant } from "../../model/net-flux-variants";
 import { NetFluxLegend } from "../NetFluxLegend";
 
-function renderLegend(w: InsightWidget, measure: NetFluxMeasure = "gross") {
+function renderLegend(w: InsightWidget, measure: FluxMeasure = "gross") {
   const { legend } = deriveNetFluxVariant(w, measure);
   render(
     <ChakraProvider value={defaultSystem}>

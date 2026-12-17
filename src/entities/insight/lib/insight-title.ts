@@ -1,4 +1,4 @@
-import { englishText, messageText, type Message } from "@/src/shared/lib/i18n";
+import { messageText, type Message } from "@/src/shared/lib/i18n";
 
 import type { InsightWidget } from "../model/insight-widget";
 
@@ -16,10 +16,6 @@ export const insightTitleMessage = ({
   key: "analysis.title.datasetInLocation",
   values: { dataset: datasetName, location },
 });
-
-/** `insightTitleMessage` in English. */
-export const generateInsightTitle = (input: InsightTitleInput): string =>
-  englishText(insightTitleMessage(input));
 
 /** The title to show for a widget, in the language on show where it has one. */
 export const insightTitle = (

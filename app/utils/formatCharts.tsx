@@ -5,6 +5,7 @@ import CHART_COLOR_MAPPING, {
 } from "@/app/config/chartColorMappings";
 import type { ChartColorFields } from "@/src/entities/insight";
 import { formatNumber } from "@/src/shared/lib/number-format";
+import { isYearColumn } from "@/src/shared/lib/year-column";
 
 interface InputData {
   [key: string]: unknown | unknown;
@@ -586,8 +587,7 @@ export const toAxisLabel = (key: string): string => {
 
 // Custom label formatter for X-axis (truncate long names)
 export const formatXAxisLabel = (value: string | number, key?: string) => {
-  // Check if the axis key is 'year' to prevent special formatting
-  if (key?.toString().toLowerCase() === "year") {
+  if (isYearColumn(key)) {
     return value.toString();
   }
   if (typeof value === "string" && value.length > 14) {
@@ -605,8 +605,7 @@ export const abbreviateYear = (value: string | number): string => {
 // Custom formatter for Y-axis: large numbers in the compact notation of the
 // language on show ("1.5K", "1,5 k", "1.5万")
 export const formatYAxisLabel = (value: number, key?: string) => {
-  // Check if the axis key is 'year' to prevent special formatting
-  if (key?.toString().toLowerCase() === "year") {
+  if (isYearColumn(key)) {
     return value.toString();
   }
 
@@ -629,7 +628,7 @@ export const formatYAxisLabel = (value: number, key?: string) => {
  * Years and non-numeric values pass through unchanged.
  */
 export const formatTooltipValue = (value: unknown, key?: string): string => {
-  if (key?.toString().toLowerCase() === "year") return String(value);
+  if (isYearColumn(key)) return String(value);
   const num = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(num) || value === "" || value === null) {
     return String(value);

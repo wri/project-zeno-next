@@ -172,7 +172,7 @@ describe("buildParams date chip", () => {
     ).toEqual([
       {
         label: "DATES",
-        value: "Mar 1 – Mar 31, 2025",
+        value: "Mar 1–31, 2025",
         maxValueWidth: "38ch",
       },
     ]);
@@ -214,7 +214,7 @@ describe("buildParams date chip", () => {
     ).toEqual([
       {
         label: "DATES",
-        value: "Mar 1 – Mar 31, 2025",
+        value: "Mar 1–31, 2025",
         maxValueWidth: "38ch",
       },
     ]);

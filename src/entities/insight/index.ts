@@ -27,16 +27,12 @@ export {
 } from "./lib/is-curated-insight";
 export { showsWorking } from "./lib/shows-working";
 export {
-  CURATED_COLUMNS,
   curatedColumnLabel,
   curatedTableHeader,
+  isColumnKey,
 } from "./lib/curated-columns";
 export { withCuratedLabels } from "./lib/curated-labels";
-export {
-  generateInsightTitle,
-  insightTitle,
-  insightTitleMessage,
-} from "./lib/insight-title";
+export { insightTitle, insightTitleMessage } from "./lib/insight-title";
 export {
   firstChartTitle,
   resolveInsightTitle,

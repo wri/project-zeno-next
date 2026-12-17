@@ -39,7 +39,6 @@ import ChartWidget, { AXIS_FIT_TYPES } from "./widgets/ChartWidget";
 import {
   fluxTreeTableProps,
   GhgFluxTreeBody,
-  GhgFluxTreeChartInfo,
   isFluxTreeWidget,
 } from "@/src/features/ghg-flux-tree";
 import { WidgetIcons } from "../utils/widgetIcons";
@@ -55,6 +54,7 @@ import {
   type TableRow,
 } from "@/src/entities/insight";
 import { useTranslation } from "@/src/shared/lib/i18n";
+import { FluxChartInfo } from "@/src/shared/ui/FluxChartInfo";
 import InsightProvenanceDrawer from "./InsightProvenanceDrawer";
 import VisualizationDisclaimer from "@/src/shared/ui/VisualizationDisclaimer";
 import WidgetErrorBoundary from "@/src/shared/ui/WidgetErrorBoundary";
@@ -69,7 +69,6 @@ import { downloadCsv, rowsToCsv } from "@/src/shared/lib/csv";
 import { FLUX_UNIT_COLUMN_SUFFIX } from "@/src/shared/lib/units";
 import {
   NetFluxChartBody,
-  NetFluxChartInfo,
   csvColumnName,
   deriveNetFluxVariant,
   isNetFluxWidget,
@@ -317,8 +316,8 @@ export default function WidgetMessage({
           >
             {title}
           </Heading>
-          {isNetFlux && <NetFluxChartInfo />}
-          {isFluxTree && <GhgFluxTreeChartInfo />}
+          {isNetFlux && <FluxChartInfo chart="overTime" />}
+          {isFluxTree && <FluxChartInfo chart="average" />}
         </Flex>
       )}
       <Flex gap={3} px={print ? 0 : 4} py={2} flexDir="column">

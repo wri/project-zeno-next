@@ -39,8 +39,9 @@ import formatChartData, {
   toAxisLabel,
 } from "@/app/utils/formatCharts";
 import {
-  CURATED_COLUMNS,
+  curatedColumnLabel,
   insightTitle,
+  isColumnKey,
   isCuratedWidget,
   type InsightWidget,
 } from "@/src/entities/insight";
@@ -55,6 +56,7 @@ import {
 } from "@/src/shared/lib/date-axis/date-axis";
 import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 import { formatNumber } from "@/src/shared/lib/number-format";
+import { isYearColumn } from "@/src/shared/lib/year-column";
 
 type ChartType =
   | "bar"
@@ -324,18 +326,16 @@ function niceFloor(min: number, max: number): number {
   const step = Math.pow(10, Math.floor(Math.log10(range)));
   return Math.floor(min / step) * step;
 }
+
 /**
  * A column's name on screen: the app's own for a curated chart, else the key
  * made readable, as the AI wrote it.
  */
-function columnLabel(
+const columnLabel = (
   key: string,
   curated: boolean,
   t: (message: MessageKey) => string
-): string {
-  const message = curated ? CURATED_COLUMNS[key] : undefined;
-  return message ? t(message) : toAxisLabel(key);
-}
+): string => (curated && curatedColumnLabel(key, t)) || toAxisLabel(key);
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -672,7 +672,7 @@ export default function ChartWidget({
   const labelledSeries = useMemo(
     () =>
       series.map((s) =>
-        s.name === yAxis || s.name.includes("_")
+        s.name === yAxis || isColumnKey(s.name)
           ? { ...s, label: columnLabel(s.name, curated, t) }
           : s
       ),
@@ -726,7 +726,7 @@ export default function ChartWidget({
   // Determine if the x-axis has long categorical labels that need angling
   const isNumericXAxis =
     type === "scatter" ||
-    xAxis?.toLowerCase() === "year" ||
+    isYearColumn(xAxis) ||
     (formattedData.length > 0 && typeof formattedData[0][xAxis] === "number");
   const needsAngledTicks =
     !dailyAxis &&

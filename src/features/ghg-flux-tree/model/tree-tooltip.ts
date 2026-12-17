@@ -1,10 +1,11 @@
 import type {
+  FluxMeasure,
   FluxTooltipModel,
   FluxTooltipRow,
 } from "@/src/shared/lib/flux-tooltip";
 import { i18n } from "@/src/shared/lib/i18n";
 
-import type { FluxMeasure, FluxRow } from "./hierarchy";
+import type { FluxRow } from "./hierarchy";
 import { EMISSIONS_COLOR, REMOVALS_COLOR } from "./palette";
 
 /**

@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { widgetViewKey } from "@/src/shared/lib/widget-view-key";
-import type { NetFluxMeasure } from "./net-flux-variants";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
 export interface NetFluxView {
-  measure: NetFluxMeasure;
+  measure: FluxMeasure;
 }
 
 /** Matches the design's default frame ("TS · Gross"). */

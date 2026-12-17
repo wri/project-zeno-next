@@ -58,10 +58,7 @@ const LGMS_CHARTS: Chart[] = [
   chart(3, "Net GHG Flux — Annual Average", "hierarchical-bar", "", []),
 ];
 
-/**
- * What useAnalysis does to every widget: the design's per-chart-type title,
- * with the backend's own kept on `backendTitle` for the DETAIL pill.
- */
+/** What useAnalysis does to every widget: the design's per-chart-type title. */
 const DISPLAY_TITLES: Record<string, string> = {
   "stacked-bar-with-line": "Net flux over time",
   "hierarchical-bar": "Net GHG flux (annual average)",
@@ -70,7 +67,6 @@ const DISPLAY_TITLES: Record<string, string> = {
 function applyDisplayTitle(widgets: InsightWidget[]): InsightWidget[] {
   return widgets.map((w) => ({
     ...w,
-    backendTitle: w.title,
     title: DISPLAY_TITLES[w.type] ?? w.title,
   }));
 }
@@ -110,8 +106,8 @@ describe("LGMS analysis → insight workspace pager", () => {
     const { entries } = pagerEntries();
     // The group is represented by its default DETAIL (Category), not by the
     // Full-detail chart the generator happens to emit first.
-    expect(entries[0].backendTitle).toBe("Net GHG Flux by Category");
-    expect(entries[1].backendTitle).toBe("Net GHG Flux — Annual Average");
+    expect(entries[0].id).toBe(`${INSIGHT_ID}-chart-1`);
+    expect(entries[1].id).toBe(`${INSIGHT_ID}-chart-3`);
   });
 
   it("titles the two pager cards as the design names them", () => {
@@ -141,7 +137,7 @@ describe("LGMS analysis → insight workspace pager", () => {
         [INSIGHT_ID]: `${INSIGHT_ID}-chart-2`,
       })
     );
-    expect(entries[0].backendTitle).toBe("Net GHG Flux Summary");
+    expect(entries[0].id).toBe(`${INSIGHT_ID}-chart-2`);
     expect(entries).toHaveLength(2);
   });
 });

@@ -48,7 +48,7 @@ export default function AddToDashboardToggle({
       >
         {added ? <CheckIcon size={12} /> : <SquaresFourIcon size={12} />}
         {added
-          ? t("dashboards.addAnalysis.added")
+          ? t("dashboards.modules.onDashboard")
           : t("dashboards.addAnalysis.add")}
       </Button>
       <RemoveAnalysisDialog

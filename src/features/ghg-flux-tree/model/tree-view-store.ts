@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { widgetViewKey } from "@/src/shared/lib/widget-view-key";
-import type { FluxMeasure } from "./hierarchy";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
 export interface TreeView {
   measure: FluxMeasure;

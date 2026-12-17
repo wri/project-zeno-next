@@ -13,6 +13,8 @@ export const CURATED_COLUMNS: Readonly<Record<string, MessageKey | undefined>> =
     year: "analysis.column.year",
     alert_date: "analysis.column.alertDate",
     land_cover_class: "analysis.column.landCoverClass",
+    land_cover_class_start: "analysis.column.landCoverClassStart",
+    land_cover_class_end: "analysis.column.landCoverClassEnd",
     natural_lands_class: "analysis.column.naturalLandsClass",
     tree_cover_loss_driver: "analysis.column.lossDriver",
     flux: "analysis.column.flux",
@@ -30,10 +32,19 @@ export const CURATED_COLUMNS: Readonly<Record<string, MessageKey | undefined>> =
     tree_cover_loss_non_fires_area_ha: "analysis.column.lossNonFires",
   };
 
-/** A curated column's name in the language on show; undefined for a new one. */
-export function curatedColumnLabel(column: string): string | undefined {
+/** Whether a series is named by its column, and not in words ("DR Congo"). */
+export const isColumnKey = (name: string): boolean => name.includes("_");
+
+/**
+ * A curated column's name; undefined for a new one. A component passes its own
+ * `t`, so that a memo over the name follows the language.
+ */
+export function curatedColumnLabel(
+  column: string,
+  t: (key: MessageKey) => string = i18n.t
+): string | undefined {
   const key = CURATED_COLUMNS[column];
-  return key && i18n.t(key);
+  return key && t(key);
 }
 
 /**
@@ -45,6 +56,6 @@ export const curatedTableHeader =
   (seriesFields: readonly string[] = []) =>
   (column: string): string | undefined =>
     curatedColumnLabel(column) ??
-    (seriesFields.includes(column) && !column.includes("_")
+    (seriesFields.includes(column) && !isColumnKey(column)
       ? column
       : undefined);

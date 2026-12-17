@@ -3,11 +3,11 @@ import type { Message } from "@/src/shared/lib/i18n";
 import type { AnalysisInputs } from "./analysis-inputs";
 import type { ChartColorFields } from "./chart-colors";
 
-// Widget types for insights. Extends ChartColorFields with the backend color
-// registry's resolution for this chart (absent for pre-migration insights).
 /** A row of a chart's data as its table shows it. */
 export type TableRow = Record<string, string | number | boolean>;
 
+// Widget types for insights. Extends ChartColorFields with the backend color
+// registry's resolution for this chart (absent for pre-migration insights).
 export interface InsightWidget extends ChartColorFields {
   /**
    * Stable widget identity: React keys, view-store keys (net-flux/tree),
@@ -17,13 +17,6 @@ export interface InsightWidget extends ChartColorFields {
    * marker's own id text is discarded.
    */
   id?: string;
-  /**
-   * The chart's own title as the backend sent it, preserved when `title` is
-   * overwritten with a "{dataset} in {location}" display title. Charts of one
-   * analysis all share that display title, so anything naming an individual
-   * chart (the net-flux DETAIL pill, its header subtitle) reads this instead.
-   */
-  backendTitle?: string;
   type:
     | "line"
     | "bar"

@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { i18n } from "@/src/shared/lib/i18n";
-import {
-  generateInsightTitle,
-  insightTitle,
-  insightTitleMessage,
-} from "../insight-title";
+import { englishText, i18n } from "@/src/shared/lib/i18n";
+import { insightTitle, insightTitleMessage } from "../insight-title";
 
 const INPUT = { datasetName: "Tree cover loss", location: "Para" };
 
@@ -13,13 +9,15 @@ describe("insight titles", () => {
 
   it("generates an English title whatever the language on show", async () => {
     await i18n.changeLanguage("fr");
-    expect(generateInsightTitle(INPUT)).toBe("Tree cover loss in Para");
+    expect(englishText(insightTitleMessage(INPUT))).toBe(
+      "Tree cover loss in Para"
+    );
   });
 
   it("shows a title the app words in the language on show", async () => {
     await i18n.changeLanguage("fr");
     const widget = {
-      title: generateInsightTitle(INPUT),
+      title: englishText(insightTitleMessage(INPUT)),
       titleMessage: insightTitleMessage(INPUT),
     };
     expect(insightTitle(widget)).toBe("Tree cover loss : Para");

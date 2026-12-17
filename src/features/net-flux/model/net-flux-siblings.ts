@@ -18,13 +18,15 @@ export function netFluxGroupKey(widget: InsightWidget): string | null {
 }
 
 interface DetailLevel {
-  /** Classes only this roll-up has a series for. */
-  classes: readonly string[];
+  /** Classes only this roll-up has a series for; absent on Full detail. */
+  classes?: readonly string[];
   /** The DETAIL pill's option: the design prints "Full" against a caption of "· Full detail". */
   pill: MessageKey;
   /** The roll-up a group opens on. */
   isDefault?: boolean;
 }
+
+const FULL_DETAIL: DetailLevel = { pill: "analysis.flux.detail.full" };
 
 /**
  * The three roll-ups `LGMSChartGenerator` returns, in the DETAIL pill's
@@ -33,7 +35,10 @@ interface DetailLevel {
  * read — so the default is a flag here rather than "first in order".
  *
  * A roll-up is told by the classes it breaks the flux into, not by its title:
- * the backend writes titles in the language of the user's profile.
+ * the backend writes titles in the language of the user's profile. Full detail
+ * is whatever the other two are not: its series are the classes the area has
+ * data for, so an area with agriculture alone has no land-use class to tell it
+ * by.
  */
 const DETAIL_LEVELS: readonly DetailLevel[] = [
   { classes: ["land_use"], pill: "analysis.flux.detail.summary" },
@@ -42,34 +47,22 @@ const DETAIL_LEVELS: readonly DetailLevel[] = [
     pill: "analysis.flux.detail.category",
     isDefault: true,
   },
-  {
-    classes: [
-      "tree_loss",
-      "tree_gain",
-      "trees_remaining_trees",
-      "non_trees_remaining_non_trees",
-      "mineral_soil",
-      "organic_soil",
-    ],
-    pill: "analysis.flux.detail.full",
-  },
+  FULL_DETAIL,
 ];
 
-function detailLevelOf(widget: InsightWidget): DetailLevel | undefined {
+function detailLevelOf(widget: InsightWidget): DetailLevel {
   const classes = widget.seriesFields?.map(seriesClass) ?? [];
-  return DETAIL_LEVELS.find((level) =>
-    level.classes.some((name) => classes.includes(name))
+  return (
+    DETAIL_LEVELS.find((level) =>
+      level.classes?.some((name) => classes.includes(name))
+    ) ?? FULL_DETAIL
   );
 }
 
-/** Position in display order; unrecognised roll-ups sort last, in backend order. */
-function detailRank(widget: InsightWidget): number {
-  const level = detailLevelOf(widget);
-  return level ? DETAIL_LEVELS.indexOf(level) : DETAIL_LEVELS.length;
-}
-
+/** In display order; charts of the same level keep the backend's order. */
 function orderSiblings(group: InsightWidget[]): InsightWidget[] {
-  return [...group].sort((a, b) => detailRank(a) - detailRank(b));
+  const rank = (w: InsightWidget) => DETAIL_LEVELS.indexOf(detailLevelOf(w));
+  return [...group].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -80,7 +73,7 @@ export function defaultNetFluxSibling(
   siblings: InsightWidget[]
 ): InsightWidget | undefined {
   return (
-    siblings.find((w) => detailLevelOf(w)?.isDefault) ??
+    siblings.find((w) => detailLevelOf(w).isDefault) ??
     orderSiblings(siblings)[0]
   );
 }
@@ -132,13 +125,9 @@ export function collapseNetFluxSiblings(
   return out;
 }
 
-/**
- * The DETAIL pill's option for a roll-up. An unrecognised one reads as its
- * backend title: `title` is the display title all the roll-ups share.
- */
+/** The DETAIL pill's option for a roll-up. */
 export function netFluxWidgetDetailPillLabel(widget: InsightWidget): string {
-  const level = detailLevelOf(widget);
-  return level ? i18n.t(level.pill) : (widget.backendTitle ?? widget.title);
+  return i18n.t(detailLevelOf(widget).pill);
 }
 
 /**

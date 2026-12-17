@@ -80,7 +80,7 @@ describe("a dataset whose tiles have a moving default date range", () => {
       endDate: "2026-10-31",
     });
 
-    expect(datesChip(result)).toBe("Oct 1 – Oct 31, 2026");
+    expect(datesChip(result)).toBe("Oct 1–31, 2026");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

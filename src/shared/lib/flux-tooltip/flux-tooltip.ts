@@ -4,6 +4,9 @@
  * `FluxTooltip` panel in `src/shared/ui` renders it.
  */
 
+/** What a flux chart shows: the two directions apart, or their sum. */
+export type FluxMeasure = "gross" | "net";
+
 /** One rendered line of the hover tooltip: swatch, label, value. */
 export interface FluxTooltipRow {
   /** Stable React key. */

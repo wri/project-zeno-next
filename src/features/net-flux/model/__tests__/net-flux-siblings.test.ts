@@ -82,18 +82,18 @@ describe("netFluxWidgetDetailPillLabel", () => {
     expect(
       netFluxWidgetDetailPillLabel({
         ...CATEGORY,
-        backendTitle: "Fluxo líquido de GEE por categoria",
+        title: "Fluxo líquido de GEE por categoria",
       })
     ).toBe(i18n.t("analysis.flux.detail.category"));
   });
 
-  it("reads as the backend title for a roll-up it does not know", () => {
+  it("names the full detail of an area that has only agriculture", () => {
     expect(
       netFluxWidgetDetailPillLabel({
-        ...chart("ins1-chart-4", "Land GHG flux over time"),
-        backendTitle: "Net GHG Flux — Experimental",
+        ...FULL,
+        seriesFields: ["cropland_emissions", "livestock_emissions"],
       })
-    ).toBe("Net GHG Flux — Experimental");
+    ).toBe("Full");
   });
 });
 
@@ -112,13 +112,6 @@ describe("netFluxSiblings", () => {
       "ins1-chart-2",
       "ins1-chart-0",
     ]);
-  });
-
-  it("sorts a detail it doesn't recognise after the known three", () => {
-    const odd = chart("ins1-chart-4", "Net GHG Flux — Experimental");
-    expect(
-      netFluxSiblings([odd, FULL, CATEGORY, SUMMARY], FULL).map((w) => w.id)
-    ).toEqual(["ins1-chart-2", "ins1-chart-1", "ins1-chart-0", "ins1-chart-4"]);
   });
 
   it("returns just the widget when it has no group", () => {

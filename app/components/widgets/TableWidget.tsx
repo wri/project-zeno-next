@@ -3,6 +3,7 @@ import type { TableRow } from "@/src/entities/insight";
 import { toSentenceCase } from "@/src/shared/lib/format-text/format-text";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { formatNumber } from "@/src/shared/lib/number-format";
+import { isYearColumn } from "@/src/shared/lib/year-column";
 import {
   Badge,
   Box,
@@ -47,10 +48,6 @@ export function paginateRows<T>(
     needsPagination,
   };
 }
-
-/** A column of years: "year", "tree_cover_loss_year", but not a rate per year. */
-export const isYearColumn = (key: string): boolean =>
-  /(^|_)year$/i.test(key) && !/per_year$/i.test(key);
 
 /** Column list after applying an optional preferred order and hidden set. */
 export function resolveTableColumns(

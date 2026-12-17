@@ -6,6 +6,7 @@ import { isCuratedWidget } from "./is-curated-insight";
 
 interface NamedParts {
   /** The chart these names belong to. */
+  /** An older insight's chart can share the axis but not the series' order. */
   type: InsightWidget["type"];
   xAxis: string;
   /** The names, in the order the backend's generator always writes them. */
@@ -32,7 +33,10 @@ const NAMED_SERIES: readonly NamedParts[] = [
   {
     type: "stacked-bar",
     xAxis: "tree_cover_loss_year",
-    names: ["analysis.series.otherTreeCover", "analysis.series.naturalForest"],
+    names: [
+      "analysis.series.otherTreeCover",
+      "datasets.naturalLands.legend.naturalForest",
+    ],
   },
 ];
 
