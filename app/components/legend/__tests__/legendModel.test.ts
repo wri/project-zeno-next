@@ -154,7 +154,11 @@ describe("contextLegendFor", () => {
 describe("buildParams date chip", () => {
   it("gives a YEAR(S) chip by default", () => {
     expect(
-      buildParams({}, { startDate: "2001-01-01", endDate: "2025-12-31" })
+      buildParams(
+        {},
+        { startDate: "2001-01-01", endDate: "2025-12-31" },
+        undefined
+      )
     ).toEqual([{ label: "YEARS", value: "2001–25" }]);
   });
 
@@ -162,7 +166,8 @@ describe("buildParams date chip", () => {
     expect(
       buildParams(
         { legendPeriod: "days" },
-        { startDate: "2025-03-01", endDate: "2025-03-31" }
+        { startDate: "2025-03-01", endDate: "2025-03-31" },
+        undefined
       )
     ).toEqual([
       {
@@ -175,7 +180,43 @@ describe("buildParams date chip", () => {
 
   it("gives no chip when a bound is missing", () => {
     expect(
-      buildParams({ legendPeriod: "days" }, { endDate: "2025-03-31" })
+      buildParams(
+        { legendPeriod: "days" },
+        { endDate: "2025-03-31" },
+        undefined
+      )
     ).toEqual([]);
+  });
+
+  it("falls back to the tiles' default range when a bound is missing", () => {
+    expect(
+      buildParams(
+        { legendPeriod: "days" },
+        { startDate: "2025-03-01" },
+        { startDate: "2025-11-10", endDate: "2025-12-09" }
+      )
+    ).toEqual([
+      {
+        label: "DATES",
+        value: "Nov 10 – Dec 9, 2025",
+        maxValueWidth: "26ch",
+      },
+    ]);
+  });
+
+  it("prefers the layer's own dates to the tiles' default range", () => {
+    expect(
+      buildParams(
+        { legendPeriod: "days" },
+        { startDate: "2025-03-01", endDate: "2025-03-31" },
+        { startDate: "2025-11-10", endDate: "2025-12-09" }
+      )
+    ).toEqual([
+      {
+        label: "DATES",
+        value: "Mar 1 – Mar 31, 2025",
+        maxValueWidth: "26ch",
+      },
+    ]);
   });
 });

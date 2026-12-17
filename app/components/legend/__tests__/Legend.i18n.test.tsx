@@ -59,7 +59,8 @@ function legendLayers(): LegendEntry[] {
         startDate: "2001-01-01",
         endDate: "2024-12-31",
         parameters: { canopy_cover: 30 },
-      }
+      },
+      undefined
     ),
     contextLayer: {
       id: "context-1",

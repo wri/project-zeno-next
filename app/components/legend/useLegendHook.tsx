@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { type QueryObserverResult, useQueries } from "@tanstack/react-query";
 import { Box, Text } from "@chakra-ui/react";
 
 import {
@@ -38,7 +39,7 @@ import {
 } from "@/src/entities/map";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import { toaster } from "@/src/shared/ui/toaster";
-import { isAreaLayer } from "@/app/store/layerManagerSlice";
+import { isAreaLayer, type Layer } from "@/app/store/layerManagerSlice";
 import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
@@ -47,9 +48,12 @@ import { useDatasetsCatalog } from "@/app/hooks/useDatasetsCatalog";
 import {
   buildParams,
   contextLegendFor,
+  type DateRange,
+  defaultDateRangeUrlFor,
   legendSymbology,
 } from "@/app/components/legend/legendModel";
 import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
+import { defaultDateRangeQuery } from "@/app/components/legend/defaultDateRangeQuery";
 import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { i18n, useLocale } from "@/src/shared/lib/i18n";
@@ -181,6 +185,27 @@ export interface LegendBoundary {
   info?: LegendInfo;
 }
 
+/**
+ * List the tile-service URLs of the default date ranges the layers on the map
+ * are drawn with, once each.
+ */
+function listDefaultDateRangeUrls(layers: Layer[]): string[] {
+  const urls = layers.flatMap((layer) => {
+    const card = DATASET_CARDS.find((d) => d.dataset_id === layer.datasetId);
+    const url = card && defaultDateRangeUrlFor(card, layer);
+    return url ? [url] : [];
+  });
+  return [...new Set(urls)];
+}
+
+// At module level so useQueries returns the same array until an answer
+// changes: the legend's effect depends on it.
+function selectDateRanges(
+  results: QueryObserverResult<DateRange>[]
+): (DateRange | undefined)[] {
+  return results.map((result) => result.data);
+}
+
 export function useLegendHook() {
   const [layers, setLayers] = useState<LegendEntry[]>([]);
   const locale = useLocale();
@@ -206,6 +231,22 @@ export function useLegendHook() {
     ? BOUNDARY_LAYER_INFO[selectAreaLayer]
     : undefined;
   const isImageryUpdating = useChatStore((s) => s.isImageryUpdating);
+
+  const defaultDateRangeUrls = useMemo(
+    () => listDefaultDateRangeUrls(managedLayers),
+    [managedLayers]
+  );
+  const defaultDateRanges = useQueries({
+    queries: defaultDateRangeUrls.map(defaultDateRangeQuery),
+    combine: selectDateRanges,
+  });
+  const defaultDateRangeByUrl = useMemo(
+    () =>
+      new Map(
+        defaultDateRangeUrls.map((url, i) => [url, defaultDateRanges[i]])
+      ),
+    [defaultDateRangeUrls, defaultDateRanges]
+  );
 
   useEffect(() => {
     const buildEntries = (): LegendEntry[] => {
@@ -280,7 +321,17 @@ export function useLegendHook() {
         );
         const { title, note } = legend;
 
-        const params = buildParams(relatedDataset, layer);
+        const defaultDateRangeUrl = defaultDateRangeUrlFor(
+          relatedDataset,
+          layer
+        );
+        const params = buildParams(
+          relatedDataset,
+          layer,
+          defaultDateRangeUrl
+            ? defaultDateRangeByUrl.get(defaultDateRangeUrl)
+            : undefined
+        );
 
         entries.push({
           id: layer.id,
@@ -312,6 +363,7 @@ export function useLegendHook() {
     boundaryOpacity,
     boundaryInfo,
     locale,
+    defaultDateRangeByUrl,
   ]);
 
   // One chip per visible area layer, using the selection name as the label.
