@@ -2,7 +2,7 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
@@ -23,7 +23,13 @@ import { apiFetch } from "@/src/shared/api/api-client";
 import useAuthStore from "@/app/store/authStore";
 import SubscriptionsPage from "../SubscriptionsPage";
 
-type Row = { name: string; email: boolean; eligible: boolean };
+type Row = {
+  name: string;
+  email: boolean;
+  eligible: boolean;
+  fires?: boolean;
+  firesEligible?: boolean;
+};
 // The backend's view: what a refetch returns.
 let server: Record<string, Row> = {};
 let failBulkOff = false;
@@ -34,6 +40,10 @@ const wire = (id: string) => ({
   name: server[id].name,
   is_public: false,
   eligible_for_subscription: server[id].eligible,
+  eligibility: {
+    integrated_alerts: server[id].eligible,
+    viirs: !!server[id].firesEligible,
+  },
   created_at: "2020-01-01T00:00:00Z",
   updated_at: "2020-01-01T00:00:00Z",
   aois: [
@@ -48,6 +58,7 @@ const wire = (id: string) => ({
   ],
   subscriptions: {
     integrated_alerts: { channels: server[id].email ? ["email"] : [] },
+    viirs: { channels: server[id].fires ? ["email"] : [] },
   },
 });
 
@@ -70,24 +81,55 @@ function useServer(rows: Record<string, Row>) {
     }
     if (method === "DELETE" && url === "/api/subscriptions?channel=email") {
       if (failBulkOff) return json(500, { detail: "Boom" });
-      const changed = Object.keys(server).filter((id) => server[id].email);
-      changed.forEach((id) => (server[id].email = false));
-      return json(200, { dashboard_ids: changed });
+      const ids = Object.keys(server);
+      const datasets = {
+        integrated_alerts: ids.filter((id) => server[id].email),
+        viirs: ids.filter((id) => server[id].fires),
+      };
+      ids.forEach((id) => {
+        server[id].email = false;
+        server[id].fires = false;
+      });
+      return json(200, {
+        dashboard_ids: [
+          ...new Set([...datasets.integrated_alerts, ...datasets.viirs]),
+        ],
+        datasets,
+      });
     }
     if (method === "PUT" && url === "/api/subscriptions") {
-      const ids: string[] = JSON.parse(String(init?.body)).dashboard_ids;
-      const subscribed = ids.filter((id) => server[id]?.eligible);
-      subscribed.forEach((id) => (server[id].email = true));
+      const { datasets } = JSON.parse(String(init?.body)) as {
+        datasets: { integrated_alerts?: string[]; viirs?: string[] };
+      };
+      const subscribed = new Set<string>();
+      const skipped = new Set<string>();
+      for (const id of datasets.integrated_alerts ?? []) {
+        if (server[id]?.eligible) {
+          server[id].email = true;
+          subscribed.add(id);
+        } else skipped.add(id);
+      }
+      for (const id of datasets.viirs ?? []) {
+        if (server[id]?.firesEligible) {
+          server[id].fires = true;
+          subscribed.add(id);
+        } else skipped.add(id);
+      }
       return json(200, {
-        dashboard_ids: subscribed,
-        skipped: ids.filter((id) => !subscribed.includes(id)),
+        dashboard_ids: [...subscribed],
+        datasets,
+        skipped: [...skipped],
       });
     }
     const single = url.match(/^\/api\/dashboards\/(.+)\/subscriptions$/);
     if (method === "PUT" && single) {
-      server[single[1]].email = JSON.parse(
-        String(init?.body)
-      ).channels.includes("email");
+      const body = JSON.parse(String(init?.body)) as {
+        datasets: string[];
+        channels: string[];
+      };
+      const on = body.channels.includes("email");
+      if (body.datasets.includes("viirs")) server[single[1]].fires = on;
+      else server[single[1]].email = on;
       return json(200, wire(single[1]));
     }
     throw new Error(`Unexpected ${method} ${url}`);
@@ -113,6 +155,8 @@ const isOn = (input: HTMLElement) =>
   input.closest("label")?.getAttribute("data-state") === "checked";
 const emailSwitch = (name: string) =>
   screen.getByRole("checkbox", { name: `Email alerts for ${name}` });
+const firesSwitch = (name: string) =>
+  screen.getByRole("checkbox", { name: `Fires email alerts for ${name}` });
 const turnOffAll = () =>
   screen.getByRole("button", { name: "Turn off all alert emails" });
 
@@ -299,5 +343,139 @@ describe("SubscriptionsPage", () => {
       "/dashboards/d1?ff=email-subscriptions"
     );
     window.history.replaceState({}, "", "/");
+  });
+});
+
+describe("SubscriptionsPage with Fires alerts", () => {
+  beforeEach(() => {
+    useServer({
+      d1: {
+        name: "Paraná",
+        email: true,
+        eligible: true,
+        fires: true,
+        firesEligible: true,
+      },
+      d2: {
+        name: "Darién",
+        email: true,
+        eligible: true,
+        fires: false,
+        firesEligible: true,
+      },
+      d3: {
+        name: "Riau",
+        email: true,
+        eligible: true,
+        fires: false,
+        firesEligible: false,
+      },
+      d4: {
+        name: "Chaco",
+        email: false,
+        eligible: false,
+        fires: true,
+        firesEligible: true,
+      },
+    });
+  });
+
+  const withFlag = (flags: string) =>
+    window.history.replaceState({}, "", `/?ff=${flags}`);
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("shows no Fires column or control without the viirs flag", async () => {
+    withFlag("email-subscriptions");
+    renderPage();
+
+    await screen.findByRole("link", { name: "Paraná" });
+
+    expect(screen.queryByText("Fires")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Fires/ })).toBeNull();
+    expect(screen.getByText(/Weekly alert email/)).toBeTruthy();
+  });
+
+  it("shows a Fires column beside Integrated alerts with each one's frequency", async () => {
+    withFlag("email-subscriptions,viirs");
+    renderPage();
+
+    await screen.findByRole("link", { name: "Paraná" });
+
+    expect(screen.getByText("Integrated alerts")).toBeTruthy();
+    expect(screen.getByText("Weekly email · Mondays")).toBeTruthy();
+    expect(screen.getByText("Fires")).toBeTruthy();
+    expect(screen.getByText("Daily email")).toBeTruthy();
+    expect(screen.getByText(/Fires once a day/)).toBeTruthy();
+    expect(isOn(firesSwitch("Paraná"))).toBe(true);
+    expect(isOn(firesSwitch("Darién"))).toBe(false);
+  });
+
+  it("says Fires is not available, and why, where the dashboard has no fires chart or map", async () => {
+    withFlag("email-subscriptions,viirs");
+    renderPage();
+
+    await screen.findByRole("link", { name: "Riau" });
+
+    expect(screen.getByText("Needs a fires chart or map")).toBeTruthy();
+    expect(
+      screen.queryByRole("checkbox", { name: "Fires email alerts for Riau" })
+    ).toBeNull();
+    // Integrated alerts is unaffected, and Chaco's own reason shows.
+    expect(isOn(emailSwitch("Riau"))).toBe(true);
+    expect(
+      screen.getByText("Needs an integrated alerts chart or map")
+    ).toBeTruthy();
+  });
+
+  it("turns Fires on and off without touching Integrated alerts", async () => {
+    withFlag("email-subscriptions,viirs");
+    renderPage();
+    await screen.findByRole("link", { name: "Darién" });
+
+    fireEvent.click(firesSwitch("Darién"));
+
+    await waitFor(() => expect(server.d2.fires).toBe(true));
+    expect(server.d2.email).toBe(true);
+    const puts = vi
+      .mocked(apiFetch)
+      .mock.calls.filter(([, init]) => init?.method === "PUT");
+    expect(JSON.parse(String(puts[0][1]?.body))).toEqual({
+      datasets: ["viirs"],
+      channels: ["email"],
+    });
+    await waitFor(() => expect(isOn(firesSwitch("Darién"))).toBe(true));
+  });
+
+  it("turns off both emails with one request, and Undo restores each dashboard's own", async () => {
+    withFlag("email-subscriptions,viirs");
+    renderPage();
+    await screen.findByRole("link", { name: "Paraná" });
+
+    fireEvent.click(turnOffAll());
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await waitFor(() => expect(isOn(firesSwitch("Paraná"))).toBe(true));
+    expect(isOn(emailSwitch("Paraná"))).toBe(true);
+    expect(isOn(emailSwitch("Darién"))).toBe(true);
+    expect(isOn(firesSwitch("Darién"))).toBe(false);
+    expect(server.d4.fires).toBe(true);
+  });
+
+  it("keeps Turn off all available while only Fires is on", async () => {
+    withFlag("email-subscriptions,viirs");
+    useServer({
+      d1: {
+        name: "Paraná",
+        email: false,
+        eligible: true,
+        fires: true,
+        firesEligible: true,
+      },
+    });
+    renderPage();
+
+    await screen.findByRole("link", { name: "Paraná" });
+
+    expect((turnOffAll() as HTMLButtonElement).disabled).toBe(false);
   });
 });

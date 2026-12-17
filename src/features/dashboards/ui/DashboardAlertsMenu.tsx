@@ -26,10 +26,11 @@ import {
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { Tooltip } from "@/src/shared/ui/tooltip";
+import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
-import type { Dashboard } from "../api/schemas";
+import type { Dashboard, SubscriptionDataset } from "../api/schemas";
 import { NRT_MONITORING } from "../lib/analysis-templates";
 import BetaTag from "./BetaTag";
 import { useSetEmailSubscription } from "./dashboardQueries";
@@ -64,8 +65,13 @@ export default function DashboardAlertsMenu({
 }) {
   const { t } = useTranslation();
   const areaName = dashboard.aois[0]?.name ?? dashboard.name;
-  const emailOn = !!dashboard.subscriptions?.emailEnabled;
+  // Fires is a second row, with its own switch and eligibility, behind its flag.
+  const withFires = useFeatureFlag("viirs");
+  const integratedOn = !!dashboard.subscriptions?.emailEnabled;
+  const firesOn = withFires && !!dashboard.subscriptions?.firesEmailEnabled;
+  const emailOn = integratedOn || firesOn;
   const emailLocked = !dashboard.eligible_for_subscription;
+  const firesLocked = !dashboard.eligible_for_viirs_subscription;
   const emailSwitch = useRef<HTMLInputElement>(null);
   // One trigger for the popover and the tooltip.
   const triggerId = useId();
@@ -83,15 +89,18 @@ export default function DashboardAlertsMenu({
     area: areaName,
   });
 
-  function setEmailEnabled(enabled: boolean) {
+  function setEmailEnabled(
+    enabled: boolean,
+    dataset: SubscriptionDataset = "integrated_alerts"
+  ) {
     setEmail.mutate(
-      { id: dashboard.id, enabled },
+      { id: dashboard.id, enabled, dataset },
       // Only off to on is confirmed: Undo and the switch turn it off quietly.
-      { onSuccess: enabled ? confirmAlertsOn : undefined }
+      { onSuccess: enabled ? () => confirmAlertsOn(dataset) : undefined }
     );
   }
 
-  function confirmAlertsOn() {
+  function confirmAlertsOn(dataset: SubscriptionDataset) {
     toaster.create({
       type: "success",
       title: t("dashboards.alertsMenu.on.title", { area: areaName }),
@@ -105,7 +114,7 @@ export default function DashboardAlertsMenu({
       duration: 6000,
       action: {
         label: t("dashboards.alertsMenu.undo"),
-        onClick: () => setEmailEnabled(false),
+        onClick: () => setEmailEnabled(false, dataset),
       },
     });
   }
@@ -157,7 +166,15 @@ export default function DashboardAlertsMenu({
                   fontWeight="normal"
                   color="neutral.600"
                 >
-                  {t("dashboards.alertsMenu.email")}
+                  {withFires
+                    ? t(
+                        integratedOn && firesOn
+                          ? "dashboards.alertsMenu.both"
+                          : integratedOn
+                            ? "dashboards.alertsMenu.integrated.short"
+                            : "dashboards.alertsMenu.fires"
+                      )
+                    : t("dashboards.alertsMenu.email")}
                 </Text>
               </Box>
             )}
@@ -179,12 +196,23 @@ export default function DashboardAlertsMenu({
                 {t("dashboards.alertsMenu.title", { area: areaName })}
               </Text>
               <AlertRow
-                label={t("dashboards.alertsMenu.email")}
-                switchLabel={t("dashboards.alertsMenu.email.switch")}
+                label={t(
+                  withFires
+                    ? "dashboards.alertsMenu.integrated"
+                    : "dashboards.alertsMenu.email"
+                )}
+                switchLabel={t(
+                  withFires
+                    ? "dashboards.alertsMenu.integrated"
+                    : "dashboards.alertsMenu.email.switch"
+                )}
                 beta
-                checked={emailOn}
+                checked={integratedOn}
                 disabled={setEmail.isPending}
-                onChange={setEmailEnabled}
+                onChange={(enabled) => setEmailEnabled(enabled)}
+                frequency={
+                  withFires ? t("dashboards.alertsMenu.weekly") : undefined
+                }
                 lockedReason={
                   emailLocked
                     ? t("dashboards.alertsMenu.email.ineligible")
@@ -201,6 +229,24 @@ export default function DashboardAlertsMenu({
               >
                 {t("dashboards.alertsMenu.email.description")}
               </AlertRow>
+              {withFires && (
+                <AlertRow
+                  label={t("dashboards.alertsMenu.fires")}
+                  switchLabel={t("dashboards.alertsMenu.fires")}
+                  beta
+                  checked={firesOn}
+                  disabled={setEmail.isPending}
+                  onChange={(enabled) => setEmailEnabled(enabled, "viirs")}
+                  frequency={t("dashboards.alertsMenu.daily")}
+                  lockedReason={
+                    firesLocked
+                      ? t("dashboards.alertsMenu.fires.ineligible")
+                      : undefined
+                  }
+                >
+                  {t("dashboards.alertsMenu.fires.description")}
+                </AlertRow>
+              )}
               <Box h="1px" bg="neutral.300" />
               <Flex gap="8px" align="flex-start" color="neutral.500">
                 <Box flexShrink={0}>
@@ -238,6 +284,7 @@ function AlertRow({
   lockedReason,
   inputRef,
   action,
+  frequency,
   children,
 }: {
   label: string;
@@ -252,6 +299,8 @@ function AlertRow({
   inputRef?: RefObject<HTMLInputElement | null>;
   /** Under the description: the row's way to unlock, or its outcome. */
   action?: ReactNode;
+  /** How often the email comes, e.g. "Sent weekly". */
+  frequency?: string;
   children: ReactNode;
 }) {
   const reasonId = useId();
@@ -283,6 +332,16 @@ function AlertRow({
         <Text fontSize="12px" lineHeight="17px" color="neutral.500">
           {children}
         </Text>
+        {frequency && (
+          <Text
+            fontSize="13px"
+            fontWeight="medium"
+            color="neutral.600"
+            pt="4px"
+          >
+            {frequency}
+          </Text>
+        )}
         {lockedReason && (
           <RowNote
             id={reasonId}
