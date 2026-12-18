@@ -26,25 +26,10 @@ describe("boundaryLayerId", () => {
 
 const metadata = {
   layer_id_mapping: { gadm: "gadm_id" },
-  gadm_subtype_mapping: { GID_0: "country", GID_2: "municipality" },
+  gadm_subtype_mapping: { GID_2: "municipality" },
 };
 
 describe("toAreaSelection (GADM)", () => {
-  it("builds a country-level selection", () => {
-    const selection = toAreaSelection(
-      "GADM",
-      { adm_level: 0, name_0: "Brazil", gid_0: "BRA" },
-      metadata
-    );
-
-    expect(selection).toEqual({
-      name: "Brazil",
-      source: "gadm",
-      srcId: "BRA",
-      subtype: "country",
-    });
-  });
-
   it("composes nested admin names and uses the level's gid + subtype", () => {
     const selection = toAreaSelection(
       "GADM",

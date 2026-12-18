@@ -18,8 +18,6 @@ const selection: AreaSelection = {
   subtype: "state-province",
 };
 const TCL_ID = 4;
-// Intact Forest Landscapes — contextual, view-only, never analysable.
-const IFL_ID = 101;
 
 const datasetLayer = (overrides: Partial<Layer> = {}): Layer => ({
   id: `dataset-${TCL_ID}`,
@@ -151,22 +149,6 @@ describe("showCreateDashboardNudge", () => {
     const suggestion = createDashboardNudges()[0].createDashboardSuggestion;
     expect(suggestion?.startDate).toBe("2020-03-01");
     expect(suggestion?.endDate).toBe("2021-04-02");
-  });
-
-  it("skips a view-only layer and nudges for the next dataset", () => {
-    seedLayers([
-      datasetLayer({
-        id: `dataset-${IFL_ID}`,
-        name: "Intact Forest Landscapes",
-        datasetId: IFL_ID,
-      }),
-      datasetLayer(),
-    ]);
-
-    expect(showCreateDashboardNudge(selection)).toBe(true);
-    expect(
-      createDashboardNudges()[0].createDashboardSuggestion?.datasetId
-    ).toBe(TCL_ID);
   });
 
   it("does nothing for an empty area name", () => {

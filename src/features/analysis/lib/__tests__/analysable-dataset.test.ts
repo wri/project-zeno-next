@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET_BY_ID, DATASET_CARDS } from "@/app/constants/datasets";
+import {
+  DATASET_BY_ID,
+  DATASET_CARDS,
+  DATASET_IDS,
+} from "@/app/constants/datasets";
 import { analysableDataset } from "../analysable-dataset";
 
-const TCL_ID = 4;
+const TCL_ID = DATASET_IDS.treeCoverLoss;
 const viewOnlyId = DATASET_CARDS.find((c) => c.viewOnly)!.dataset_id;
 const UNCATALOGUED_ID = 99999;
 

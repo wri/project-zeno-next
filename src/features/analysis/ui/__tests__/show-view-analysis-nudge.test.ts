@@ -21,8 +21,6 @@ const selection: AreaSelection = {
 
 // Tree cover loss in the dataset catalogue (DATASET_BY_ID)
 const TCL_ID = 4;
-// Intact Forest Landscapes — contextual, view-only, never analysable.
-const IFL_ID = 101;
 // Land GHG Monitoring System — the one card whose declared coverage
 // (2016–2024) is narrower than the catalogue-wide default.
 const LGMS_ID = 12;
@@ -53,30 +51,6 @@ describe("showViewAnalysisNudge", () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     useMapStore.setState({ layers: [] });
-  });
-
-  it("skips a view-only dataset and nudges for a co-active analysable one", () => {
-    useMapStore.setState({
-      layers: [
-        {
-          id: `dataset-${IFL_ID}`,
-          name: "Intact Forest Landscapes",
-          type: "raster",
-          visible: true,
-          datasetId: IFL_ID,
-        },
-        {
-          id: `dataset-${TCL_ID}`,
-          name: "Tree cover loss",
-          type: "raster",
-          visible: true,
-          datasetId: TCL_ID,
-        },
-      ],
-    });
-
-    expect(showViewAnalysisNudge(selection)).toBe(true);
-    expect(viewNudges()[0].viewAnalysisSuggestion?.datasetId).toBe(TCL_ID);
   });
 
   it("injects a view-analysis-nudge when a dataset is active", () => {

@@ -316,27 +316,19 @@ describe("the chat question's stage", () => {
 
   it("withdraws the offers for the old area, keeping what the user ran", () => {
     useMapStore.setState({ layers: [TCL_LAYER, KENYA] });
+    const KENYA_VIEW = {
+      area: { name: "Kenya", source: "gadm", srcId: "KEN" },
+      datasetId: 4,
+      datasetName: "Tree cover loss",
+      startDate: "2001-01-01",
+      endDate: "2025-12-31",
+    };
     const ran = msg("view-analysis-nudge", {
-      viewAnalysisSuggestion: {
-        area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-        datasetId: 4,
-        datasetName: "Tree cover loss",
-        startDate: "2001-01-01",
-        endDate: "2025-12-31",
-        accepted: true,
-      },
+      viewAnalysisSuggestion: { ...KENYA_VIEW, accepted: true },
     });
     setChat([
       ran,
-      msg("view-analysis-nudge", {
-        viewAnalysisSuggestion: {
-          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
-          datasetId: 4,
-          datasetName: "Tree cover loss",
-          startDate: "2001-01-01",
-          endDate: "2025-12-31",
-        },
-      }),
+      msg("view-analysis-nudge", { viewAnalysisSuggestion: KENYA_VIEW }),
       msg("create-dashboard-nudge", {
         createDashboardSuggestion: {
           areaName: "Kenya",
