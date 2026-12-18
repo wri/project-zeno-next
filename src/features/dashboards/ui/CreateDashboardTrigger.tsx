@@ -7,8 +7,8 @@ import { showCreateDashboardNudge } from "./show-create-dashboard-nudge";
 
 /**
  * Render-null watcher that surfaces the "Create Dashboard" nudge whenever an
- * analysis selection and an active dataset coexist — same gate as
- * AnalysisCtaTrigger. Mounted once in the (chat) layout.
+ * analysis selection and an active dataset coexist. Mounted once in the (chat)
+ * layout.
  *
  * showCreateDashboardNudge is idempotent per area, name, dataset and date
  * window, so re-runs on unrelated context changes are harmless. A rename

@@ -26,8 +26,8 @@ export function showCreateDashboardNudge(
   if (!srcId || !subtype) return false;
 
   // A visible dataset layer IS the active dataset. Skip context sub-layers
-  // (parentLayerId set) and view-only datasets so we match showAnalysisCta's
-  // gate — a dashboard is built from analytics, which a view-only dataset has
+  // (parentLayerId set) and view-only datasets so we match the View Analysis
+  // nudge's gate — a dashboard is built from analytics, which a view-only dataset has
   // no endpoint for.
   const datasetLayer = useMapStore
     .getState()

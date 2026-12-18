@@ -2,7 +2,6 @@ type NudgeClickEvent = {
   event: "nudge_click";
   nudge_type:
     | "view_analysis"
-    | "generate_insight"
     | "dataset_choice"
     | "create_dashboard"
     | "open_dashboard"

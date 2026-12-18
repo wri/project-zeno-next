@@ -91,7 +91,7 @@ export function clearMap(): void {
  * Takes the areas and charts off the map but keeps the dataset, before the
  * chat question: its dataset tag shows what goes with a question, while the
  * place comes from what the user types (an old Kenya tag would contradict a
- * changed place). The offers for the old area go too (Generate … Insight,
+ * changed place). The offers for the old area go too (View … Analysis,
  * Create Dashboard for …): they would offer a place no longer on the map.
  */
 export function clearAreasAndCharts(): void {
@@ -112,7 +112,6 @@ function withdrawPendingAreaOffers(): void {
   const chat = useChatStore.getState();
   for (const m of chat.messages) {
     const pending =
-      (m.type === "analyse-nudge" && !m.analyseSuggestion?.accepted) ||
       (m.type === "view-analysis-nudge" &&
         !m.viewAnalysisSuggestion?.accepted) ||
       m.type === "create-dashboard-nudge";

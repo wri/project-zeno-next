@@ -82,7 +82,7 @@ describe("chat progress predicates", () => {
   });
 
   it("sees the next question when a message before the baseline goes", () => {
-    setChat([msg("assistant"), msg("analyse-nudge")]);
+    setChat([msg("assistant"), msg("view-analysis-nudge")]);
     const baseline = chatMessageCount();
     setChat([msg("assistant"), msg("user")]);
     expect(sentMessageSince(baseline)).toBe(true);
@@ -328,11 +328,13 @@ describe("the chat question's stage", () => {
     });
     setChat([
       ran,
-      msg("analyse-nudge", {
-        analyseSuggestion: {
-          areaName: "Kenya",
+      msg("view-analysis-nudge", {
+        viewAnalysisSuggestion: {
+          area: { name: "Kenya", source: "gadm", srcId: "KEN" },
           datasetId: 4,
           datasetName: "Tree cover loss",
+          startDate: "2001-01-01",
+          endDate: "2025-12-31",
         },
       }),
       msg("create-dashboard-nudge", {

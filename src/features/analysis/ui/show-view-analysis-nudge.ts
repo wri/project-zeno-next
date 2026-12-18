@@ -8,24 +8,19 @@ import { isAnalysableForSource } from "../lib/curated-catalogue";
 import { resolveAnalysisWindow } from "../lib/default-analysis-window";
 
 /**
- * Surfaces the "View Analysis" nudge for an area selection. Like the analyse
- * CTA, this is intentional: the nudge only appears when a dataset is active
- * alongside the selected area. Unlike the analyse nudge (which sends a
- * generative prompt to the agent), accepting this nudge runs the analysis
- * directly via the analytics API (useAnalysis) and renders the result in the
- * insight workspace.
- *
- * Mirrors app/lib/analysis/showAnalysisCta but lives inside the analysis slice
- * so the direct-analysis feature stays isolated. Returns whether a nudge was
- * surfaced.
+ * Surfaces the "View Analysis" nudge for an area selection. Analysis is
+ * intentional: the nudge only appears when a dataset is active alongside the
+ * selected area. Accepting it runs the analysis directly via the analytics API
+ * (useAnalysis), with no prompt to the agent, and renders the result in the
+ * insight workspace. Returns whether a nudge was surfaced.
  */
 export function showViewAnalysisNudge(selection: AreaSelection): boolean {
   if (!selection.name) return false;
 
-  // Mirrors showAnalysisCta's gate: skip context sub-layers (parentLayerId
-  // set) so the sub-layer's own `name` can never stand in for the dataset
-  // name, and skip view-only datasets — they have no analytics endpoint, so
-  // nudging towards an analysis that can never run leads nowhere.
+  // Skip context sub-layers (parentLayerId set) so the sub-layer's own `name`
+  // can never stand in for the dataset name, and skip view-only datasets —
+  // they have no analytics endpoint, so nudging towards an analysis that can
+  // never run leads nowhere.
   const datasetLayer = useMapStore
     .getState()
     .layers.find(

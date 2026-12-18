@@ -368,12 +368,9 @@ describe("first-run tour steps", () => {
       expect(byId("welcome").eyebrow).toBe("Tour · 10 steps, about 4 minutes");
     });
 
-    it("says how Generate … Insight differs from a question in your own words", () => {
-      state().startTour(createFirstRunTour());
-      goTo("ask-in-chat");
-      expect(bodyText(current()!.body).replace(/\s+/g, " ")).toContain(
-        "Generate Tree cover loss Insight for … asks the AI Assistant a set question about the dataset and area on the map. Here you write your own question. Both use a daily prompt."
-      );
+    it("names no Generate button, which the chat no longer offers", () => {
+      for (const s of all())
+        expect([s.id, textOf(s).match(/Generate/g)]).toEqual([s.id, null]);
     });
   });
 

@@ -23,9 +23,9 @@ export function removeOtherReferenceAreas(keepId: string): void {
 }
 
 /**
- * Publishes a reference area as the analysis selection both nudges consume:
- * `AnalysisCtaTrigger` via `mapStore.analysisSelection`, and the direct
- * "View Analysis" nudge via the selection store. An area without a backend id
+ * Publishes a reference area as the analysis selection the area nudges
+ * consume: the "Create Dashboard" nudge via `mapStore.analysisSelection`, and
+ * the direct "View Analysis" nudge via the selection store. An area without a backend id
  * can't be analysed, so it (or null) clears the selection instead.
  */
 export function publishAnalysisSelection(
