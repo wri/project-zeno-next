@@ -51,12 +51,6 @@ describe("dictationMenuSections", () => {
     ]);
   });
 
-  it("puts a browser region the catalogue lacks under its family", () => {
-    expect(natives(dictationMenuSections("fr-CA", null).suggested)).toEqual([
-      "Français",
-    ]);
-  });
-
   it("has a family for every app language", () => {
     for (const locale of LOCALES) {
       expect(

@@ -13,7 +13,7 @@ import {
 
 export type VoiceErrorType = "denied" | "no-speech" | "no-mic" | "other";
 /** Narrow on `phase`: the error type exists only in the error phase. */
-export type VoiceStatus =
+type VoiceStatus =
   | { phase: "idle" }
   | { phase: "listening" }
   | { phase: "error"; errorType: VoiceErrorType };
@@ -174,18 +174,29 @@ export default function useSpeechInput(
     }
   }, []);
 
-  /** Ends the take: commits what was heard, resets it and moves to `next`. */
-  const endTake = useCallback(
+  /** Clears everything a take holds and moves to `next`. */
+  const resetTake = useCallback(
     (next: VoiceStatus) => {
       clearTimer();
       recognitionRef.current = null;
-      const text = transcriptRef.current.trim();
+      carryRef.current = "";
+      transcriptRef.current = "";
       setCommitted("");
       setInterim("");
+      setSeconds(0);
       setStatus(next);
-      if (text) onCommitRef.current(text);
     },
     [clearTimer]
+  );
+
+  /** Ends the take: commits what was heard, resets it and moves to `next`. */
+  const endTake = useCallback(
+    (next: VoiceStatus) => {
+      const text = transcriptRef.current.trim();
+      resetTake(next);
+      if (text) onCommitRef.current(text);
+    },
+    [resetTake]
   );
 
   const openRecognition = useCallback(
@@ -222,26 +233,18 @@ export default function useSpeechInput(
         recognition.start();
       } catch {
         // start() throws if a prior session is still winding down.
-        recognitionRef.current = null;
-        clearTimer();
-        setStatus({ phase: "error", errorType: "other" });
+        resetTake({ phase: "error", errorType: "other" });
       }
     },
-    [clearTimer, endTake]
+    [endTake, resetTake]
   );
 
   const start = useCallback(() => {
     if (!getCtor() || recognitionRef.current) return;
-    clearTimer();
-    carryRef.current = "";
-    transcriptRef.current = "";
-    setCommitted("");
-    setInterim("");
-    setSeconds(0);
-    setStatus({ phase: "listening" });
+    resetTake({ phase: "listening" });
     timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     openRecognition(lang);
-  }, [lang, clearTimer, openRecognition]);
+  }, [lang, resetTake, openRecognition]);
 
   const stop = useCallback(() => {
     // stop() triggers onend, which commits the transcript.
@@ -249,16 +252,10 @@ export default function useSpeechInput(
   }, []);
 
   const cancel = useCallback(() => {
-    clearTimer();
     const current = recognitionRef.current;
-    recognitionRef.current = null;
+    resetTake({ phase: "idle" });
     if (current) discard(current);
-    carryRef.current = "";
-    transcriptRef.current = "";
-    setCommitted("");
-    setInterim("");
-    setStatus({ phase: "idle" });
-  }, [clearTimer]);
+  }, [resetTake]);
 
   const setLang = useCallback(
     (code: string) => {

@@ -1,17 +1,5 @@
 import { matchLocale, type Locale } from "@/src/shared/lib/i18n";
 
-// The default speech-recognition tag per UI locale. Region qualification
-// meaningfully improves recognition accuracy; pt-BR in particular fits GNW's
-// Amazonia focus. All values are locales Chrome's SpeechRecognition accepts.
-const REGION_QUALIFIED: Record<Locale, string> = {
-  en: "en-US",
-  fr: "fr-FR",
-  es: "es-ES",
-  pt: "pt-BR",
-  id: "id-ID",
-  zh: "zh-CN",
-};
-
 export interface VoiceLanguageVariant {
   /** BCP-47 tag passed to SpeechRecognition. */
   code: string;
@@ -36,8 +24,10 @@ export type VoiceLanguageFamily = VoiceLanguageFamilyBase &
   );
 
 // The full catalogue offered in the dictation picker. Every code is a locale
-// the browser's Web Speech API accepts. The first variant of a family is the
-// one a click on its row picks (the region `speechLangForLocale` defaults to).
+// the browser's Web Speech API accepts, and region-qualified because that
+// meaningfully improves recognition accuracy (pt-BR in particular fits GNW's
+// Amazonia focus). The first code of a family is the one a click on its row
+// picks, and the default `speechLangForLocale` gives its app language.
 export const VOICE_LANGUAGE_FAMILIES: VoiceLanguageFamily[] = [
   {
     base: "English",
@@ -168,9 +158,13 @@ export function speechLangForLocale(
   locale: Locale,
   browserLanguages: readonly string[]
 ): string {
-  if (locale === "zh") return REGION_QUALIFIED.zh;
-  const regional = browserLanguages.find(
-    (tag) => tag.includes("-") && matchLocale(tag) === locale
-  );
-  return regional ?? REGION_QUALIFIED[locale];
+  if (locale !== "zh") {
+    const regional = browserLanguages.find(
+      (tag) => tag.includes("-") && matchLocale(tag) === locale
+    );
+    if (regional) return regional;
+  }
+  const family = VOICE_LANGUAGE_FAMILIES.find((f) => f.locale === locale);
+  if (!family) throw new Error(`No dictation language for locale ${locale}`);
+  return familyCodes(family)[0];
 }

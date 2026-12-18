@@ -1,6 +1,7 @@
 /** A stand-in `SpeechRecognition` shared by the voice dictation tests. */
+import { afterEach, beforeEach } from "vitest";
 
-export interface Row {
+interface Row {
   transcript: string;
   confidence: number;
   isFinal: boolean;
@@ -23,7 +24,6 @@ export class FakeRecognition {
   onerror: ((event: SpeechRecognitionErrorEvent) => void) | null = null;
   onend: ((event: Event) => void) | null = null;
   aborted = false;
-  startCount = 0;
   private rows: Row[] = [];
 
   constructor() {
@@ -37,7 +37,6 @@ export class FakeRecognition {
     return FakeRecognition.instances[FakeRecognition.instances.length - 1];
   }
   start() {
-    this.startCount++;
     if (FakeRecognition.startThrows) throw new Error("InvalidStateError");
   }
   stop() {
@@ -60,4 +59,20 @@ export class FakeRecognition {
     this.onerror?.({ error } as SpeechRecognitionErrorEvent);
     this.onend?.(new Event("end"));
   }
+}
+
+/**
+ * Installs `FakeRecognition` as the browser's API for each test and removes
+ * it afterwards. Call at the top of a `describe`.
+ */
+export function installFakeRecognition(): void {
+  beforeEach(() => {
+    FakeRecognition.reset();
+    window.localStorage.clear();
+    window.SpeechRecognition =
+      FakeRecognition as unknown as SpeechRecognitionConstructor;
+  });
+  afterEach(() => {
+    delete window.SpeechRecognition;
+  });
 }

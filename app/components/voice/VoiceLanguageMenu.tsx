@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Button, Popover, Portal } from "@chakra-ui/react";
 import { CaretDownIcon, MicrophoneIcon } from "@phosphor-icons/react";
 import { labelForLang } from "@/app/utils/speechLang";
@@ -17,7 +17,7 @@ import {
  * `attention` outlines it while the user should check the language (nothing
  * heard yet).
  */
-export default function VoiceLanguageMenu({
+function VoiceLanguageMenu({
   value,
   onChange,
   attention,
@@ -93,3 +93,6 @@ export default function VoiceLanguageMenu({
     </Popover.Root>
   );
 }
+
+// The listening panel re-renders on every interim result and timer tick.
+export default memo(VoiceLanguageMenu);

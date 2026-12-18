@@ -5,9 +5,13 @@
  * and the language is remembered on this device.
  */
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import useSpeechInput from "../useSpeechInput";
-import { FakeRecognition, sure } from "./fakeRecognition";
+import {
+  FakeRecognition,
+  installFakeRecognition,
+  sure,
+} from "./fakeRecognition";
 
 function renderSpeech(initialLang = "en-US") {
   const onCommit = vi.fn();
@@ -21,15 +25,7 @@ function renderSpeech(initialLang = "en-US") {
 }
 
 describe("useSpeechInput", () => {
-  beforeEach(() => {
-    FakeRecognition.reset();
-    window.localStorage.clear();
-    window.SpeechRecognition =
-      FakeRecognition as unknown as SpeechRecognitionConstructor;
-  });
-  afterEach(() => {
-    delete window.SpeechRecognition;
-  });
+  installFakeRecognition();
 
   it("is null when the browser has no Web Speech API", () => {
     delete window.SpeechRecognition;

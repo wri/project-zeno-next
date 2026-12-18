@@ -167,13 +167,16 @@ export default function DictationLanguagePicker({
       key={family.base}
       family={family}
       value={value}
-      preferred={!!family.locale && family.locale === preferred}
+      preferred={family.locale === preferred}
       onChange={onChange}
     />
   );
 
   if (view === "all") {
     const results = searchDictationLanguages(query);
+    const searchLabel = t("chat.input.voice.menu.search", {
+      count: LANGUAGE_COUNT,
+    });
     return (
       <Flex flexDir="column" flex="1" minH={0}>
         <Flex align="center" gap="6px" pl="10px" pr="14px" pt="10px">
@@ -217,12 +220,8 @@ export default function DictationLanguagePicker({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("chat.input.voice.menu.search", {
-                count: LANGUAGE_COUNT,
-              })}
-              aria-label={t("chat.input.voice.menu.search", {
-                count: LANGUAGE_COUNT,
-              })}
+              placeholder={searchLabel}
+              aria-label={searchLabel}
               autoFocus
               flex="1"
               minW="0"

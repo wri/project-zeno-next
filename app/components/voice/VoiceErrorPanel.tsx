@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import {
   ArrowClockwiseIcon,
+  type Icon as PhosphorIcon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
   PlugsIcon,
@@ -21,49 +22,40 @@ import {
 interface ErrorSpec {
   title: MessageKey;
   body: MessageKey;
-  Icon: typeof MicrophoneSlashIcon;
-  /** Semantic background/foreground tokens for the icon badge. */
-  tintBg: string;
-  tintFg: string;
+  Icon: PhosphorIcon;
+  /** The icon on "Try again"; blocked access has no retry. */
+  RetryIcon?: PhosphorIcon;
+  /** Semantic colour tokens for the icon badge. */
+  tone: "error" | "warning";
 }
 
-/** Every error but blocked access offers "Try again", with this icon. */
-interface RetryErrorSpec extends ErrorSpec {
-  RetryIcon: typeof ArrowClockwiseIcon;
-}
-
-const ERROR_SPECS: Record<"denied", ErrorSpec> &
-  Record<Exclude<VoiceErrorType, "denied">, RetryErrorSpec> = {
+const ERROR_SPECS: Record<VoiceErrorType, ErrorSpec> = {
   denied: {
     title: "chat.input.voice.error.denied.title",
     body: "chat.input.voice.error.denied.body",
     Icon: MicrophoneSlashIcon,
-    tintBg: "bg.error",
-    tintFg: "fg.error",
+    tone: "error",
   },
   "no-speech": {
     title: "chat.input.voice.error.noSpeech.title",
     body: "chat.input.voice.error.noSpeech.body",
     Icon: WaveformIcon,
     RetryIcon: MicrophoneIcon,
-    tintBg: "bg.warning",
-    tintFg: "fg.warning",
+    tone: "warning",
   },
   "no-mic": {
     title: "chat.input.voice.error.noMic.title",
     body: "chat.input.voice.error.noMic.body",
     Icon: PlugsIcon,
     RetryIcon: ArrowClockwiseIcon,
-    tintBg: "bg.error",
-    tintFg: "fg.error",
+    tone: "error",
   },
   other: {
     title: "chat.input.voice.error.other.title",
     body: "chat.input.voice.error.other.body",
     Icon: MicrophoneSlashIcon,
     RetryIcon: ArrowClockwiseIcon,
-    tintBg: "bg.error",
-    tintFg: "fg.error",
+    tone: "error",
   },
 };
 
@@ -132,7 +124,7 @@ export default function VoiceErrorPanel({
   const [showSteps, setShowSteps] = useState(false);
   const spec = ERROR_SPECS[errorType];
   const { Icon } = spec;
-  const retryIcon = "RetryIcon" in spec ? <spec.RetryIcon size={14} /> : null;
+  const denied = errorType === "denied";
 
   return (
     <Flex
@@ -147,8 +139,8 @@ export default function VoiceErrorPanel({
           w="34px"
           h="34px"
           borderRadius="full"
-          bg={spec.tintBg}
-          color={spec.tintFg}
+          bg={`bg.${spec.tone}`}
+          color={`fg.${spec.tone}`}
           display="inline-flex"
           alignItems="center"
           justifyContent="center"
@@ -162,7 +154,7 @@ export default function VoiceErrorPanel({
           <Text fontSize="xs" lineHeight="18px" color={MENU_SECONDARY_TEXT}>
             {t(spec.body)}
           </Text>
-          {errorType === "denied" ? (
+          {denied ? (
             <Flex gap="2" wrap="wrap">
               <Button
                 {...actionButton}
@@ -188,7 +180,7 @@ export default function VoiceErrorPanel({
                 gap="1.5"
                 onClick={onRetry}
               >
-                {retryIcon}
+                {spec.RetryIcon && <spec.RetryIcon size={14} />}
                 {t("chat.input.voice.error.tryAgain")}
               </Button>
               <Button {...secondaryButton} onClick={onDismiss}>
@@ -196,7 +188,7 @@ export default function VoiceErrorPanel({
               </Button>
             </Flex>
           )}
-          {errorType === "denied" && (
+          {denied && (
             <Box
               as="ol"
               id={stepsId}

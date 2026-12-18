@@ -6,7 +6,7 @@
  */
 import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import system from "@/src/shared/ui/theme";
 
 vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
@@ -16,7 +16,11 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 }));
 
 import ChatInput from "../ChatInput";
-import { FakeRecognition, sure } from "@/app/hooks/__tests__/fakeRecognition";
+import {
+  FakeRecognition,
+  installFakeRecognition,
+  sure,
+} from "@/app/hooks/__tests__/fakeRecognition";
 
 function renderInput() {
   return render(
@@ -40,15 +44,7 @@ const micButton = () =>
   screen.queryByRole("button", { name: "Start voice input" });
 
 describe("ChatInput voice dictation", () => {
-  beforeEach(() => {
-    FakeRecognition.reset();
-    window.localStorage.clear();
-    window.SpeechRecognition =
-      FakeRecognition as unknown as SpeechRecognitionConstructor;
-  });
-  afterEach(() => {
-    delete window.SpeechRecognition;
-  });
+  installFakeRecognition();
 
   it("shows the mic without any flag when the browser can dictate", () => {
     renderInput();
