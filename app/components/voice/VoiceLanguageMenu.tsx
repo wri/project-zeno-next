@@ -1,53 +1,89 @@
 import { useState } from "react";
 import { Button, Popover, Portal } from "@chakra-ui/react";
-import { CaretDownIcon, TranslateIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, MicrophoneIcon } from "@phosphor-icons/react";
 import { labelForLang } from "@/app/utils/speechLang";
-import ShortlistLanguagePicker from "./ShortlistLanguagePicker";
+import { useTranslation } from "@/src/shared/lib/i18n";
+import DictationLanguagePicker from "./DictationLanguagePicker";
+import {
+  HAIRLINE,
+  MENU_SHADOW,
+  SECONDARY_TEXT,
+  SELECTED_TINT,
+} from "./voiceStyles";
 
 /**
- * Language override shown in the listening footer. The trigger opens a
- * searchable shortlist picker (Chakra Popover) anchored upward, since the
- * prompt box sits low on screen.
+ * The dictation language chip in the listening footer. It opens the
+ * dictation language menu upward, since the prompt box sits low on screen.
+ * `attention` outlines it while the user should check the language (nothing
+ * heard yet, or the mismatch nudge is showing).
  */
 export default function VoiceLanguageMenu({
   value,
   onChange,
+  attention,
+  defaultOpen = false,
 }: {
   value: string;
   onChange: (code: string) => void;
+  attention: boolean;
+  /** Open the menu as the chip mounts ("Redo in another language"). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(defaultOpen);
+  const label = labelForLang(value);
+  const tinted = open || attention;
 
   return (
     <Popover.Root
       open={open}
       onOpenChange={(e) => setOpen(e.open)}
       positioning={{ placement: "top-start", strategy: "fixed" }}
+      // Each opening starts on the first view with an empty search.
+      lazyMount
+      unmountOnExit
     >
       <Popover.Trigger asChild>
         <Button
           type="button"
-          aria-label="Change dictation language"
+          aria-label={t("chat.input.voice.language", { language: label })}
           variant="plain"
-          p="1"
           h="auto"
           minW="0"
-          gap="1.5"
-          fontFamily="mono"
-          fontSize="10px"
-          letterSpacing="0.5px"
-          textTransform="uppercase"
-          color="gray.500"
+          px="6px"
+          py="3px"
+          gap="1"
+          rounded="sm"
+          borderWidth="1px"
+          borderColor={attention ? "fg.link" : "transparent"}
+          bg={tinted ? SELECTED_TINT : "transparent"}
+          color={tinted ? "fg.link" : SECONDARY_TEXT}
+          _hover={{ bg: SELECTED_TINT, color: "fg.link" }}
+          fontSize="xs"
+          fontWeight="medium"
         >
-          <TranslateIcon size={13} />
-          {labelForLang(value)}
-          <CaretDownIcon size={11} />
+          <MicrophoneIcon size={14} />
+          <span lang={value}>{label}</span>
+          <CaretDownIcon size={8} weight="fill" />
         </Button>
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <Popover.Content w="262px" p="0" borderRadius="md" overflow="hidden">
-            <ShortlistLanguagePicker
+          <Popover.Content
+            w="280px"
+            maxW="calc(100vw - 2rem)"
+            maxH="min(36rem, var(--available-height))"
+            display="flex"
+            flexDir="column"
+            p="0"
+            rounded="lg"
+            borderWidth="1px"
+            borderColor={HAIRLINE}
+            bg="white"
+            boxShadow={MENU_SHADOW}
+            overflow="hidden"
+          >
+            <DictationLanguagePicker
               value={value}
               onChange={(code) => {
                 onChange(code);
