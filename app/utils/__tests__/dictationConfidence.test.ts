@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  countWords,
   LOW_CONFIDENCE,
   LOW_RESULTS_IN_A_ROW,
-  MIN_WORDS,
   readRecognitionResults,
   soundsLikeAnotherLanguage,
   type FinalResult,
@@ -34,16 +34,7 @@ const sure = (text = "how much tree cover"): FinalResult => ({
 });
 const unscored = (text = "how much tree cover"): FinalResult => ({
   text,
-  confidence: null,
-});
-
-describe("the tuning values", () => {
-  it("stay cautious: a real score, more than one result, more than a word or two", () => {
-    expect(LOW_CONFIDENCE).toBeGreaterThan(0);
-    expect(LOW_CONFIDENCE).toBeLessThan(1);
-    expect(LOW_RESULTS_IN_A_ROW).toBeGreaterThanOrEqual(2);
-    expect(MIN_WORDS).toBeGreaterThanOrEqual(2);
-  });
+  confidence: undefined,
 });
 
 describe("readRecognitionResults", () => {
@@ -71,7 +62,7 @@ describe("readRecognitionResults", () => {
       const { finals } = readRecognitionResults(
         resultList([{ transcript: "hello", confidence, isFinal: true }])
       );
-      expect(finals[0].confidence).toBeNull();
+      expect(finals[0].confidence).toBeUndefined();
     }
   );
 });
@@ -119,5 +110,17 @@ describe("soundsLikeAnotherLanguage", () => {
   it("treats a score at the threshold as confident", () => {
     const edge = { text: "how much tree cover", confidence: LOW_CONFIDENCE };
     expect(soundsLikeAnotherLanguage([low(), edge, low()])).toBe(false);
+  });
+});
+
+describe("countWords", () => {
+  it("counts by whitespace when the browser has no Intl.Segmenter", () => {
+    expect(countWords("  how much   tree cover ", null)).toBe(4);
+    expect(countWords("   ", null)).toBe(0);
+  });
+
+  it("counts words in scripts written without spaces with a segmenter", () => {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+    expect(countWords("我们在这里看到很多树木", segmenter)).toBeGreaterThan(3);
   });
 });

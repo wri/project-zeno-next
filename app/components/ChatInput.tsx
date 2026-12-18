@@ -116,9 +116,11 @@ export default function ChatInput({
   const locale = useLocale();
   const prefersReducedMotion = usePrefersReducedMotion();
   const dictationBaseRef = useRef("");
-  // A transcript committed while it sounded like another language: the note
-  // under the textarea, until the user edits or sends.
+  // A transcript committed while it sounded like another language. `value` is
+  // the exact input it produced: the note shows only while the input still
+  // holds it, so any edit, send or outside write hides it.
   const [lowConfidence, setLowConfidence] = useState<{
+    value: string;
     draft: string;
     lang: string;
   } | null>(null);
@@ -127,14 +129,16 @@ export default function ChatInput({
     initialLang: speechLangForLocale(locale, navigator.languages ?? []),
     onCommit: (transcript, check) => {
       const draft = dictationBaseRef.current.trim();
-      setInputValue(dictationBaseRef.current + transcript);
-      setLowConfidence(check.mismatch ? { draft, lang: check.lang } : null);
+      const value = dictationBaseRef.current + transcript;
+      setInputValue(value);
+      setLowConfidence(
+        check.mismatch ? { value, draft, lang: check.lang } : null
+      );
     },
   });
 
   const startDictation = (draft: string, openLangMenu: boolean) => {
     dictationBaseRef.current = draft.trim() ? `${draft.trim()} ` : "";
-    setLowConfidence(null);
     setLangMenuOnStart(openLangMenu);
     speech?.start();
   };
@@ -198,7 +202,6 @@ export default function ChatInput({
 
     const message = inputValue.trim();
     setInputValue("");
-    setLowConfidence(null);
     onAfterSend?.();
 
     // Close the modal on mobile after sending a message
@@ -344,17 +347,14 @@ export default function ChatInput({
             border="none"
             p={0}
             value={inputValue}
-            onChange={(e) => {
-              setInputValue(e.target.value);
-              setLowConfidence(null);
-            }}
+            onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={disabled}
             _disabled={{ opacity: 1 }}
             _focus={{ outline: "none", boxShadow: "none" }}
             _placeholder={{ color: disabled ? "gray.400" : "gray.600" }}
           />
-          {lowConfidence && (
+          {lowConfidence?.value === inputValue && (
             <LowConfidenceNote
               lang={lowConfidence.lang}
               onRedo={() => redoDictation(lowConfidence.draft)}
@@ -587,7 +587,11 @@ export default function ChatInput({
       {/* Input Modal appears on tap when on mobile device */}
       <Dialog.Root
         open={inputModalOpen}
-        onOpenChange={onInputModalClose}
+        onOpenChange={(e) => {
+          // Never keep listening behind a closed modal.
+          if (!e.open) speech?.cancel();
+          onInputModalClose();
+        }}
         initialFocusEl={focusEl ? () => focusEl : undefined}
         placement="center"
         motionPreset="slide-in-bottom"

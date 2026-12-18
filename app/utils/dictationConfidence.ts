@@ -26,8 +26,8 @@ export const MIN_WORDS = 3;
 /** One final result, as read from the browser. */
 export interface FinalResult {
   text: string;
-  /** Null when the browser gave no usable score (Chrome can send 0). */
-  confidence: number | null;
+  /** Absent when the browser gave no usable score (Chrome can send 0). */
+  confidence?: number;
 }
 
 interface RecognitionReading {
@@ -37,9 +37,9 @@ interface RecognitionReading {
   interim: string;
 }
 
-/** A score in (0, 1], else null: 0 means "unknown", not "low". */
-function usableConfidence(raw: number): number | null {
-  return Number.isFinite(raw) && raw > 0 && raw <= 1 ? raw : null;
+/** A score in (0, 1], else undefined: 0 means "unknown", not "low". */
+function usableConfidence(raw: number): number | undefined {
+  return Number.isFinite(raw) && raw > 0 && raw <= 1 ? raw : undefined;
 }
 
 /** Reads a `SpeechRecognitionResultList` once, at the boundary. */
@@ -63,11 +63,21 @@ export function readRecognitionResults(
 }
 
 // Word-aware for scripts written without spaces (Chinese, Japanese, Thai).
-const words = new Intl.Segmenter(undefined, { granularity: "word" });
+// Absent in older browsers (Firefox ESR, old Safari): created only when there.
+const wordSegmenter =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "word" })
+    : null;
 
-function wordCount(text: string): number {
+/** Counts words with the segmenter, else by whitespace. */
+export function countWords(
+  text: string,
+  segmenter: Intl.Segmenter | null = wordSegmenter
+): number {
+  if (!segmenter) return text.trim().split(/\s+/).filter(Boolean).length;
   let count = 0;
-  for (const segment of words.segment(text)) if (segment.isWordLike) count++;
+  for (const segment of segmenter.segment(text))
+    if (segment.isWordLike) count++;
   return count;
 }
 
@@ -83,7 +93,7 @@ export function soundsLikeAnotherLanguage(
   let run = 0;
   for (let i = finals.length - 1; i >= 0; i--) {
     const { text, confidence } = finals[i];
-    if (confidence === null || wordCount(text) < MIN_WORDS) continue;
+    if (confidence === undefined || countWords(text) < MIN_WORDS) continue;
     if (confidence >= LOW_CONFIDENCE) return false;
     run++;
     if (run >= LOW_RESULTS_IN_A_ROW) return true;

@@ -9,6 +9,7 @@
 import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import useChatStore from "@/app/store/chatStore";
 import system from "@/src/shared/ui/theme";
 
 vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
@@ -134,6 +135,30 @@ describe("ChatInput voice dictation", () => {
 
     fireEvent.change(textarea(), { target: { value: "when to cover" } });
 
+    expect(
+      screen.queryByRole("button", { name: "Redo in another language" })
+    ).toBeNull();
+  });
+
+  it("drops the note when the input is written from outside, not through onChange", async () => {
+    renderInput();
+    await click(micButton()!);
+    act(() =>
+      FakeRecognition.latest().hear(
+        unclear("when to cover to our"),
+        unclear(" boria say per the end")
+      )
+    );
+    await click(screen.getByRole("button", { name: "Stop & use" }));
+    expect(
+      screen.getByRole("button", { name: "Redo in another language" })
+    ).toBeTruthy();
+
+    act(() =>
+      useChatStore.getState().setDraftPrompt("How much forest is left?")
+    );
+
+    expect(textarea().value).toBe("How much forest is left?");
     expect(
       screen.queryByRole("button", { name: "Redo in another language" })
     ).toBeNull();
