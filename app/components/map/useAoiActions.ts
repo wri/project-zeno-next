@@ -5,11 +5,11 @@ import { useRouter } from "@/src/shared/lib/router";
 import { toaster } from "@/src/shared/ui/toaster";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
+import { removePlaceFromMap } from "@/app/utils/addPlaceToMap";
 import {
   analysableDataset,
   isAnalysableForSource,
   useAnalysis,
-  useSelectionStore,
   resolveAnalysisWindow,
 } from "@/src/features/analysis";
 import { useCreateDashboardForArea } from "@/src/features/dashboards";
@@ -122,14 +122,11 @@ export function useAoiActions(
   const canViewAnalysis =
     activeDataset !== null && isAnalysableForSource(activeDataset.id, source);
 
-  const removeFromMap = () => {
-    // removeLayer also drops the geometry only this layer used.
-    useMapStore.getState().removeLayer(layerId);
-    // Only clear the ephemeral selection when it is *this* area, so removing
-    // one label doesn't silently retract the nudges for another.
-    const { selection, clear } = useSelectionStore.getState();
-    if (selection?.name === areaName) clear();
-  };
+  // Removes the layer and clears the ephemeral selection only when it is
+  // *this* area (by source + id), so removing one label doesn't silently
+  // retract the nudges for another.
+  const removeFromMap = () =>
+    removePlaceFromMap(layerId, { source, src_id: srcId });
 
   // A saved area is a link to the source area, so it needs the area's id.
   const saveArea = async () => {

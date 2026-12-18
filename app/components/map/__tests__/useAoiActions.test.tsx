@@ -375,7 +375,7 @@ describe("useAoiActions", () => {
     // The label renders per area layer, so removing one must not retract the
     // nudges standing for a different one.
     useSelectionStore.setState({
-      selection: { ...selection, name: "Acre, Brazil" },
+      selection: { ...selection, name: "Acre, Brazil", srcId: "BRA.1_1" },
     });
     useMapStore.setState({
       layers: [
