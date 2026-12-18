@@ -32,7 +32,7 @@
   "chat.input.voice.menu.aToZ": "A–Z",
   "chat.input.voice.menu.noMatch": "No languages match “{query}”",
   "chat.input.voice.error.denied.title": "Microphone access is blocked",
-  "chat.input.voice.error.denied.body": "Zeno can''t hear you. Allow microphone access for this site in your browser settings, then try again. Your question so far is kept below.",
+  "chat.input.voice.error.denied.body": "We can''t hear you. Allow microphone access for this site in your browser settings, then try again. Your question so far is kept below.",
   "chat.input.voice.error.noSpeech.title": "No speech detected",
   "chat.input.voice.error.noSpeech.body": "I didn''t catch anything. Check that your microphone is working and try again.",
   "chat.input.voice.error.noMic.title": "No microphone found",

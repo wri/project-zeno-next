@@ -32,7 +32,7 @@
   "chat.input.voice.menu.aToZ": "A–Z",
   "chat.input.voice.menu.noMatch": "没有与“{query}”匹配的语言",
   "chat.input.voice.error.denied.title": "麦克风权限被阻止",
-  "chat.input.voice.error.denied.body": "Zeno 听不到你的声音。请在浏览器设置中允许此网站使用麦克风，然后重试。你目前的问题已保留在下方。",
+  "chat.input.voice.error.denied.body": "我们听不到你的声音。请在浏览器设置中允许此网站使用麦克风，然后重试。你目前的问题已保留在下方。",
   "chat.input.voice.error.noSpeech.title": "未检测到语音",
   "chat.input.voice.error.noSpeech.body": "我没有听到任何内容。请检查麦克风是否正常工作，然后重试。",
   "chat.input.voice.error.noMic.title": "未找到麦克风",

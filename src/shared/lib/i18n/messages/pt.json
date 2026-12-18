@@ -32,7 +32,7 @@
   "chat.input.voice.menu.aToZ": "A–Z",
   "chat.input.voice.menu.noMatch": "Nenhum idioma corresponde a “{query}”",
   "chat.input.voice.error.denied.title": "O acesso ao microfone está bloqueado",
-  "chat.input.voice.error.denied.body": "O Zeno não consegue ouvir você. Permita o acesso ao microfone para este site nas configurações do navegador e tente novamente. Sua pergunta até agora está guardada abaixo.",
+  "chat.input.voice.error.denied.body": "Não conseguimos ouvir você. Permita o acesso ao microfone para este site nas configurações do navegador e tente novamente. Sua pergunta até agora está guardada abaixo.",
   "chat.input.voice.error.noSpeech.title": "Nenhuma fala detectada",
   "chat.input.voice.error.noSpeech.body": "Não captei nada. Verifique se o microfone está funcionando e tente novamente.",
   "chat.input.voice.error.noMic.title": "Nenhum microfone encontrado",
