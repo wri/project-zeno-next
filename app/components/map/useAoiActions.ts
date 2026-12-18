@@ -66,9 +66,14 @@ export function useAoiActions(
   target: AoiActionsTarget | null
 ): AoiActions | null {
   const router = useRouter();
+  // Skip view-only layers so one doesn't hide an analysable dataset below it
+  // (the nudges pick the same way).
   const datasetLayer = useMapStore((state) =>
     state.layers.find(
-      (l) => typeof l.datasetId === "number" && !l.parentLayerId
+      (l) =>
+        typeof l.datasetId === "number" &&
+        !l.parentLayerId &&
+        !isViewOnlyDataset(l.datasetId)
     )
   );
   const dateRange = useChatStore((state) => state.dateRange);
@@ -130,9 +135,7 @@ export function useAoiActions(
   // Same gate as the View Analysis nudge: view-only datasets have no analytics
   // endpoint, and the catalogue withholds analyses a source can't run.
   const canViewAnalysis =
-    activeDataset !== null &&
-    !isViewOnlyDataset(activeDataset.id) &&
-    isAnalysableForSource(activeDataset.id, source);
+    activeDataset !== null && isAnalysableForSource(activeDataset.id, source);
 
   const removeFromMap = () => {
     // removeLayer also drops the geometry only this layer used.

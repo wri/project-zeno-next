@@ -314,6 +314,30 @@ describe("useAoiActions", () => {
     expect(runDirectAnalysis).not.toHaveBeenCalled();
   });
 
+  it("skips a view-only layer to offer View Analysis for the next dataset", () => {
+    const viewOnly = DATASET_CARDS.find((c) => c.viewOnly)!;
+    useMapStore.setState({
+      layers: [
+        {
+          id: `dataset-${viewOnly.dataset_id}`,
+          name: "View-only layer",
+          type: "raster",
+          visible: true,
+          datasetId: viewOnly.dataset_id,
+        },
+        datasetLayer,
+      ],
+    });
+    const { result } = render();
+    expect(result.current!.canViewAnalysis).toBe(true);
+    act(() => result.current!.viewAnalysis());
+    expect(runDirectAnalysis).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataset: { id: 4, name: expect.any(String) },
+      })
+    );
+  });
+
   it("offers View Analysis for a protected area on a dataset that covers it", () => {
     const { result } = render({ source: "WDPA", srcId: "33922" });
     expect(result.current!.canViewAnalysis).toBe(true);
