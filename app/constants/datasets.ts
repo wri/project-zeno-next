@@ -1233,7 +1233,7 @@ export function shortDatasetName(name: string): string {
 }
 
 // Datasets with no analytics endpoint — they can be shown on the map but never
-// analysed, so the analysis CTAs must skip them.
+// analysed, so the View Analysis and Create Dashboard nudges must skip them.
 const VIEW_ONLY_DATASET_IDS: ReadonlySet<number> = new Set(
   DATASET_CARDS.filter((c) => c.viewOnly).map((c) => c.dataset_id)
 );

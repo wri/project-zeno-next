@@ -58,8 +58,7 @@ export function closeExplorationPanels(): void {
 }
 
 function clearSelectionAndCharts(): void {
-  // The analysis feature keeps its own copy of the selection; clear it too or
-  // the "View analysis" nudge re-offers the old area.
+  // Clear the selection, or the View Analysis nudge re-offers the old area.
   useSelectionStore.getState().clear();
   // A chart still loading (e.g. the hand-run analysis, left before it
   // finished) would otherwise land on the cleared map, in the next question.
