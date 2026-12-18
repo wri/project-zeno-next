@@ -26,7 +26,6 @@ import ContextTag from "@/src/shared/ui/ContextTag";
 import ContextMenu from "./ContextMenu";
 import VoiceListeningPanel from "./voice/VoiceListeningPanel";
 import VoiceErrorPanel from "./voice/VoiceErrorPanel";
-import LowConfidenceNote from "./voice/LowConfidenceNote";
 import useMapStore from "../store/mapStore";
 import { isAreaLayer } from "../store/layerManagerSlice";
 import useSidebarStore from "../store/sidebarStore";
@@ -116,38 +115,15 @@ export default function ChatInput({
   const locale = useLocale();
   const prefersReducedMotion = usePrefersReducedMotion();
   const dictationBaseRef = useRef("");
-  // A transcript committed while it sounded like another language. `value` is
-  // the exact input it produced: the note shows only while the input still
-  // holds it, so any edit, send or outside write hides it.
-  const [lowConfidence, setLowConfidence] = useState<{
-    value: string;
-    draft: string;
-    lang: string;
-  } | null>(null);
-  const [langMenuOnStart, setLangMenuOnStart] = useState(false);
   const speech = useSpeechInput({
     initialLang: speechLangForLocale(locale, navigator.languages ?? []),
-    onCommit: (transcript, check) => {
-      const draft = dictationBaseRef.current.trim();
-      const value = dictationBaseRef.current + transcript;
-      setInputValue(value);
-      setLowConfidence(
-        check.mismatch ? { value, draft, lang: check.lang } : null
-      );
-    },
+    onCommit: (transcript) =>
+      setInputValue(dictationBaseRef.current + transcript),
   });
 
-  const startDictation = (draft: string, openLangMenu: boolean) => {
+  const startDictation = (draft: string) => {
     dictationBaseRef.current = draft.trim() ? `${draft.trim()} ` : "";
-    setLangMenuOnStart(openLangMenu);
     speech?.start();
-  };
-
-  // "Redo in another language": drop the doubtful transcript, then listen
-  // again with the language menu open.
-  const redoDictation = (draft: string) => {
-    setInputValue(draft);
-    startDictation(draft, true);
   };
 
   const closeVoicePanel = (close: () => void) => {
@@ -317,13 +293,10 @@ export default function ChatInput({
           committed={speech.committed}
           interim={speech.interim}
           lang={speech.lang}
-          mismatch={speech.mismatch}
-          switchedTo={speech.switchedTo}
           onLangChange={speech.setLang}
           onCancel={() => closeVoicePanel(speech.cancel)}
           onStop={() => closeVoicePanel(speech.stop)}
           reducedMotion={prefersReducedMotion}
-          langMenuOpen={langMenuOnStart}
         />
       ) : speech?.status.phase === "error" ? (
         <VoiceErrorPanel
@@ -354,13 +327,6 @@ export default function ChatInput({
             _focus={{ outline: "none", boxShadow: "none" }}
             _placeholder={{ color: disabled ? "gray.400" : "gray.600" }}
           />
-          {lowConfidence?.value === inputValue && (
-            <LowConfidenceNote
-              lang={lowConfidence.lang}
-              onRedo={() => redoDictation(lowConfidence.draft)}
-              disabled={disabled}
-            />
-          )}
           <Flex justifyContent="space-between" alignItems="center" w="full">
             <Flex gap="2">
               {/* The pickers these open (catalog / areas panels) only exist in
@@ -409,7 +375,7 @@ export default function ChatInput({
                   size="xs"
                   aria-label={t("chat.input.startVoice")}
                   title={t("chat.input.startVoice")}
-                  onClick={() => startDictation(inputValue, false)}
+                  onClick={() => startDictation(inputValue)}
                   disabled={disabled}
                 >
                   <MicrophoneIcon />

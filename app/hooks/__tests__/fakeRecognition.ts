@@ -12,12 +12,6 @@ export const sure = (transcript: string): Row => ({
   isFinal: true,
 });
 
-export const unclear = (transcript: string): Row => ({
-  transcript,
-  confidence: 0.2,
-  isFinal: true,
-});
-
 export class FakeRecognition {
   static instances: FakeRecognition[] = [];
   /** Set to make `start()` throw, as a browser does mid wind-down. */

@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 /**
  * Voice dictation's state machine over a stand-in `SpeechRecognition`:
- * Stop & use commits and Cancel discards, a language switch keeps the text
- * unless it is made from the mismatch nudge, the after-stop check, and the
- * language remembered on this device.
+ * Stop & use commits and Cancel discards, a language switch keeps the text,
+ * and the language is remembered on this device.
  */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import useSpeechInput from "../useSpeechInput";
-import { FakeRecognition, sure, unclear } from "./fakeRecognition";
+import { FakeRecognition, sure } from "./fakeRecognition";
 
 function renderSpeech(initialLang = "en-US") {
   const onCommit = vi.fn();
@@ -49,10 +48,7 @@ describe("useSpeechInput", () => {
 
     act(() => speech().stop());
     expect(speech().status).toEqual({ phase: "idle" });
-    expect(onCommit).toHaveBeenCalledWith("how much tree cover", {
-      mismatch: false,
-      lang: "en-US",
-    });
+    expect(onCommit).toHaveBeenCalledWith("how much tree cover");
   });
 
   it("discards the session's transcript on Cancel", () => {
@@ -86,7 +82,6 @@ describe("useSpeechInput", () => {
       status: { phase: "listening" },
       lang: "pt-BR",
       committed: "how much tree cover was lost in Pará",
-      switchedTo: null,
     });
 
     act(() => FakeRecognition.latest().hear(sure("desde 2015")));
@@ -107,64 +102,6 @@ describe("useSpeechInput", () => {
     expect(recognition.aborted).toBe(false);
     expect(speech().committed).toBe("how much tree cover");
     expect(window.localStorage.getItem("gnw_dictation_lang")).toBe("en-US");
-  });
-
-  it("nudges after unclear results and starts the take over on a switch from the nudge", () => {
-    const { speech } = renderSpeech();
-    act(() => speech().start());
-    act(() => FakeRecognition.latest().hear(sure("how much tree cover")));
-    act(() => speech().setLang("en-GB"));
-
-    act(() =>
-      FakeRecognition.latest().hear(
-        unclear(" when to cover to our"),
-        unclear(" boria say per the end")
-      )
-    );
-    expect(speech().mismatch).toBe(true);
-
-    act(() => speech().setLang("es-ES"));
-
-    expect(speech()).toMatchObject({
-      lang: "es-ES",
-      mismatch: false,
-      switchedTo: "es-ES",
-      // This take's unclear words go; what came before the take stays.
-      committed: "how much tree cover",
-    });
-
-    act(() => speech().setLang("es-419"));
-    expect(speech().switchedTo).toBeNull();
-  });
-
-  it("flags a transcript committed while it sounded like another language", () => {
-    const { speech, onCommit } = renderSpeech();
-    act(() => speech().start());
-    act(() =>
-      FakeRecognition.latest().hear(
-        unclear("when to cover to our"),
-        unclear(" boria say per the end")
-      )
-    );
-
-    act(() => speech().stop());
-
-    expect(onCommit).toHaveBeenCalledWith(
-      "when to cover to our boria say per the end",
-      { mismatch: true, lang: "en-US" }
-    );
-  });
-
-  it("does not nudge when the browser reports no confidence", () => {
-    const { speech } = renderSpeech();
-    act(() => speech().start());
-    act(() =>
-      FakeRecognition.latest().hear(
-        { transcript: "when to cover to our", confidence: 0, isFinal: true },
-        { transcript: " boria say per the end", confidence: 0, isFinal: true }
-      )
-    );
-    expect(speech().mismatch).toBe(false);
   });
 
   it("remembers every language choice on this device", () => {
@@ -204,10 +141,7 @@ describe("useSpeechInput", () => {
 
     expect(speech().status).toEqual({ phase: "error", errorType: "other" });
     expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(onCommit).toHaveBeenCalledWith("how much tree cover", {
-      mismatch: false,
-      lang: "en-US",
-    });
+    expect(onCommit).toHaveBeenCalledWith("how much tree cover");
   });
 
   it("restarts on retry after no-speech", () => {

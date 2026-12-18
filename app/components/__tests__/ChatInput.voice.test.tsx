@@ -2,14 +2,11 @@
 /**
  * Voice dictation in the chat input, with no feature flag: the mic shows
  * wherever the browser has the Web Speech API; Cancel keeps the draft as it
- * was; a transcript committed while it sounded like another language carries
- * a note whose "Redo in another language" removes it and listens again with
- * the language menu open.
+ * was.
  */
 import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import useChatStore from "@/app/store/chatStore";
 import system from "@/src/shared/ui/theme";
 
 vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
@@ -19,10 +16,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 }));
 
 import ChatInput from "../ChatInput";
-import {
-  FakeRecognition,
-  unclear,
-} from "@/app/hooks/__tests__/fakeRecognition";
+import { FakeRecognition, sure } from "@/app/hooks/__tests__/fakeRecognition";
 
 function renderInput() {
   return render(
@@ -74,93 +68,9 @@ describe("ChatInput voice dictation", () => {
     await click(micButton()!);
     expect(screen.getByText("Listening in English (US)")).toBeTruthy();
 
-    act(() => FakeRecognition.latest().hear(unclear("Pará since 2015")));
+    act(() => FakeRecognition.latest().hear(sure("Pará since 2015")));
     await click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(textarea().value).toBe("Forest loss in");
-  });
-
-  it("notes a doubtful transcript, and Redo removes it and reopens the language menu", async () => {
-    renderInput();
-    fireEvent.change(textarea(), { target: { value: "Forest loss in" } });
-    await click(micButton()!);
-    act(() =>
-      FakeRecognition.latest().hear(
-        unclear("when to cover to our"),
-        unclear(" boria say per the end")
-      )
-    );
-    expect(
-      screen.getByText("This doesn't sound like English (US)")
-    ).toBeTruthy();
-
-    await click(screen.getByRole("button", { name: "Stop & use" }));
-
-    expect(textarea().value).toBe(
-      "Forest loss in when to cover to our boria say per the end"
-    );
-    expect(
-      screen.getByText(
-        /This may not have transcribed well \(dictation was in English \(US\)\)\./
-      )
-    ).toBeTruthy();
-
-    await click(
-      screen.getByRole("button", { name: "Redo in another language" })
-    );
-
-    expect(screen.getByText("Listening in English (US)")).toBeTruthy();
-    expect(screen.getByText("Dictation language")).toBeTruthy();
-
-    await click(screen.getByRole("button", { name: "Cancel" }));
-    expect(textarea().value).toBe("Forest loss in");
-    expect(
-      screen.queryByRole("button", { name: "Redo in another language" })
-    ).toBeNull();
-  });
-
-  it("drops the note once the draft is edited", async () => {
-    renderInput();
-    await click(micButton()!);
-    act(() =>
-      FakeRecognition.latest().hear(
-        unclear("when to cover to our"),
-        unclear(" boria say per the end")
-      )
-    );
-    await click(screen.getByRole("button", { name: "Stop & use" }));
-    expect(
-      screen.getByRole("button", { name: "Redo in another language" })
-    ).toBeTruthy();
-
-    fireEvent.change(textarea(), { target: { value: "when to cover" } });
-
-    expect(
-      screen.queryByRole("button", { name: "Redo in another language" })
-    ).toBeNull();
-  });
-
-  it("drops the note when the input is written from outside, not through onChange", async () => {
-    renderInput();
-    await click(micButton()!);
-    act(() =>
-      FakeRecognition.latest().hear(
-        unclear("when to cover to our"),
-        unclear(" boria say per the end")
-      )
-    );
-    await click(screen.getByRole("button", { name: "Stop & use" }));
-    expect(
-      screen.getByRole("button", { name: "Redo in another language" })
-    ).toBeTruthy();
-
-    act(() =>
-      useChatStore.getState().setDraftPrompt("How much forest is left?")
-    );
-
-    expect(textarea().value).toBe("How much forest is left?");
-    expect(
-      screen.queryByRole("button", { name: "Redo in another language" })
-    ).toBeNull();
   });
 });

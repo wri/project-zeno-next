@@ -15,22 +15,19 @@ import {
  * The dictation language chip in the listening footer. It opens the
  * dictation language menu upward, since the prompt box sits low on screen.
  * `attention` outlines it while the user should check the language (nothing
- * heard yet, or the mismatch nudge is showing).
+ * heard yet).
  */
 export default function VoiceLanguageMenu({
   value,
   onChange,
   attention,
-  defaultOpen = false,
 }: {
   value: string;
   onChange: (code: string) => void;
   attention: boolean;
-  /** Open the menu as the chip mounts ("Redo in another language"). */
-  defaultOpen?: boolean;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const label = labelForLang(value);
   const tinted = open || attention;
 

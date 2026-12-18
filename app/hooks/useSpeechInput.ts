@@ -6,10 +6,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  readRecognitionResults,
-  soundsLikeAnotherLanguage,
-} from "../utils/dictationConfidence";
-import {
   loadDictationLang,
   saveDictationLang,
 } from "../utils/dictationLangStorage";
@@ -20,14 +16,6 @@ export type VoiceStatus =
   | { phase: "idle" }
   | { phase: "listening" }
   | { phase: "error"; errorType: VoiceErrorType };
-
-/** What the after-stop check needs to know about a committed take. */
-interface TranscriptCheck {
-  /** The take ended while it sounded like another language. */
-  mismatch: boolean;
-  /** The language it was dictated in (BCP-47). */
-  lang: string;
-}
 
 interface UseSpeechInputOptions {
   /**
@@ -41,7 +29,7 @@ interface UseSpeechInputOptions {
    * when an error cuts a take short and words were heard. Not called on
    * Cancel.
    */
-  onCommit: (transcript: string, check: TranscriptCheck) => void;
+  onCommit: (transcript: string) => void;
 }
 
 export interface SpeechInput {
@@ -54,14 +42,9 @@ export interface SpeechInput {
   seconds: number;
   /** Active recognition language (BCP-47). */
   lang: string;
-  /** This take sounds like another language (see `dictationConfidence`). */
-  mismatch: boolean;
-  /** The language switched to from the mismatch nudge, until the next switch. */
-  switchedTo: string | null;
   /**
    * Choose the language, remembered on this device. While listening it
-   * restarts recognition in place: the transcript is kept, except that a
-   * switch made while the mismatch nudge shows drops this take's text.
+   * restarts recognition in place and keeps the transcript.
    */
   setLang: (code: string) => void;
   /** Begin a fresh listening session. */
@@ -92,6 +75,20 @@ function mapError(error: string): VoiceErrorType {
     default:
       return "other";
   }
+}
+
+/** Reads a `SpeechRecognitionResultList` once: final text, and the words still in flight. */
+function readResults(results: SpeechRecognitionResultList): {
+  finalText: string;
+  interim: string;
+} {
+  let finalText = "";
+  let interim = "";
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].isFinal) finalText += results[i][0].transcript;
+    else interim += results[i][0].transcript;
+  }
+  return { finalText, interim };
 }
 
 /** Ends a recognition instance without letting it commit or report errors. */
@@ -142,8 +139,6 @@ export default function useSpeechInput(
   const [committed, setCommitted] = useState("");
   const [interim, setInterim] = useState("");
   const [seconds, setSeconds] = useState(0);
-  const [mismatch, setMismatch] = useState(false);
-  const [switchedTo, setSwitchedTo] = useState<string | null>(null);
   // The language chosen on this device. When null, the resolved profile
   // default (`initialLang`) applies, so `lang` tracks auth loading
   // automatically and needs no syncing effect.
@@ -167,8 +162,7 @@ export default function useSpeechInput(
   const carryRef = useRef("");
   // Latest full transcript, read synchronously when the session ends.
   const transcriptRef = useRef("");
-  // This take's mismatch state and language, read when the session ends.
-  const mismatchRef = useRef(false);
+  // This take's language, to tell a real switch from choosing the same one.
   const takeLangRef = useRef(lang);
 
   const clearTimer = useCallback(() => {
@@ -178,29 +172,18 @@ export default function useSpeechInput(
     }
   }, []);
 
-  const setTakeMismatch = useCallback((value: boolean) => {
-    mismatchRef.current = value;
-    setMismatch(value);
-  }, []);
-
   /** Ends the take: commits what was heard, resets it and moves to `next`. */
   const endTake = useCallback(
     (next: VoiceStatus) => {
       clearTimer();
       recognitionRef.current = null;
       const text = transcriptRef.current.trim();
-      const check = {
-        mismatch: mismatchRef.current,
-        lang: takeLangRef.current,
-      };
       setCommitted("");
       setInterim("");
-      setTakeMismatch(false);
-      setSwitchedTo(null);
       setStatus(next);
-      if (text) onCommitRef.current(text, check);
+      if (text) onCommitRef.current(text);
     },
-    [clearTimer, setTakeMismatch]
+    [clearTimer]
   );
 
   const openRecognition = useCallback(
@@ -214,15 +197,12 @@ export default function useSpeechInput(
       takeLangRef.current = langCode;
 
       recognition.onresult = (event) => {
-        const { finals, interim: live } = readRecognitionResults(event.results);
-        const nextCommitted = (
-          carryRef.current + finals.map((f) => f.text).join("")
-        )
+        const { finalText, interim: live } = readResults(event.results);
+        const nextCommitted = (carryRef.current + finalText)
           .replace(/\s+/g, " ")
           .trimStart();
         setCommitted(nextCommitted);
         setInterim(live);
-        setTakeMismatch(soundsLikeAnotherLanguage(finals));
         transcriptRef.current = `${nextCommitted} ${live}`.trim();
       };
       recognition.onerror = (event) => {
@@ -245,7 +225,7 @@ export default function useSpeechInput(
         setStatus({ phase: "error", errorType: "other" });
       }
     },
-    [clearTimer, endTake, setTakeMismatch]
+    [clearTimer, endTake]
   );
 
   const start = useCallback(() => {
@@ -256,12 +236,10 @@ export default function useSpeechInput(
     setCommitted("");
     setInterim("");
     setSeconds(0);
-    setTakeMismatch(false);
-    setSwitchedTo(null);
     setStatus({ phase: "listening" });
     timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     openRecognition(lang);
-  }, [lang, clearTimer, openRecognition, setTakeMismatch]);
+  }, [lang, clearTimer, openRecognition]);
 
   const stop = useCallback(() => {
     // stop() triggers onend, which commits the transcript.
@@ -277,10 +255,8 @@ export default function useSpeechInput(
     transcriptRef.current = "";
     setCommitted("");
     setInterim("");
-    setTakeMismatch(false);
-    setSwitchedTo(null);
     setStatus({ phase: "idle" });
-  }, [clearTimer, setTakeMismatch]);
+  }, [clearTimer]);
 
   const setLang = useCallback(
     (code: string) => {
@@ -290,24 +266,18 @@ export default function useSpeechInput(
       if (status.phase !== "listening" || !current) return;
       // Choosing the language already in use keeps listening as it is.
       if (code === takeLangRef.current) return;
-      // From the nudge, this take's text is unclear: start the take over and
-      // keep only what was carried into it. Otherwise carry everything.
-      const fromNudge = mismatchRef.current;
-      if (!fromNudge) {
-        carryRef.current = transcriptRef.current
-          ? `${transcriptRef.current} `
-          : "";
-      }
+      // The new instance starts its results from zero: carry what was heard.
+      carryRef.current = transcriptRef.current
+        ? `${transcriptRef.current} `
+        : "";
       transcriptRef.current = carryRef.current.trim();
       setCommitted(transcriptRef.current);
       setInterim("");
-      setTakeMismatch(false);
-      setSwitchedTo(fromNudge ? code : null);
       recognitionRef.current = null;
       discard(current);
       openRecognition(code);
     },
-    [status.phase, openRecognition, setTakeMismatch]
+    [status.phase, openRecognition]
   );
 
   const dismissError = useCallback(() => {
@@ -334,8 +304,6 @@ export default function useSpeechInput(
         interim,
         seconds,
         lang,
-        mismatch,
-        switchedTo,
         setLang,
         start,
         stop,
