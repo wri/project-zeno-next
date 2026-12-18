@@ -3,7 +3,11 @@ import { CheckIcon, StopIcon } from "@phosphor-icons/react";
 import { labelForLang, nativeNameForLang } from "@/app/utils/speechLang";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import VoiceLanguageMenu from "./VoiceLanguageMenu";
-import { HAIRLINE, MUTED_TEXT, NUDGE, SECONDARY_TEXT } from "./voiceStyles";
+import {
+  MENU_BORDER,
+  MENU_SECONDARY_TEXT,
+} from "@/src/shared/ui/language-menu/menu-tokens";
+import { MUTED_TEXT, NUDGE } from "./voiceStyles";
 
 function formatTimer(seconds: number): string {
   const mm = Math.floor(seconds / 60);
@@ -64,7 +68,7 @@ export default function VoiceListeningPanel({
             bg="red.500"
             animation={reducedMotion ? undefined : "vpDotBlink 1s infinite"}
           />
-          <Text fontSize="xs" color={SECONDARY_TEXT} truncate>
+          <Text fontSize="xs" color={MENU_SECONDARY_TEXT} truncate>
             {t("chat.input.voice.listeningIn", { language })}
           </Text>
         </Flex>
@@ -104,7 +108,7 @@ export default function VoiceListeningPanel({
               <Box as="span" display="inline-flex" color="fg.link">
                 <CheckIcon size={12} weight="bold" />
               </Box>
-              <Text color={SECONDARY_TEXT}>
+              <Text color={MENU_SECONDARY_TEXT}>
                 {t("chat.input.voice.switched", {
                   language: nativeNameForLang(switchedTo),
                 })}
@@ -154,8 +158,8 @@ export default function VoiceListeningPanel({
             px="10px"
             rounded="full"
             bg="transparent"
-            borderColor={HAIRLINE}
-            color={SECONDARY_TEXT}
+            borderColor={MENU_BORDER}
+            color={MENU_SECONDARY_TEXT}
             fontSize="xs"
             fontWeight="medium"
           >

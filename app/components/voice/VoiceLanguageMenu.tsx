@@ -5,11 +5,11 @@ import { labelForLang } from "@/app/utils/speechLang";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import DictationLanguagePicker from "./DictationLanguagePicker";
 import {
-  HAIRLINE,
+  MENU_BORDER,
   MENU_SHADOW,
-  SECONDARY_TEXT,
-  SELECTED_TINT,
-} from "./voiceStyles";
+  MENU_SECONDARY_TEXT,
+  MENU_SELECTED_TINT,
+} from "@/src/shared/ui/language-menu/menu-tokens";
 
 /**
  * The dictation language chip in the listening footer. It opens the
@@ -56,9 +56,9 @@ export default function VoiceLanguageMenu({
           rounded="sm"
           borderWidth="1px"
           borderColor={attention ? "fg.link" : "transparent"}
-          bg={tinted ? SELECTED_TINT : "transparent"}
-          color={tinted ? "fg.link" : SECONDARY_TEXT}
-          _hover={{ bg: SELECTED_TINT, color: "fg.link" }}
+          bg={tinted ? MENU_SELECTED_TINT : "transparent"}
+          color={tinted ? "fg.link" : MENU_SECONDARY_TEXT}
+          _hover={{ bg: MENU_SELECTED_TINT, color: "fg.link" }}
           fontSize="xs"
           fontWeight="medium"
         >
@@ -78,7 +78,7 @@ export default function VoiceLanguageMenu({
             p="0"
             rounded="lg"
             borderWidth="1px"
-            borderColor={HAIRLINE}
+            borderColor={MENU_BORDER}
             bg="white"
             boxShadow={MENU_SHADOW}
             overflow="hidden"

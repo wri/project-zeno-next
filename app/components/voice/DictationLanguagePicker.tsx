@@ -20,13 +20,14 @@ import {
   dictationMenuSections,
   searchDictationLanguages,
 } from "@/app/utils/dictationLanguageMenu";
+import LanguageRowLabel from "@/src/shared/ui/language-menu/LanguageRowLabel";
 import { matchLocale, useTranslation } from "@/src/shared/lib/i18n";
 import {
-  HAIRLINE,
-  MUTED_TEXT,
-  SECONDARY_TEXT,
-  SELECTED_TINT,
-} from "./voiceStyles";
+  MENU_BORDER,
+  MENU_SECONDARY_TEXT,
+  MENU_SELECTED_TINT,
+} from "@/src/shared/ui/language-menu/menu-tokens";
+import { MUTED_TEXT } from "./voiceStyles";
 
 const LANGUAGE_COUNT = VOICE_LANGUAGE_CODES.length;
 
@@ -80,54 +81,19 @@ function LanguageOption({
         rounded="none"
         justifyContent="space-between"
         fontWeight="normal"
-        bg={selected ? SELECTED_TINT : undefined}
-        _hover={{ bg: selected ? SELECTED_TINT : "neutral.200" }}
+        bg={selected ? MENU_SELECTED_TINT : undefined}
+        _hover={{ bg: selected ? MENU_SELECTED_TINT : "neutral.200" }}
         aria-pressed={selected}
         // The selected row keeps its variant; another row picks its default.
         onClick={() => onChange(selected ? value : codes[0])}
       >
-        <Flex flexDir="column" align="flex-start" gap="1px" minW={0}>
-          <Flex align="center" gap="2">
-            <Text
-              as="span"
-              lang={codes[0]}
-              fontSize="sm"
-              lineHeight="18px"
-              color={selected ? "fg.link" : "neutral.900"}
-              fontWeight={selected ? "medium" : "normal"}
-            >
-              {family.native}
-            </Text>
-            {preferred && (
-              <Text
-                as="span"
-                px="6px"
-                py="1px"
-                rounded="sm"
-                borderWidth="1px"
-                borderColor={HAIRLINE}
-                bg="white"
-                color={SECONDARY_TEXT}
-                fontSize="10px"
-                lineHeight="13px"
-                fontWeight="medium"
-              >
-                {t("header.language.preferred")}
-              </Text>
-            )}
-          </Flex>
-          {family.base !== family.native && (
-            <Text
-              as="span"
-              lang="en"
-              fontSize="xs"
-              lineHeight="16px"
-              color={SECONDARY_TEXT}
-            >
-              {family.base}
-            </Text>
-          )}
-        </Flex>
+        <LanguageRowLabel
+          native={family.native}
+          english={family.base}
+          selected={selected}
+          badge={preferred ? t("header.language.preferred") : undefined}
+          nativeLang={codes[0]}
+        />
         {selected && (
           <Box as="span" color="fg.link" display="inline-flex" flexShrink={0}>
             <CheckIcon size={16} />
@@ -149,9 +115,9 @@ function LanguageOption({
                 py="2px"
                 rounded="full"
                 borderWidth="1px"
-                borderColor={on ? "primary.solid" : HAIRLINE}
+                borderColor={on ? "primary.solid" : MENU_BORDER}
                 bg={on ? "primary.solid" : "white"}
-                color={on ? "white" : SECONDARY_TEXT}
+                color={on ? "white" : MENU_SECONDARY_TEXT}
                 fontSize="xs"
                 fontWeight="medium"
                 lang={variant.code}
@@ -232,7 +198,7 @@ export default function DictationLanguagePicker({
             {t("chat.input.voice.menu.allLanguagesTitle")}
           </Text>
         </Flex>
-        <Box p="10px" borderBottomWidth="1px" borderColor={HAIRLINE}>
+        <Box p="10px" borderBottomWidth="1px" borderColor={MENU_BORDER}>
           <Flex
             align="center"
             gap="2"
@@ -241,7 +207,7 @@ export default function DictationLanguagePicker({
             py="7px"
             bg="white"
             borderWidth="1px"
-            borderColor={HAIRLINE}
+            borderColor={MENU_BORDER}
             rounded="sm"
             _focusWithin={{ borderColor: "primary.focusRing" }}
           >
@@ -299,7 +265,7 @@ export default function DictationLanguagePicker({
               </Box>
               <Text
                 fontSize="xs"
-                color={SECONDARY_TEXT}
+                color={MENU_SECONDARY_TEXT}
                 mt="1.5"
                 textAlign="center"
               >
@@ -320,12 +286,17 @@ export default function DictationLanguagePicker({
         pt="10px"
         pb="2"
         borderBottomWidth="1px"
-        borderColor={HAIRLINE}
+        borderColor={MENU_BORDER}
       >
         <Text fontSize="xs" fontWeight="semibold" color="neutral.900">
           {t("chat.input.voice.menu.title")}
         </Text>
-        <Text fontSize="xs" lineHeight="15px" color={SECONDARY_TEXT} mt="2px">
+        <Text
+          fontSize="xs"
+          lineHeight="15px"
+          color={MENU_SECONDARY_TEXT}
+          mt="2px"
+        >
           {t("chat.input.voice.menu.subtitle")}
         </Text>
       </Box>
@@ -334,7 +305,7 @@ export default function DictationLanguagePicker({
         {suggested.map(option)}
         {priority.length > 0 && (
           <>
-            <Box h="1px" mx="14px" bg={HAIRLINE} />
+            <Box h="1px" mx="14px" bg={MENU_BORDER} />
             <GroupLabel>{t("chat.input.voice.menu.priority")}</GroupLabel>
             {priority.map(option)}
           </>
@@ -351,7 +322,7 @@ export default function DictationLanguagePicker({
         rounded="none"
         justifyContent="space-between"
         borderTopWidth="1px"
-        borderColor={HAIRLINE}
+        borderColor={MENU_BORDER}
         color="fg.link"
         fontSize="xs"
         fontWeight="medium"

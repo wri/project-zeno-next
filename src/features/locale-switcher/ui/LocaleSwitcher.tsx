@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Box, Button, Flex, Menu, Portal, Text } from "@chakra-ui/react";
+import { Box, Button, Menu, Portal, Text } from "@chakra-ui/react";
 import { CaretDownIcon, CheckIcon, GlobeIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import useAuthStore from "@/app/store/authStore";
@@ -12,6 +12,13 @@ import {
   useTranslation,
   type Locale,
 } from "@/src/shared/lib/i18n";
+import LanguageRowLabel from "@/src/shared/ui/language-menu/LanguageRowLabel";
+import {
+  MENU_BORDER,
+  MENU_SECONDARY_TEXT,
+  MENU_SELECTED_TINT,
+  MENU_SHADOW,
+} from "@/src/shared/ui/language-menu/menu-tokens";
 import { changeLocale } from "./change-locale";
 
 /**
@@ -31,12 +38,6 @@ const LANGUAGES: Record<Locale, { native: string; english: string }> = {
 const MENU_ORDER = [...LOCALES].sort((a, b) =>
   LANGUAGES[a].native.localeCompare(LANGUAGES[b].native, "en")
 );
-
-// Values from the design's menu component. Its secondary text and selected-row
-// tints are not in the app theme's palette, so they are named here.
-const SECONDARY_TEXT = "#565E7B";
-const SELECTED_ROW = "#F0F4FF";
-const MENU_BORDER = "#E0E2E5";
 
 /**
  * The global header's display-language selector: a globe button showing the
@@ -68,7 +69,7 @@ export function LocaleSwitcher() {
             gap="4px"
             borderRadius="4px"
             bg="#F4F5F6"
-            color={SECONDARY_TEXT}
+            color={MENU_SECONDARY_TEXT}
             _hover={{ bg: MENU_BORDER }}
             fontWeight="medium"
             aria-label={current}
@@ -91,7 +92,7 @@ export function LocaleSwitcher() {
             borderWidth="1px"
             borderColor={MENU_BORDER}
             bg="white"
-            boxShadow="0 8px 24px 0 rgba(18, 23, 26, 0.12)"
+            boxShadow={MENU_SHADOW}
             overflow="hidden"
             // Above the map and the chat panel.
             zIndex="popover"
@@ -117,50 +118,21 @@ export function LocaleSwitcher() {
                     gap="10px"
                     rounded="none"
                     cursor="pointer"
-                    bg={selected ? SELECTED_ROW : undefined}
+                    bg={selected ? MENU_SELECTED_TINT : undefined}
                     _highlighted={{
                       bg: selected ? "primary.50" : "neutral.200",
                     }}
                   >
-                    <Box flex="1" minW={0}>
-                      <Flex align="center" gap="2">
-                        <Text
-                          fontSize="sm"
-                          lineHeight="18px"
-                          color={selected ? "fg.link" : "neutral.900"}
-                          fontWeight={selected ? "medium" : "normal"}
-                        >
-                          {native}
-                        </Text>
-                        {code === preferred && (
-                          <Text
-                            as="span"
-                            px="6px"
-                            py="1px"
-                            rounded="sm"
-                            borderWidth="1px"
-                            borderColor={MENU_BORDER}
-                            bg="white"
-                            color={SECONDARY_TEXT}
-                            fontSize="10px"
-                            lineHeight="13px"
-                            fontWeight="medium"
-                          >
-                            {t("header.language.preferred")}
-                          </Text>
-                        )}
-                      </Flex>
-                      {english !== native && (
-                        <Text
-                          fontSize="xs"
-                          lineHeight="16px"
-                          color={SECONDARY_TEXT}
-                          lang="en"
-                        >
-                          {english}
-                        </Text>
-                      )}
-                    </Box>
+                    <LanguageRowLabel
+                      native={native}
+                      english={english}
+                      selected={selected}
+                      badge={
+                        code === preferred
+                          ? t("header.language.preferred")
+                          : undefined
+                      }
+                    />
                     {/* On the right, as designed (the recipe puts it left). */}
                     <Menu.ItemIndicator
                       color="fg.link"
@@ -181,7 +153,7 @@ export function LocaleSwitcher() {
               borderTopWidth="1px"
               borderColor={MENU_BORDER}
             >
-              <Text fontSize="xs" lineHeight="16px" color={SECONDARY_TEXT}>
+              <Text fontSize="xs" lineHeight="16px" color={MENU_SECONDARY_TEXT}>
                 {t("header.language.scopeNote")}
               </Text>
             </Box>

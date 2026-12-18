@@ -13,7 +13,10 @@ import {
   type BrowserFamily,
 } from "@/src/shared/lib/browser-family/browser-family";
 import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
-import { HAIRLINE, SECONDARY_TEXT } from "./voiceStyles";
+import {
+  MENU_BORDER,
+  MENU_SECONDARY_TEXT,
+} from "@/src/shared/ui/language-menu/menu-tokens";
 
 interface ErrorSpec {
   title: MessageKey;
@@ -100,8 +103,8 @@ const secondaryButton = {
   variant: "outline",
   px: "10px",
   bg: "transparent",
-  borderColor: HAIRLINE,
-  color: SECONDARY_TEXT,
+  borderColor: MENU_BORDER,
+  color: MENU_SECONDARY_TEXT,
 } as const;
 
 /**
@@ -156,7 +159,7 @@ export default function VoiceErrorPanel({
           <Text fontSize="sm" fontWeight="semibold" color="neutral.900">
             {t(spec.title)}
           </Text>
-          <Text fontSize="xs" lineHeight="18px" color={SECONDARY_TEXT}>
+          <Text fontSize="xs" lineHeight="18px" color={MENU_SECONDARY_TEXT}>
             {t(spec.body)}
           </Text>
           {errorType === "denied" ? (
@@ -202,7 +205,7 @@ export default function VoiceErrorPanel({
               listStyleType="decimal"
               fontSize="xs"
               lineHeight="18px"
-              color={SECONDARY_TEXT}
+              color={MENU_SECONDARY_TEXT}
             >
               {[
                 ...ALLOW_ACCESS_STEPS[browserFamily(navigator.userAgent)],
