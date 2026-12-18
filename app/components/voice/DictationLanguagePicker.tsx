@@ -64,7 +64,6 @@ function LanguageOption({
   preferred: boolean;
   onChange: (code: string) => void;
 }) {
-  const { t } = useTranslation();
   const codes = familyCodes(family);
   const selected = familyForLang(value) === family;
 
@@ -91,7 +90,7 @@ function LanguageOption({
           native={family.native}
           english={family.base}
           selected={selected}
-          badge={preferred ? t("header.language.preferred") : undefined}
+          preferred={preferred}
           nativeLang={codes[0]}
         />
         {selected && (

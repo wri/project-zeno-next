@@ -127,11 +127,7 @@ export function LocaleSwitcher() {
                       native={native}
                       english={english}
                       selected={selected}
-                      badge={
-                        code === preferred
-                          ? t("header.language.preferred")
-                          : undefined
-                      }
+                      preferred={code === preferred}
                     />
                     {/* On the right, as designed (the recipe puts it left). */}
                     <Menu.ItemIndicator

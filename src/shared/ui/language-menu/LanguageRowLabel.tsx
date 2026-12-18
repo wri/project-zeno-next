@@ -1,26 +1,28 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { MENU_BORDER, MENU_SECONDARY_TEXT } from "./menu-tokens";
 
 /**
  * The text of a language row in a language menu: its own name, a "Preferred"
- * badge when `badge` is given, and the English name beneath (omitted where it
+ * badge when `preferred`, and the English name beneath (omitted where it
  * would repeat). `selected` tints the own name.
  */
 export default function LanguageRowLabel({
   native,
   english,
   selected,
-  badge,
+  preferred,
   nativeLang,
 }: {
   native: string;
   english: string;
   selected: boolean;
-  /** The "Preferred" badge text; omit for no badge. */
-  badge?: string;
+  /** Shows the "Preferred" badge. */
+  preferred?: boolean;
   /** Language of `native` when the row does not already carry it. */
   nativeLang?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <Box flex="1" minW={0} textAlign="start">
       <Flex align="center" gap="2">
@@ -33,7 +35,7 @@ export default function LanguageRowLabel({
         >
           {native}
         </Text>
-        {badge && (
+        {preferred && (
           <Text
             as="span"
             px="6px"
@@ -47,7 +49,7 @@ export default function LanguageRowLabel({
             lineHeight="13px"
             fontWeight="medium"
           >
-            {badge}
+            {t("header.language.preferred")}
           </Text>
         )}
       </Flex>
