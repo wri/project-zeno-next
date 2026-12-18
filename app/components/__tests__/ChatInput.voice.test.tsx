@@ -18,33 +18,10 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 }));
 
 import ChatInput from "../ChatInput";
-
-class FakeRecognition {
-  static latest: FakeRecognition | null = null;
-  lang = "";
-  continuous = false;
-  interimResults = false;
-  onresult: ((event: SpeechRecognitionEvent) => void) | null = null;
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null = null;
-  onend: ((event: Event) => void) | null = null;
-
-  constructor() {
-    FakeRecognition.latest = this;
-  }
-  start() {}
-  stop() {
-    this.onend?.(new Event("end"));
-  }
-  abort() {
-    this.onend?.(new Event("end"));
-  }
-  hearUnclear(...transcripts: string[]) {
-    const results = transcripts.map((transcript) =>
-      Object.assign([{ transcript, confidence: 0.2 }], { isFinal: true })
-    );
-    this.onresult?.({ results } as unknown as SpeechRecognitionEvent);
-  }
-}
+import {
+  FakeRecognition,
+  unclear,
+} from "@/app/hooks/__tests__/fakeRecognition";
 
 function renderInput() {
   return render(
@@ -69,6 +46,7 @@ const micButton = () =>
 
 describe("ChatInput voice dictation", () => {
   beforeEach(() => {
+    FakeRecognition.reset();
     window.localStorage.clear();
     window.SpeechRecognition =
       FakeRecognition as unknown as SpeechRecognitionConstructor;
@@ -95,7 +73,7 @@ describe("ChatInput voice dictation", () => {
     await click(micButton()!);
     expect(screen.getByText("Listening in English (US)")).toBeTruthy();
 
-    act(() => FakeRecognition.latest!.hearUnclear("Pará since 2015"));
+    act(() => FakeRecognition.latest().hear(unclear("Pará since 2015")));
     await click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(textarea().value).toBe("Forest loss in");
@@ -106,9 +84,9 @@ describe("ChatInput voice dictation", () => {
     fireEvent.change(textarea(), { target: { value: "Forest loss in" } });
     await click(micButton()!);
     act(() =>
-      FakeRecognition.latest!.hearUnclear(
-        "when to cover to our",
-        " boria say per the end"
+      FakeRecognition.latest().hear(
+        unclear("when to cover to our"),
+        unclear(" boria say per the end")
       )
     );
     expect(
@@ -144,9 +122,9 @@ describe("ChatInput voice dictation", () => {
     renderInput();
     await click(micButton()!);
     act(() =>
-      FakeRecognition.latest!.hearUnclear(
-        "when to cover to our",
-        " boria say per the end"
+      FakeRecognition.latest().hear(
+        unclear("when to cover to our"),
+        unclear(" boria say per the end")
       )
     );
     await click(screen.getByRole("button", { name: "Stop & use" }));

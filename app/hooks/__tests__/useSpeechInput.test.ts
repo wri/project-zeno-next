@@ -8,58 +8,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import useSpeechInput from "../useSpeechInput";
-
-interface Row {
-  transcript: string;
-  confidence: number;
-  isFinal: boolean;
-}
-
-class FakeRecognition {
-  static instances: FakeRecognition[] = [];
-  lang = "";
-  continuous = false;
-  interimResults = false;
-  onresult: ((event: SpeechRecognitionEvent) => void) | null = null;
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null = null;
-  onend: ((event: Event) => void) | null = null;
-  aborted = false;
-  private rows: Row[] = [];
-
-  constructor() {
-    FakeRecognition.instances.push(this);
-  }
-  start() {}
-  stop() {
-    this.onend?.(new Event("end"));
-  }
-  abort() {
-    this.aborted = true;
-    this.onend?.(new Event("end"));
-  }
-  /** The browser adds results to the session's list and sends all of it. */
-  hear(...rows: Row[]) {
-    this.rows = [...this.rows.filter((r) => r.isFinal), ...rows];
-    const results = this.rows.map(({ transcript, confidence, isFinal }) =>
-      Object.assign([{ transcript, confidence }], { isFinal })
-    );
-    this.onresult?.({ results } as unknown as SpeechRecognitionEvent);
-  }
-  static latest(): FakeRecognition {
-    return FakeRecognition.instances[FakeRecognition.instances.length - 1];
-  }
-}
-
-const sure = (transcript: string): Row => ({
-  transcript,
-  confidence: 0.9,
-  isFinal: true,
-});
-const unclear = (transcript: string): Row => ({
-  transcript,
-  confidence: 0.2,
-  isFinal: true,
-});
+import { FakeRecognition, sure, unclear } from "./fakeRecognition";
 
 function renderSpeech(initialLang = "en-US") {
   const onCommit = vi.fn();
@@ -74,7 +23,7 @@ function renderSpeech(initialLang = "en-US") {
 
 describe("useSpeechInput", () => {
   beforeEach(() => {
-    FakeRecognition.instances = [];
+    FakeRecognition.reset();
     window.localStorage.clear();
     window.SpeechRecognition =
       FakeRecognition as unknown as SpeechRecognitionConstructor;
@@ -92,14 +41,14 @@ describe("useSpeechInput", () => {
   it("commits the transcript on Stop & use", () => {
     const { speech, onCommit } = renderSpeech();
     act(() => speech().start());
-    expect(speech().phase).toBe("listening");
+    expect(speech().status).toEqual({ phase: "listening" });
     expect(FakeRecognition.latest().lang).toBe("en-US");
 
     act(() => FakeRecognition.latest().hear(sure("how much tree cover")));
     expect(speech().committed).toBe("how much tree cover");
 
     act(() => speech().stop());
-    expect(speech().phase).toBe("idle");
+    expect(speech().status).toEqual({ phase: "idle" });
     expect(onCommit).toHaveBeenCalledWith("how much tree cover", {
       mismatch: false,
       lang: "en-US",
@@ -116,7 +65,7 @@ describe("useSpeechInput", () => {
     expect(FakeRecognition.latest().aborted).toBe(true);
     expect(onCommit).not.toHaveBeenCalled();
     expect(speech()).toMatchObject({
-      phase: "idle",
+      status: { phase: "idle" },
       committed: "",
       interim: "",
     });
@@ -134,7 +83,7 @@ describe("useSpeechInput", () => {
     expect(onCommit).not.toHaveBeenCalled();
     expect(FakeRecognition.latest().lang).toBe("pt-BR");
     expect(speech()).toMatchObject({
-      phase: "listening",
+      status: { phase: "listening" },
       lang: "pt-BR",
       committed: "how much tree cover was lost in Pará",
       switchedTo: null,
@@ -234,5 +183,79 @@ describe("useSpeechInput", () => {
     window.localStorage.setItem("gnw_dictation_lang", "xx-YY");
     const { speech } = renderSpeech("pt-BR");
     expect(speech().lang).toBe("pt-BR");
+  });
+
+  it("keeps the error panel when the browser fires end after a blocked mic", () => {
+    const { speech, onCommit } = renderSpeech();
+    act(() => speech().start());
+
+    act(() => FakeRecognition.latest().fail("not-allowed"));
+
+    expect(speech().status).toEqual({ phase: "error", errorType: "denied" });
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("commits words heard before an error once, and shows the error", () => {
+    const { speech, onCommit } = renderSpeech();
+    act(() => speech().start());
+    act(() => FakeRecognition.latest().hear(sure("how much tree cover")));
+
+    act(() => FakeRecognition.latest().fail("network"));
+
+    expect(speech().status).toEqual({ phase: "error", errorType: "other" });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith("how much tree cover", {
+      mismatch: false,
+      lang: "en-US",
+    });
+  });
+
+  it("restarts on retry after no-speech", () => {
+    const { speech } = renderSpeech();
+    act(() => speech().start());
+    act(() => FakeRecognition.latest().fail("no-speech"));
+    expect(speech().status).toEqual({ phase: "error", errorType: "no-speech" });
+
+    act(() => speech().retry());
+
+    expect(speech().status).toEqual({ phase: "listening" });
+    expect(FakeRecognition.instances).toHaveLength(2);
+  });
+
+  it("returns to idle when the error is dismissed", () => {
+    const { speech } = renderSpeech();
+    act(() => speech().start());
+    act(() => FakeRecognition.latest().fail("audio-capture"));
+    expect(speech().status).toEqual({ phase: "error", errorType: "no-mic" });
+
+    act(() => speech().dismissError());
+
+    expect(speech().status).toEqual({ phase: "idle" });
+  });
+
+  it("aborts and commits nothing on unmount", () => {
+    const { speech, onCommit, hook } = renderSpeech();
+    act(() => speech().start());
+    act(() => FakeRecognition.latest().hear(sure("how much tree cover")));
+
+    hook.unmount();
+
+    expect(FakeRecognition.latest().aborted).toBe(true);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("shows the other error and stops the timer when start() throws", () => {
+    vi.useFakeTimers();
+    try {
+      FakeRecognition.startThrows = true;
+      const { speech } = renderSpeech();
+
+      act(() => speech().start());
+
+      expect(speech().status).toEqual({ phase: "error", errorType: "other" });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

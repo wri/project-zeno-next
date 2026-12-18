@@ -308,7 +308,7 @@ export default function ChatInput({
           )}
         </Flex>
       )}
-      {speech && speech.phase === "listening" ? (
+      {speech?.status.phase === "listening" ? (
         <VoiceListeningPanel
           seconds={speech.seconds}
           committed={speech.committed}
@@ -322,9 +322,9 @@ export default function ChatInput({
           reducedMotion={prefersReducedMotion}
           langMenuOpen={langMenuOnStart}
         />
-      ) : speech && speech.phase === "error" && speech.errorType ? (
+      ) : speech?.status.phase === "error" ? (
         <VoiceErrorPanel
-          errorType={speech.errorType}
+          errorType={speech.status.errorType}
           draft={inputValue.trim()}
           onRetry={speech.retry}
           onDismiss={() => closeVoicePanel(speech.dismissError)}

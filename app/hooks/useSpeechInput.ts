@@ -14,8 +14,12 @@ import {
   saveDictationLang,
 } from "../utils/dictationLangStorage";
 
-export type VoicePhase = "idle" | "listening" | "error";
 export type VoiceErrorType = "denied" | "no-speech" | "no-mic" | "other";
+/** Narrow on `phase`: the error type exists only in the error phase. */
+export type VoiceStatus =
+  | { phase: "idle" }
+  | { phase: "listening" }
+  | { phase: "error"; errorType: VoiceErrorType };
 
 /** What the after-stop check needs to know about a committed take. */
 interface TranscriptCheck {
@@ -33,21 +37,21 @@ interface UseSpeechInputOptions {
   initialLang: string;
   /**
    * Called with the final transcript when a listening session ends (the user
-   * pressed Stop & use, or recognition ended on its own). Not called on
-   * Cancel or error.
+   * pressed Stop & use, or recognition ended on its own). Also called
+   * when an error cuts a take short and words were heard. Not called on
+   * Cancel.
    */
   onCommit: (transcript: string, check: TranscriptCheck) => void;
 }
 
 export interface SpeechInput {
-  phase: VoicePhase;
+  status: VoiceStatus;
   /** Finalised transcript so far. */
   committed: string;
   /** In-flight (interim) words, shown greyed. */
   interim: string;
   /** Elapsed listening time in whole seconds. */
   seconds: number;
-  errorType: VoiceErrorType | null;
   /** Active recognition language (BCP-47). */
   lang: string;
   /** This take sounds like another language (see `dictationConfidence`). */
@@ -134,11 +138,10 @@ export default function useSpeechInput(
     getSupported,
     getSupportedServer
   );
-  const [phase, setPhase] = useState<VoicePhase>("idle");
+  const [status, setStatus] = useState<VoiceStatus>({ phase: "idle" });
   const [committed, setCommitted] = useState("");
   const [interim, setInterim] = useState("");
   const [seconds, setSeconds] = useState(0);
-  const [errorType, setErrorType] = useState<VoiceErrorType | null>(null);
   const [mismatch, setMismatch] = useState(false);
   const [switchedTo, setSwitchedTo] = useState<string | null>(null);
   // The language chosen on this device. When null, the resolved profile
@@ -180,6 +183,26 @@ export default function useSpeechInput(
     setMismatch(value);
   }, []);
 
+  /** Ends the take: commits what was heard, resets it and moves to `next`. */
+  const endTake = useCallback(
+    (next: VoiceStatus) => {
+      clearTimer();
+      recognitionRef.current = null;
+      const text = transcriptRef.current.trim();
+      const check = {
+        mismatch: mismatchRef.current,
+        lang: takeLangRef.current,
+      };
+      setCommitted("");
+      setInterim("");
+      setTakeMismatch(false);
+      setSwitchedTo(null);
+      setStatus(next);
+      if (text) onCommitRef.current(text, check);
+    },
+    [clearTimer, setTakeMismatch]
+  );
+
   const openRecognition = useCallback(
     (langCode: string) => {
       const Ctor = getCtor();
@@ -203,27 +226,14 @@ export default function useSpeechInput(
         transcriptRef.current = `${nextCommitted} ${live}`.trim();
       };
       recognition.onerror = (event) => {
-        clearTimer();
-        recognitionRef.current = null;
-        setInterim("");
-        setErrorType(mapError(event.error));
-        setPhase("error");
+        // Browsers always fire `end` after `error`; detach it so it cannot
+        // set the phase back to idle over the error panel.
+        recognition.onend = null;
+        recognition.onresult = null;
+        // Words heard before the error are kept in the draft.
+        endTake({ phase: "error", errorType: mapError(event.error) });
       };
-      recognition.onend = () => {
-        clearTimer();
-        recognitionRef.current = null;
-        const text = transcriptRef.current.trim();
-        const check = {
-          mismatch: mismatchRef.current,
-          lang: takeLangRef.current,
-        };
-        setCommitted("");
-        setInterim("");
-        setTakeMismatch(false);
-        setSwitchedTo(null);
-        setPhase("idle");
-        if (text) onCommitRef.current(text, check);
-      };
+      recognition.onend = () => endTake({ phase: "idle" });
 
       recognitionRef.current = recognition;
       try {
@@ -231,9 +241,11 @@ export default function useSpeechInput(
       } catch {
         // start() throws if a prior session is still winding down.
         recognitionRef.current = null;
+        clearTimer();
+        setStatus({ phase: "error", errorType: "other" });
       }
     },
-    [clearTimer, setTakeMismatch]
+    [clearTimer, endTake]
   );
 
   const start = useCallback(() => {
@@ -244,10 +256,9 @@ export default function useSpeechInput(
     setCommitted("");
     setInterim("");
     setSeconds(0);
-    setErrorType(null);
     setTakeMismatch(false);
     setSwitchedTo(null);
-    setPhase("listening");
+    setStatus({ phase: "listening" });
     timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     openRecognition(lang);
   }, [lang, clearTimer, openRecognition, setTakeMismatch]);
@@ -268,7 +279,7 @@ export default function useSpeechInput(
     setInterim("");
     setTakeMismatch(false);
     setSwitchedTo(null);
-    setPhase("idle");
+    setStatus({ phase: "idle" });
   }, [clearTimer, setTakeMismatch]);
 
   const setLang = useCallback(
@@ -276,7 +287,7 @@ export default function useSpeechInput(
       saveDictationLang(deviceStorage(), code);
       setLangOverride(code);
       const current = recognitionRef.current;
-      if (phase !== "listening" || !current) return;
+      if (status.phase !== "listening" || !current) return;
       // Choosing the language already in use keeps listening as it is.
       if (code === takeLangRef.current) return;
       // From the nudge, this take's text is unclear: start the take over and
@@ -296,18 +307,17 @@ export default function useSpeechInput(
       discard(current);
       openRecognition(code);
     },
-    [phase, openRecognition, setTakeMismatch]
+    [status.phase, openRecognition, setTakeMismatch]
   );
 
   const dismissError = useCallback(() => {
-    setErrorType(null);
-    setPhase("idle");
+    setStatus({ phase: "idle" });
   }, []);
 
   const retry = useCallback(() => {
-    if (errorType === "no-speech") start();
+    if (status.phase === "error" && status.errorType === "no-speech") start();
     else dismissError();
-  }, [errorType, start, dismissError]);
+  }, [status, start, dismissError]);
 
   // Tear down any in-flight recognition and timer on unmount.
   useEffect(() => {
@@ -319,11 +329,10 @@ export default function useSpeechInput(
 
   return supported
     ? {
-        phase,
+        status,
         committed,
         interim,
         seconds,
-        errorType,
         lang,
         mismatch,
         switchedTo,
