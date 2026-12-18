@@ -4,7 +4,7 @@ import {
   LayerName,
   selectLayerOptions,
 } from "@/src/entities/map";
-import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
+import type { AreaSelection } from "@/src/features/analysis";
 
 interface FeatureProperties {
   [key: string]: unknown;
@@ -121,14 +121,14 @@ export interface SelectionMetadata {
 
 /**
  * Driving-side anti-corruption layer: turns a clicked map feature's properties
- * into a store `selectAnalysisSlice`, mirroring the extraction that lives inline in
+ * into an `AreaSelection`, mirroring the extraction that lives inline in
  * `VectorAreasLayer` today (name / src id / subtype / source).
  */
 export function toAreaSelection(
   layerId: LayerId,
   properties: Record<string, unknown>,
   metadata: SelectionMetadata
-): AnalysisSelection {
+): AreaSelection {
   return {
     name: getFeatureName(layerId, properties),
     source: layerId.toLowerCase(),

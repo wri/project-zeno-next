@@ -34,7 +34,6 @@ describe("addCustomAreaToMap", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       flyToGeoJson,
     });
     useSelectionStore.getState().clear();
@@ -76,7 +75,6 @@ describe("addCustomAreaToMap", () => {
       srcId: "a1",
       subtype: "custom-area",
     };
-    expect(useMapStore.getState().analysisSelection).toEqual(expected);
     expect(useSelectionStore.getState().selection).toEqual(expected);
   });
 

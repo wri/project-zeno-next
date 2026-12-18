@@ -43,7 +43,6 @@ export interface ChatMessage {
     | "error"
     | "warning"
     | "nudge"
-    | "analyse-nudge"
     | "view-analysis-nudge"
     | "create-dashboard-nudge"
     | "profile-prompt"
@@ -56,7 +55,6 @@ export interface ChatMessage {
   dashboardId?: string; // For dashboard-card messages
   dashboardName?: string; // For dashboard-card messages; absent on threads that predate the backend streaming it
   nudge?: Nudge; // For nudge messages
-  analyseSuggestion?: AnalyseSuggestion; // For analyse-nudge messages
   context?: MessageContext; // Read-only context snapshot for user messages
   viewAnalysisSuggestion?: ViewAnalysisSuggestion; // For view-analysis-nudge messages
   createDashboardSuggestion?: CreateDashboardSuggestion; // For create-dashboard-nudge messages
@@ -147,18 +145,6 @@ export interface StreamMessage {
   msg_type?: string;
   dashboard_id?: string;
   dashboard_name?: string;
-}
-
-// Payload of an analyse-nudge message: a snapshot of the area + dataset the
-// CTA was created for, taken at injection time so the card stays stable even
-// if the live context changes afterwards.
-export interface AnalyseSuggestion {
-  areaName: string;
-  datasetId: number;
-  datasetName: string;
-  // Set once the user clicks Analyse: accepted nudges persist in the thread
-  // as a record of the run, while pending ones are replaced by new selections.
-  accepted?: boolean;
 }
 
 // Payload of a view-analysis-nudge message: a snapshot of the area, dataset and

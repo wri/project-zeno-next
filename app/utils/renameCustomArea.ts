@@ -51,7 +51,7 @@ function renameInSelection(
  */
 export function renameCustomArea(area: Pick<CustomArea, "id" | "name">): void {
   const { id: areaId, name } = area;
-  const { geoJsonRegistry, layers, analysisSelection } = useMapStore.getState();
+  const { geoJsonRegistry, layers } = useMapStore.getState();
 
   const renameRef = (ref: FeatureRef): FeatureRef =>
     isRenamedArea(areaId, ref) ? { ...ref, name } : ref;
@@ -88,10 +88,6 @@ export function renameCustomArea(area: Pick<CustomArea, "id" | "name">): void {
         isRenamedArea(areaId, e.ref) ? { ...e, ref: renameRef(e.ref) } : e
     ),
     layers: layers.map(renameLayer),
-    analysisSelection:
-      analysisSelection && isRenamedArea(areaId, analysisSelection)
-        ? { ...analysisSelection, name }
-        : analysisSelection,
   });
 
   const { selection, select } = useSelectionStore.getState();

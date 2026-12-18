@@ -12,6 +12,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 
 import { apiFetch } from "@/src/shared/api/api-client";
 import useMapStore from "@/app/store/mapStore";
+import { useSelectionStore } from "@/src/features/analysis";
 import { toaster } from "@/src/shared/ui/toaster";
 import { queryClientWithRequirements } from "@/src/entities/custom-area/__tests__/fixtures";
 import UploadAreaDialog from "../UploadAreaDialog";
@@ -43,6 +44,7 @@ describe("UploadAreaDialog (map)", () => {
     mockedFetch.mockReset();
     vi.mocked(toaster.create).mockClear();
     useMapStore.setState({ dialogVisible: true, layers: [] });
+    useSelectionStore.getState().clear();
   });
 
   // Regression: GeoJSON used to be parsed in the browser, and a
@@ -91,7 +93,7 @@ describe("UploadAreaDialog (map)", () => {
     ]);
     expect(useMapStore.getState().dialogVisible).toBe(false);
     // Selected for analysis, so the chat nudges as for a boundary click.
-    expect(useMapStore.getState().analysisSelection?.srcId).toBe("a1");
+    expect(useSelectionStore.getState().selection?.srcId).toBe("a1");
   });
 
   it("lists several uploaded areas without drawing them", async () => {

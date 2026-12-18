@@ -1,7 +1,6 @@
 import useMapStore from "@/app/store/mapStore";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
-import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
-import { useSelectionStore } from "@/src/features/analysis";
+import { useSelectionStore, type AreaSelection } from "@/src/features/analysis";
 
 /**
  * Leaves `keepId` as the only reference area on the map. A reference area is
@@ -23,19 +22,17 @@ export function removeOtherReferenceAreas(keepId: string): void {
 }
 
 /**
- * Publishes a reference area as the analysis selection both nudges consume:
- * `AnalysisCtaTrigger` via `mapStore.analysisSelection`, and the direct
- * "View Analysis" nudge via the selection store. An area without a backend id
- * can't be analysed, so it (or null) clears the selection instead.
+ * Publishes a reference area as the analysis selection the area nudges
+ * consume (the "Create Dashboard" and "View Analysis" nudges both read the
+ * selection store). An area without a backend id can't be analysed, so it (or
+ * null) clears the selection instead.
  */
 export function publishAnalysisSelection(
-  selection: AnalysisSelection | null
+  selection: AreaSelection | null
 ): void {
   if (!selection?.srcId) {
-    useMapStore.getState().clearAnalysis();
     useSelectionStore.getState().clear();
     return;
   }
-  useMapStore.getState().setAnalysis(selection);
   useSelectionStore.getState().select(selection);
 }

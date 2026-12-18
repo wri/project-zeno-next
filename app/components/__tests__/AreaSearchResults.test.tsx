@@ -235,7 +235,7 @@ describe("AreaSearchResults", () => {
         "Santa Cruz",
       ])
     );
-    expect(useMapStore.getState().analysisSelection).toEqual({
+    expect(useSelectionStore.getState().selection).toEqual({
       name: "Santa Cruz",
       source: "gadm",
       srcId: "ARG.21_1",
@@ -282,7 +282,6 @@ describe("AreaSearchResults", () => {
       fireEvent.click(argentina());
     });
 
-    expect(useMapStore.getState().analysisSelection).toBeNull();
     expect(useSelectionStore.getState().selection).toBeNull();
   });
 
