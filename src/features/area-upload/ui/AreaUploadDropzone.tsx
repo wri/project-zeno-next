@@ -1,29 +1,40 @@
-import { useRef, useState } from "react";
-import { Box, Button, Text, VisuallyHidden } from "@chakra-ui/react";
-
+import { Fragment, useRef, useState } from "react";
 import {
-  MAX_FILE_SIZE_MB,
-  UPLOAD_FILE_TYPES,
-} from "@/src/entities/custom-area";
+  Box,
+  Button,
+  HStack,
+  Link,
+  Spinner,
+  Text,
+  VStack,
+  VisuallyHidden,
+} from "@chakra-ui/react";
+
+import type { UploadRequirements } from "@/src/entities/custom-area";
 import { Trans, useMessageText, useTranslation } from "@/src/shared/lib/i18n";
 
 import type { AreaUpload } from "./useAreaUpload";
 
+/** Where users write when the upload can't be prepared. */
+const SUPPORT_EMAIL = "gnw@wri.org";
+
 /**
- * File picker for custom-area uploads: a drag-and-drop zone showing the
- * accepted types and the size limit, or the selected file, plus any error with
- * the backend's per-row details.
+ * File picker for custom-area uploads: a drag-and-drop zone with the rules
+ * the backend publishes under it, or the selected file, plus any error with
+ * the backend's per-row details. Until the rules load, the drop zone stays in
+ * place but greyed out, with a loading line (or, if they fail, an error with
+ * a retry) where the rules go: no rules are hard-coded.
  */
 export function AreaUploadDropzone({
   upload,
 }: {
   upload: Pick<
     AreaUpload,
-    "file" | "error" | "isUploading" | "selectFile" | "clear"
+    "requirements" | "file" | "error" | "isUploading" | "selectFile" | "clear"
   >;
 }) {
   const text = useMessageText();
-  const { file, error, isUploading, selectFile, clear } = upload;
+  const { requirements, file, error, isUploading, selectFile, clear } = upload;
 
   return (
     <>
@@ -34,7 +45,19 @@ export function AreaUploadDropzone({
           disabled={isUploading}
         />
       ) : (
-        <DropFileZone onFile={selectFile} />
+        <>
+          <DropFileZone
+            onFile={selectFile}
+            extensions={requirements.data?.extensions}
+          />
+          {requirements.data ? (
+            <UploadRules requirements={requirements.data} />
+          ) : requirements.isError ? (
+            <RequirementsFailed onRetry={() => void requirements.refetch()} />
+          ) : (
+            <RequirementsLoading />
+          )}
+        </>
       )}
       {error && (
         <Box
@@ -58,14 +81,22 @@ export function AreaUploadDropzone({
   );
 }
 
-function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
+/** The drop zone; greyed out and inert until the accepted `extensions` load. */
+function DropFileZone({
+  onFile,
+  extensions,
+}: {
+  onFile: (file: File) => void;
+  extensions: string[] | undefined;
+}) {
   const { t } = useTranslation();
+  const disabled = extensions === undefined;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragOver(true);
+    if (!disabled) setIsDragOver(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -78,7 +109,7 @@ function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
     setIsDragOver(false);
 
     const files = e.dataTransfer.files;
-    if (files.length > 0) {
+    if (!disabled && files.length > 0) {
       onFile(files[0]);
     }
   };
@@ -97,7 +128,10 @@ function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
       gap="8px"
       padding="4"
       transition="all 0.2s ease"
-      cursor="pointer"
+      cursor={disabled ? "not-allowed" : "pointer"}
+      opacity={disabled ? 0.5 : 1}
+      filter={disabled ? "grayscale(1)" : undefined}
+      aria-disabled={disabled}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -106,33 +140,99 @@ function DropFileZone({ onFile }: { onFile: (file: File) => void }) {
       <Text lineHeight="20px">
         <Trans i18nKey="areaUpload.drop" components={{ strong: <strong /> }} />
       </Text>
-      <Text fontSize="xs" lineHeight="16px" textAlign="center">
-        {t("areaUpload.limits", { mb: MAX_FILE_SIZE_MB })}
+      <Button
+        variant="solid"
+        size="2xs"
+        colorPalette="primary"
+        disabled={disabled}
+      >
+        {t("areaUpload.selectFile")}
+      </Button>
+      {!disabled && (
+        <VisuallyHidden>
+          <input
+            ref={fileInputRef}
+            type="file"
+            aria-label={t("areaUpload.fileInput")}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onFile(file);
+              // Re-picking the same file after an error must fire onChange.
+              e.target.value = "";
+            }}
+            accept={extensions.join(",")}
+          />
+        </VisuallyHidden>
+      )}
+    </Box>
+  );
+}
+
+/** The published rules, centered under the drop zone. */
+function UploadRules({ requirements }: { requirements: UploadRequirements }) {
+  const { t } = useTranslation();
+  const { extensions, maxFileMb, maxAreas, maxAreaKm2 } = requirements;
+  const rules = [
+    t("areaUpload.rules.formats", { types: extensions.join(", ") }),
+    t("areaUpload.rules.fileSize", { mb: maxFileMb }),
+    t("areaUpload.rules.areaCount", { count: maxAreas }),
+    t("areaUpload.rules.areaSize", { ha: maxAreaKm2 * 100, km2: maxAreaKm2 }),
+  ];
+  return (
+    <VStack gap="1" fontSize="xs" lineHeight="16px" color="fg.muted">
+      <Text textAlign="center">
+        {rules.map((rule, i) => (
+          <Fragment key={rule}>
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            <Box as="span" display="inline-block">
+              {rule}
+            </Box>
+          </Fragment>
+        ))}
       </Text>
-      <Text fontSize="xs" lineHeight="16px" color="fg.muted" textAlign="center">
+      <Text textAlign="center">
         <Trans
           i18nKey="areaUpload.formatHelp"
           components={{ code: <code /> }}
         />
       </Text>
-      <Button variant="solid" size="2xs" colorPalette="primary">
-        {t("areaUpload.selectFile")}
-      </Button>
-      <VisuallyHidden>
-        <input
-          ref={fileInputRef}
-          type="file"
-          aria-label={t("areaUpload.fileInput")}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onFile(file);
-            // Re-picking the same file after an error must fire onChange.
-            e.target.value = "";
+    </VStack>
+  );
+}
+
+function RequirementsLoading() {
+  const { t } = useTranslation();
+  return (
+    <HStack gap="2" justify="center" fontSize="xs" color="fg.muted">
+      <Spinner size="xs" /> {t("areaUpload.requirements.loading")}
+    </HStack>
+  );
+}
+
+function RequirementsFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <VStack role="alert" gap="2" fontSize="xs" textAlign="center">
+      <Text>
+        <strong>{t("areaUpload.requirements.failed")}</strong>{" "}
+        <Trans
+          i18nKey="areaUpload.requirements.failedHelp"
+          values={{ email: SUPPORT_EMAIL }}
+          components={{
+            a: (
+              <Link
+                href={`mailto:${SUPPORT_EMAIL}`}
+                color="fg.link"
+                textDecoration="underline"
+              />
+            ),
           }}
-          accept={UPLOAD_FILE_TYPES.join(",")}
         />
-      </VisuallyHidden>
-    </Box>
+      </Text>
+      <Button variant="outline" size="2xs" onClick={onRetry}>
+        {t("areaUpload.requirements.retry")}
+      </Button>
+    </VStack>
   );
 }
 

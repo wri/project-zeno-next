@@ -19,18 +19,26 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 import { apiFetch } from "@/src/shared/api/api-client";
 import { i18n } from "@/src/shared/lib/i18n";
 import { AreaUploadDialog } from "../AreaUploadDialog";
+import {
+  REQUIREMENTS_PATH,
+  REQUIREMENTS_WIRE,
+  queryClientWithRequirements,
+} from "@/src/entities/custom-area/__tests__/fixtures";
 import { fileOfSize, jsonResponse } from "./fixtures";
 
 const mockedFetch = vi.mocked(apiFetch);
 
-function renderDialog() {
+function renderDialog(
+  client: QueryClient = queryClientWithRequirements(),
+  open = true
+) {
   const onOpenChange = vi.fn();
   const onUploaded = vi.fn();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <ChakraProvider value={defaultSystem}>
         <AreaUploadDialog
-          open
+          open={open}
           onOpenChange={onOpenChange}
           onUploaded={onUploaded}
         />
@@ -40,8 +48,19 @@ function renderDialog() {
   return { onOpenChange, onUploaded };
 }
 
+/**
+ * A client that has to fetch the upload rules. The rules query sets its own
+ * `retry: 1`, which wins over `retry: false`; `retryDelay: 0` keeps that one
+ * retry from sleeping.
+ */
+function emptyQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
+}
+
 async function pickFile(file: File, inputLabel = "Area file") {
-  fireEvent.change(screen.getByLabelText(inputLabel), {
+  fireEvent.change(await screen.findByLabelText(inputLabel), {
     target: { files: [file] },
   });
   await screen.findByText(new RegExp(file.name));
@@ -52,13 +71,80 @@ describe("AreaUploadDialog", () => {
     mockedFetch.mockReset();
   });
 
-  it("shows the accepted types and the size limit", () => {
-    renderDialog();
+  it("builds the file check and the rules from the published requirements", async () => {
+    mockedFetch.mockImplementation(async (path) =>
+      path === REQUIREMENTS_PATH
+        ? jsonResponse(200, {
+            ...REQUIREMENTS_WIRE,
+            formats: [{ label: "CSV", extensions: [".csv"], note: "" }],
+            max_file_bytes: 5 * 1024 * 1024,
+            max_areas: 50,
+            max_area_km2: 2500,
+          })
+        : jsonResponse(500, {})
+    );
+    renderDialog(emptyQueryClient());
+
+    expect(screen.getByText("Getting the upload ready…")).toBeTruthy();
+    const input = (await screen.findByLabelText(
+      "Area file"
+    )) as HTMLInputElement;
+    expect(input.accept).toBe(".csv");
+    expect(screen.getByText("Formats: .csv")).toBeTruthy();
+    expect(screen.getByText("Up to 5 MB per file")).toBeTruthy();
     expect(
-      screen.getByText(
-        ".geojson / .json, .csv or zipped shapefile (.zip) up to 10 MB, with one area per feature or row"
-      )
+      screen.getByText("Up to 50 areas per file, one per feature or row")
     ).toBeTruthy();
+    expect(
+      screen.getByText("Each area up to 250,000 ha (2,500 km²)")
+    ).toBeTruthy();
+
+    fireEvent.change(input, {
+      target: { files: [fileOfSize("a.geojson", 1)] },
+    });
+    await screen.findByText("Only .csv files are supported");
+  });
+
+  it("keeps the drop zone disabled and offers a retry when the rules fail to load", async () => {
+    // The rules request is retried once before the error shows.
+    mockedFetch
+      .mockResolvedValueOnce(jsonResponse(503, {}))
+      .mockResolvedValueOnce(jsonResponse(503, {}));
+    renderDialog(emptyQueryClient());
+
+    await screen.findByText("We couldn’t get the upload ready.");
+    expect(mockedFetch).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("link", { name: "gnw@wri.org" })).toHaveProperty(
+      "href",
+      "mailto:gnw@wri.org"
+    );
+    // The drop zone stays in place, but takes no file.
+    expect(screen.queryByLabelText("Area file")).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Select File" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+
+    let respond!: (response: Response) => void;
+    mockedFetch.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        respond = resolve;
+      })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Getting the upload ready…");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+
+    respond(jsonResponse(200, REQUIREMENTS_WIRE));
+    await screen.findByLabelText("Area file");
+    expect(screen.getByText("Up to 10 MB per file")).toBeTruthy();
+  });
+
+  // The map and the new-dashboard page mount the dialog closed.
+  it("doesn't fetch the rules while closed", async () => {
+    renderDialog(emptyQueryClient(), false);
+    await act(() => Promise.resolve());
+    expect(mockedFetch).not.toHaveBeenCalled();
   });
 
   it("stays open while an upload is in flight, then closes normally", async () => {
@@ -116,13 +202,12 @@ describe("AreaUploadDialog", () => {
       await act(() => i18n.changeLanguage("en"));
     });
 
-    it("words the dialog, the limits and the terms in the chosen language", () => {
+    it("words the dialog, the rules and the terms in the chosen language", () => {
       renderDialog();
       expect(screen.getByText("Subir área")).toBeTruthy();
+      expect(screen.getByText("Hasta 10 MB por archivo")).toBeTruthy();
       expect(
-        screen.getByText(
-          /\.csv o shapefile comprimido \(\.zip\) de hasta 10 MB/
-        )
+        screen.getByText("Cada área hasta 1.000.000 ha (10.000 km²)")
       ).toBeTruthy();
       expect(
         screen.getByRole("link", { name: "términos de uso" })
@@ -151,7 +236,7 @@ describe("AreaUploadDialog", () => {
         target: { files: [fileOfSize("area.kml", 10)] },
       });
       await screen.findByText(
-        "Solo se admiten archivos .geojson, .json, .csv, .zip"
+        "Solo se admiten archivos .csv, .zip, .geojson, .json"
       );
     });
   });

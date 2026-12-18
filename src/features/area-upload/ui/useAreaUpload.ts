@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 
 import { USER_AOIS_QUERY_KEY } from "@/src/entities/user-aoi";
 import {
   AreaUploadError,
   uploadCustomAreasFile,
+  useUploadRequirements,
   validateAreaFile,
+  type UploadRequirements,
 } from "@/src/entities/custom-area";
 
 import type { Message } from "@/src/shared/lib/i18n";
@@ -23,10 +25,15 @@ export interface AreaUploadErrorState {
 }
 
 export interface AreaUpload {
+  /** The upload rules the backend publishes, which every check uses. */
+  requirements: UseQueryResult<UploadRequirements>;
   file: File | null;
   error: AreaUploadErrorState | null;
   isUploading: boolean;
-  /** Checks and selects a file; an invalid file leaves nothing selected. */
+  /**
+   * Checks and selects a file; an invalid file leaves nothing selected. A
+   * no-op until the upload rules have loaded (the drop zone is disabled).
+   */
   selectFile: (file: File) => void;
   /** Drops the selected file and any error. No-op while uploading. */
   clear: () => void;
@@ -41,9 +48,12 @@ export interface AreaUpload {
 /**
  * State and actions for uploading custom areas from a file, shared by every
  * upload entry point. Map-free: callers decide what to do with the result.
+ * The upload rules are fetched only while `enabled` (the dialog is open).
  */
-export function useAreaUpload(): AreaUpload {
+export function useAreaUpload({ enabled = true } = {}): AreaUpload {
   const queryClient = useQueryClient();
+  const requirementsQuery = useUploadRequirements(enabled);
+  const requirements = requirementsQuery.data;
 
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<AreaUploadErrorState | null>(null);
@@ -51,12 +61,15 @@ export function useAreaUpload(): AreaUpload {
   // A ref, not state: the guard must hold between a click and the re-render.
   const uploadingRef = useRef(false);
 
-  const selectFile = useCallback((next: File) => {
-    if (uploadingRef.current) return;
-    const problem = validateAreaFile(next);
-    setFile(problem ? null : next);
-    setError(problem ? { message: problem, details: [] } : null);
-  }, []);
+  const selectFile = useCallback(
+    (next: File) => {
+      if (uploadingRef.current || !requirements) return;
+      const problem = validateAreaFile(next, requirements);
+      setFile(problem ? null : next);
+      setError(problem ? { message: problem, details: [] } : null);
+    },
+    [requirements]
+  );
 
   const clear = useCallback(() => {
     if (uploadingRef.current) return;
@@ -87,7 +100,15 @@ export function useAreaUpload(): AreaUpload {
     }
   }, [file, queryClient]);
 
-  return { file, error, isUploading, selectFile, clear, upload };
+  return {
+    requirements: requirementsQuery,
+    file,
+    error,
+    isUploading,
+    selectFile,
+    clear,
+    upload,
+  };
 }
 
 /** The dropzone's error for a failed upload. */
