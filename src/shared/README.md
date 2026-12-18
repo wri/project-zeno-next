@@ -47,6 +47,9 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   `downloadCsv` and the alerts widget's alert locations download. Import from `@/src/shared/lib/download`.
 - `lib/wait/` — `wait(ms, signal?)`, an abortable timer that rejects with an `AbortError`, used by the
   analysis `SystemClock` and the alert locations export's polling. Import from `@/src/shared/lib/wait`.
+- `lib/browser-family/` — `browserFamily(userAgent)`: Chrome, Edge, Safari or other, for help text that
+  names browser settings (the voice input's microphone access steps). Import from
+  `@/src/shared/lib/browser-family/browser-family`.
 - `lib/router/` — the only routing API (`Link`, `useRouter`, `useSearchParams`, `usePathname`, `useParams`),
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
   imports are lint errors outside it and `src/app/{main,routes,entry-server}.tsx` (`eslint.config.mjs`).
