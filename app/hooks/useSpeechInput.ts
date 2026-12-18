@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { canDictate } from "../utils/dictationSupport";
 import {
   loadDictationLang,
   saveDictationLang,
@@ -113,7 +114,8 @@ function deviceStorage(): Storage | null {
 // server snapshot is false, matching the first client render (avoids hydration
 // mismatch) before the real value resolves.
 const noopSubscribe = () => () => {};
-const getSupported = () => Boolean(getCtor());
+const getSupported = () =>
+  canDictate(Boolean(getCtor()), navigator.userAgent, "brave" in navigator);
 const getSupportedServer = () => false;
 
 /**
