@@ -1,86 +1,77 @@
 import { matchLocale, type Locale } from "@/src/shared/lib/i18n";
 
-// The default speech-recognition tag per UI locale. Region qualification
-// meaningfully improves recognition accuracy; pt-BR in particular fits GNW's
-// Amazonia focus. All values are locales Chrome's SpeechRecognition accepts.
-const REGION_QUALIFIED: Record<Locale, string> = {
-  en: "en-US",
-  fr: "fr-FR",
-  es: "es-ES",
-  pt: "pt-BR",
-  id: "id-ID",
-  zh: "zh-CN",
-};
-
 export interface VoiceLanguageVariant {
   /** BCP-47 tag passed to SpeechRecognition. */
   code: string;
-  /** Full display label, e.g. "English (US)". */
-  name: string;
-  /** Short chip label, e.g. "US". */
+  /** Short chip label in the language's own words, e.g. "US", "Brasil". */
   tag: string;
 }
 
-export interface VoiceLanguageFamily {
-  /** English display name, e.g. "English". */
+interface VoiceLanguageFamilyBase {
+  /** English display name, e.g. "Spanish". */
   base: string;
   /** Endonym, e.g. "Español". */
   native: string;
-  /** Surfaced in the picker's "Common" shortlist. */
-  common?: boolean;
-  /** Regional variants; mutually exclusive with `code`. */
-  variants?: VoiceLanguageVariant[];
-  /** BCP-47 tag for a single-variant language; mutually exclusive with `variants`. */
-  code?: string;
+  /** The app language it matches: one of the menu's "Priority languages". */
+  locale?: Locale;
 }
 
+/** A language in the dictation picker: one code, or regional variants. */
+export type VoiceLanguageFamily = VoiceLanguageFamilyBase &
+  (
+    | { variants: VoiceLanguageVariant[]; code?: never }
+    | { code: string; variants?: never }
+  );
+
 // The full catalogue offered in the dictation picker. Every code is a locale
-// the browser's Web Speech API accepts. `common` languages form the shortlist
-// shown before the user searches or expands the full list.
+// the browser's Web Speech API accepts, and region-qualified because that
+// meaningfully improves recognition accuracy (pt-BR in particular fits GNW's
+// Amazonia focus). The first code of a family is the one a click on its row
+// picks, and the default `speechLangForLocale` gives its app language.
 export const VOICE_LANGUAGE_FAMILIES: VoiceLanguageFamily[] = [
   {
     base: "English",
     native: "English",
-    common: true,
+    locale: "en",
     variants: [
-      { code: "en-US", name: "English (US)", tag: "US" },
-      { code: "en-GB", name: "English (UK)", tag: "UK" },
+      { code: "en-US", tag: "US" },
+      { code: "en-GB", tag: "UK" },
     ],
   },
   {
     base: "Spanish",
     native: "Español",
-    common: true,
+    locale: "es",
     variants: [
-      { code: "es-ES", name: "Spanish (Spain)", tag: "Spain" },
-      { code: "es-419", name: "Spanish (Latin America)", tag: "LatAm" },
+      { code: "es-ES", tag: "España" },
+      { code: "es-419", tag: "Latinoamérica" },
     ],
   },
   {
     base: "Portuguese",
     native: "Português",
-    common: true,
+    locale: "pt",
     variants: [
-      { code: "pt-BR", name: "Portuguese (BR)", tag: "Brasil" },
-      { code: "pt-PT", name: "Portuguese (PT)", tag: "Portugal" },
+      { code: "pt-BR", tag: "Brasil" },
+      { code: "pt-PT", tag: "Portugal" },
     ],
   },
   {
     base: "Chinese",
     native: "中文",
-    common: true,
+    locale: "zh",
     variants: [
-      { code: "zh-CN", name: "Chinese (Simplified)", tag: "Simpl." },
-      { code: "zh-TW", name: "Chinese (Traditional)", tag: "Trad." },
+      { code: "zh-CN", tag: "简体" },
+      { code: "zh-TW", tag: "繁體" },
     ],
   },
-  { base: "French", native: "Français", common: true, code: "fr-FR" },
-  { base: "Arabic", native: "العربية", common: true, code: "ar-SA" },
-  { base: "Hindi", native: "हिन्दी", common: true, code: "hi-IN" },
+  { base: "French", native: "Français", locale: "fr", code: "fr-FR" },
+  { base: "Arabic", native: "العربية", code: "ar-SA" },
+  { base: "Hindi", native: "हिन्दी", code: "hi-IN" },
   {
     base: "Indonesian",
     native: "Bahasa Indonesia",
-    common: true,
+    locale: "id",
     code: "id-ID",
   },
   { base: "Bengali", native: "বাংলা", code: "bn-IN" },
@@ -112,26 +103,49 @@ export const VOICE_LANGUAGE_FAMILIES: VoiceLanguageFamily[] = [
   { base: "Vietnamese", native: "Tiếng Việt", code: "vi-VN" },
 ];
 
-export interface VoiceLanguage {
-  /** BCP-47 tag passed to SpeechRecognition. */
-  code: string;
-  label: string;
+/** Every BCP-47 tag a family offers, its default (first variant) first. */
+export function familyCodes(family: VoiceLanguageFamily): string[] {
+  return family.variants ? family.variants.map((v) => v.code) : [family.code];
 }
 
-// Flat {code,label} list derived from the family catalogue, for label lookups.
-export const VOICE_LANGUAGES: VoiceLanguage[] = VOICE_LANGUAGE_FAMILIES.flatMap(
-  (f) =>
-    f.variants
-      ? f.variants.map((v) => ({ code: v.code, label: v.name }))
-      : [{ code: f.code as string, label: f.base }]
-);
+/** Every tag the picker offers; its length is the "All languages (39)" count. */
+export const VOICE_LANGUAGE_CODES: string[] =
+  VOICE_LANGUAGE_FAMILIES.flatMap(familyCodes);
+
+const languageSubtag = (tag: string) => tag.split("-")[0].toLowerCase();
 
 /**
- * Human-readable label for a BCP-47 tag, for the dictation language trigger.
- * Falls back to the raw tag when it isn't one of the offered options.
+ * The family a BCP-47 tag belongs to: the one that offers it, else the one
+ * with its language subtag (a browser region the catalogue lacks, e.g.
+ * "fr-CA" from `speechLangForLocale`), else undefined.
+ */
+export function familyForLang(code: string): VoiceLanguageFamily | undefined {
+  return (
+    VOICE_LANGUAGE_FAMILIES.find((f) => familyCodes(f).includes(code)) ??
+    VOICE_LANGUAGE_FAMILIES.find((f) =>
+      familyCodes(f).some((c) => languageSubtag(c) === languageSubtag(code))
+    )
+  );
+}
+
+/**
+ * The language's own name for a BCP-47 tag, with its region when it has
+ * one ("English (US)", "Português (Brasil)", "Français"), for the dictation
+ * chip and copy. Falls back to the raw tag outside the catalogue.
  */
 export function labelForLang(code: string): string {
-  return VOICE_LANGUAGES.find((l) => l.code === code)?.label ?? code;
+  const family = familyForLang(code);
+  if (!family) return code;
+  const variant = family.variants?.find((v) => v.code === code);
+  if (variant) return `${family.native} (${variant.tag})`;
+  if (familyCodes(family).includes(code)) return family.native;
+  const region = code.split("-").slice(1).join("-");
+  return region ? `${family.native} (${region.toUpperCase()})` : family.native;
+}
+
+/** The language's own name without a region ("Español"), else the raw tag. */
+export function nativeNameForLang(code: string): string {
+  return familyForLang(code)?.native ?? code;
 }
 
 /**
@@ -144,9 +158,13 @@ export function speechLangForLocale(
   locale: Locale,
   browserLanguages: readonly string[]
 ): string {
-  if (locale === "zh") return REGION_QUALIFIED.zh;
-  const regional = browserLanguages.find(
-    (tag) => tag.includes("-") && matchLocale(tag) === locale
-  );
-  return regional ?? REGION_QUALIFIED[locale];
+  if (locale !== "zh") {
+    const regional = browserLanguages.find(
+      (tag) => tag.includes("-") && matchLocale(tag) === locale
+    );
+    if (regional) return regional;
+  }
+  const family = VOICE_LANGUAGE_FAMILIES.find((f) => f.locale === locale);
+  if (!family) throw new Error(`No dictation language for locale ${locale}`);
+  return familyCodes(family)[0];
 }
