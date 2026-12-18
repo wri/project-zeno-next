@@ -51,7 +51,12 @@ function renderPanel() {
 
 describe("Data Catalog panel — LGMS supporting layers", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     setFlags("net-flux");
   });
@@ -113,7 +118,12 @@ describe("Data Catalog panel — LGMS supporting layers", () => {
 
 describe("Data Catalog panel — view-only datasets", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     // Intact Forest Landscapes is the standalone view-only card; it is still
     // behind `?ff=ifl` on this branch.
@@ -133,7 +143,12 @@ describe("Data Catalog panel — view-only datasets", () => {
 
 describe("Data Catalog panel — compact rows", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     setFlags();
   });

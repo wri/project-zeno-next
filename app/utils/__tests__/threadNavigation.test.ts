@@ -159,3 +159,17 @@ describe("mapTabHref", () => {
     expect(mapTabHref(null)).toBe("/app");
   });
 });
+
+describe("firstMessageRedirectPath with map parameters", () => {
+  it("carries the map parameters and the flags, and drops the rest", () => {
+    expect(
+      firstMessageRedirectPath(
+        "/app",
+        "t1",
+        "?prompt=hi&ff=dashboards&layers=tcl;canopy=30&areas=gadm:BRA+gadm:ARG&view=1,2,3&v=1"
+      )
+    ).toBe(
+      "/app/threads/t1?ff=dashboards&layers=tcl;canopy=30&areas=gadm:BRA+gadm:ARG&view=1,2,3&v=1"
+    );
+  });
+});

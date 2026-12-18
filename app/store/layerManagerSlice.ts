@@ -1,3 +1,4 @@
+import type { LayerRef } from "@/app/utils/mapUrlState";
 import { StateCreator } from "zustand";
 import { FeatureCollection, Feature } from "geojson";
 import type { AOISelection } from "@/src/entities/aoi";
@@ -78,6 +79,9 @@ export interface Layer {
   endDate?: string;
   // Set on a context-layer sub-layer to mark it as a child of `parentLayerId`
   parentLayerId?: string;
+  // Set on a dataset's primary layer: the public layer key and parameters it
+  // was built from. The URL holds the layer by this reference.
+  layerRef?: LayerRef;
   // Data-driven fill/line paint spec for type:"vector" context layers
   vectorStyle?: VectorStyleSpec;
   // Raster source tuning, derived from a mosaic's TileJSON. Without the zoom

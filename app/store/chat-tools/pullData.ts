@@ -15,7 +15,13 @@ export function pullDataTool(streamMessage: StreamMessage) {
   if (!dataset) return;
 
   const { updateLayer } = useMapStore.getState();
-  datasetMapLayers(dataset).forEach(({ id, tileUrl, startDate, endDate }) =>
-    updateLayer(id, { tileUrl, startDate, endDate })
+  datasetMapLayers(dataset).forEach(
+    ({ id, tileUrl, startDate, endDate, layerRef }) =>
+      updateLayer(id, {
+        tileUrl,
+        startDate,
+        endDate,
+        ...(layerRef ? { layerRef } : {}),
+      })
   );
 }
