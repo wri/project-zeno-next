@@ -1,8 +1,9 @@
 import { useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import useMapStore from "@/app/store/mapStore";
 import useChatStore from "@/app/store/chatStore";
-import { useSelectionStore } from "@/src/features/analysis";
+import { analysableDataset, useSelectionStore } from "@/src/features/analysis";
 
 import { showCreateDashboardNudge } from "./show-create-dashboard-nudge";
 
@@ -17,7 +18,9 @@ import { showCreateDashboardNudge } from "./show-create-dashboard-nudge";
  */
 export function CreateDashboardTrigger() {
   const selection = useSelectionStore((state) => state.selection);
-  const layers = useMapStore((state) => state.layers);
+  const dataset = useMapStore(
+    useShallow((state) => analysableDataset(state.layers))
+  );
   // The seeded insight uses the pinned window, so a date change makes the
   // standing offer stale — re-run to re-key it.
   const dateRange = useChatStore((state) => state.dateRange);
@@ -25,7 +28,7 @@ export function CreateDashboardTrigger() {
   useEffect(() => {
     if (!selection) return;
     showCreateDashboardNudge(selection);
-  }, [selection, layers, dateRange]);
+  }, [selection, dataset, dateRange]);
 
   return null;
 }

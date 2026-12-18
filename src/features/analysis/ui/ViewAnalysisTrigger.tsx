@@ -1,9 +1,11 @@
 import { useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 
 import useSelectionStore from "../model/selection-store";
+import { analysableDataset } from "../lib/analysable-dataset";
 import { showViewAnalysisNudge } from "./show-view-analysis-nudge";
 
 /**
@@ -15,15 +17,15 @@ import { showViewAnalysisNudge } from "./show-view-analysis-nudge";
  */
 export function ViewAnalysisTrigger() {
   const selection = useSelectionStore((state) => state.selection);
-  const datasetLayer = useMapStore((state) =>
-    state.layers.find((l) => typeof l.datasetId === "number")
+  const dataset = useMapStore(
+    useShallow((state) => analysableDataset(state.layers))
   );
   const dateRange = useChatStore((state) => state.dateRange);
 
   useEffect(() => {
     if (!selection) return;
     showViewAnalysisNudge(selection);
-  }, [selection, datasetLayer, dateRange]);
+  }, [selection, dataset, dateRange]);
 
   return null;
 }

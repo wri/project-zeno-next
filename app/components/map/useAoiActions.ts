@@ -1,11 +1,12 @@
 import { useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useRouter } from "@/src/shared/lib/router";
 
 import { toaster } from "@/src/shared/ui/toaster";
-import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import {
+  analysableDataset,
   isAnalysableForSource,
   useAnalysis,
   useSelectionStore,
@@ -66,32 +67,16 @@ export function useAoiActions(
   target: AoiActionsTarget | null
 ): AoiActions | null {
   const router = useRouter();
-  // Skip view-only layers so one doesn't hide an analysable dataset below it
-  // (the nudges pick the same way).
-  const datasetLayer = useMapStore((state) =>
-    state.layers.find(
-      (l) =>
-        typeof l.datasetId === "number" &&
-        !l.parentLayerId &&
-        !isViewOnlyDataset(l.datasetId)
-    )
+  const activeDataset = useMapStore(
+    useShallow((state) => analysableDataset(state.layers))
   );
   const dateRange = useChatStore((state) => state.dateRange);
   const { run: runDirectAnalysis, status: analysisStatus } = useAnalysis();
   const { saveUserAoiAsync, isSaving } = useSaveUserAoi();
   const { data: userAois = [] } = useUserAois();
 
-  const datasetId = datasetLayer?.datasetId;
-  // Prefer the canonical catalogue name — it matches what sendMessage puts in
-  // ui_context.dataset_selected — and fall back to the layer's display name.
-  const datasetName =
-    datasetId !== undefined
-      ? (DATASET_BY_ID[datasetId]?.dataset_name ?? datasetLayer?.name)
-      : undefined;
-  const activeDataset =
-    datasetId !== undefined && datasetName
-      ? { id: datasetId, name: datasetName }
-      : null;
+  const datasetId = activeDataset?.id;
+  const datasetName = activeDataset?.name;
 
   const { startDate, endDate } = resolveAnalysisWindow(datasetId, dateRange);
 

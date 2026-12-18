@@ -1,9 +1,9 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
 
 import type { AreaSelection } from "../model/area-selection";
 
+import { analysableDataset } from "../lib/analysable-dataset";
 import { isAnalysableForSource } from "../lib/curated-catalogue";
 import { resolveAnalysisWindow } from "../lib/default-analysis-window";
 
@@ -17,29 +17,13 @@ import { resolveAnalysisWindow } from "../lib/default-analysis-window";
 export function showViewAnalysisNudge(selection: AreaSelection): boolean {
   if (!selection.name) return false;
 
-  // Skip context sub-layers (parentLayerId set) so the sub-layer's own `name`
-  // can never stand in for the dataset name, and skip view-only datasets —
-  // they have no analytics endpoint, so nudging towards an analysis that can
-  // never run leads nowhere.
-  const datasetLayer = useMapStore
-    .getState()
-    .layers.find(
-      (l) =>
-        typeof l.datasetId === "number" &&
-        !l.parentLayerId &&
-        !isViewOnlyDataset(l.datasetId)
-    );
-  if (!datasetLayer) return false;
+  const dataset = analysableDataset(useMapStore.getState().layers);
+  if (!dataset) return false;
 
-  const datasetId = datasetLayer.datasetId!;
+  const { id: datasetId, name: datasetName } = dataset;
   // Don't offer an analysis the backend can't compute for this kind of area
   // (e.g. tree cover gain for a protected area); the catalogue owns the rule.
   if (!isAnalysableForSource(datasetId, selection.source)) return false;
-  // Prefer the canonical catalogue name — it matches what sendMessage puts in
-  // ui_context.dataset_selected — and fall back to the layer's display name.
-  const datasetName =
-    DATASET_BY_ID[datasetId]?.dataset_name ?? datasetLayer.name;
-  if (!datasetName) return false;
 
   const { startDate, endDate } = resolveAnalysisWindow(
     datasetId,

@@ -124,18 +124,6 @@ describe("useAoiActions", () => {
     expect(result.current?.dashboardLabel).toBe("Create Dashboard");
   });
 
-  it("offers no analysis when no dataset is active", () => {
-    useMapStore.setState({ layers: [] });
-    expect(render().result.current?.canViewAnalysis).toBe(false);
-  });
-
-  it("ignores a context sub-layer as the active dataset", () => {
-    useMapStore.setState({
-      layers: [{ ...datasetLayer, parentLayerId: "dataset-9" }],
-    });
-    expect(render().result.current?.canViewAnalysis).toBe(false);
-  });
-
   it("cannot save an area the user already owns", () => {
     expect(render({ source: "custom" }).result.current?.canSaveArea).toBe(
       false
@@ -289,29 +277,6 @@ describe("useAoiActions", () => {
     expect(runDirectAnalysis).not.toHaveBeenCalled();
 
     expect(render().result.current!.canViewAnalysis).toBe(true);
-  });
-
-  it("withholds View Analysis for a view-only dataset", () => {
-    // Taken from the catalogue rather than hard-coded: an id can stop being
-    // view-only (dataset 13 did when it became an LGMS supporting layer).
-    const viewOnly = DATASET_CARDS.find((c) => c.viewOnly);
-    expect(viewOnly).toBeDefined();
-    const datasetId = viewOnly!.dataset_id;
-    useMapStore.setState({
-      layers: [
-        {
-          id: `dataset-${datasetId}`,
-          name: "View-only layer",
-          type: "raster",
-          visible: true,
-          datasetId,
-        },
-      ],
-    });
-    const { result } = render();
-    expect(result.current!.canViewAnalysis).toBe(false);
-    act(() => result.current!.viewAnalysis());
-    expect(runDirectAnalysis).not.toHaveBeenCalled();
   });
 
   it("skips a view-only layer to offer View Analysis for the next dataset", () => {

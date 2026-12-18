@@ -43,19 +43,6 @@ describe("showCreateDashboardNudge", () => {
     useMapStore.setState({ layers: [] });
   });
 
-  it("does not nudge when the only active dataset is view-only", () => {
-    seedLayers([
-      datasetLayer({
-        id: `dataset-${IFL_ID}`,
-        name: "Intact Forest Landscapes",
-        datasetId: IFL_ID,
-      }),
-    ]);
-
-    expect(showCreateDashboardNudge(selection)).toBe(false);
-    expect(createDashboardNudges()).toHaveLength(0);
-  });
-
   it("injects a nudge carrying the AOI identity and analysis inputs", () => {
     seedLayers([datasetLayer()]);
 
@@ -166,16 +153,20 @@ describe("showCreateDashboardNudge", () => {
     expect(suggestion?.endDate).toBe("2021-04-02");
   });
 
-  it("does nothing without an active dataset", () => {
-    expect(showCreateDashboardNudge(selection)).toBe(false);
-    expect(createDashboardNudges()).toHaveLength(0);
-  });
+  it("skips a view-only layer and nudges for the next dataset", () => {
+    seedLayers([
+      datasetLayer({
+        id: `dataset-${IFL_ID}`,
+        name: "Intact Forest Landscapes",
+        datasetId: IFL_ID,
+      }),
+      datasetLayer(),
+    ]);
 
-  it("ignores a context sub-layer as the active dataset", () => {
-    seedLayers([datasetLayer({ parentLayerId: "dataset-9" })]);
-
-    expect(showCreateDashboardNudge(selection)).toBe(false);
-    expect(createDashboardNudges()).toHaveLength(0);
+    expect(showCreateDashboardNudge(selection)).toBe(true);
+    expect(
+      createDashboardNudges()[0].createDashboardSuggestion?.datasetId
+    ).toBe(TCL_ID);
   });
 
   it("does nothing for an empty area name", () => {

@@ -1,7 +1,7 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
 import {
+  analysableDataset,
   resolveAnalysisWindow,
   type AreaSelection,
 } from "@/src/features/analysis";
@@ -25,26 +25,13 @@ export function showCreateDashboardNudge(selection: AreaSelection): boolean {
   const { srcId, subtype } = selection;
   if (!srcId || !subtype) return false;
 
-  // A visible dataset layer IS the active dataset. Skip context sub-layers
-  // (parentLayerId set) and view-only datasets so we match the View Analysis
-  // nudge's gate — a dashboard is built from analytics, which a view-only
-  // dataset has no endpoint for.
-  const datasetLayer = useMapStore
-    .getState()
-    .layers.find(
-      (l) =>
-        typeof l.datasetId === "number" &&
-        !l.parentLayerId &&
-        !isViewOnlyDataset(l.datasetId)
-    );
-  if (!datasetLayer) return false;
+  // A visible dataset layer IS the active dataset, picked by the same rule
+  // as the View Analysis nudge: a dashboard is built from analytics, which a
+  // view-only dataset has no endpoint for.
+  const dataset = analysableDataset(useMapStore.getState().layers);
+  if (!dataset) return false;
 
-  const datasetId = datasetLayer.datasetId!;
-  // Prefer the canonical catalogue name — it matches what sendMessage puts in
-  // ui_context.dataset_selected — and fall back to the layer's display name.
-  const datasetName =
-    DATASET_BY_ID[datasetId]?.dataset_name ?? datasetLayer.name;
-  if (!datasetName) return false;
+  const { id: datasetId, name: datasetName } = dataset;
 
   const { startDate, endDate } = resolveAnalysisWindow(
     datasetId,
