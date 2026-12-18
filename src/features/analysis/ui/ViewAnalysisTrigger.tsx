@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { useShallow } from "zustand/react/shallow";
 
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
@@ -17,15 +16,13 @@ import { showViewAnalysisNudge } from "./show-view-analysis-nudge";
  */
 export function ViewAnalysisTrigger() {
   const selection = useSelectionStore((state) => state.selection);
-  const dataset = useMapStore(
-    useShallow((state) => analysableDataset(state.layers))
-  );
+  const datasetId = useMapStore((s) => analysableDataset(s.layers)?.id);
   const dateRange = useChatStore((state) => state.dateRange);
 
   useEffect(() => {
     if (!selection) return;
     showViewAnalysisNudge(selection);
-  }, [selection, dataset, dateRange]);
+  }, [selection, datasetId, dateRange]);
 
   return null;
 }

@@ -1,5 +1,7 @@
 import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
 
+import type { Dataset } from "../model/dataset";
+
 interface LayerLike {
   datasetId?: number;
   parentLayerId?: string;
@@ -15,7 +17,7 @@ interface LayerLike {
  */
 export function analysableDataset(
   layers: readonly LayerLike[]
-): { id: number; name: string } | null {
+): Required<Dataset> | null {
   for (const layer of layers) {
     const id = layer.datasetId;
     if (typeof id !== "number" || layer.parentLayerId) continue;

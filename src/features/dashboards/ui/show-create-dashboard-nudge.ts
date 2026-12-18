@@ -8,16 +8,12 @@ import {
 
 /**
  * Surfaces the create-dashboard nudge for an area selection. Same intentional
- * gate as the View Analysis nudge: only when a dataset is active
- * alongside the selected area. Returns whether a nudge was surfaced.
+ * gate as the View Analysis nudge: only when a dataset is active alongside the
+ * selected area. Returns whether a nudge was surfaced.
  *
- * Two things must hold beyond that gate:
- *
- *  - the selection resolved a src id and a subtype. POST /api/dashboards
- *    requires both, so a nudge without them could only fail on click.
- *  - a dataset is active, which supplies the insight seeded into the new
- *    dashboard (PZB-1119: "populated with non-generative insights for the
- *    active dataset").
+ * The selection must also have resolved a src id and a subtype. POST
+ * /api/dashboards requires both, so a nudge without them could only fail on
+ * click.
  */
 export function showCreateDashboardNudge(selection: AreaSelection): boolean {
   if (!selection.name) return false;
@@ -25,8 +21,9 @@ export function showCreateDashboardNudge(selection: AreaSelection): boolean {
   const { srcId, subtype } = selection;
   if (!srcId || !subtype) return false;
 
-  // A visible dataset layer IS the active dataset, picked by the same rule
-  // as the View Analysis nudge: a dashboard is built from analytics, which a
+  // A visible dataset layer IS the active dataset, picked by the same rule as
+  // the View Analysis nudge. It supplies the insight seeded into the new
+  // dashboard (PZB-1119), and a dashboard is built from analytics, which a
   // view-only dataset has no endpoint for.
   const dataset = analysableDataset(useMapStore.getState().layers);
   if (!dataset) return false;

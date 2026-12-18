@@ -24,8 +24,7 @@ import {
  *
  * Passed in rather than read from the selection store, because the menu
  * lives on the map's bbox label, which renders for every area layer. That
- * includes AOIs the agent picked, which never populate the selection
- * (only a manual GADM click does — see `VectorAreasLayer`).
+ * includes AOIs the agent picked, which never populate the selection.
  */
 export interface AoiActionsTarget {
   /** The managed layer this label belongs to; what "remove from map" drops. */
@@ -75,10 +74,10 @@ export function useAoiActions(
   const { saveUserAoiAsync, isSaving } = useSaveUserAoi();
   const { data: userAois = [] } = useUserAois();
 
-  const datasetId = activeDataset?.id;
-  const datasetName = activeDataset?.name;
-
-  const { startDate, endDate } = resolveAnalysisWindow(datasetId, dateRange);
+  const { startDate, endDate } = resolveAnalysisWindow(
+    activeDataset?.id,
+    dateRange
+  );
 
   // A dashboard needs the full AOI identity; a label whose area resolved no id
   // can't be turned into one.
@@ -90,8 +89,8 @@ export function useAoiActions(
           source: target.source.toLowerCase(),
           srcId: target.srcId,
           subtype: target.subtype,
-          datasetId,
-          datasetName,
+          datasetId: activeDataset?.id,
+          datasetName: activeDataset?.name,
           startDate,
           endDate,
         }
@@ -122,9 +121,6 @@ export function useAoiActions(
   const canViewAnalysis =
     activeDataset !== null && isAnalysableForSource(activeDataset.id, source);
 
-  // Removes the layer and clears the ephemeral selection only when it is
-  // *this* area (by source + id), so removing one label doesn't silently
-  // retract the nudges for another.
   const removeFromMap = () =>
     removePlaceFromMap(layerId, { source, src_id: srcId });
 
@@ -177,7 +173,7 @@ export function useAoiActions(
     isCreatingDashboard,
     isSavingArea: isSaving,
     viewAnalysis: () => {
-      if (!activeDataset || !canViewAnalysis) return;
+      if (!canViewAnalysis) return;
       // Without a backend id the job cannot be addressed; say so rather than
       // submit one that fails.
       if (!target.srcId) {
