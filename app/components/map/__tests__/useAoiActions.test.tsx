@@ -13,10 +13,6 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("@/app/lib/analysis/runAnalysis", () => ({
-  runAnalysis: vi.fn(),
-}));
-
 const runDirectAnalysis = vi.fn();
 let analysisStatus: "idle" | "running" | "done" | "error" = "idle";
 vi.mock("@/src/features/analysis", async (importOriginal) => ({
@@ -49,7 +45,6 @@ vi.mock("@/src/features/dashboards", () => ({
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { DATASET_CARDS } from "@/app/constants/datasets";
-import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
@@ -122,22 +117,22 @@ describe("useAoiActions", () => {
     const { result } = render();
 
     expect(result.current?.areaName).toBe("Paraná, Brazil");
-    expect(result.current?.hasDataset).toBe(true);
+    expect(result.current?.canViewAnalysis).toBe(true);
     expect(result.current?.canSaveArea).toBe(true);
     expect(result.current?.canUseDashboard).toBe(true);
     expect(result.current?.dashboardLabel).toBe("Create Dashboard");
   });
 
-  it("reports no dataset when none is active", () => {
+  it("offers no analysis when no dataset is active", () => {
     useMapStore.setState({ layers: [] });
-    expect(render().result.current?.hasDataset).toBe(false);
+    expect(render().result.current?.canViewAnalysis).toBe(false);
   });
 
   it("ignores a context sub-layer as the active dataset", () => {
     useMapStore.setState({
       layers: [{ ...datasetLayer, parentLayerId: "dataset-9" }],
     });
-    expect(render().result.current?.hasDataset).toBe(false);
+    expect(render().result.current?.canViewAnalysis).toBe(false);
   });
 
   it("cannot save an area the user already owns", () => {
@@ -190,18 +185,6 @@ describe("useAoiActions", () => {
 
     expect(createDashboardForArea).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-  });
-
-  it("sends the generative prompt for Generate Insights", () => {
-    const { result } = render();
-
-    act(() => result.current!.generateInsights());
-
-    expect(runAnalysis).toHaveBeenCalledWith({
-      areaName: "Paraná, Brazil",
-      datasetId: 4,
-      datasetName: "Tree cover loss",
-    });
   });
 
   it("runs the direct analysis for View Analysis", () => {
@@ -325,7 +308,6 @@ describe("useAoiActions", () => {
       ],
     });
     const { result } = render();
-    expect(result.current!.hasDataset).toBe(true);
     expect(result.current!.canViewAnalysis).toBe(false);
     act(() => result.current!.viewAnalysis());
     expect(runDirectAnalysis).not.toHaveBeenCalled();
@@ -366,10 +348,8 @@ describe("useAoiActions", () => {
     useMapStore.setState({ layers: [] });
     const { result } = render();
 
-    act(() => result.current!.generateInsights());
     act(() => result.current!.viewAnalysis());
 
-    expect(runAnalysis).not.toHaveBeenCalled();
     expect(runDirectAnalysis).not.toHaveBeenCalled();
   });
 

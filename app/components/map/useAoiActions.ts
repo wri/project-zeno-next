@@ -3,7 +3,6 @@ import { useRouter } from "@/src/shared/lib/router";
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
-import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import {
@@ -39,9 +38,10 @@ export interface AoiActionsTarget {
 
 export interface AoiActions {
   areaName: string;
-  /** True when a dataset is active, so the ANALYSIS group applies. */
-  hasDataset: boolean;
-  /** False when the active dataset's analysis doesn't cover this kind of area. */
+  /**
+   * True when a dataset is active and its analysis covers this kind of area;
+   * the ANALYSIS group shows only then.
+   */
   canViewAnalysis: boolean;
   /** False for areas the user already owns — a custom area is already saved. */
   canSaveArea: boolean;
@@ -50,7 +50,6 @@ export interface AoiActions {
   dashboardLabel: "Open Dashboard" | "Create Dashboard";
   isCreatingDashboard: boolean;
   isSavingArea: boolean;
-  generateInsights: () => void;
   viewAnalysis: () => void;
   openOrCreateDashboard: () => void;
   saveArea: () => Promise<void>;
@@ -187,7 +186,6 @@ export function useAoiActions(
 
   return {
     areaName,
-    hasDataset: activeDataset !== null,
     canViewAnalysis,
     canSaveArea:
       source.toLowerCase() !== "custom" &&
@@ -197,14 +195,6 @@ export function useAoiActions(
     dashboardLabel: existingDashboard ? "Open Dashboard" : "Create Dashboard",
     isCreatingDashboard,
     isSavingArea: isSaving,
-    generateInsights: () => {
-      if (!activeDataset) return;
-      runAnalysis({
-        areaName,
-        datasetId: activeDataset.id,
-        datasetName: activeDataset.name,
-      });
-    },
     viewAnalysis: () => {
       if (!activeDataset || !canViewAnalysis) return;
       // Without a backend id the job cannot be addressed; say so rather than
