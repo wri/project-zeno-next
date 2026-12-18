@@ -245,7 +245,7 @@ export default function useSpeechInput(
         setStatus({ phase: "error", errorType: "other" });
       }
     },
-    [clearTimer, endTake]
+    [clearTimer, endTake, setTakeMismatch]
   );
 
   const start = useCallback(() => {
