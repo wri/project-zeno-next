@@ -1,6 +1,6 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { CheckIcon, StopIcon } from "@phosphor-icons/react";
-import { familyForLang, labelForLang } from "@/app/utils/speechLang";
+import { labelForLang, nativeNameForLang } from "@/app/utils/speechLang";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import VoiceLanguageMenu from "./VoiceLanguageMenu";
 import { HAIRLINE, MUTED_TEXT, NUDGE, SECONDARY_TEXT } from "./voiceStyles";
@@ -106,7 +106,7 @@ export default function VoiceListeningPanel({
               </Box>
               <Text color={SECONDARY_TEXT}>
                 {t("chat.input.voice.switched", {
-                  language: familyForLang(switchedTo)?.native ?? switchedTo,
+                  language: nativeNameForLang(switchedTo),
                 })}
               </Text>
             </Flex>

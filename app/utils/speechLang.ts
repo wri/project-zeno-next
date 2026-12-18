@@ -153,6 +153,11 @@ export function labelForLang(code: string): string {
   return region ? `${family.native} (${region.toUpperCase()})` : family.native;
 }
 
+/** The language's own name without a region ("Español"), else the raw tag. */
+export function nativeNameForLang(code: string): string {
+  return familyForLang(code)?.native ?? code;
+}
+
 /**
  * The default dictation language: the UI locale (from the shared resolver),
  * region-qualified. The Web Speech API cannot detect the spoken language, so

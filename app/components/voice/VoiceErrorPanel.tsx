@@ -19,18 +19,22 @@ interface ErrorSpec {
   title: MessageKey;
   body: MessageKey;
   Icon: typeof MicrophoneSlashIcon;
-  RetryIcon: typeof ArrowClockwiseIcon;
   /** Semantic background/foreground tokens for the icon badge. */
   tintBg: string;
   tintFg: string;
 }
 
-const ERROR_SPECS: Record<VoiceErrorType, ErrorSpec> = {
+/** Every error but blocked access offers "Try again", with this icon. */
+interface RetryErrorSpec extends ErrorSpec {
+  RetryIcon: typeof ArrowClockwiseIcon;
+}
+
+const ERROR_SPECS: Record<"denied", ErrorSpec> &
+  Record<Exclude<VoiceErrorType, "denied">, RetryErrorSpec> = {
   denied: {
     title: "chat.input.voice.error.denied.title",
     body: "chat.input.voice.error.denied.body",
     Icon: MicrophoneSlashIcon,
-    RetryIcon: ArrowClockwiseIcon,
     tintBg: "bg.error",
     tintFg: "fg.error",
   },
@@ -124,7 +128,8 @@ export default function VoiceErrorPanel({
   const stepsId = useId();
   const [showSteps, setShowSteps] = useState(false);
   const spec = ERROR_SPECS[errorType];
-  const { Icon, RetryIcon } = spec;
+  const { Icon } = spec;
+  const retryIcon = "RetryIcon" in spec ? <spec.RetryIcon size={14} /> : null;
 
   return (
     <Flex
@@ -180,7 +185,7 @@ export default function VoiceErrorPanel({
                 gap="1.5"
                 onClick={onRetry}
               >
-                <RetryIcon size={14} />
+                {retryIcon}
                 {t("chat.input.voice.error.tryAgain")}
               </Button>
               <Button {...secondaryButton} onClick={onDismiss}>
@@ -199,11 +204,12 @@ export default function VoiceErrorPanel({
               lineHeight="18px"
               color={SECONDARY_TEXT}
             >
-              {showSteps &&
-                [
-                  ...ALLOW_ACCESS_STEPS[browserFamily(navigator.userAgent)],
-                  "chat.input.voice.howTo.reload" as const,
-                ].map((step) => <li key={step}>{t(step)}</li>)}
+              {[
+                ...ALLOW_ACCESS_STEPS[browserFamily(navigator.userAgent)],
+                "chat.input.voice.howTo.reload" as const,
+              ].map((step) => (
+                <li key={step}>{t(step)}</li>
+              ))}
             </Box>
           )}
         </Flex>

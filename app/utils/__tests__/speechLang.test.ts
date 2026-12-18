@@ -3,6 +3,7 @@ import {
   familyForLang,
   speechLangForLocale,
   labelForLang,
+  nativeNameForLang,
   VOICE_LANGUAGE_CODES,
 } from "../speechLang";
 
@@ -79,5 +80,16 @@ describe("labelForLang", () => {
 
   it("falls back to the raw tag for an unknown language", () => {
     expect(labelForLang("xx-YY")).toBe("xx-YY");
+  });
+});
+
+describe("nativeNameForLang", () => {
+  it("names the language without its region", () => {
+    expect(nativeNameForLang("es-419")).toBe("Español");
+    expect(nativeNameForLang("fr-CA")).toBe("Français");
+  });
+
+  it("falls back to the raw tag for an unknown language", () => {
+    expect(nativeNameForLang("xx-YY")).toBe("xx-YY");
   });
 });
