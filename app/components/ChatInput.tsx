@@ -34,7 +34,6 @@ import useSpeechInput from "../hooks/useSpeechInput";
 import { useDraftPrompt } from "../hooks/useDraftPrompt";
 import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import { speechLangForLocale } from "../utils/speechLang";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import { useRouter, usePathname } from "@/src/shared/lib/router";
 import {
@@ -107,14 +106,12 @@ export default function ChatInput({
   const excludedLayerIds = useChatStore((s) => s.excludedContextLayerIds);
   const excludedSet = new Set(excludedLayerIds);
 
-  // Voice dictation, gated behind the `ff=voice` hidden-feature flag while it's
-  // still being rolled out. `speech` is null when the browser lacks the Web
-  // Speech API, in which case the mic control is not rendered. The committed
+  // Voice dictation. `speech` is null when the browser lacks the Web Speech
+  // API, in which case the mic control is not rendered. The committed
   // transcript is appended to whatever is already typed, so we snapshot that
   // text when a session starts. The Web Speech API can't detect the spoken
   // language, so it follows the language chosen on this device, else the
   // resolved UI locale, with an in-listening menu to change it.
-  const voiceInputEnabled = useFeatureFlag("voice");
   const { t } = useTranslation();
   const locale = useLocale();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -311,7 +308,7 @@ export default function ChatInput({
           )}
         </Flex>
       )}
-      {voiceInputEnabled && speech && speech.phase === "listening" ? (
+      {speech && speech.phase === "listening" ? (
         <VoiceListeningPanel
           seconds={speech.seconds}
           committed={speech.committed}
@@ -325,10 +322,7 @@ export default function ChatInput({
           reducedMotion={prefersReducedMotion}
           langMenuOpen={langMenuOnStart}
         />
-      ) : voiceInputEnabled &&
-        speech &&
-        speech.phase === "error" &&
-        speech.errorType ? (
+      ) : speech && speech.phase === "error" && speech.errorType ? (
         <VoiceErrorPanel
           errorType={speech.errorType}
           draft={inputValue.trim()}
@@ -403,7 +397,7 @@ export default function ChatInput({
                 )}
             </Flex>
             <Flex gap="2" ml="auto" alignItems="center">
-              {voiceInputEnabled && speech && (
+              {speech && (
                 <Button
                   p="0"
                   borderRadius="full"
