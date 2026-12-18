@@ -21,9 +21,9 @@ import {
 /**
  * The area an actions menu is attached to.
  *
- * Passed in rather than read from `mapStore.analysisSelection`, because the
- * menu lives on the map's bbox label, which renders for every area layer. That
- * includes AOIs the agent picked, which never populate `analysisSelection`
+ * Passed in rather than read from the selection store, because the menu
+ * lives on the map's bbox label, which renders for every area layer. That
+ * includes AOIs the agent picked, which never populate the selection
  * (only a manual GADM click does — see `VectorAreasLayer`).
  */
 export interface AoiActionsTarget {
@@ -135,16 +135,12 @@ export function useAoiActions(
     isAnalysableForSource(activeDataset.id, source);
 
   const removeFromMap = () => {
-    const { clearAnalysis, removeLayer, analysisSelection } =
-      useMapStore.getState();
     // removeLayer also drops the geometry only this layer used.
-    removeLayer(layerId);
+    useMapStore.getState().removeLayer(layerId);
     // Only clear the ephemeral selection when it is *this* area, so removing
     // one label doesn't silently retract the nudges for another.
-    if (analysisSelection?.name === areaName) {
-      clearAnalysis();
-      useSelectionStore.getState().clear();
-    }
+    const { selection, clear } = useSelectionStore.getState();
+    if (selection?.name === areaName) clear();
   };
 
   // A saved area is a link to the source area, so it needs the area's id.

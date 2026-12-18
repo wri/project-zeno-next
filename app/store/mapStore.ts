@@ -5,11 +5,10 @@ import center from "@turf/center";
 import type { LayerId } from "@/src/entities/map";
 import { DrawAreaSlice, createDrawAreaSlice } from "./drawAreaSlice";
 import { UploadAreaSlice, createUploadAreaSlice } from "./uploadAreaSlice";
-import {
-  SelectAnalysisSlice,
-  createSelectAnalysisSlice,
-} from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
+// Direct path, not the barrel: the barrel reaches use-analysis, which imports
+// this store back (an import cycle).
+import useSelectionStore from "@/src/features/analysis/model/selection-store";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -60,8 +59,7 @@ interface MapSlice {
 export type MapState = MapSlice &
   DrawAreaSlice &
   UploadAreaSlice &
-  LayerManagerSlice &
-  SelectAnalysisSlice;
+  LayerManagerSlice;
 
 type MapInstance = ReturnType<MapRef["getMap"]>;
 type Bounds = [[number, number], [number, number]];
@@ -158,10 +156,10 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       boundaryOpacity: 1,
       layers: [],
       geoJsonRegistry: [],
-      // Clear the analysis selection so a new thread (which reseeds the
-      // default dataset) doesn't resurrect a nudge from the previous one.
-      analysisSelection: null,
     });
+    // Clear the analysis selection so a new thread (which reseeds the
+    // default dataset) doesn't resurrect a nudge from the previous one.
+    useSelectionStore.getState().clear();
     get().clearSelectionMode();
 
     const { mapRef } = get();
@@ -292,7 +290,6 @@ const useMapStore = create<MapState>()((...a) => ({
   ...createDrawAreaSlice(...a),
   ...createUploadAreaSlice(...a),
   ...createLayerManagerSlice(...a),
-  ...createSelectAnalysisSlice(...a),
 }));
 
 export default useMapStore;

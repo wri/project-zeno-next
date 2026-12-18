@@ -47,6 +47,7 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { DATASET_CARDS } from "@/app/constants/datasets";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
+import { useSelectionStore } from "@/src/features/analysis";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { useAoiActions } from "../useAoiActions";
 
@@ -101,8 +102,8 @@ describe("useAoiActions", () => {
       isCreating: false,
       create: createDashboardForArea,
     };
+    useSelectionStore.setState({ selection });
     useMapStore.setState({
-      analysisSelection: selection,
       layers: [datasetLayer],
       geoJsonRegistry: [],
     });
@@ -393,8 +394,10 @@ describe("useAoiActions", () => {
   it("leaves another area's ephemeral selection alone when removed", () => {
     // The label renders per area layer, so removing one must not retract the
     // nudges standing for a different one.
+    useSelectionStore.setState({
+      selection: { ...selection, name: "Acre, Brazil" },
+    });
     useMapStore.setState({
-      analysisSelection: { ...selection, name: "Acre, Brazil" },
       layers: [
         {
           id: "Paraná, Brazil",
@@ -410,7 +413,7 @@ describe("useAoiActions", () => {
 
     const state = useMapStore.getState();
     expect(state.layers.some((l) => l.id === "Paraná, Brazil")).toBe(false);
-    expect(state.analysisSelection?.name).toBe("Acre, Brazil");
+    expect(useSelectionStore.getState().selection?.name).toBe("Acre, Brazil");
   });
 
   it("removes the area's layer and clears the selection", () => {
@@ -445,7 +448,7 @@ describe("useAoiActions", () => {
     act(() => result.current!.removeFromMap());
 
     const state = useMapStore.getState();
-    expect(state.analysisSelection).toBeNull();
+    expect(useSelectionStore.getState().selection).toBeNull();
     expect(state.layers.some((l) => l.id === "Paraná, Brazil")).toBe(false);
     expect(state.geoJsonRegistry).toHaveLength(0);
     // The dataset layer is untouched — only the area is removed.

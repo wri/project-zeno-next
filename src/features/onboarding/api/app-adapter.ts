@@ -81,7 +81,7 @@ export function clearMap(): void {
   // row the first step points at.
   useSidebarStore.getState().setCatalogCategory("all");
   const map = useMapStore.getState();
-  // reset() clears layers, area geometry and the map's analysis selection.
+  // reset() clears layers, area geometry and the analysis selection.
   map.reset();
   map.setSelectAreaLayer(null);
   clearSelectionAndCharts();
@@ -100,7 +100,6 @@ export function clearAreasAndCharts(): void {
   for (const layer of map.layers.filter(isAreaLayer)) {
     map.removeLayer(layer.id);
   }
-  map.clearAnalysis();
   clearSelectionAndCharts();
   withdrawPendingAreaOffers();
 }

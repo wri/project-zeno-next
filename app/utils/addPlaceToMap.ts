@@ -54,15 +54,10 @@ export function removePlaceFromMap(
   layer: Layer,
   aoi: Pick<AOI, "source" | "src_id">
 ): void {
-  const { removeLayer, clearAnalysis, analysisSelection } =
-    useMapStore.getState();
-  removeLayer(layer.id);
-  if (
-    analysisSelection &&
-    isSamePlace(analysisSelection.source, analysisSelection.srcId, aoi)
-  ) {
-    clearAnalysis();
-    useSelectionStore.getState().clear();
+  useMapStore.getState().removeLayer(layer.id);
+  const { selection, clear } = useSelectionStore.getState();
+  if (selection && isSamePlace(selection.source, selection.srcId, aoi)) {
+    clear();
   }
 }
 

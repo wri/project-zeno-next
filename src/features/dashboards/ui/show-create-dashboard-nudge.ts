@@ -1,12 +1,14 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
-import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
-import { resolveAnalysisWindow } from "@/src/features/analysis";
+import {
+  resolveAnalysisWindow,
+  type AreaSelection,
+} from "@/src/features/analysis";
 
 /**
  * Surfaces the create-dashboard nudge for an area selection. Same intentional
- * gate as the analyse / view-analysis CTAs: only when a dataset is active
+ * gate as the View Analysis nudge: only when a dataset is active
  * alongside the selected area. Returns whether a nudge was surfaced.
  *
  * Two things must hold beyond that gate:
@@ -17,9 +19,7 @@ import { resolveAnalysisWindow } from "@/src/features/analysis";
  *    dashboard (PZB-1119: "populated with non-generative insights for the
  *    active dataset").
  */
-export function showCreateDashboardNudge(
-  selection: AnalysisSelection
-): boolean {
+export function showCreateDashboardNudge(selection: AreaSelection): boolean {
   if (!selection.name) return false;
 
   const { srcId, subtype } = selection;
@@ -27,8 +27,8 @@ export function showCreateDashboardNudge(
 
   // A visible dataset layer IS the active dataset. Skip context sub-layers
   // (parentLayerId set) and view-only datasets so we match the View Analysis
-  // nudge's gate — a dashboard is built from analytics, which a view-only dataset has
-  // no endpoint for.
+  // nudge's gate — a dashboard is built from analytics, which a view-only
+  // dataset has no endpoint for.
   const datasetLayer = useMapStore
     .getState()
     .layers.find(

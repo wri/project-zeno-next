@@ -9,9 +9,9 @@ import { showCreateDashboardNudge } from "../show-create-dashboard-nudge";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
+import type { AreaSelection } from "@/src/features/analysis";
 
-const selection: AnalysisSelection = {
+const selection: AreaSelection = {
   name: "Paraná, Brazil",
   source: "gadm",
   srcId: "BRA.16_1",

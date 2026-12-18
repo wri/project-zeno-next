@@ -13,8 +13,8 @@ export interface PublishAreaSelectionInput {
 
 /**
  * Publishes a clicked boundary as the analysis selection the area nudges
- * consume: the "Create Dashboard" nudge via `mapStore.analysisSelection`, and
- * the direct "View Analysis" nudge via the selection store.
+ * consume (the "Create Dashboard" and "View Analysis" nudges both read the
+ * selection store).
  *
  * Every reference source qualifies (GADM, KBA, WDPA, Landmark) — the backend
  * analyses each natively by id — but only once the feature yielded a backend
