@@ -30,7 +30,7 @@ export interface FinalResult {
   confidence: number | null;
 }
 
-export interface RecognitionReading {
+interface RecognitionReading {
   /** This recognition session's final results, in order. */
   finals: FinalResult[];
   /** The words still being recognised, shown greyed. */

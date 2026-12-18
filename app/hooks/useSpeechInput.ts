@@ -18,7 +18,7 @@ export type VoicePhase = "idle" | "listening" | "error";
 export type VoiceErrorType = "denied" | "no-speech" | "no-mic" | "other";
 
 /** What the after-stop check needs to know about a committed take. */
-export interface TranscriptCheck {
+interface TranscriptCheck {
   /** The take ended while it sounded like another language. */
   mismatch: boolean;
   /** The language it was dictated in (BCP-47). */

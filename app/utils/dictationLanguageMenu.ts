@@ -14,7 +14,7 @@ const A_TO_Z = [...VOICE_LANGUAGE_FAMILIES].sort(byNativeName);
 /** The six app languages, A–Z by their own names. */
 const APP_LANGUAGES = A_TO_Z.filter((f) => f.locale);
 
-export interface DictationMenuSections {
+interface DictationMenuSections {
   /** The current dictation language, then the preferred one when it differs. */
   suggested: VoiceLanguageFamily[];
   /** The other app languages. */
