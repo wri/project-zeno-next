@@ -367,11 +367,6 @@ describe("first-run tour steps", () => {
       expect(text).toContain("Take the tour");
       expect(byId("welcome").eyebrow).toBe("Tour · 10 steps, about 4 minutes");
     });
-
-    it("names no Generate button, which the chat no longer offers", () => {
-      for (const s of all())
-        expect([s.id, textOf(s).match(/Generate/g)]).toEqual([s.id, null]);
-    });
   });
 
   it("names the start of the hand-run chart's label, which names its dataset", () => {

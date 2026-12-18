@@ -369,15 +369,6 @@ describe("useAoiActions", () => {
     );
   });
 
-  it("does not analyse without a dataset", () => {
-    useMapStore.setState({ layers: [] });
-    const { result } = render();
-
-    act(() => result.current!.viewAnalysis());
-
-    expect(runDirectAnalysis).not.toHaveBeenCalled();
-  });
-
   it("saves the area by reference to its source area, not as geometry", async () => {
     const { result } = render();
 

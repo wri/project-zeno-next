@@ -8,8 +8,7 @@ import { showViewAnalysisNudge } from "./show-view-analysis-nudge";
 
 /**
  * Render-null watcher that surfaces the direct-analysis "View Analysis" nudge
- * whenever an area selection and an active dataset coexist — the in-chat
- * replacement for the AnalysisCTA popup mount.
+ * whenever an area selection and an active dataset coexist.
  *
  * Mounted once in the (chat) layout; showViewAnalysisNudge is idempotent, so
  * re-runs on unrelated context changes are harmless.
