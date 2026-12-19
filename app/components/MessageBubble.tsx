@@ -10,6 +10,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
+import { Link } from "@/src/shared/lib/router";
 import { ChatMessage } from "@/src/entities/chat";
 import WidgetMessage from "./WidgetMessage";
 import { AnalysisCard } from "./AnalysisCard";
@@ -200,6 +201,14 @@ function MessageBubble({
               url={href}
               article={resolveCitedArticle(href, citedArticlesBySlug)}
             />
+          );
+        }
+        // A path of the app opens in place, keeping the conversation.
+        if (href?.startsWith("/") && !href.startsWith("//")) {
+          return (
+            <Link href={href} {...rest}>
+              {children}
+            </Link>
           );
         }
         return (
