@@ -509,11 +509,9 @@ async function processStreamMessage(
       });
       return;
     }
-    // Tools that select areas on the map: pick_aoi, and find_alert_patterns,
-    // which selects the outlines it finds.
+    // Special handling for pick_aoi tool (previously location-tool)
     else if (
-      (streamMessage.name === "pick_aoi" ||
-        streamMessage.name === "find_alert_patterns") &&
+      streamMessage.name === "pick_aoi" &&
       (streamMessage.aoi_selection || streamMessage.aoi)
     ) {
       // The agent picked this AOI itself — fold it into the last-sent context
