@@ -194,6 +194,61 @@ describe("mapStore zoom requested while the map is off screen", () => {
     expect(next.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
   });
 
+  it("drops a pending zoom when the map store resets", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+
+    useMapStore.getState().reset();
+    const map = stubMap({ register: false });
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("frames a geometry asked for before the map loads", () => {
+    useMapStore.getState().flyToGeoJson({
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-56, -12],
+            [-54, -12],
+            [-54, -11],
+            [-56, -11],
+            [-56, -12],
+          ],
+        ],
+      },
+    });
+    const map = stubMap({ register: false });
+
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual([
+      [-56, -12],
+      [-54, -11],
+    ]);
+  });
+
+  it("applies dateline-crossing bounds normalised once the map loads", () => {
+    useMapStore.getState().flyToBounds([
+      [170, -10],
+      [-170, 10],
+    ]);
+    const map = stubMap({ register: false });
+
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual([
+      [170, -10],
+      [190, 10],
+    ]);
+  });
+
   it("keeps the current map when another one goes", () => {
     const other = stubMap({ register: false });
     const current = stubMap({ register: false });

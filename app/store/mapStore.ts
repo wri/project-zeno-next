@@ -165,6 +165,8 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       // Clear the analysis selection so a new thread (which reseeds the
       // default dataset) doesn't resurrect a nudge from the previous one.
       analysisSelection: null,
+      // A zoom waiting for a map belongs to the old thread.
+      pendingBounds: null,
     });
     get().clearSelectionMode();
 
@@ -181,11 +183,9 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   setMapRef: (mapRef) => {
     set({ mapRef });
     const { pendingBounds } = get();
-    const map = mapRef.getMap();
-    // A hidden map (the other breakpoint's layout) can't be framed.
-    if (pendingBounds && map.getContainer().clientWidth > 0) {
+    if (pendingBounds) {
       set({ pendingBounds: null });
-      fitBoundsClear(map, pendingBounds);
+      fitBoundsClear(mapRef.getMap(), pendingBounds);
     }
   },
 
