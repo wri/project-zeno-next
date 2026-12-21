@@ -2,12 +2,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapRef } from "react-map-gl/maplibre";
 
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 
 const MAP_WIDTH = 1920;
 const MAP_HEIGHT = 1000;
+
+let frames: FrameRequestCallback[] = [];
+const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
+
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    frames.push(cb);
+    return frames.length;
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useMapStore.setState({ mapRef: null, pendingBounds: null });
+});
 
 function rect(left: number, top: number, width: number, height: number) {
   return {
@@ -45,6 +62,14 @@ function stubMap({ register = true } = {}) {
   return { fitBounds, container, mapRef };
 }
 
+/** A map that loads now: registers it, then runs the framing frame. */
+function loadMap() {
+  const map = stubMap({ register: false });
+  useMapStore.getState().setMapRef(map.mapRef);
+  nextFrame();
+  return map;
+}
+
 /** A 420px legend `height` tall, 12px from the right edge and 28px off the bottom. */
 function addLegend(container: HTMLElement, height: number) {
   const legend = document.createElement("div");
@@ -64,14 +89,7 @@ const wideBounds: [[number, number], [number, number]] = [
 ];
 
 describe("mapStore framing", () => {
-  let frames: FrameRequestCallback[];
-
   beforeEach(() => {
-    frames = [];
-    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-      frames.push(cb);
-      return frames.length;
-    });
     useSidebarStore.setState({
       isChatFullSize: false,
       isChatCollapsed: false,
@@ -80,13 +98,6 @@ describe("mapStore framing", () => {
       insightsPanelOpen: false,
     });
   });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    useMapStore.setState({ mapRef: null, pendingBounds: null });
-  });
-
-  const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
 
   it("frames bounds clear of the compact chat panel on desktop", () => {
     setDesktop(true);
@@ -143,29 +154,13 @@ describe("mapStore framing", () => {
 });
 
 describe("mapStore zoom requested while the map is off screen", () => {
-  let frames: FrameRequestCallback[];
-  const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
-
   beforeEach(() => {
-    frames = [];
-    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-      frames.push(cb);
-      return frames.length;
-    });
     setDesktop(false);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    useMapStore.setState({ mapRef: null, pendingBounds: null });
   });
 
   it("frames the area once the map loads", () => {
     useMapStore.getState().flyToBounds(wideBounds);
-    const map = stubMap({ register: false });
-
-    useMapStore.getState().setMapRef(map.mapRef);
-    nextFrame();
+    const map = loadMap();
 
     expect(map.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
   });
@@ -186,9 +181,7 @@ describe("mapStore zoom requested while the map is off screen", () => {
     useMapStore.getState().clearMapRef(gone.mapRef);
 
     useMapStore.getState().flyToBounds(wideBounds);
-    const next = stubMap({ register: false });
-    useMapStore.getState().setMapRef(next.mapRef);
-    nextFrame();
+    const next = loadMap();
 
     expect(gone.fitBounds).not.toHaveBeenCalled();
     expect(next.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
@@ -198,39 +191,18 @@ describe("mapStore zoom requested while the map is off screen", () => {
     useMapStore.getState().flyToBounds(wideBounds);
 
     useMapStore.getState().reset();
-    const map = stubMap({ register: false });
-    useMapStore.getState().setMapRef(map.mapRef);
-    nextFrame();
+    const map = loadMap();
 
     expect(map.fitBounds).not.toHaveBeenCalled();
   });
 
   it("frames a geometry asked for before the map loads", () => {
-    useMapStore.getState().flyToGeoJson({
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [-56, -12],
-            [-54, -12],
-            [-54, -11],
-            [-56, -11],
-            [-56, -12],
-          ],
-        ],
-      },
-    });
-    const map = stubMap({ register: false });
+    useMapStore
+      .getState()
+      .flyToGeoJson(createBboxPolygon([-56, -12, -54, -11]));
+    const map = loadMap();
 
-    useMapStore.getState().setMapRef(map.mapRef);
-    nextFrame();
-
-    expect(map.fitBounds.mock.calls[0][0]).toEqual([
-      [-56, -12],
-      [-54, -11],
-    ]);
+    expect(map.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
   });
 
   it("applies dateline-crossing bounds normalised once the map loads", () => {
@@ -238,10 +210,7 @@ describe("mapStore zoom requested while the map is off screen", () => {
       [170, -10],
       [-170, 10],
     ]);
-    const map = stubMap({ register: false });
-
-    useMapStore.getState().setMapRef(map.mapRef);
-    nextFrame();
+    const map = loadMap();
 
     expect(map.fitBounds.mock.calls[0][0]).toEqual([
       [170, -10],
