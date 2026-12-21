@@ -51,4 +51,11 @@ describe("MessageBubble links", () => {
     expect(link.getAttribute("href")).toBe("https://example.org/report");
     expect(link.getAttribute("data-in-app")).toBeNull();
   });
+
+  it("keeps a protocol-relative link as a plain link", () => {
+    renderAnswer("See [the mirror](//example.org/report).");
+    const link = screen.getByRole("link", { name: "the mirror" });
+    expect(link.getAttribute("href")).toBe("//example.org/report");
+    expect(link.getAttribute("data-in-app")).toBeNull();
+  });
 });
