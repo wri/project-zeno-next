@@ -20,7 +20,7 @@ import { useSelectionStore } from "@/src/features/analysis";
  * picking the same place twice replaces it in place.
  */
 export async function addPlaceToMap(aoi: AOI): Promise<void> {
-  const { addToRegistry, addLayer, flyToBounds, flyToGeoJsonWithRetry } =
+  const { addToRegistry, addLayer, flyToBounds, flyToGeoJson } =
     useMapStore.getState();
 
   const geometry = await fetchAndRegisterAoi(aoi, addToRegistry);
@@ -43,7 +43,7 @@ export async function addPlaceToMap(aoi: AOI): Promise<void> {
 
   const bounds = aoiFlyBounds([aoi]);
   if (bounds) flyToBounds(bounds);
-  else flyToGeoJsonWithRetry(geometry);
+  else flyToGeoJson(geometry);
 }
 
 /**

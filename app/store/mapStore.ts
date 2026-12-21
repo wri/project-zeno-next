@@ -50,9 +50,6 @@ interface MapSlice {
     geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
     zoom?: number
   ) => void;
-  flyToGeoJsonWithRetry: (
-    geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature
-  ) => void;
   flyToBounds: (bounds: [[number, number], [number, number]]) => void;
 
   selectionMode: SelectionMode | undefined;
@@ -241,11 +238,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       return;
     }
     fitBoundsClear(mapRef.getMap(), normalized);
-  },
-
-  // Frames the geometry now, or once a map loads.
-  flyToGeoJsonWithRetry: (geoJson) => {
-    get().flyToGeoJson(geoJson);
   },
 
   flyToCenter: (geoJson, zoom = 12) => {

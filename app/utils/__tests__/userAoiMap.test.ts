@@ -86,7 +86,6 @@ describe("user AOIs on the map", () => {
       layers: [],
       geoJsonRegistry: [],
       analysisSelection: null,
-      flyToGeoJsonWithRetry: vi.fn(),
       flyToGeoJson: vi.fn(),
       flyToBounds: vi.fn(),
     });
@@ -122,10 +121,9 @@ describe("user AOIs on the map", () => {
 
     const afterToggle = useMapStore.getState().geoJsonRegistry;
     expect(afterToggle).toEqual(afterSave);
+    // The save above also flew to the area, so read the toggle's own call.
     expect(
-      bbox(
-        vi.mocked(useMapStore.getState().flyToGeoJsonWithRetry).mock.calls[0][0]
-      )
+      bbox(vi.mocked(useMapStore.getState().flyToGeoJson).mock.calls.at(-1)![0])
     ).toEqual([0, 0, 6, 1]);
   });
 

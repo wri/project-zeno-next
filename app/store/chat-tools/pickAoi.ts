@@ -97,7 +97,7 @@ export async function pickAoiTool(
     )
   );
   try {
-    const { flyToGeoJsonWithRetry, flyToBounds, addToRegistry, addLayer } =
+    const { flyToGeoJson, flyToBounds, addToRegistry, addLayer } =
       useMapStore.getState();
 
     // Prefer the new multi-AOI aoi_selection, fall back to single aoi
@@ -144,7 +144,7 @@ export async function pickAoiTool(
         aoiSelection: globalSelection,
       });
 
-      flyToGeoJsonWithRetry(worldBbox);
+      flyToGeoJson(worldBbox);
 
       addMessage({
         type: "area-card",
@@ -219,7 +219,7 @@ export async function pickAoiTool(
     if (bounds) {
       flyToBounds(bounds);
     } else if (allGeoData.length > 0) {
-      flyToGeoJsonWithRetry(allGeoData[0]);
+      flyToGeoJson(allGeoData[0]);
     }
 
     // Only show the area card if at least one AOI rendered successfully,
