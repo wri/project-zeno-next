@@ -50,19 +50,11 @@ export async function addPlaceToMap(aoi: AOI): Promise<void> {
  * Takes a place's layer off the map with its geometry, and retracts the
  * analysis selection when it is this place (so its nudges don't outlive it).
  */
-export function removePlaceFromMap(
-  layer: Layer,
-  aoi: Pick<AOI, "source" | "src_id">
-): void {
-  const { removeLayer, clearAnalysis, analysisSelection } =
-    useMapStore.getState();
-  removeLayer(layer.id);
-  if (
-    analysisSelection &&
-    isSamePlace(analysisSelection.source, analysisSelection.srcId, aoi)
-  ) {
-    clearAnalysis();
-    useSelectionStore.getState().clear();
+export function removePlaceFromMap(layerId: string, place: PlaceRef): void {
+  useMapStore.getState().removeLayer(layerId);
+  const { selection, clear } = useSelectionStore.getState();
+  if (selection && isSamePlace(selection.source, selection.srcId, place)) {
+    clear();
   }
 }
 
@@ -84,12 +76,16 @@ export function findPlaceLayer(
   );
 }
 
+// An id-less place never matches: without a src_id it can't be told apart
+// from another area of the same name.
+type PlaceRef = { source: string; src_id?: string };
+
 // Source casing differs by origin: "GADM" from a boundary click, "gadm" from
 // search and the assistant.
 function isSamePlace(
   source: string,
   srcId: string | undefined,
-  aoi: Pick<AOI, "source" | "src_id">
+  aoi: PlaceRef
 ): boolean {
   return (
     srcId !== undefined &&

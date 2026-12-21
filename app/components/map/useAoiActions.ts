@@ -1,15 +1,15 @@
 import { useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useRouter } from "@/src/shared/lib/router";
 
 import { toaster } from "@/src/shared/ui/toaster";
-import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
-import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
+import { removePlaceFromMap } from "@/app/utils/addPlaceToMap";
+import { analysableDataset } from "@/app/utils/analysableDataset";
 import {
   isAnalysableForSource,
   useAnalysis,
-  useSelectionStore,
   resolveAnalysisWindow,
 } from "@/src/features/analysis";
 import { useCreateDashboardForArea } from "@/src/features/dashboards";
@@ -22,10 +22,9 @@ import {
 /**
  * The area an actions menu is attached to.
  *
- * Passed in rather than read from `mapStore.analysisSelection`, because the
- * menu lives on the map's bbox label, which renders for every area layer. That
- * includes AOIs the agent picked, which never populate `analysisSelection`
- * (only a manual GADM click does — see `VectorAreasLayer`).
+ * Passed in rather than read from the selection store, because the menu
+ * lives on the map's bbox label, which renders for every area layer. That
+ * includes AOIs the agent picked, which never populate the selection.
  */
 export interface AoiActionsTarget {
   /** The managed layer this label belongs to; what "remove from map" drops. */
@@ -39,9 +38,10 @@ export interface AoiActionsTarget {
 
 export interface AoiActions {
   areaName: string;
-  /** True when a dataset is active, so the ANALYSIS group applies. */
-  hasDataset: boolean;
-  /** False when the active dataset's analysis doesn't cover this kind of area. */
+  /**
+   * True when a dataset is active and its analysis covers this kind of area;
+   * the ANALYSIS group shows only then.
+   */
   canViewAnalysis: boolean;
   /** False for areas the user already owns — a custom area is already saved. */
   canSaveArea: boolean;
@@ -50,7 +50,6 @@ export interface AoiActions {
   dashboardLabel: "Open Dashboard" | "Create Dashboard";
   isCreatingDashboard: boolean;
   isSavingArea: boolean;
-  generateInsights: () => void;
   viewAnalysis: () => void;
   openOrCreateDashboard: () => void;
   saveArea: () => Promise<void>;
@@ -67,29 +66,18 @@ export function useAoiActions(
   target: AoiActionsTarget | null
 ): AoiActions | null {
   const router = useRouter();
-  const datasetLayer = useMapStore((state) =>
-    state.layers.find(
-      (l) => typeof l.datasetId === "number" && !l.parentLayerId
-    )
+  const activeDataset = useMapStore(
+    useShallow((state) => analysableDataset(state.layers))
   );
   const dateRange = useChatStore((state) => state.dateRange);
   const { run: runDirectAnalysis, status: analysisStatus } = useAnalysis();
   const { saveUserAoiAsync, isSaving } = useSaveUserAoi();
   const { data: userAois = [] } = useUserAois();
 
-  const datasetId = datasetLayer?.datasetId;
-  // Prefer the canonical catalogue name — it matches what sendMessage puts in
-  // ui_context.dataset_selected — and fall back to the layer's display name.
-  const datasetName =
-    datasetId !== undefined
-      ? (DATASET_BY_ID[datasetId]?.dataset_name ?? datasetLayer?.name)
-      : undefined;
-  const activeDataset =
-    datasetId !== undefined && datasetName
-      ? { id: datasetId, name: datasetName }
-      : null;
-
-  const { startDate, endDate } = resolveAnalysisWindow(datasetId, dateRange);
+  const { startDate, endDate } = resolveAnalysisWindow(
+    activeDataset?.id,
+    dateRange
+  );
 
   // A dashboard needs the full AOI identity; a label whose area resolved no id
   // can't be turned into one.
@@ -101,8 +89,8 @@ export function useAoiActions(
           source: target.source.toLowerCase(),
           srcId: target.srcId,
           subtype: target.subtype,
-          datasetId,
-          datasetName,
+          datasetId: activeDataset?.id,
+          datasetName: activeDataset?.name,
           startDate,
           endDate,
         }
@@ -131,22 +119,10 @@ export function useAoiActions(
   // Same gate as the View Analysis nudge: view-only datasets have no analytics
   // endpoint, and the catalogue withholds analyses a source can't run.
   const canViewAnalysis =
-    activeDataset !== null &&
-    !isViewOnlyDataset(activeDataset.id) &&
-    isAnalysableForSource(activeDataset.id, source);
+    activeDataset !== null && isAnalysableForSource(activeDataset.id, source);
 
-  const removeFromMap = () => {
-    const { clearAnalysis, removeLayer, analysisSelection } =
-      useMapStore.getState();
-    // removeLayer also drops the geometry only this layer used.
-    removeLayer(layerId);
-    // Only clear the ephemeral selection when it is *this* area, so removing
-    // one label doesn't silently retract the nudges for another.
-    if (analysisSelection?.name === areaName) {
-      clearAnalysis();
-      useSelectionStore.getState().clear();
-    }
-  };
+  const removeFromMap = () =>
+    removePlaceFromMap(layerId, { source, src_id: srcId });
 
   // A saved area is a link to the source area, so it needs the area's id.
   const saveArea = async () => {
@@ -187,7 +163,6 @@ export function useAoiActions(
 
   return {
     areaName,
-    hasDataset: activeDataset !== null,
     canViewAnalysis,
     canSaveArea:
       source.toLowerCase() !== "custom" &&
@@ -197,16 +172,8 @@ export function useAoiActions(
     dashboardLabel: existingDashboard ? "Open Dashboard" : "Create Dashboard",
     isCreatingDashboard,
     isSavingArea: isSaving,
-    generateInsights: () => {
-      if (!activeDataset) return;
-      runAnalysis({
-        areaName,
-        datasetId: activeDataset.id,
-        datasetName: activeDataset.name,
-      });
-    },
     viewAnalysis: () => {
-      if (!activeDataset || !canViewAnalysis) return;
+      if (!canViewAnalysis) return;
       // Without a backend id the job cannot be addressed; say so rather than
       // submit one that fails.
       if (!target.srcId) {

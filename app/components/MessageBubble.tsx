@@ -35,7 +35,6 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import CopySelectionTooltip from "@/src/shared/ui/CopySelectionTooltip";
 import ChatNudge from "./ChatNudge";
-import AnalyseNudge from "./AnalyseNudge";
 import { ViewAnalysisNudge } from "@/src/features/analysis";
 import { CreateDashboardNudge } from "@/src/features/dashboards";
 import {
@@ -281,19 +280,6 @@ function MessageBubble({
     return (
       <Box my={2}>
         <ChatNudge nudge={message.nudge} />
-      </Box>
-    );
-  }
-
-  if (message.type === "analyse-nudge" && message.analyseSuggestion) {
-    // An accepted nudge is a past choice — leave a larger gap below it so a new
-    // nudge block (for another area) reads as separate from it.
-    return (
-      <Box mt={2} mb={message.analyseSuggestion.accepted ? 6 : 2}>
-        <AnalyseNudge
-          messageId={message.id}
-          suggestion={message.analyseSuggestion}
-        />
       </Box>
     );
   }

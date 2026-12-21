@@ -46,5 +46,5 @@ export function findUserAoiLayer(
  * it's that area.
  */
 export function removeUserAoiFromMap(layer: Layer, userAoi: UserAoi): void {
-  removePlaceFromMap(layer, userAoiToAoi(userAoi));
+  removePlaceFromMap(layer.id, userAoiToAoi(userAoi));
 }

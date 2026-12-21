@@ -11,7 +11,6 @@ import {
   QueryType,
   ToolStepData,
   Nudge,
-  AnalyseSuggestion,
   ViewAnalysisSuggestion,
   CreateDashboardSuggestion,
 } from "@/src/entities/chat";
@@ -113,9 +112,6 @@ interface ChatActions {
   ) => void;
   removeMessage: (messageId: string) => void;
   upsertProfileAsk: (type: ProfileAskType) => void;
-  upsertAnalyseNudge: (suggestion: AnalyseSuggestion) => void;
-  clearPendingAnalyseNudge: () => void;
-  acceptAnalyseNudge: (messageId: string) => void;
   upsertViewAnalysisNudge: (suggestion: ViewAnalysisSuggestion) => void;
   acceptViewAnalysisNudge: (messageId: string) => void;
   upsertCreateDashboardNudge: (suggestion: CreateDashboardSuggestion) => void;
@@ -664,59 +660,10 @@ const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     set((state) => ({ messages: withProfileAsk(state.messages, type) }));
   },
 
-  // The analyse nudge is client-side only (never replayed from thread
+  // The View Analysis nudge is client-side only (never replayed from thread
   // history): at most one is pending at a time, so a new selection replaces
   // any pending nudge instead of stacking. Accepted nudges persist in the
   // thread as a record of the analyses the user ran.
-  upsertAnalyseNudge: (suggestion) => {
-    const newMessage: ChatMessage = {
-      id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 11),
-      type: "analyse-nudge",
-      message: "",
-      analyseSuggestion: suggestion,
-      timestamp: new Date().toISOString(),
-    };
-    set((state) => ({
-      messages: [
-        ...state.messages.filter(
-          (m) => m.type !== "analyse-nudge" || m.analyseSuggestion?.accepted
-        ),
-        newMessage,
-      ],
-    }));
-  },
-
-  // Withdraws the pending analyse nudge, keeping accepted ones as history.
-  clearPendingAnalyseNudge: () => {
-    set((state) =>
-      state.messages.some(
-        (m) => m.type === "analyse-nudge" && !m.analyseSuggestion?.accepted
-      )
-        ? {
-            messages: state.messages.filter(
-              (m) => m.type !== "analyse-nudge" || m.analyseSuggestion?.accepted
-            ),
-          }
-        : state
-    );
-  },
-
-  acceptAnalyseNudge: (messageId) => {
-    set((state) => ({
-      messages: state.messages.map((m) =>
-        m.id === messageId && m.analyseSuggestion
-          ? {
-              ...m,
-              analyseSuggestion: { ...m.analyseSuggestion, accepted: true },
-            }
-          : m
-      ),
-    }));
-  },
-
-  // Mirrors upsertAnalyseNudge for the direct-analysis "view" nudge: only one
-  // pending view-analysis-nudge is kept at a time; accepted ones persist as a
-  // record of the analyses the user ran.
   upsertViewAnalysisNudge: (suggestion) => {
     const newMessage: ChatMessage = {
       id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 11),
