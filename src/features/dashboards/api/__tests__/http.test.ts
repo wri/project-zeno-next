@@ -32,6 +32,20 @@ describe("readJson errors", () => {
     expect(httpDetail(error)).toBe("Choose a larger area.");
   });
 
+  it("keeps the code of an object detail that has no message", async () => {
+    const error = await failure(422, { detail: { code: "area_too_small" } });
+    expect(httpCode(error)).toBe("area_too_small");
+    expect(httpDetail(error)).toBeUndefined();
+  });
+
+  it("reads nothing from an object detail with an empty code", async () => {
+    const error = await failure(422, {
+      detail: { code: "", message: "stack trace" },
+    });
+    expect(httpCode(error)).toBeUndefined();
+    expect(httpDetail(error)).toBeUndefined();
+  });
+
   it("shows no message from an object detail without a code", async () => {
     const error = await failure(500, {
       detail: { message: "stack trace", errors: ["x"] },

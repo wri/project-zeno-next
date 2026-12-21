@@ -9,9 +9,9 @@ export async function readJson<T>(
   if (!res.ok) {
     // Only a string is a message: FastAPI's validation 422 carries a list.
     // An object `detail` is `{ code, message }`: a code the client branches
-    // on, and a message that is safe to show. The message is read only
-    // beside a code, so an object `detail` of another shape (for example
-    // `{ errors }`) is never shown.
+    // on, and a message that is safe to show. Nothing is read from an object
+    // without a non-empty `code` (for example `{ errors }`), so only a body
+    // that opts in is ever shown. The message is optional.
     let detail: string | undefined;
     let code: string | undefined;
     try {
@@ -20,12 +20,11 @@ export async function readJson<T>(
       if (typeof candidate === "string") {
         detail = candidate;
       } else if (candidate && !Array.isArray(candidate)) {
-        if (
-          typeof candidate.code === "string" &&
-          typeof candidate.message === "string"
-        ) {
+        if (typeof candidate.code === "string" && candidate.code) {
           code = candidate.code;
-          detail = candidate.message;
+          if (typeof candidate.message === "string") {
+            detail = candidate.message;
+          }
         }
       }
     } catch {}
