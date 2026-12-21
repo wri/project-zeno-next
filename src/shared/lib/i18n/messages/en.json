@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "This dashboard no longer exists, or it isn''t yours.",
   "dashboards.templates.error.data.title": "Couldn''t get the data for this template",
   "dashboards.templates.error.data": "The analysis failed, so nothing was added. Please try again in a moment.",
+  "dashboards.templates.error.areaTooSmall": "This area is too small to analyze. Choose a larger area.",
   "dashboards.templates.warning": "Part of the template was left out",
   "dashboards.templates.building.title": "Building the section. This can take up to a minute.",
   "dashboards.templates.building": "Building...",

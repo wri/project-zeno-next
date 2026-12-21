@@ -175,13 +175,23 @@ export function templateOffer(
  * The toast for a template request that failed, keyed on the statuses the
  * endpoint documents, as catalog keys. Mapped by status rather than read from
  * the message: a 422 for bad args carries a list of validation errors, not a
- * string.
+ * string. A 422 for an area the analysis cannot use carries the code
+ * `area_too_small`, which says what to do next.
  */
 export function templateErrorMessage(error: unknown): {
   titleKey: MessageKey;
   descriptionKey: MessageKey;
 } {
   const status = (error as { status?: number } | null)?.status;
+  if (
+    status === 422 &&
+    (error as { code?: unknown } | null)?.code === "area_too_small"
+  ) {
+    return {
+      titleKey: "dashboards.templates.error.title",
+      descriptionKey: "dashboards.templates.error.areaTooSmall",
+    };
+  }
   switch (status) {
     case 422:
       return {

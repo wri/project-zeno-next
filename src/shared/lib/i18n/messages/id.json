@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "Dasbor ini sudah tidak ada, atau bukan milik Anda.",
   "dashboards.templates.error.data.title": "Tidak dapat memperoleh data untuk templat ini",
   "dashboards.templates.error.data": "Analisis gagal, jadi tidak ada yang ditambahkan. Silakan coba lagi sebentar lagi.",
+  "dashboards.templates.error.areaTooSmall": "Area ini terlalu kecil untuk dianalisis. Pilih area yang lebih besar.",
   "dashboards.templates.warning": "Sebagian templat tidak disertakan",
   "dashboards.templates.building.title": "Membangun bagian. Ini bisa memakan waktu hingga satu menit.",
   "dashboards.templates.building": "Membangun...",

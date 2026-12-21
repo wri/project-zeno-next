@@ -138,6 +138,23 @@ describe("templateErrorMessage", () => {
     );
   });
 
+  it("tells the user to choose a larger area when the area is too small", () => {
+    const error = Object.assign(new Error("x"), {
+      status: 422,
+      code: "area_too_small",
+    });
+    expect(englishT(templateErrorMessage(error).descriptionKey)).toBe(
+      "This area is too small to analyze. Choose a larger area."
+    );
+  });
+
+  it("keeps the generic 422 text for a 422 with another code", () => {
+    const error = Object.assign(new Error("x"), { status: 422, code: "other" });
+    expect(englishT(templateErrorMessage(error).descriptionKey)).toContain(
+      "no area"
+    );
+  });
+
   it("falls back to a retry for anything else", () => {
     expect(
       englishT(templateErrorMessage(new Error("offline")).descriptionKey)
