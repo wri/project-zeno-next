@@ -12,6 +12,7 @@ import {
 import { StateCreator } from "zustand";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
+import type { Bounds } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   CornerFootprint,
   MAP_LEGEND_ATTR,
@@ -50,7 +51,7 @@ interface MapSlice {
     geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
     zoom?: number
   ) => void;
-  flyToBounds: (bounds: [[number, number], [number, number]]) => void;
+  flyToBounds: (bounds: Bounds) => void;
 
   selectionMode: SelectionMode | undefined;
   setSelectionMode: (mode: SelectionMode | undefined) => void;
@@ -64,7 +65,6 @@ export type MapState = MapSlice &
   SelectAnalysisSlice;
 
 type MapInstance = ReturnType<MapRef["getMap"]>;
-type Bounds = [[number, number], [number, number]];
 
 /** How far the legend reaches into the map from its corner, if it's showing. */
 function measureLegend(container: HTMLElement): CornerFootprint | null {
@@ -212,7 +212,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       // Use Turf.js bbox function to calculate bounding box
       const bboxArray = bbox(geoJson);
       // bbox returns [minX, minY, maxX, maxY] which is [west, south, east, north]
-      const bounds: [[number, number], [number, number]] = [
+      const bounds: Bounds = [
         [bboxArray[0], bboxArray[1]], // southwest
         [bboxArray[2], bboxArray[3]], // northeast
       ];
