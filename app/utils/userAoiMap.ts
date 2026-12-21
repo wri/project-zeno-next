@@ -29,7 +29,7 @@ export async function addUserAoiToMap(userAoi: UserAoi): Promise<void> {
   // bare GeometryCollection, which would draw unlike a just-saved area.
   const area = await fetchCustomArea(userAoi.src_id);
   const feature = showCustomArea({ ...area, name: userAoi.name });
-  useMapStore.getState().flyToGeoJsonWithRetry(feature);
+  useMapStore.getState().flyToGeoJson(feature);
 }
 
 /** Find the map layer showing a user AOI, if it's on the map. */

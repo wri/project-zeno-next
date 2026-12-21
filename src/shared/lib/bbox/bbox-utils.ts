@@ -1,5 +1,7 @@
 import { Feature, GeoJsonProperties, Polygon } from "geojson";
 
+export type Bounds = [[number, number], [number, number]];
+
 /**
  * Build a rectangle polygon Feature from a bbox [minLng, minLat, maxLng, maxLat].
  */
@@ -61,7 +63,7 @@ export function unionAoiBboxes(
  */
 export function aoiFlyBounds(
   aois: { bbox?: [number, number, number, number] }[]
-): [[number, number], [number, number]] | null {
+): Bounds | null {
   const union = unionAoiBboxes(aois);
   if (!union) return null;
   const [west, south, east, north] = union;

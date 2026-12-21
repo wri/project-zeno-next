@@ -48,7 +48,7 @@ export interface AreaCardProps {
 }
 
 export function AreaCard({ aoiSelection }: AreaCardProps) {
-  const { flyToBounds, flyToGeoJsonWithRetry, geoJsonRegistry } = useMapStore();
+  const { flyToBounds, flyToGeoJson, geoJsonRegistry } = useMapStore();
   const [imgError, setImgError] = useState(false);
 
   const registryEntry = aoiSelection.aois
@@ -73,7 +73,7 @@ export function AreaCard({ aoiSelection }: AreaCardProps) {
     }
     const fallbackGeom = aoiSelection.aois[0]?.geometry;
     if (fallbackGeom) {
-      flyToGeoJsonWithRetry(fallbackGeom);
+      flyToGeoJson(fallbackGeom);
     }
   };
 

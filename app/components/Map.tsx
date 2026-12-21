@@ -64,10 +64,20 @@ function Map({
   const [basemapTiles, setBasemapTiles] = useState(
     "devseed/cmazl5ws500bz01scaa27dqi4"
   );
-  const { setMapRef, initializeTerraDraw } = useMapStore();
+  const { setMapRef, clearMapRef, initializeTerraDraw } = useMapStore();
   useEffect(() => {
     registerPrimaryForestProtocol();
   }, []);
+  // Leaving the map page unmounts it: framing asked for elsewhere (e.g. a
+  // chat pick on a dashboard) then waits for the next map to load. The map
+  // ref is only set once the map has loaded, so it is recorded there.
+  const loadedMapRef = useRef<MapRef | null>(null);
+  useEffect(
+    () => () => {
+      if (loadedMapRef.current) clearMapRef(loadedMapRef.current);
+    },
+    [clearMapRef]
+  );
   const {
     layers,
     handleLayerAction,
@@ -95,6 +105,7 @@ function Map({
       const map = mapRef.current.getMap();
       setMapCenter([map.getCenter().lng, map.getCenter().lat]);
       // Set the map ref in the store for other components to use
+      loadedMapRef.current = mapRef.current;
       setMapRef(mapRef.current);
 
       initializeTerraDraw(map);

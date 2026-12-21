@@ -12,6 +12,7 @@ import {
 import { StateCreator } from "zustand";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
+import type { Bounds } from "@/src/shared/lib/bbox/bbox-utils";
 import {
   CornerFootprint,
   MAP_LEGEND_ATTR,
@@ -30,6 +31,8 @@ interface SelectionMode {
 
 interface MapSlice {
   mapRef: MapRef | null;
+  /** Framing asked for while no map was on screen, applied when one loads. */
+  pendingBounds: Bounds | null;
   /** The one boundary layer shown on the map (null = none). See `selectLayerOptions`. */
   selectAreaLayer: LayerId | null;
   /**
@@ -40,17 +43,15 @@ interface MapSlice {
   setBoundaryOpacity: (opacity: number) => void;
   reset: () => void;
   setMapRef: (mapRef: MapRef) => void;
+  /** Forgets `mapRef` when it is the current map, e.g. as it unmounts. */
+  clearMapRef: (mapRef: MapRef) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
   flyToCenter: (
     geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
     zoom?: number
   ) => void;
-  flyToGeoJsonWithRetry: (
-    geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
-    maxRetries?: number
-  ) => void;
-  flyToBounds: (bounds: [[number, number], [number, number]]) => void;
+  flyToBounds: (bounds: Bounds) => void;
 
   selectionMode: SelectionMode | undefined;
   setSelectionMode: (mode: SelectionMode | undefined) => void;
@@ -64,7 +65,6 @@ export type MapState = MapSlice &
   SelectAnalysisSlice;
 
 type MapInstance = ReturnType<MapRef["getMap"]>;
-type Bounds = [[number, number], [number, number]];
 
 /** How far the legend reaches into the map from its corner, if it's showing. */
 function measureLegend(container: HTMLElement): CornerFootprint | null {
@@ -148,6 +148,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   get
 ) => ({
   mapRef: null,
+  pendingBounds: null,
   selectAreaLayer: "GADM",
   boundaryOpacity: 1,
   selectionMode: undefined,
@@ -161,6 +162,8 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       // Clear the analysis selection so a new thread (which reseeds the
       // default dataset) doesn't resurrect a nudge from the previous one.
       analysisSelection: null,
+      // A zoom waiting for a map belongs to the old thread.
+      pendingBounds: null,
     });
     get().clearSelectionMode();
 
@@ -176,6 +179,15 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
 
   setMapRef: (mapRef) => {
     set({ mapRef });
+    const { pendingBounds } = get();
+    if (pendingBounds) {
+      set({ pendingBounds: null });
+      fitBoundsClear(mapRef.getMap(), pendingBounds);
+    }
+  },
+
+  clearMapRef: (mapRef) => {
+    if (get().mapRef === mapRef) set({ mapRef: null });
   },
 
   setSelectAreaLayer: (layerId) => {
@@ -196,66 +208,36 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   },
 
   flyToGeoJson: (geoJson) => {
-    const { mapRef } = get();
-    if (!mapRef) {
-      console.warn("Map ref not available for flying to GeoJSON");
-      return;
-    }
-
     try {
       // Use Turf.js bbox function to calculate bounding box
       const bboxArray = bbox(geoJson);
       // bbox returns [minX, minY, maxX, maxY] which is [west, south, east, north]
-      const bounds: [[number, number], [number, number]] = [
+      const bounds: Bounds = [
         [bboxArray[0], bboxArray[1]], // southwest
         [bboxArray[2], bboxArray[3]], // northeast
       ];
 
-      fitBoundsClear(mapRef.getMap(), bounds);
+      get().flyToBounds(bounds);
     } catch (error) {
       showNavigationError(error);
     }
   },
 
   flyToBounds: (bounds) => {
-    const { mapRef } = get();
-    if (!mapRef) {
-      console.warn("Map ref not available for flyToBounds");
-      return;
-    }
     const [[west, south], [east, north]] = bounds;
     let eastUpdated = east;
     // MapLibre doesn't handle west > east wrapping — normalise by adding 360 to east.
     if (west > east) eastUpdated += 360;
-    fitBoundsClear(mapRef.getMap(), [
+    const normalized: Bounds = [
       [west, south],
       [eastUpdated, north],
-    ]);
-  },
-
-  flyToGeoJsonWithRetry: (geoJson, maxRetries = 5) => {
-    const { mapRef, flyToGeoJson } = get();
-
-    if (mapRef) {
-      flyToGeoJson(geoJson);
+    ];
+    const { mapRef } = get();
+    if (!mapRef) {
+      set({ pendingBounds: normalized });
       return;
     }
-
-    if (maxRetries <= 0) {
-      console.warn("Max retries reached, map ref still not available");
-      showError(
-        "The map failed to load properly. Please refresh the page and try again.",
-        { title: "Map Loading Error", duration: 5000 }
-      );
-      return;
-    }
-
-    console.log(
-      `Map ref not ready, retrying in 200ms (${maxRetries} retries left)`
-    );
-    setTimeout(() => {
-      get().flyToGeoJsonWithRetry(geoJson, maxRetries - 1);
-    }, 200);
+    fitBoundsClear(mapRef.getMap(), normalized);
   },
 
   flyToCenter: (geoJson, zoom = 12) => {

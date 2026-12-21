@@ -2,12 +2,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapRef } from "react-map-gl/maplibre";
 
+import { createBboxPolygon } from "@/src/shared/lib/bbox/bbox-utils";
 import { MAP_LEGEND_ATTR } from "@/src/shared/lib/exploration-layout/exploration-layout";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 
 const MAP_WIDTH = 1920;
 const MAP_HEIGHT = 1000;
+
+let frames: FrameRequestCallback[] = [];
+const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
+
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    frames.push(cb);
+    return frames.length;
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useMapStore.setState({ mapRef: null, pendingBounds: null });
+});
 
 function rect(left: number, top: number, width: number, height: number) {
   return {
@@ -20,7 +37,8 @@ function rect(left: number, top: number, width: number, height: number) {
   } as DOMRect;
 }
 
-function stubMap() {
+/** Registers the map in the store unless `register` is false (a map still to load). */
+function stubMap({ register = true } = {}) {
   const container = document.createElement("div");
   Object.defineProperties(container, {
     clientWidth: { value: MAP_WIDTH },
@@ -40,8 +58,16 @@ function stubMap() {
       }),
     }),
   } as unknown as MapRef;
-  useMapStore.setState({ mapRef });
-  return { fitBounds, container };
+  if (register) useMapStore.setState({ mapRef });
+  return { fitBounds, container, mapRef };
+}
+
+/** A map that loads now: registers it, then runs the framing frame. */
+function loadMap() {
+  const map = stubMap({ register: false });
+  useMapStore.getState().setMapRef(map.mapRef);
+  nextFrame();
+  return map;
 }
 
 /** A 420px legend `height` tall, 12px from the right edge and 28px off the bottom. */
@@ -63,14 +89,7 @@ const wideBounds: [[number, number], [number, number]] = [
 ];
 
 describe("mapStore framing", () => {
-  let frames: FrameRequestCallback[];
-
   beforeEach(() => {
-    frames = [];
-    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-      frames.push(cb);
-      return frames.length;
-    });
     useSidebarStore.setState({
       isChatFullSize: false,
       isChatCollapsed: false,
@@ -79,13 +98,6 @@ describe("mapStore framing", () => {
       insightsPanelOpen: false,
     });
   });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    useMapStore.setState({ mapRef: null });
-  });
-
-  const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
 
   it("frames bounds clear of the compact chat panel on desktop", () => {
     setDesktop(true);
@@ -138,5 +150,81 @@ describe("mapStore framing", () => {
     nextFrame();
 
     expect(fitBounds.mock.calls[0][1].padding.bottom).toBe(148);
+  });
+});
+
+describe("mapStore zoom requested while the map is off screen", () => {
+  beforeEach(() => {
+    setDesktop(false);
+  });
+
+  it("frames the area once the map loads", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+    const map = loadMap();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
+  });
+
+  it("frames it only once", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+    const map = stubMap({ register: false });
+    useMapStore.getState().setMapRef(map.mapRef);
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the next map instead of framing one that has gone", () => {
+    const gone = stubMap({ register: false });
+    useMapStore.getState().setMapRef(gone.mapRef);
+    useMapStore.getState().clearMapRef(gone.mapRef);
+
+    useMapStore.getState().flyToBounds(wideBounds);
+    const next = loadMap();
+
+    expect(gone.fitBounds).not.toHaveBeenCalled();
+    expect(next.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
+  });
+
+  it("drops a pending zoom when the map store resets", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+
+    useMapStore.getState().reset();
+    const map = loadMap();
+
+    expect(map.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("frames a geometry asked for before the map loads", () => {
+    useMapStore
+      .getState()
+      .flyToGeoJson(createBboxPolygon([-56, -12, -54, -11]));
+    const map = loadMap();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
+  });
+
+  it("applies dateline-crossing bounds normalised once the map loads", () => {
+    useMapStore.getState().flyToBounds([
+      [170, -10],
+      [-170, 10],
+    ]);
+    const map = loadMap();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual([
+      [170, -10],
+      [190, 10],
+    ]);
+  });
+
+  it("keeps the current map when another one goes", () => {
+    const other = stubMap({ register: false });
+    const current = stubMap({ register: false });
+    useMapStore.getState().setMapRef(current.mapRef);
+
+    useMapStore.getState().clearMapRef(other.mapRef);
+
+    expect(useMapStore.getState().mapRef).toBe(current.mapRef);
   });
 });

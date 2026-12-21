@@ -82,10 +82,8 @@ function showBoundary(action: BoundaryAction, onMap: boolean) {
   useSidebarStore.getState().openAreasPanel("boundaries");
   stopWaitingForMap();
   const { mapRef } = useMapStore.getState();
-  // A map's ref isn't cleared when it unmounts, so just back on the map the
-  // store can still hold the old one while the new map loads. Only a map
-  // whose container is still on the page is the one on screen.
-  if (onMap && mapRef?.getMap().getContainer().isConnected) {
+  // The store drops a map's ref when the map unmounts, so a ref is a map on screen.
+  if (onMap && mapRef) {
     applyBoundary(action);
     return;
   }

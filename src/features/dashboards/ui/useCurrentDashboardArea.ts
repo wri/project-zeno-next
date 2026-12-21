@@ -1,5 +1,8 @@
+import { useMemo } from "react";
+
 import useAuthStore from "@/app/store/authStore";
 import useViewContextStore from "@/app/store/viewContextStore";
+import type { AOI } from "@/src/entities/aoi";
 import type { Dashboard } from "../api/schemas";
 import { useDashboard } from "./dashboardQueries";
 
@@ -37,13 +40,36 @@ export interface CurrentDashboardArea {
 }
 
 /**
+ * The current dashboard's area as an `AOI`, for code that selects it on the
+ * map or sends it to the agent. Null off a dashboard or before the detail
+ * query resolves. Memoised, so its reference changes only when the area does.
+ * Only the four identity fields are picked: the dashboard's own AOI also
+ * carries `id` and `position`, which must not reach the map or chat context.
+ */
+export function useCurrentDashboardAoi(): AOI | null {
+  const dashboardAoi = useCurrentDashboard().dashboard?.aois[0];
+  return useMemo(
+    () =>
+      dashboardAoi
+        ? {
+            source: dashboardAoi.source,
+            src_id: dashboardAoi.src_id,
+            subtype: dashboardAoi.subtype,
+            name: dashboardAoi.name,
+          }
+        : null,
+    [dashboardAoi]
+  );
+}
+
+/**
  * The AOI of the dashboard the viewer is currently on. A dashboard is scoped to
  * exactly one AOI, so the Analyses pane uses this to filter analyses to "this
  * area" and to run curated analyses for it, without knowing anything about how
  * dashboards are fetched.
  */
 export function useCurrentDashboardArea(): CurrentDashboardArea | null {
-  const aoi = useCurrentDashboard().dashboard?.aois[0];
+  const aoi = useCurrentDashboardAoi();
   return aoi
     ? {
         aoiSource: aoi.source,

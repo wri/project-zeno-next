@@ -309,12 +309,10 @@ describe("AreaSearchResults", () => {
   });
 
   it("flies to the geometry when a place has no bbox", async () => {
-    const original = useMapStore.getState().flyToGeoJsonWithRetry;
-    const flyToGeoJsonWithRetry = vi.fn();
-    useMapStore.setState({ flyToGeoJsonWithRetry });
-    onTestFinished(() =>
-      useMapStore.setState({ flyToGeoJsonWithRetry: original })
-    );
+    const original = useMapStore.getState().flyToGeoJson;
+    const flyToGeoJson = vi.fn();
+    useMapStore.setState({ flyToGeoJson });
+    onTestFinished(() => useMapStore.setState({ flyToGeoJson: original }));
     renderResults("santa");
     const found = await places();
 
@@ -324,7 +322,7 @@ describe("AreaSearchResults", () => {
     });
 
     await waitFor(() =>
-      expect(flyToGeoJsonWithRetry).toHaveBeenCalledWith({
+      expect(flyToGeoJson).toHaveBeenCalledWith({
         type: "FeatureCollection",
         features: [],
       })
