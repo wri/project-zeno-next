@@ -20,7 +20,8 @@ function rect(left: number, top: number, width: number, height: number) {
   } as DOMRect;
 }
 
-function stubMap() {
+/** Registers the map in the store unless `register` is false (a map still to load). */
+function stubMap({ register = true } = {}) {
   const container = document.createElement("div");
   Object.defineProperties(container, {
     clientWidth: { value: MAP_WIDTH },
@@ -40,8 +41,8 @@ function stubMap() {
       }),
     }),
   } as unknown as MapRef;
-  useMapStore.setState({ mapRef });
-  return { fitBounds, container };
+  if (register) useMapStore.setState({ mapRef });
+  return { fitBounds, container, mapRef };
 }
 
 /** A 420px legend `height` tall, 12px from the right edge and 28px off the bottom. */
@@ -82,7 +83,7 @@ describe("mapStore framing", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    useMapStore.setState({ mapRef: null });
+    useMapStore.setState({ mapRef: null, pendingBounds: null });
   });
 
   const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
@@ -138,5 +139,68 @@ describe("mapStore framing", () => {
     nextFrame();
 
     expect(fitBounds.mock.calls[0][1].padding.bottom).toBe(148);
+  });
+});
+
+describe("mapStore zoom requested while the map is off screen", () => {
+  let frames: FrameRequestCallback[];
+  const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
+
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    setDesktop(false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useMapStore.setState({ mapRef: null, pendingBounds: null });
+  });
+
+  it("frames the area once the map loads", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+    const map = stubMap({ register: false });
+
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
+  });
+
+  it("frames it only once", () => {
+    useMapStore.getState().flyToBounds(wideBounds);
+    const map = stubMap({ register: false });
+    useMapStore.getState().setMapRef(map.mapRef);
+    useMapStore.getState().setMapRef(map.mapRef);
+    nextFrame();
+
+    expect(map.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the next map instead of framing one that has gone", () => {
+    const gone = stubMap({ register: false });
+    useMapStore.getState().setMapRef(gone.mapRef);
+    useMapStore.getState().clearMapRef(gone.mapRef);
+
+    useMapStore.getState().flyToBounds(wideBounds);
+    const next = stubMap({ register: false });
+    useMapStore.getState().setMapRef(next.mapRef);
+    nextFrame();
+
+    expect(gone.fitBounds).not.toHaveBeenCalled();
+    expect(next.fitBounds.mock.calls[0][0]).toEqual(wideBounds);
+  });
+
+  it("keeps the current map when another one goes", () => {
+    const other = stubMap({ register: false });
+    const current = stubMap({ register: false });
+    useMapStore.getState().setMapRef(current.mapRef);
+
+    useMapStore.getState().clearMapRef(other.mapRef);
+
+    expect(useMapStore.getState().mapRef).toBe(current.mapRef);
   });
 });
