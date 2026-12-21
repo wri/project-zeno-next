@@ -5,10 +5,16 @@ import {
   DATASET_CARDS,
   DATASET_IDS,
 } from "@/app/constants/datasets";
-import { analysableDataset } from "../analysable-dataset";
+import { analysableDataset } from "../analysableDataset";
 
 const TCL_ID = DATASET_IDS.treeCoverLoss;
-const viewOnlyId = DATASET_CARDS.find((c) => c.viewOnly)!.dataset_id;
+const viewOnlyCard = DATASET_CARDS.find((c) => c.viewOnly);
+if (!viewOnlyCard) {
+  throw new Error(
+    "No view-only dataset in DATASET_CARDS to exercise the view-only cases"
+  );
+}
+const viewOnlyId = viewOnlyCard.dataset_id;
 const UNCATALOGUED_ID = 99999;
 
 const layer = (
