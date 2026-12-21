@@ -1,7 +1,7 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
+import { analysableDataset } from "@/app/utils/analysableDataset";
 import {
-  analysableDataset,
   resolveAnalysisWindow,
   type AreaSelection,
 } from "@/src/features/analysis";

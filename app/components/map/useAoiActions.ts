@@ -6,8 +6,8 @@ import { toaster } from "@/src/shared/ui/toaster";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import { removePlaceFromMap } from "@/app/utils/addPlaceToMap";
+import { analysableDataset } from "@/app/utils/analysableDataset";
 import {
-  analysableDataset,
   isAnalysableForSource,
   useAnalysis,
   resolveAnalysisWindow,

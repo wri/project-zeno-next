@@ -2,7 +2,8 @@ import { useEffect } from "react";
 
 import useMapStore from "@/app/store/mapStore";
 import useChatStore from "@/app/store/chatStore";
-import { analysableDataset, useSelectionStore } from "@/src/features/analysis";
+import { analysableDataset } from "@/app/utils/analysableDataset";
+import { useSelectionStore } from "@/src/features/analysis";
 
 import { showCreateDashboardNudge } from "./show-create-dashboard-nudge";
 

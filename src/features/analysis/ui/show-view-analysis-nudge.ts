@@ -3,7 +3,7 @@ import useMapStore from "@/app/store/mapStore";
 
 import type { AreaSelection } from "../model/area-selection";
 
-import { analysableDataset } from "../lib/analysable-dataset";
+import { analysableDataset } from "@/app/utils/analysableDataset";
 import { isAnalysableForSource } from "../lib/curated-catalogue";
 import { resolveAnalysisWindow } from "../lib/default-analysis-window";
 

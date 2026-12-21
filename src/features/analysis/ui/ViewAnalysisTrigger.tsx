@@ -4,7 +4,7 @@ import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 
 import useSelectionStore from "../model/selection-store";
-import { analysableDataset } from "../lib/analysable-dataset";
+import { analysableDataset } from "@/app/utils/analysableDataset";
 import { showViewAnalysisNudge } from "./show-view-analysis-nudge";
 
 /**
