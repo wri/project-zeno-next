@@ -11,7 +11,10 @@ vi.mock("../../api/dashboards", async (importOriginal) => ({
 }));
 
 import { dashboardKeys } from "../dashboardQueries";
-import { useCurrentDashboardArea } from "../useCurrentDashboardArea";
+import {
+  useCurrentDashboardAoi,
+  useCurrentDashboardArea,
+} from "../useCurrentDashboardArea";
 import type { Dashboard } from "../../api/schemas";
 import useViewContextStore from "@/app/store/viewContextStore";
 
@@ -91,5 +94,34 @@ describe("useCurrentDashboardArea", () => {
       wrapper: makeWrapper({ ...dashboard, aois: [] }),
     });
     expect(result.current).toBeNull();
+  });
+});
+
+describe("useCurrentDashboardAoi", () => {
+  beforeEach(() => {
+    useViewContextStore
+      .getState()
+      .setViewContext({ page: "dashboard", dashboard_id: "d1" });
+  });
+
+  it("drops the dashboard AOI's id and position", () => {
+    const { result } = renderHook(() => useCurrentDashboardAoi(), {
+      wrapper: makeWrapper(dashboard),
+    });
+    expect(result.current).toStrictEqual({
+      source: "gadm",
+      src_id: "BRA.14_1",
+      subtype: "state-province",
+      name: "Pará",
+    });
+  });
+
+  it("keeps the same reference across a rerender with unchanged data", () => {
+    const { result, rerender } = renderHook(() => useCurrentDashboardAoi(), {
+      wrapper: makeWrapper(dashboard),
+    });
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
   });
 });

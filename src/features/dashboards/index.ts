@@ -18,6 +18,7 @@ export { dashboardKeys, invalidateAlertsSummaries } from "./api/query-keys";
 export { useAddCuratedAnalysisToDashboard } from "./ui/useAddCuratedAnalysisToDashboard";
 export { useAddInsightToDashboard } from "./ui/useAddInsightToDashboard";
 export {
+  useCurrentDashboardAoi,
   useCurrentDashboardArea,
   type CurrentDashboardArea,
 } from "./ui/useCurrentDashboardArea";

@@ -2,23 +2,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 
-import type { CurrentDashboardArea } from "@/src/features/dashboards";
+import type { AOI } from "@/src/entities/aoi";
 
 const addPlaceToMap = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/app/utils/addPlaceToMap", () => ({
   addPlaceToMap: (...args: unknown[]) => addPlaceToMap(...args),
 }));
 
-let area: CurrentDashboardArea | null = null;
+let area: AOI | null = null;
 vi.mock("@/src/features/dashboards", () => ({
-  useCurrentDashboardArea: () => area,
+  useCurrentDashboardAoi: () => area,
 }));
 
 import { useSelectDashboardArea } from "../useSelectDashboardArea";
 
-const para: CurrentDashboardArea = {
-  aoiSource: "gadm",
-  aoiId: "BRA.14_1",
+const para: AOI = {
+  source: "gadm",
+  src_id: "BRA.14_1",
   subtype: "state-province",
   name: "Pará",
 };
@@ -47,9 +47,24 @@ describe("useSelectDashboardArea", () => {
   it("selects it only once while the area stays the same", () => {
     area = para;
     const { rerender } = renderHook(() => useSelectDashboardArea());
-    area = { ...para };
     rerender();
 
     expect(addPlaceToMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("selects the new area when the dashboard changes", () => {
+    area = para;
+    const { rerender } = renderHook(() => useSelectDashboardArea());
+    const acre: AOI = {
+      source: "gadm",
+      src_id: "BRA.1_1",
+      subtype: "state-province",
+      name: "Acre",
+    };
+    area = acre;
+    rerender();
+
+    expect(addPlaceToMap).toHaveBeenCalledTimes(2);
+    expect(addPlaceToMap).toHaveBeenLastCalledWith(acre);
   });
 });

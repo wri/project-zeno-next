@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { useCurrentDashboardArea } from "@/src/features/dashboards";
+import { useCurrentDashboardAoi } from "@/src/features/dashboards";
 import { addPlaceToMap } from "@/app/utils/addPlaceToMap";
 
 /**
@@ -9,16 +9,12 @@ import { addPlaceToMap } from "@/app/utils/addPlaceToMap";
  * the agent analyses.
  */
 export function useSelectDashboardArea(): void {
-  const area = useCurrentDashboardArea();
-  const source = area?.aoiSource;
-  const srcId = area?.aoiId;
-  const subtype = area?.subtype;
-  const name = area?.name;
+  const aoi = useCurrentDashboardAoi();
 
   useEffect(() => {
-    if (!source || !srcId || !subtype || !name) return;
-    addPlaceToMap({ source, src_id: srcId, subtype, name }).catch((error) =>
+    if (!aoi) return;
+    addPlaceToMap(aoi).catch((error) =>
       console.error("Could not select the dashboard's area:", error)
     );
-  }, [source, srcId, subtype, name]);
+  }, [aoi]);
 }
