@@ -4,6 +4,7 @@ vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
 import { DATASET_CARDS } from "@/app/constants/datasets";
+import { selectDatasetCardLayer } from "@/app/utils/datasetCardLayerContext";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import {
   isUrlLayer,
@@ -116,6 +117,27 @@ describe("layersFromResolved", () => {
     expect(context.tileUrl).toMatch(/^pf:\/\//);
     expect(context.tileUrl).toBe(picked.tileUrl);
   });
+
+  it.each(DATASET_CARDS.find((c) => c.layerKey === "lgms")!.layers!)(
+    "restores the LGMS sub-layer $name under the id its catalog row has",
+    ({ name }) => {
+      const card = DATASET_CARDS.find((c) => c.layerKey === "lgms")!;
+      const [fromCatalog] = selectDatasetCardLayer(card, name);
+
+      // The resolver returns only the chosen sub-layer.
+      const [restored] = layersFromResolved({
+        ...TCL,
+        key: "lgms",
+        dataset_id: card.dataset_id,
+        params: { sub: name },
+        layers: [{ name, tile_url: `https://t/${name}.png` }],
+        context_layer: null,
+      });
+
+      expect(restored.id).toBe(fromCatalog.id);
+      expect(restored.name).toBe(name);
+    }
+  );
 
   it("gives a view layer its frontend dataset id", () => {
     const [primary] = layersFromResolved({

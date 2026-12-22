@@ -17,16 +17,21 @@ export interface DatasetLayerEntry {
   // two placeholder layers — see the TODO in datasets.ts).
   startDate?: string;
   endDate?: string;
+  // Position among the catalog card's layers, which the map-layer id is keyed
+  // to. Set when the list may hold only some of them (the layer resolver
+  // returns just the chosen one); otherwise the position in the list is used.
+  catalogIndex?: number;
 }
 
 // Maps a backend/catalog layer's wire shape ({name, tile_url, start_date?,
 // end_date?}) to DatasetLayerEntry, in the dataset's *canonical* order (the
 // static DATASET_CARDS declaration) rather than whatever order the backend
-// sent — buildDatasetLayers keys each layer's map-layer id off its position
-// in this list, and CatalogPanel derives the same ids from the catalog's own
-// (always-canonical) order, so the two would desync if a differently-ordered
-// backend array were used as-is. Falls back to the backend's order for a
-// dataset the catalog doesn't declare `layers` for. The one place this
+// sent — buildDatasetLayers keys each layer's map-layer id off its catalog
+// position, and CatalogPanel derives the same ids from the catalog's own
+// (always-canonical) order, so the two would desync if the position in a
+// differently-ordered or partial backend array were used as-is. Falls back to
+// the backend's order for a dataset the catalog doesn't declare `layers` for.
+// The one place this
 // conversion lives, so pickDatasetTool, nudgeDataset and the static
 // DATASET_CARDS catalog can't drift out of sync with each other or with
 // buildDatasetLayers.
@@ -56,6 +61,9 @@ export function toLayerEntries(
     tileUrl: l.tile_url,
     startDate: l.start_date,
     endDate: l.end_date,
+    catalogIndex: canonicalNames?.includes(l.name)
+      ? canonicalNames.indexOf(l.name)
+      : undefined,
   }));
 }
 
@@ -140,12 +148,12 @@ export function buildDatasetLayers(spec: DatasetLayerSpec): Layer[] {
     entries.findIndex((e) => e.name === spec.selectedLayerName)
   );
   const selected = entries[selectedIndex];
-  // entries is already in the dataset's canonical order (toLayerEntries
-  // reorders backend layers to match DATASET_CARDS), so this index matches
-  // the one CatalogPanel derives from the catalog directly.
+  // The catalog's own index, so the id matches the one CatalogPanel derives
+  // even when entries holds only some of the dataset's layers. Entries built
+  // from a card are the full list, where the two indexes are the same.
   const primaryLayerId = datasetLayerId(
     spec.datasetId,
-    selectedIndex,
+    selected.catalogIndex ?? selectedIndex,
     selected.name
   );
   const layers: Layer[] = [
