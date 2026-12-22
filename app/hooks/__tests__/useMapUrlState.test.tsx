@@ -151,6 +151,33 @@ describe("useMapUrlState", () => {
     );
   });
 
+  it("adds the default layer when the resolver fails after an area has landed", async () => {
+    mockApi();
+    const respondWithArea = vi.mocked(apiFetch).getMockImplementation()!;
+    let failResolver = () => {};
+    vi.mocked(apiFetch).mockImplementation((path, init) =>
+      path === "/api/layers/resolve"
+        ? new Promise((_, reject) => {
+            failResolver = () => reject(new Error("offline"));
+          })
+        : respondWithArea(path, init)
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/app?layers=tcl&areas=gadm:BRA.14_1&v=1"
+    );
+
+    renderHook(() => useMapUrlState(true, 4));
+    const layerIds = () => useMapStore.getState().layers.map((l) => l.id);
+    await waitFor(() => expect(layerIds()).toEqual(["Pará"]));
+    failResolver();
+
+    await waitFor(() =>
+      expect([...layerIds()].sort()).toEqual(["Pará", "dataset-4"])
+    );
+  });
+
   it("waits for sign-in before it restores", async () => {
     mockApi();
     window.history.replaceState(null, "", "/app?layers=tcl&v=1");

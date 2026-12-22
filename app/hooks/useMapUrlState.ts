@@ -14,6 +14,7 @@ import {
 } from "@/app/store/layerManagerSlice";
 import type { AOI } from "@/src/entities/aoi";
 import { addDefaultLayerIfEmpty } from "@/app/hooks/useDefaultMapLayer";
+import { seedDefaultDatasetLayer } from "@/app/utils/defaultMapLayers";
 import { fetchGeometry } from "@/app/utils/geometryClient";
 import {
   isUrlLayer,
@@ -88,7 +89,9 @@ async function restoreLayers(
     results = await resolveLayerRefs(entries);
   } catch (error) {
     console.error("Could not restore the map layers from the link", error);
-    addDefaultLayerIfEmpty(defaultDatasetId);
+    // The areas load at the same time, so the map may already hold one: only
+    // a dataset layer may keep the default off.
+    seedDefaultDatasetLayer(defaultDatasetId);
     return entries.map((e) => e.key);
   }
 
