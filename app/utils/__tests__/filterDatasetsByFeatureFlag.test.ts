@@ -16,9 +16,15 @@ const IFL_DATASET_ID = 101;
 const LGMS_DATASET_ID = 12;
 
 const sample: DatasetCardConfig[] = [
-  { dataset_id: 1, dataset_name: "Ungated", description: "" },
+  {
+    dataset_id: 1,
+    layerKey: "test-1",
+    dataset_name: "Ungated",
+    description: "",
+  },
   {
     dataset_id: 2,
+    layerKey: "test-2",
     dataset_name: "Gated",
     description: "",
     featureFlag: "hidden",

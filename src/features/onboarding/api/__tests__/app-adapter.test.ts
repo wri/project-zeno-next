@@ -291,7 +291,14 @@ const KENYA = layer({
 
 describe("the chat question's stage", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      selectAreaLayer: "GADM",
+      boundaryOpacity: 1,
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useInsightStore.getState().clearInsights();
   });
 
