@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
+  familyForLang,
   speechLangForLocale,
   labelForLang,
-  VOICE_LANGUAGES,
+  nativeNameForLang,
+  VOICE_LANGUAGE_CODES,
 } from "../speechLang";
 
 describe("speechLangForLocale", () => {
@@ -36,20 +38,58 @@ describe("speechLangForLocale", () => {
   });
 });
 
-describe("VOICE_LANGUAGES / labelForLang", () => {
-  it("has unique BCP-47 codes", () => {
-    const codes = VOICE_LANGUAGES.map((l) => l.code);
-    expect(new Set(codes).size).toBe(codes.length);
+describe("VOICE_LANGUAGE_CODES", () => {
+  it("has 39 unique BCP-47 codes", () => {
+    expect(VOICE_LANGUAGE_CODES).toHaveLength(39);
+    expect(new Set(VOICE_LANGUAGE_CODES).size).toBe(39);
+  });
+});
+
+describe("familyForLang", () => {
+  it("finds the family that offers a code", () => {
+    expect(familyForLang("es-419")?.base).toBe("Spanish");
+    expect(familyForLang("it-IT")?.base).toBe("Italian");
   });
 
-  it("returns the label for a known code", () => {
-    expect(labelForLang("es-419")).toBe("Spanish (Latin America)");
-    expect(labelForLang("zh-CN")).toBe("Chinese (Simplified)");
-    expect(labelForLang("en-GB")).toBe("English (UK)");
-    expect(labelForLang("it-IT")).toBe("Italian");
+  it("falls back to the family of the language subtag for a region it lacks", () => {
+    expect(familyForLang("fr-CA")?.base).toBe("French");
+    expect(familyForLang("en-AU")?.base).toBe("English");
   });
 
-  it("falls back to the raw tag for an unknown code", () => {
+  it("is undefined for a language outside the catalogue", () => {
+    expect(familyForLang("xx-YY")).toBeUndefined();
+  });
+});
+
+describe("labelForLang", () => {
+  it.each([
+    ["en-US", "English (US)"],
+    ["pt-BR", "Português (Brasil)"],
+    ["es-ES", "Español (España)"],
+    ["zh-CN", "中文 (简体)"],
+    ["fr-FR", "Français"],
+    ["it-IT", "Italiano"],
+  ])("names %s in its own language as %s", (code, label) => {
+    expect(labelForLang(code)).toBe(label);
+  });
+
+  it("names a browser region the catalogue lacks after its family", () => {
+    expect(labelForLang("fr-CA")).toBe("Français (CA)");
+    expect(labelForLang("en-au")).toBe("English (AU)");
+  });
+
+  it("falls back to the raw tag for an unknown language", () => {
     expect(labelForLang("xx-YY")).toBe("xx-YY");
+  });
+});
+
+describe("nativeNameForLang", () => {
+  it("names the language without its region", () => {
+    expect(nativeNameForLang("es-419")).toBe("Español");
+    expect(nativeNameForLang("fr-CA")).toBe("Français");
+  });
+
+  it("falls back to the raw tag for an unknown language", () => {
+    expect(nativeNameForLang("xx-YY")).toBe("xx-YY");
   });
 });
