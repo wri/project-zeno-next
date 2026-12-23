@@ -2,6 +2,7 @@ import { Box, Flex, Switch, Text, chakra } from "@chakra-ui/react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useRef, type MouseEvent, type ReactNode } from "react";
 
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { tourAnchor, type TourAnchorId } from "@/src/shared/lib/tour-anchors";
 
 import {
@@ -105,6 +106,7 @@ export function EntityCard({
   actions,
   tourAnchorId,
 }: EntityCardProps) {
+  const { t } = useTranslation();
   const switchRef = useRef<HTMLLabelElement>(null);
   const trailingRef = useRef<HTMLDivElement>(null);
   const toggle = interaction.mode === "toggle" ? interaction : null;
@@ -135,8 +137,9 @@ export function EntityCard({
 
   const kindSpec = ENTITY_KINDS[kind];
   const KindIcon = kindSpec.Icon;
-  const eyebrow: EyebrowSpec | null = verification
-    ? VERIFICATION_EYEBROW[verification]
+  const verified = verification && VERIFICATION_EYEBROW[verification];
+  const eyebrow: EyebrowSpec | null = verified
+    ? { ...verified, label: t(verified.labelKey) }
     : showKind
       ? {
           label: kindSpec.label,

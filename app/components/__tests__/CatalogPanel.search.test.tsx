@@ -49,7 +49,12 @@ async function turnOn(title: string) {
 
 describe("Data Catalog panel — search", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     window.history.replaceState({}, "", "/");
   });
@@ -122,7 +127,12 @@ describe("Data Catalog panel — search", () => {
 
 describe("Data Catalog panel — On map section", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     window.history.replaceState({}, "", "/");
   });
@@ -161,7 +171,12 @@ describe("Data Catalog panel — On map section", () => {
 // a keyboard user must stay on the switch they just pressed.
 describe("Data Catalog panel — keyboard focus across a move", () => {
   beforeEach(() => {
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      analysisSelection: null,
+      selectionMode: undefined,
+    });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
     window.history.replaceState({}, "", "/");
   });

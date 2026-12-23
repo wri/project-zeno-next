@@ -4,6 +4,7 @@ import {
   fluxTreeTableProps,
   isFullyExpanded,
   nodeNet,
+  nodeLabel,
   parseFluxNodes,
   rootNodes,
   singleSidedLabel,
@@ -199,7 +200,7 @@ describe("parseFluxNodes", () => {
     );
   });
 
-  it("applies the product's class renames over the backend's labels", () => {
+  it("names a node as the product does, over the backend's label", () => {
     const [renamed, kept] = parseFluxNodes([
       {
         id: "non_trees_remaining_non_trees",
@@ -212,13 +213,13 @@ describe("parseFluxNodes", () => {
         label: "Trees remaining trees",
       },
     ]);
-    expect(renamed.label).toBe("Non-tree vegetation");
-    expect(kept.label).toBe("Trees remaining trees");
+    expect(nodeLabel(renamed)).toBe("Non-tree vegetation");
+    expect(nodeLabel(kept)).toBe("Trees remaining trees");
   });
 
-  it("renames by id even when the backend sent no label", () => {
+  it("names by id even when the backend sent no label", () => {
     expect(
-      parseFluxNodes([{ id: "non_trees_remaining_non_trees" }])[0].label
+      nodeLabel(parseFluxNodes([{ id: "non_trees_remaining_non_trees" }])[0])
     ).toBe("Non-tree vegetation");
   });
 });
@@ -239,5 +240,13 @@ describe("fluxTreeTableProps", () => {
 
   it("shows the whole tree on one page", () => {
     expect(pageSize).toBe(Infinity);
+  });
+
+  it("names the columns and the classes, and leaves the numbers alone", () => {
+    const { columnLabel, cellText } = fluxTreeTableProps();
+    const row = { id: "soil", label: "Soils", avg_emissions: 3 };
+    expect(columnLabel("avg_emissions")).toBe("Avg emissions");
+    expect(cellText(row, "label")).toBe("Soil");
+    expect(cellText(row, "avg_emissions")).toBeUndefined();
   });
 });

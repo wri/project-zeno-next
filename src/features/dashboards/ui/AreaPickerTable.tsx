@@ -127,10 +127,9 @@ function ExpandToggle({
   }
   return (
     <IconButton
-      aria-label={t(
-        collapsed ? "dashboards.picker.expand" : "dashboards.picker.collapse",
-        { name: node.row.name }
-      )}
+      aria-label={t(collapsed ? "disclosure.expand" : "disclosure.collapse", {
+        name: node.row.name,
+      })}
       aria-expanded={!collapsed}
       variant="ghost"
       size="xs"

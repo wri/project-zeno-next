@@ -26,8 +26,13 @@ export {
   widgetVerification,
 } from "./lib/is-curated-insight";
 export { showsWorking } from "./lib/shows-working";
-export { generateInsightTitle } from "./lib/insight-title";
-export type { InsightTitleInput } from "./lib/insight-title";
+export {
+  curatedColumnLabel,
+  curatedTableHeader,
+  isColumnKey,
+} from "./lib/curated-columns";
+export { withCuratedLabels } from "./lib/curated-labels";
+export { insightTitle, insightTitleMessage } from "./lib/insight-title";
 export {
   firstChartTitle,
   resolveInsightTitle,
@@ -38,5 +43,6 @@ export type {
   InsightGeneration,
   InsightWidget,
   RawInsightData,
+  TableRow,
 } from "./model/insight-widget";
 export type { ChartColorFields, DivergentColors } from "./model/chart-colors";

@@ -11,7 +11,6 @@ import {
 
 import { Link, usePathname } from "@/src/shared/lib/router";
 import useChatStore from "@/app/store/chatStore";
-import useMapStore from "@/app/store/mapStore";
 import ThreadActionsMenu from "./ThreadActionsMenu";
 import { useThreadsInfinite } from "@/app/hooks/useThreadsInfinite";
 import { useIntersectionObserver } from "@/src/shared/lib/hooks/use-intersection-observer";
@@ -89,13 +88,13 @@ function ThreadSection({
   const search = useMountSearch();
 
   // On a dashboard detail page the conversation isn't in the URL (ADR-003),
-  // so resuming one loads it into the global chat store in place — the same
-  // reset the map's thread page performs on navigation, minus the navigation.
+  // so resuming one loads it into the global chat store in place: the same
+  // chat reset the map's thread page performs, minus the navigation.
   const openThreadInPlace = (threadId: string) => {
     const chat = useChatStore.getState();
     if (chat.currentThreadId !== threadId) {
+      // Fills the chat only; the map stays as it is.
       chat.reset();
-      useMapStore.getState().reset();
       chat.fetchThread(threadId);
     }
     onThreadOpen?.();

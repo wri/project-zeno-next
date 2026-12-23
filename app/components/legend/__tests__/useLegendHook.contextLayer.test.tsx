@@ -168,7 +168,8 @@ describe("useLegendHook canopy chip from a pick_dataset turn", () => {
         timestamp: new Date().toISOString(),
         dataset,
       },
-      vi.fn()
+      vi.fn(),
+      { applyToMap: true }
     );
     const { result } = renderHook(() => useLegendHook(), {
       wrapper: withQueryClient,

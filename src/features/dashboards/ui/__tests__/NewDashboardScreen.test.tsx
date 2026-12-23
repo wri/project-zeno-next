@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -9,6 +9,7 @@ import {
   waitFor,
   type RenderResult,
 } from "@testing-library/react";
+import { queryClientWithRequirements } from "@/src/entities/custom-area/__tests__/fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
@@ -87,7 +88,7 @@ import { NewDashboardScreen } from "../NewDashboardScreen";
 
 function renderScreen(): RenderResult {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClientWithRequirements()}>
       <ChakraProvider value={defaultSystem}>
         <NewDashboardScreen />
       </ChakraProvider>
@@ -217,10 +218,8 @@ describe("NewDashboardScreen", () => {
       const input = (await screen.findByLabelText(
         "Area file"
       )) as HTMLInputElement;
-      expect(input.accept).toBe(".geojson,.json,.csv,.zip");
-      expect(
-        screen.getByText(/zipped shapefile \(\.zip\) up to 10 MB/)
-      ).toBeTruthy();
+      expect(input.accept).toBe(".csv,.zip,.geojson,.json");
+      expect(screen.getByText("Up to 10 MB per file")).toBeTruthy();
     });
 
     it.each(["area.geojson", "areas.csv"])(

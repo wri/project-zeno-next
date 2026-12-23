@@ -9,16 +9,21 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `lib/i18n/` — the UI localisation layer: react-i18next with ICU catalogs bundled from `messages/`
   (`en.json` is the source; keys are flat and location-based, e.g. `chat.input.send`), `resolveLocale`
   (the display language; the order is documented on the function), `useLocale`, and the browser
-  helpers `applyLocale` / `rememberLocale` / `followPreferredLocale`. Import from `@/src/shared/lib/i18n`.
+  helpers `applyLocale` / `rememberLocale` / `followPreferredLocale`. `activeLocale` is the language on show
+  for code outside React, such as the formatters below. Import from `@/src/shared/lib/i18n`.
 - `lib/units/` — `mgToMt`, converting the LGMS backend's megagram (metric ton) flux fields to the
   megatonnes the curated charts display. Import from `@/src/shared/lib/units`.
+- `lib/year-column/` — `isYearColumn`, true for a column of years, whose values print with no separators.
+  Import from `@/src/shared/lib/year-column`.
 - `lib/chart-ticks/` — `niceStep`, `niceTicks`, `formatTick`, round-number y-axis ticks for the
   curated LGMS charts. Import from `@/src/shared/lib/chart-ticks`.
-- `lib/number-format/` — `signed`, the design's always-signed, two-significant-digit number format shared
-  by the net-flux and flux-tree charts; `formatCount` ("1,400") and `countLabel` ("1 user", "1,400 users").
+- `lib/number-format/` — `formatNumber`, a number as the language on show writes it; `formatSigned`, the
+  design's always-signed, two-significant-digit format shared by the net-flux and flux-tree charts; and, in
+  English only for the admin pages, `formatCount` ("1,400") and `countLabel` ("1 user", "1,400 users").
   Import from `@/src/shared/lib/number-format`.
-- `lib/flux-tooltip/` — the hover-tooltip model (`FluxTooltipRow`/`Total`/`Model`, `NET_FLUX_TOTAL_LABEL`)
-  the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Import from
+- `lib/flux-tooltip/` — the hover-tooltip model (`FluxTooltipRow`/`Total`/`Model`)
+  the net-flux and flux-tree chart models build for `ui/FluxTooltip`. Also `FluxMeasure`, their
+  gross/net choice. Import from
   `@/src/shared/lib/flux-tooltip`.
 - `lib/tour-anchors/` — `TOUR_ANCHORS`, `tourAnchor(id)` and the `TourAnchorId` type, the `data-tour` ids
   components put on elements a guided tour can spotlight. `tests/architecture/tour-contract.test.ts` pins
@@ -29,7 +34,8 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   day arithmetic on ISO `YYYY-MM-DD` strings, and `utcInstant` (a backend timestamp with no zone, read as UTC), shared by the dashboards alerts widget, the trace-analytics date
   presets and the Active Subscriptions page. Import from
   `@/src/shared/lib/iso-date`.
-- `lib/format-date/` — `formatDate` and `formatDateSpan` (calendar dates and spans in any UI locale) and
+- `lib/format-date/` — `formatDate`, `formatDateSpan`, `formatMonth` and `formatTimeAgo` (calendar dates,
+  spans, months and "3 days ago" in any UI locale) and
   `formatLoadedAt` ("2:41 PM", or "Nov 22, 2:41 PM" on another day: when a list loaded). Import from
   `@/src/shared/lib/format-date`.
 - `lib/data-table/` — the logic of a table paged and sorted in the browser: `pageOf` with `PAGE_SIZES`,
@@ -45,7 +51,7 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
   a Next-style facade over react-router. Import from `@/src/shared/lib/router`; direct `react-router`
   imports are lint errors outside it and `src/app/{main,routes,entry-server}.tsx` (`eslint.config.mjs`).
 - `api/api-client.ts` — the backend transport: `apiFetch`, `getAuthHeaders`, and the `auth_token` helpers (`getToken`/`setToken`/`clearToken`). Import from `@/src/shared/api/api-client`.
-- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`, and `ui-labels.ts` (the control and panel labels the onboarding tour names; one owner, so a rename reaches the component and the tour). Import each from `@/src/shared/config/<name>`.
+- `config/` — env-derived backend URLs (`api.ts`, `API_CONFIG`) and static config: `terms.ts`, `urls.ts`, `preview-content.ts`, `system-banner.ts`, and `ui-labels.ts` (the English-only control and panel labels the onboarding tour names; one owner, so a rename reaches the component and the tour). Import each from `@/src/shared/config/<name>`.
 - `lib/analytics/` — `track-event.ts` (generic event tracking) and `ortto.ts` (Ortto profile submit). Import from `@/src/shared/lib/analytics/<name>`.
 - `lib/ndjson/` — `readDataStream`, the generic NDJSON stream reader. Import from `@/src/shared/lib/ndjson/read-data-stream`.
 - `ui/Pill.tsx` — the "Label: value ▾" dropdown pill: the mono-labelled DETAIL/MEASURE pills of the
@@ -55,8 +61,10 @@ FSD **shared** layer — reusable, business-agnostic building blocks usable by e
 - `ui/InfoTooltip.tsx` — the info icon + dark tooltip used by the curated chart titles and the
   pills, with `InfoTitle` / `InfoDefinition` for laying out its body. Import from
   `@/src/shared/ui/InfoTooltip`.
-- `ui/MeasureInfo.tsx` — the Gross/Net MEASURE tooltip copy shared by the net-flux and flux-tree
-  pills. Import from `@/src/shared/ui/MeasureInfo`.
+- `ui/MeasurePill.tsx` — the Gross/Net MEASURE pill, with its tooltip, of the net-flux and flux-tree
+  charts. Import from `@/src/shared/ui/MeasurePill`.
+- `ui/FluxChartInfo.tsx` — the "About this chart" tooltip beside the title of the same two charts.
+  Import from `@/src/shared/ui/FluxChartInfo`.
 - `ui/FluxTooltip.tsx` — the dark hover-tooltip panel (heading, swatched rows, bold net total) shared
   by the net-flux and flux-tree charts; each chart supplies a `lib/flux-tooltip` model. Import from
   `@/src/shared/ui/FluxTooltip`.

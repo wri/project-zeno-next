@@ -12,7 +12,7 @@ import { MAX_AREA_KM2 } from "@/src/entities/custom-area";
  * Draw and Upload for the `AreasPanel`, above the filter chips. While drawing,
  * the bar becomes a one-line status strip: how to draw, then — once the shape
  * is closed — its name with Cancel / Redraw / Save area. A shape that's too
- * small or too large ends the drawing and shows why in the same strip. This
+ * large ends the drawing and shows why in the same strip. This
  * replaces the map's old "Drawing AOI" banner and validation toast. Picking an area on the map is done
  * from the Boundaries tab (show a boundary layer, then click a feature).
  *

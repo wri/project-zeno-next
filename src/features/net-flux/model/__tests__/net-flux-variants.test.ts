@@ -71,7 +71,7 @@ describe("seriesLabel", () => {
   });
 
   it("keeps the static caveat on the raw `cropland` spelling, through the shared rename", () => {
-    // `lgms-labels` names `cropland` "Cropland management" (the tree's node
+    // `lgms-classes` names `cropland` "Cropland management" (the tree's node
     // arrives as "Crop management"); the caveat is appended after that rename.
     expect(seriesLabel("cropland_emissions")).toBe(
       "Cropland management (2020, static)"

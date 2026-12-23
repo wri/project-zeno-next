@@ -2,17 +2,13 @@ import { useMemo } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 
 import type { InsightWidget } from "@/src/entities/insight";
-import { MeasureInfo } from "@/src/shared/ui/MeasureInfo";
-import { Pill } from "@/src/shared/ui/Pill";
+import { MeasurePill } from "@/src/shared/ui/MeasurePill";
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
 
-import { parseFluxNodes, type FluxMeasure } from "../model/hierarchy";
+import { parseFluxNodes } from "../model/hierarchy";
 import { treeViewKey } from "../model/tree-view-store";
 import { useTreeView } from "./use-tree-view";
 
-const MEASURE_LABEL: Record<FluxMeasure, string> = {
-  net: "Net",
-  gross: "Gross",
-};
 const MEASURE_OPTIONS: FluxMeasure[] = ["net", "gross"];
 
 /**
@@ -40,15 +36,10 @@ export function GhgFluxMeasurePill({
     <Flex direction="column" gap="8px">
       {showDivider && <Box borderTop="1px solid" borderColor="#DDE2F5" />}
       <Flex>
-        <Pill
-          label="MEASURE"
+        <MeasurePill
           value={measure}
-          options={MEASURE_OPTIONS.map((value) => ({
-            value,
-            label: MEASURE_LABEL[value],
-          }))}
+          options={MEASURE_OPTIONS}
           onSelect={setMeasure}
-          info={<MeasureInfo />}
         />
       </Flex>
     </Flex>

@@ -10,9 +10,6 @@ export function mgToMt(value: number): number {
   return value / 1_000_000;
 }
 
-/** Shared units label for LGMS flux charts (tooltips, axis labels, tables). */
-export const FLUX_UNITS = "Mt CO₂e/yr";
-
 /**
  * Column-name unit suffix for LGMS flux fields in a downloaded CSV. A single
  * constant, not a per-field CO2/CO2e lookup table — product asked to collapse

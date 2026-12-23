@@ -204,6 +204,7 @@ const LGMS_RESULT: AnalysisResult = {
       type: "stacked-bar-with-line",
       xAxis: "year",
       yAxis: "",
+      seriesFields: ["tree_loss_emissions"],
       data: [{ year: 2020, tree_loss_emissions: 1 }],
     },
     {
@@ -214,6 +215,7 @@ const LGMS_RESULT: AnalysisResult = {
       type: "stacked-bar-with-line",
       xAxis: "year",
       yAxis: "",
+      seriesFields: ["vegetation_emissions"],
       data: [{ year: 2020, vegetation_emissions: 1 }],
     },
     {
@@ -224,6 +226,7 @@ const LGMS_RESULT: AnalysisResult = {
       type: "stacked-bar-with-line",
       xAxis: "year",
       yAxis: "",
+      seriesFields: ["land_use_emissions"],
       data: [{ year: 2020, land_use_emissions: 1 }],
     },
   ],

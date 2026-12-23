@@ -93,7 +93,7 @@ describe("mapLegendFor", () => {
     const legend = mapLegendFor(
       layer({ datasetId: 11, startDate: "2025-03-01", endDate: "2025-03-31" })
     );
-    expect(legend?.params).toBe("DATES Mar 1 – Mar 31, 2025");
+    expect(legend?.params).toBe("DATES Mar 1–31, 2025");
   });
 
   it("has an empty settings line and no context when the layer has none", () => {

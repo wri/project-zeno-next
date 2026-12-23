@@ -1,1 +1,6 @@
-export { countLabel, formatCount, signed } from "./number-format";
+export {
+  countLabel,
+  formatCount,
+  formatNumber,
+  formatSigned,
+} from "./number-format";

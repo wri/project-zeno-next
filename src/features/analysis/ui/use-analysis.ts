@@ -3,7 +3,12 @@ import type { AnalysisService } from "../model/analysis-service";
 import type { AnalysisSelection } from "../model/analysis-selection";
 import type { AnalysisResult } from "../model/analysis-result";
 import { analysisService } from "./analysis-service";
-import { chartsToWidgets, generateInsightTitle } from "@/src/entities/insight";
+import { chartsToWidgets, insightTitleMessage } from "@/src/entities/insight";
+import {
+  englishText,
+  type Message,
+  type MessageKey,
+} from "@/src/shared/lib/i18n";
 import type { InsightSink } from "../model/insight-sink";
 import useInsightStore from "@/app/store/insightStore";
 import useChatStore from "@/app/store/chatStore";
@@ -39,19 +44,19 @@ export function cancelRunningAnalyses(): void {
 }
 
 /**
- * The dataset name to use in a chart's "{dataset} in {location}" title. Every
- * dataset uses its own name, with one exception: a tree cover loss analysis
- * also returns a GHG-emissions chart (see project-zeno `charts.py:
- * TCLChartGenerator`), identified by its y-axis, which is titled as
- * "GHG Emissions from Tree Cover Loss" instead.
+ * A chart's "{dataset} in {location}" title. Every dataset uses its own name,
+ * with one exception: a tree cover loss analysis also returns a GHG-emissions
+ * chart (see project-zeno `charts.py:TCLChartGenerator`), identified by its
+ * y-axis, which is titled "GHG Emissions from Tree Cover Loss in {location}".
  */
-function chartDatasetName(
+function chartTitle(
   widget: { yAxis?: string },
-  datasetName: string
-): string {
+  datasetName: string,
+  location: string
+): Message {
   return widget.yAxis === "carbon_emissions_MgCO2e"
-    ? "GHG Emissions from Tree Cover Loss"
-    : datasetName;
+    ? { key: "analysis.title.lossEmissions", values: { location } }
+    : insightTitleMessage({ datasetName, location });
 }
 
 /**
@@ -64,11 +69,11 @@ function chartDatasetName(
  * own title, so per-sibling titles would make the card heading flip as the user
  * changes DETAIL.
  */
-const CURATED_CHART_TITLES: Record<string, string> = {
+const CURATED_CHART_TITLES: Record<string, MessageKey | undefined> = {
   // Gross is the default measure, and its bars are gross emissions/removals,
   // not a net figure — "Net flux" as the title read as wrong in that view.
-  "stacked-bar-with-line": "Land GHG flux over time",
-  "hierarchical-bar": "Net GHG flux (annual average)",
+  "stacked-bar-with-line": "analysis.title.landFlux",
+  "hierarchical-bar": "analysis.title.netFluxAverage",
 };
 
 export type AnalysisStatus = "idle" | "running" | "done" | "error";
@@ -154,29 +159,19 @@ export function useAnalysis(
           // fixtures may omit it). That name is resolved per chart, not per
           // analysis: a TCL analysis returns a loss chart AND a GHG-emissions
           // chart, which must not share one title.
-          //
-          // Either way `backendTitle` keeps the backend's own title — the LGMS
-          // time-series charts all collapse to a single display title, so the
-          // DETAIL pill needs the original to tell them apart.
           const datasetName = selection.dataset.name;
           const widgets = rawWidgets.map((widget) => {
             const curatedTitle = CURATED_CHART_TITLES[widget.type];
-            if (curatedTitle) {
-              return {
-                ...widget,
-                backendTitle: widget.title,
-                title: curatedTitle,
-              };
-            }
-            if (!datasetName) return widget;
+            const titleMessage: Message | undefined = curatedTitle
+              ? { key: curatedTitle }
+              : datasetName
+                ? chartTitle(widget, datasetName, selection.area.name)
+                : undefined;
+            if (!titleMessage) return widget;
             return {
               ...widget,
-              backendTitle: widget.title,
-              title: generateInsightTitle({
-                datasetName: chartDatasetName(widget, datasetName),
-                locationName: selection.area.name,
-                areaLabel: selection.area.name,
-              }),
+              title: englishText(titleMessage),
+              titleMessage,
             };
           });
           // Add the chart and drop the skeleton flag together so the workspace

@@ -15,15 +15,12 @@ export {
   netFluxTableProps,
   seriesGroup,
   seriesLabel,
-  type NetFluxMeasure,
   type NetFluxVariant,
 } from "./model/net-flux-variants";
 export {
   collapseNetFluxRollups,
   collapseNetFluxSiblings,
-  netFluxDetailLabel,
   netFluxRollups,
-  netFluxWidgetDetailLabel,
   netFluxWidgetDetailPillLabel,
   netFluxGroupKey,
   netFluxSiblings,
@@ -35,5 +32,4 @@ export {
   useNetFluxView,
 } from "./ui/use-net-flux-view";
 export { NetFluxToolbar } from "./ui/NetFluxToolbar";
-export { NetFluxChartInfo } from "./ui/NetFluxChartInfo";
 export { NetFluxChartBody } from "./ui/NetFluxChartBody";

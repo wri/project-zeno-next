@@ -2,7 +2,7 @@ import i18next, { type i18n as I18n } from "i18next";
 import ICU from "i18next-icu";
 import { initReactI18next } from "react-i18next";
 import { catalogs, type Message } from "./catalogs";
-import { DEFAULT_LOCALE, LOCALES, type Locale } from "./locale";
+import { DEFAULT_LOCALE, LOCALES, localeOf, type Locale } from "./locale";
 
 /**
  * A ready i18next instance with every catalog bundled (nothing is fetched).
@@ -30,6 +30,14 @@ export function createI18n(locale: Locale = DEFAULT_LOCALE): I18n {
 
 /** The app's instance. Starts in English; the locale sync switches it. */
 export const i18n = createI18n();
+
+/**
+ * The language on show, for code outside React: the shared number and date
+ * formatters read it here, so no caller passes a locale. A component that
+ * prints their output calls `useTranslation` or `useLocale` to re-render on a
+ * switch.
+ */
+export const activeLocale = (): Locale => localeOf(i18n);
 
 /**
  * A message in English whatever the UI language: for analytics, which must

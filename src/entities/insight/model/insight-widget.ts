@@ -1,5 +1,10 @@
+import type { Message } from "@/src/shared/lib/i18n";
+
 import type { AnalysisInputs } from "./analysis-inputs";
 import type { ChartColorFields } from "./chart-colors";
+
+/** A row of a chart's data as its table shows it. */
+export type TableRow = Record<string, string | number | boolean>;
 
 // Widget types for insights. Extends ChartColorFields with the backend color
 // registry's resolution for this chart (absent for pre-migration insights).
@@ -12,13 +17,6 @@ export interface InsightWidget extends ChartColorFields {
    * marker's own id text is discarded.
    */
   id?: string;
-  /**
-   * The chart's own title as the backend sent it, preserved when `title` is
-   * overwritten with a "{dataset} in {location}" display title. Charts of one
-   * analysis all share that display title, so anything naming an individual
-   * chart (the net-flux DETAIL pill, its header subtitle) reads this instead.
-   */
-  backendTitle?: string;
   type:
     | "line"
     | "bar"
@@ -32,7 +30,13 @@ export interface InsightWidget extends ChartColorFields {
     | "scatter"
     | "stacked-bar-with-line"
     | "hierarchical-bar";
+  /** English when the app words it, so exports and analytics compare. */
   title: string;
+  /**
+   * The title as a message, when the app words it and not the backend or the
+   * AI. `insightTitle` shows it in the language on show.
+   */
+  titleMessage?: Message;
   description: string;
   data: unknown;
   xAxis: string;

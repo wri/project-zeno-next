@@ -1,12 +1,9 @@
+import type { FluxMeasure } from "@/src/shared/lib/flux-tooltip";
+
 import { useCallback, useEffect, useMemo } from "react";
 
 import useTreeViewStore, { DEFAULT_MEASURE } from "../model/tree-view-store";
-import {
-  expandableIds,
-  visibleRows,
-  type FluxMeasure,
-  type FluxNode,
-} from "../model/hierarchy";
+import { expandableIds, visibleRows, type FluxNode } from "../model/hierarchy";
 
 /**
  * Driving adapter for the tree-view store: binds measure + expansion to React

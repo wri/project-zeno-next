@@ -12,14 +12,12 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 
 import { apiFetch } from "@/src/shared/api/api-client";
 import { useAreaUpload } from "../useAreaUpload";
+import { queryClientWithRequirements } from "@/src/entities/custom-area/__tests__/fixtures";
 import { fileOfSize, geoJsonFile, jsonResponse } from "./fixtures";
 
 const mockedFetch = vi.mocked(apiFetch);
 
-function setup() {
-  const queryClient = new QueryClient({
-    defaultOptions: { mutations: { retry: false } },
-  });
+function setup(queryClient = queryClientWithRequirements()) {
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -40,6 +38,16 @@ describe("useAreaUpload", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("ignores a file picked before the rules have loaded", () => {
+    mockedFetch.mockReturnValue(new Promise<Response>(() => {}));
+    const { result } = setup(
+      new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    );
+    act(() => result.current.selectFile(geoJsonFile()));
+    expect(result.current.file).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it("rejects an invalid file with the shared validator's message", () => {
     const { result } = setup();
     act(() => result.current.selectFile(fileOfSize("areas.kml", 10)));
@@ -47,7 +55,7 @@ describe("useAreaUpload", () => {
     expect(result.current.error).toEqual({
       message: {
         key: "areaUpload.error.unsupportedType",
-        values: { types: ".geojson, .json, .csv, .zip" },
+        values: { types: ".csv, .zip, .geojson, .json" },
       },
       details: [],
     });

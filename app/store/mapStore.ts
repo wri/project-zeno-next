@@ -10,6 +10,7 @@ import {
   createSelectAnalysisSlice,
 } from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
+import type { MapViewport } from "@/app/utils/mapUrlState";
 import { showError } from "@/src/shared/lib/notify/error-handler";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
@@ -30,6 +31,16 @@ interface SelectionMode {
 
 interface MapSlice {
   mapRef: MapRef | null;
+  /**
+   * Where the camera was when it last stopped, or null before the map first
+   * moves. The map page unmounts on a dashboard; the map starts from this
+   * view when it mounts again.
+   */
+  viewport: MapViewport | null;
+  setViewport: (viewport: MapViewport) => void;
+  /** The basemap style id, kept here so that it also outlives a remount. */
+  basemapTiles: string;
+  setBasemapTiles: (basemapTiles: string) => void;
   /** The one boundary layer shown on the map (null = none). See `selectLayerOptions`. */
   selectAreaLayer: LayerId | null;
   /**
@@ -38,8 +49,7 @@ interface MapSlice {
    */
   boundaryOpacity: number;
   setBoundaryOpacity: (opacity: number) => void;
-  reset: () => void;
-  setMapRef: (mapRef: MapRef) => void;
+  setMapRef: (mapRef: MapRef | null) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
   flyToCenter: (
@@ -143,36 +153,30 @@ function fitBoundsClear(map: MapInstance, bounds: Bounds) {
   });
 }
 
+export const DEFAULT_BASEMAP_TILES = "devseed/cmazl5ws500bz01scaa27dqi4";
+
 const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
   set,
   get
 ) => ({
   mapRef: null,
+  viewport: null,
+  basemapTiles: DEFAULT_BASEMAP_TILES,
   selectAreaLayer: "GADM",
   boundaryOpacity: 1,
   selectionMode: undefined,
 
-  reset: () => {
-    set({
-      selectAreaLayer: "GADM",
-      boundaryOpacity: 1,
-      layers: [],
-      geoJsonRegistry: [],
-      // Clear the analysis selection so a new thread (which reseeds the
-      // default dataset) doesn't resurrect a nudge from the previous one.
-      analysisSelection: null,
-    });
-    get().clearSelectionMode();
-
-    const { mapRef } = get();
-    if (mapRef) {
-      const map = mapRef.getMap();
-      map.flyTo({
-        center: [15, -10],
-        zoom: 2,
-      });
-    }
-  },
+  setViewport: (viewport) =>
+    set((state) => {
+      const { viewport: current } = state;
+      // A resize ends a move too; a new object would re-render every reader.
+      const unchanged =
+        current?.longitude === viewport.longitude &&
+        current.latitude === viewport.latitude &&
+        current.zoom === viewport.zoom;
+      return unchanged ? state : { viewport };
+    }),
+  setBasemapTiles: (basemapTiles) => set({ basemapTiles }),
 
   setMapRef: (mapRef) => {
     set({ mapRef });

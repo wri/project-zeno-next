@@ -5,6 +5,7 @@ import { rowsToCsv } from "@/src/shared/lib/csv";
 import { formatDate, formatDateSpan } from "@/src/shared/lib/format-date";
 import { englishT, type Locale, type MessageKey } from "@/src/shared/lib/i18n";
 import { shiftIsoDate, type DateRange } from "@/src/shared/lib/iso-date";
+import { formatNumber } from "@/src/shared/lib/number-format";
 import { normalizeGadmId } from "../model/area-tree";
 import { periodRangeProblem } from "./alertsChart";
 import {
@@ -577,8 +578,10 @@ const POINTS_PER_HA = 81;
  * export held 158,507.
  */
 export function estimateAlertPoints(ha: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(
-    Math.round(ha * POINTS_PER_HA)
+  return formatNumber(
+    Math.round(ha * POINTS_PER_HA),
+    { maximumSignificantDigits: 2 },
+    locale
   );
 }
 

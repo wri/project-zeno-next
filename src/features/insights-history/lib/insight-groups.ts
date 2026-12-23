@@ -1,7 +1,7 @@
 import {
   chartsToWidgets,
   firstChartTitle,
-  generateInsightTitle,
+  insightTitleMessage,
   resolveInsightTitle,
   widgetVerification,
   type InsightRecord,
@@ -9,6 +9,7 @@ import {
 } from "@/src/entities/insight";
 import type { AnalysisResult } from "@/src/features/analysis";
 import type { InsightWidget } from "@/src/entities/insight";
+import { englishText } from "@/src/shared/lib/i18n";
 
 /**
  * One analysis as a single panel entry: the insight-level metadata plus every
@@ -79,11 +80,9 @@ export function analysisResultToGroup(
   }));
   return {
     id: result.id,
-    title: generateInsightTitle({
-      datasetName,
-      locationName: areaName,
-      areaLabel: areaName,
-    }),
+    title: englishText(
+      insightTitleMessage({ datasetName, location: areaName })
+    ),
     source: datasetName,
     createdAt: result.createdAt,
     verification: "verified",

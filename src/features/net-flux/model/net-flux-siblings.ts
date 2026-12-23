@@ -1,5 +1,7 @@
 import type { InsightWidget } from "@/src/entities/insight";
-import { isNetFluxWidget } from "./net-flux-variants";
+import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
+
+import { isNetFluxWidget, seriesClass } from "./net-flux-variants";
 
 /**
  * The three LGMS time-series charts arrive as separate charts of one analysis,
@@ -15,70 +17,52 @@ export function netFluxGroupKey(widget: InsightWidget): string | null {
   return widget.insightId ?? null;
 }
 
-/** "Full Detail" → "Full detail": the design prints the detail in sentence case. */
-function sentenceCase(label: string): string {
-  return label.replace(
-    /\s+(\S)/g,
-    (_, first: string) => ` ${first.toLowerCase()}`
-  );
-}
-
-/**
- * The detail wording for a chart, taken from the backend's own title
- * ("Net GHG Flux — Full Detail" → "Full detail", "…by Category" → "Category").
- * Falls back to the whole title so an unrecognised one still reads sensibly.
- */
-export function netFluxDetailLabel(title: string): string {
-  const emDash = title.split("—");
-  if (emDash.length > 1) return sentenceCase(emDash[emDash.length - 1].trim());
-  const by = title.match(/\bby\s+(.+)$/i);
-  if (by) return by[1].trim();
-  if (/\bsummary\b/i.test(title)) return "Summary";
-  return title.trim();
-}
-
-/**
- * The detail wording for a widget. Reads `backendTitle` first: `useAnalysis`
- * overwrites `title` with one "{dataset} in {location}" string shared by every
- * chart of the analysis, which would make all three roll-ups read alike.
- */
-export function netFluxWidgetDetailLabel(widget: InsightWidget): string {
-  return netFluxDetailLabel(widget.backendTitle ?? widget.title);
-}
-
 interface DetailLevel {
-  /** As `netFluxDetailLabel` reads it off the backend title. */
-  label: string;
+  /** Classes only this roll-up has a series for; absent on Full detail. */
+  classes?: readonly string[];
   /** The DETAIL pill's option: the design prints "Full" against a caption of "· Full detail". */
-  pill: string;
+  pill: MessageKey;
   /** The roll-up a group opens on. */
   isDefault?: boolean;
 }
+
+const FULL_DETAIL: DetailLevel = { pill: "analysis.flux.detail.full" };
 
 /**
  * The three roll-ups `LGMSChartGenerator` returns, in the DETAIL pill's
  * display order. Category is the default because it shows what drives the
  * flux at a glance, where Full detail's eleven series are too dense a first
  * read — so the default is a flag here rather than "first in order".
+ *
+ * A roll-up is told by the classes it breaks the flux into, not by its title:
+ * the backend writes titles in the language of the user's profile. Full detail
+ * is whatever the other two are not: its series are the classes the area has
+ * data for, so an area with agriculture alone has no land-use class to tell it
+ * by.
  */
 const DETAIL_LEVELS: readonly DetailLevel[] = [
-  { label: "Summary", pill: "Summary" },
-  { label: "Category", pill: "Category", isDefault: true },
-  { label: "Full detail", pill: "Full" },
+  { classes: ["land_use"], pill: "analysis.flux.detail.summary" },
+  {
+    classes: ["vegetation", "soil"],
+    pill: "analysis.flux.detail.category",
+    isDefault: true,
+  },
+  FULL_DETAIL,
 ];
 
-function detailLevelOf(label: string): DetailLevel | undefined {
-  return DETAIL_LEVELS.find((level) => level.label === label);
+function detailLevelOf(widget: InsightWidget): DetailLevel {
+  const classes = widget.seriesFields?.map(seriesClass) ?? [];
+  return (
+    DETAIL_LEVELS.find((level) =>
+      level.classes?.some((name) => classes.includes(name))
+    ) ?? FULL_DETAIL
+  );
 }
 
-/** Position in display order; unrecognised labels sort last, in backend order. */
-function detailRank(widget: InsightWidget): number {
-  const level = detailLevelOf(netFluxWidgetDetailLabel(widget));
-  return level ? DETAIL_LEVELS.indexOf(level) : DETAIL_LEVELS.length;
-}
-
+/** In display order; charts of the same level keep the backend's order. */
 function orderSiblings(group: InsightWidget[]): InsightWidget[] {
-  return [...group].sort((a, b) => detailRank(a) - detailRank(b));
+  const rank = (w: InsightWidget) => DETAIL_LEVELS.indexOf(detailLevelOf(w));
+  return [...group].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -89,9 +73,8 @@ export function defaultNetFluxSibling(
   siblings: InsightWidget[]
 ): InsightWidget | undefined {
   return (
-    siblings.find(
-      (w) => detailLevelOf(netFluxWidgetDetailLabel(w))?.isDefault
-    ) ?? orderSiblings(siblings)[0]
+    siblings.find((w) => detailLevelOf(w).isDefault) ??
+    orderSiblings(siblings)[0]
   );
 }
 
@@ -142,9 +125,9 @@ export function collapseNetFluxSiblings(
   return out;
 }
 
+/** The DETAIL pill's option for a roll-up. */
 export function netFluxWidgetDetailPillLabel(widget: InsightWidget): string {
-  const label = netFluxWidgetDetailLabel(widget);
-  return detailLevelOf(label)?.pill ?? label;
+  return i18n.t(detailLevelOf(widget).pill);
 }
 
 /**

@@ -1,3 +1,5 @@
+import type { LayerRef } from "@/app/utils/mapUrlState";
+
 export interface DatasetContextLayer {
   name: string;
   tile_url: string | null;
@@ -65,6 +67,9 @@ export interface DatasetInfo {
   resolution?: string;
   geographic_coverage?: string;
   provider?: string;
+  // The public layer reference for this pick (backend `layer_ref`), held in
+  // the URL. Null for a dataset with no map layer; absent from an older API.
+  layer_ref?: LayerRef | null;
   [key: string]: unknown; // Allow other properties
 }
 
