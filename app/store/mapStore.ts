@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { MapRef } from "react-map-gl/maplibre";
 import bbox from "@turf/bbox";
-import center from "@turf/center";
 import type { LayerId } from "@/src/entities/map";
 import { DrawAreaSlice, createDrawAreaSlice } from "./drawAreaSlice";
 import { UploadAreaSlice, createUploadAreaSlice } from "./uploadAreaSlice";
@@ -52,10 +51,6 @@ interface MapSlice {
   setMapRef: (mapRef: MapRef | null) => void;
   setSelectAreaLayer: (layerId: LayerId | null) => void;
   flyToGeoJson: (geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature) => void;
-  flyToCenter: (
-    geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
-    zoom?: number
-  ) => void;
   flyToGeoJsonWithRetry: (
     geoJson: GeoJSON.FeatureCollection | GeoJSON.Feature,
     maxRetries?: number
@@ -260,34 +255,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     setTimeout(() => {
       get().flyToGeoJsonWithRetry(geoJson, maxRetries - 1);
     }, 200);
-  },
-
-  flyToCenter: (geoJson, zoom = 12) => {
-    const { mapRef } = get();
-    if (!mapRef) {
-      console.warn("Map ref not available for flying to center");
-      return;
-    }
-
-    try {
-      // Use Turf.js center function to calculate center point
-      const centerPoint = center(geoJson);
-      const [lng, lat] = centerPoint.geometry.coordinates;
-
-      const map = mapRef.getMap();
-
-      // Fly to the center point
-      map.jumpTo({
-        center: [lng, lat],
-        zoom: zoom,
-      });
-    } catch (error) {
-      console.error("Error flying to GeoJSON center:", error);
-      showError("Unable to navigate to the selected location on the map.", {
-        title: "Map Navigation Error",
-        duration: 5000,
-      });
-    }
   },
 });
 
