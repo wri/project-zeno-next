@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "Este painel não existe mais ou não é seu.",
   "dashboards.templates.error.data.title": "Não foi possível obter os dados para este modelo",
   "dashboards.templates.error.data": "A análise falhou, então nada foi adicionado. Tente novamente em instantes.",
+  "dashboards.templates.error.areaTooSmall": "Esta área é pequena demais para ser analisada. Escolha uma área maior.",
   "dashboards.templates.warning": "Parte do modelo foi deixada de fora",
   "dashboards.templates.building.title": "Criando a seção. Isso pode levar até um minuto.",
   "dashboards.templates.building": "Criando...",
