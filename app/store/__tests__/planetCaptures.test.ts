@@ -32,12 +32,16 @@ function planetPayload(month: string, endDate: string): ImageryInfo {
 }
 
 const showAgentPlanet = (imagery: ImageryInfo) =>
-  showImageryTool({
-    type: "tool",
-    name: "show_planet_imagery",
-    timestamp: "2026-12-03T10:00:00Z",
-    imagery,
-  });
+  showImageryTool(
+    {
+      type: "tool",
+      name: "show_planet_imagery",
+      timestamp: "2026-12-03T10:00:00Z",
+      imagery,
+    },
+    undefined,
+    { applyToMap: true }
+  );
 
 const layers = () => useMapStore.getState().layers;
 const layer = (id: string) => layers().find((l) => l.id === id);

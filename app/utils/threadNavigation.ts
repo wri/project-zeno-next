@@ -1,3 +1,5 @@
+import { mapParamsOf } from "@/app/utils/mapUrlState";
+
 /**
  * Whether the pathname is inside the /app route group — the map surface.
  * The chat renders on other surfaces too (dashboard pages), where
@@ -20,15 +22,22 @@ export function isDashboardDetailRoute(pathname: string | null): boolean {
 
 /**
  * The canonical map URL for a thread, carrying the hidden-feature flags
- * (?ff=…) from the given `location.search` — dropping them closes the
- * dashboards feature gate on the next navigation or refresh. Other params
- * are deliberately not carried over (e.g. a landing ?prompt= must not ride
- * along).
+ * (?ff=…) and the map parameters (layers, areas, dates, view) from the given
+ * `location.search` — dropping the flags closes the dashboards feature gate
+ * on the next navigation or refresh, and dropping the map parameters loses
+ * the map on reload. Other params are deliberately not carried over (e.g. a
+ * landing ?prompt= must not ride along).
  */
 export function threadHref(threadId: string, search?: string | null): string {
   const ff = search ? new URLSearchParams(search).get("ff") : null;
-  return ff
-    ? `/app/threads/${threadId}?${new URLSearchParams({ ff })}`
+  const query = [
+    ff ? `${new URLSearchParams({ ff })}` : "",
+    search ? mapParamsOf(search) : "",
+  ]
+    .filter(Boolean)
+    .join("&");
+  return query
+    ? `/app/threads/${threadId}?${query}`
     : `/app/threads/${threadId}`;
 }
 

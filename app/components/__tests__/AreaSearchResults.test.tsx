@@ -116,7 +116,11 @@ describe("AreaSearchResults", () => {
     aoiStatus = 200;
     mockedFetch.mockReset();
     routeRequests();
-    useMapStore.getState().reset();
+    useMapStore.setState({
+      layers: [],
+      geoJsonRegistry: [],
+      selectionMode: undefined,
+    });
     useSelectionStore.getState().clear();
   });
 

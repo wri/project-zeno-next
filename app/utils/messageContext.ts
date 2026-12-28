@@ -7,7 +7,13 @@ import {
   type GeoJsonEntry,
   type Layer,
 } from "@/app/store/layerManagerSlice";
-import type { MessageContext, UiContext } from "@/src/entities/chat";
+import { selectionLabel } from "@/app/store/chat-tools/pickAoi";
+import type { AOI } from "@/src/entities/aoi";
+import type {
+  MessageContext,
+  StreamMessage,
+  UiContext,
+} from "@/src/entities/chat";
 
 // Per-slot identity of the context last sent to the backend on a thread. Used
 // to send each slot only when it changes (the `/api/chat` `ui_context` is
@@ -25,6 +31,20 @@ export const emptyContextKeys = (): ContextKeys => ({
   aoi: null,
   dataset: null,
   daterange: null,
+});
+
+/**
+ * A slot key meaning "the agent may hold a selection the map does not know":
+ * after a thread load, or after an agent pick made off the map. It never
+ * equals a real key, so the next message from the map announces the slot,
+ * or clears it when the map has nothing for it.
+ */
+export const UNKNOWN_CONTEXT_KEY = "?unknown";
+
+export const unknownContextKeys = (): ContextKeys => ({
+  aoi: UNKNOWN_CONTEXT_KEY,
+  dataset: UNKNOWN_CONTEXT_KEY,
+  daterange: UNKNOWN_CONTEXT_KEY,
 });
 
 // The `aoi` slot's identity key: the selection name plus its first area's id.
@@ -235,21 +255,51 @@ export function deriveContext(
 }
 
 // Reduce a full context to just the slots that differ from `last`, so we only
-// re-announce a slot to the backend when it actually changes.
+// re-announce a slot to the backend when it actually changes. A slot the map
+// no longer has, but that was sent (or may be held, UNKNOWN_CONTEXT_KEY), is
+// sent as null so the backend clears it.
 export function diffUiContext(
   full: UiContext,
   keys: ContextKeys,
   last: ContextKeys
 ) {
+  // `deriveContext` sets a key exactly when it sets its slot, so a changed
+  // key with no slot means the slot went away.
   const ui: UiContext = {};
-  if (keys.aoi !== last.aoi && full.aoi_selected) {
-    ui.aoi_selected = full.aoi_selected;
+  if (keys.aoi !== last.aoi) ui.aoi_selected = full.aoi_selected ?? null;
+  if (keys.dataset !== last.dataset) {
+    ui.dataset_selected = full.dataset_selected ?? null;
   }
-  if (keys.dataset !== last.dataset && full.dataset_selected) {
-    ui.dataset_selected = full.dataset_selected;
-  }
-  if (keys.daterange !== last.daterange && full.daterange_selected) {
-    ui.daterange_selected = full.daterange_selected;
+  if (keys.daterange !== last.daterange) {
+    ui.daterange_selected = full.daterange_selected ?? null;
   }
   return ui;
+}
+
+/**
+ * The chips of a replayed user message, from what the backend stored with
+ * that message: the area and the dates it carried. Not from the map, which
+ * a replay no longer changes. The human line carries no dataset.
+ */
+export function humanLineContext(
+  streamMessage: Pick<
+    StreamMessage,
+    "aoi" | "aoi_selection" | "start_date" | "end_date"
+  >
+): MessageContext {
+  const context: MessageContext = {};
+  const selection = streamMessage.aoi_selection;
+  const single = streamMessage.aoi as AOI | undefined;
+  const aois = selection?.aois ?? (single?.name ? [single] : []);
+  // The same label the live pick shows, `display_name` rule included.
+  const area =
+    selection || aois.length > 0 ? selectionLabel(selection, aois) : undefined;
+  if (area) context.areas = [area];
+  if (streamMessage.start_date && streamMessage.end_date) {
+    context.daterange = {
+      start_date: streamMessage.start_date,
+      end_date: streamMessage.end_date,
+    };
+  }
+  return context;
 }

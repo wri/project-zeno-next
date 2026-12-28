@@ -4,6 +4,7 @@ import {
   buildDatasetLayers,
   type DatasetLayerSpec,
 } from "./datasetLayerContext";
+import { layerRefFromCard } from "./layerRefs";
 
 function withYearParam(
   url: string,
@@ -39,6 +40,7 @@ export function getLayerContextFromDatasetCard(
           endDate: `${endYear}-12-31`,
         }
       : {}),
+    layerRef: layerRefFromCard(card),
   };
 }
 
@@ -55,6 +57,7 @@ export function selectDatasetCardLayer(
   return buildDatasetLayers({
     ...getLayerContextFromDatasetCard(card),
     selectedLayerName: layerName,
+    layerRef: layerRefFromCard(card, layerName),
   });
 }
 

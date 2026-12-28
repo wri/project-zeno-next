@@ -1,6 +1,7 @@
 import { ChatMessage, StreamMessage } from "@/src/entities/chat";
 import { InsightWidget } from "@/src/entities/insight";
 import useInsightStore from "../insightStore";
+import type { MapEffectOptions } from "./mapEffects";
 import type { ChartColorFields } from "@/src/entities/insight";
 import { pickChartColors } from "@/app/utils/pickChartColors";
 import {
@@ -29,7 +30,8 @@ function getSeriesFields(chart: ChartData): string[] | undefined {
 
 export function generateInsightsTool(
   streamMessage: StreamMessage,
-  addMessage: (message: Omit<ChatMessage, "id">) => void
+  addMessage: (message: Omit<ChatMessage, "id">) => void,
+  { applyToMap }: MapEffectOptions
 ) {
   try {
     if (streamMessage.charts_data && Array.isArray(streamMessage.charts_data)) {
@@ -78,7 +80,11 @@ export function generateInsightsTool(
         };
       });
 
-      useInsightStore.getState().addInsights(widgets);
+      if (applyToMap) {
+        useInsightStore.getState().addInsights(widgets);
+      } else {
+        useInsightStore.getState().queueChatBatch(widgets);
+      }
     }
   } catch (error) {
     console.error("Error processing generate_insights:", error);

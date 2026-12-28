@@ -183,7 +183,13 @@ beforeEach(() => {
     draftPrompt: null,
   });
   useInsightStore.getState().clearInsights();
-  useMapStore.getState().reset();
+  useMapStore.setState({
+    selectAreaLayer: "GADM",
+    boundaryOpacity: 1,
+    layers: [],
+    geoJsonRegistry: [],
+    selectionMode: undefined,
+  });
   useSidebarStore.setState({ dataCatalogOpen: false, areasPanelOpen: false });
   useAuthStore.setState({ usedPrompts: 3, totalPrompts: 25 });
 });

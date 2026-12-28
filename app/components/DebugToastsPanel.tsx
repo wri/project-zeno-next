@@ -152,7 +152,8 @@ function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
             aois: [],
           },
         },
-        () => {}
+        () => {},
+        { applyToMap: true }
       );
     }
   };
@@ -165,7 +166,8 @@ function DebugToastsPanel({ enabled }: { enabled?: boolean }) {
         timestamp: new Date().toISOString(),
         dataset,
       },
-      addMessage
+      addMessage,
+      { applyToMap: true }
     );
   };
 

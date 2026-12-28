@@ -80,8 +80,11 @@ export function clearMap(): void {
   // row the first step points at.
   useSidebarStore.getState().setCatalogCategory("all");
   const map = useMapStore.getState();
-  // reset() clears layers, area geometry and the analysis selection.
-  map.reset();
+  // Clear layers, area geometry and any drawing mode, and show the whole
+  // world. setSelectAreaLayer resets the opacity.
+  useMapStore.setState({ layers: [], geoJsonRegistry: [] });
+  map.clearSelectionMode();
+  map.mapRef?.getMap().flyTo({ center: [15, -10], zoom: 2 });
   map.setSelectAreaLayer(null);
   clearSelectionAndCharts();
 }

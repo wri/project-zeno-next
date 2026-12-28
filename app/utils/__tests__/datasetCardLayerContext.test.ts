@@ -9,6 +9,7 @@ describe("getLayerContextFromDatasetCard", () => {
   it("adds start/end year query params and dates when both defaults exist", () => {
     const card = {
       dataset_id: 4,
+      layerKey: "tcl",
       dataset_name: "Tree cover loss",
       description: "",
       tile_url: "https://example.com/tiles?x=1",
@@ -22,12 +23,14 @@ describe("getLayerContextFromDatasetCard", () => {
       layerName: "Tree cover loss",
       startDate: "2001-01-01",
       endDate: "2025-12-31",
+      layerRef: { key: "tcl", params: { years: [2001, 2025] } },
     });
   });
 
   it("keeps tile url unchanged when the default year range is partial", () => {
     const card = {
       dataset_id: 7,
+      layerKey: "tree-cover",
       dataset_name: "Tree cover",
       description: "",
       tile_url: "https://example.com/tiles?x=1",
@@ -38,6 +41,7 @@ describe("getLayerContextFromDatasetCard", () => {
       datasetId: 7,
       tileUrl: "https://example.com/tiles?x=1",
       layerName: "Tree cover",
+      layerRef: { key: "tree-cover", params: {} },
     });
   });
 });

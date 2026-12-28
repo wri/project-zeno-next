@@ -12,6 +12,7 @@ import {
 
 const card: DatasetCardConfig = {
   dataset_id: 99,
+  layerKey: "test-99",
   dataset_name: "Sectors",
   description: "The whole dataset",
   img: "/card.webp",

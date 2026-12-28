@@ -23,10 +23,6 @@ import {
   TREE_COVER_METADATA,
 } from "./dataset-metadata";
 
-const EOAPI_HOST =
-  import.meta.env.NEXT_PUBLIC_EOAPI_HOST ||
-  "https://eoapi-cache.globalnaturewatch.org/";
-
 /**
  * A legend class label: a catalog key for words, so every locale has it, or
  * literal text for a symbol or number (`<−30`, `>90`) that reads the same in
@@ -107,6 +103,11 @@ export type DatasetCardLayer = {
 
 export type DatasetCardConfig = {
   dataset_id: number;
+  /**
+   * The public layer key, as in the map URL and the backend registry. The
+   * backend never gives a key to another layer, so a key is never reused.
+   */
+  layerKey: string;
   dataset_name: string;
   /**
    * Short label used in compact UI such as analysis-parameter chips, where the
@@ -596,6 +597,7 @@ const lgmsEmissionsLegend = (
 export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
     dataset_id: DATASET_IDS.integratedAlerts,
+    layerKey: "integrated-alerts",
     dataset_name: "Integrated alerts",
     shortName: "Integrated alerts",
     data_layer: "Integrated alerts",
@@ -624,6 +626,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.landCover,
+    layerKey: "land-cover",
     dataset_name: "Global land cover",
     shortName: "Land cover",
     context_layer: null as string | null,
@@ -634,7 +637,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     provider: "GLAD / GPW",
     categories: ["land-use"],
     ...LAND_COVER_METADATA,
-    tile_url: `${EOAPI_HOST}/raster/collections/global-land-cover-v-2/items/global-land-cover-2024/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%221%22%3A%20%5B254%2C%20254%2C%20204%5D%2C%222%22%3A%20%5B185%2C%20185%2C%2030%5D%2C%223%22%3A%20%5B36%2C%20110%2C%2036%5D%2C%224%22%3A%20%5B116%2C%20214%2C%20180%5D%2C%225%22%3A%20%5B107%2C%20174%2C%20214%5D%2C%226%22%3A%20%5B172%2C%20209%2C%20232%5D%2C%227%22%3A%20%5B255%2C%20241%2C%20131%5D%2C%228%22%3A%20%5B232%2C%20118%2C%2093%5D%2C%229%22%3A%20%5B255%2C%20205%2C%20115%5D%7D&assets=asset&expression=asset%2A%28asset%3C10%29%2A%28asset%3E0%29&asset_as_band=True`,
+    tile_url: `https://tiles.globalforestwatch.org/cog/basic/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?url=s3://lcl-cogs/global-land-cover/global_land_cover_2024.tif&colormap=%7B%221%22%3A+%5B254%2C+254%2C+204%2C+255%5D%2C+%222%22%3A+%5B185%2C+185%2C+30%2C+255%5D%2C+%223%22%3A+%5B36%2C+110%2C+36%2C+255%5D%2C+%224%22%3A+%5B116%2C+214%2C+180%2C+255%5D%2C+%225%22%3A+%5B107%2C+174%2C+214%2C+255%5D%2C+%226%22%3A+%5B172%2C+209%2C+232%2C+255%5D%2C+%227%22%3A+%5B255%2C+241%2C+131%2C+255%5D%2C+%228%22%3A+%5B232%2C+118%2C+93%2C+255%5D%2C+%229%22%3A+%5B255%2C+205%2C+115%2C+255%5D%7D&expression=b1%2A%28b1%3C10%29%2A%28b1%3E0%29`,
     legend: {
       title: "Global land cover (2024)",
       color: "#8E3037",
@@ -659,6 +662,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.grasslands,
+    layerKey: "grasslands",
     dataset_name: "Global natural/semi-natural grassland extent",
     shortName: "Grasslands",
     context_layer: null as string | null,
@@ -669,7 +673,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     provider: "GPW Consortium, LCL",
     categories: ["land-use"],
     ...GRASSLANDS_METADATA,
-    tile_url: `${EOAPI_HOST}/raster/collections/grasslands-v-1/items/grasslands-2022/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%220%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%2C%20%221%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%2C%20%222%22%3A%20%5B255%2C%20153%2C%2022%2C%20255%5D%2C%20%223%22%3A%20%5B0%2C%200%2C%200%2C%200%5D%7D&assets=asset&expression=asset%2A%28asset%3C4%29%2A%28asset%3E%3D0%29&asset_as_band=True`,
+    tile_url: `https://tiles.globalforestwatch.org/cog/basic/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?url=s3://gfw-data-lake/gfw_grasslands/v1/geotiff/grasslands_2022.tif&colormap=%7B%220%22%3A+%5B0%2C+0%2C+0%2C+0%5D%2C+%221%22%3A+%5B0%2C+0%2C+0%2C+0%5D%2C+%222%22%3A+%5B255%2C+153%2C+22%2C+255%5D%2C+%223%22%3A+%5B0%2C+0%2C+0%2C+0%5D%7D&expression=b1%2A%28b1%3C4%29%2A%28b1%3E%3D0%29`,
     legend: {
       title: "Global Grasslands (2000-2022)",
       color: "#ff9916",
@@ -682,6 +686,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.naturalLands,
+    layerKey: "natural-lands",
     dataset_name: "SBTN Natural Lands Map",
     shortName: "Natural lands",
     context_layer: null as string | null,
@@ -692,7 +697,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     provider: "SBTN, WRI",
     categories: ["land-use"],
     ...NATURAL_LANDS_METADATA,
-    tile_url: `${EOAPI_HOST}/raster/collections/natural-lands-v-1-1/tiles/WebMercatorQuad/{z}/{x}/{y}.png?colormap=%7B%222%22%3A%20%5B36%2C%20110%2C%2036%2C%20255%5D%2C%20%223%22%3A%20%5B185%2C%20185%2C%2030%2C%20255%5D%2C%20%224%22%3A%20%5B107%2C%20174%2C%20214%2C%20255%5D%2C%20%225%22%3A%20%5B6%2C%20162%2C%20133%2C%20255%5D%2C%20%226%22%3A%20%5B254%2C%20254%2C%20204%2C%20255%5D%2C%20%227%22%3A%20%5B172%2C%20209%2C%20232%2C%20255%5D%2C%20%228%22%3A%20%5B88%2C%20149%2C%2088%2C%20255%5D%2C%20%229%22%3A%20%5B9%2C%2061%2C%209%2C%20255%5D%2C%20%2210%22%3A%20%5B219%2C%20219%2C%20123%2C%20255%5D%2C%20%2211%22%3A%20%5B153%2C%20153%2C%2026%2C%20255%5D%2C%20%2212%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2213%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2214%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2215%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2216%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2217%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2218%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2219%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2220%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%2C%20%2221%22%3A%20%5B211%2C%20211%2C%20211%2C%20255%5D%7D&assets=asset&expression=asset%2A%28asset%3C22%29%2A%28asset%3E1%29&asset_as_band=True`,
+    tile_url: `https://tiles.globalforestwatch.org/cog/basic/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?url=s3://lcl-cogs/natural-lands/natural-lands-map-v1-1.tif&colormap=%7B%222%22%3A+%5B36%2C+110%2C+36%2C+255%5D%2C+%223%22%3A+%5B185%2C+185%2C+30%2C+255%5D%2C+%224%22%3A+%5B107%2C+174%2C+214%2C+255%5D%2C+%225%22%3A+%5B6%2C+162%2C+133%2C+255%5D%2C+%226%22%3A+%5B254%2C+254%2C+204%2C+255%5D%2C+%227%22%3A+%5B172%2C+209%2C+232%2C+255%5D%2C+%228%22%3A+%5B88%2C+149%2C+88%2C+255%5D%2C+%229%22%3A+%5B9%2C+61%2C+9%2C+255%5D%2C+%2210%22%3A+%5B219%2C+219%2C+123%2C+255%5D%2C+%2211%22%3A+%5B153%2C+153%2C+26%2C+255%5D%2C+%2212%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2213%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2214%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2215%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2216%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2217%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2218%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2219%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2220%22%3A+%5B211%2C+211%2C+211%2C+255%5D%2C+%2221%22%3A+%5B211%2C+211%2C+211%2C+255%5D%7D&expression=b1%2A%28b1%3C22%29%2A%28b1%3E1%29`,
     legend: {
       title: SBTN_NATURAL_LANDS_TITLE,
       color: "#A8DCB5",
@@ -712,6 +717,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
     // comes from INTACT_FOREST_METADATA, so the standalone layer and the
     // sub-layer under Tree Cover Loss stay identical.
     dataset_id: CONTEXT_LAYER_METADATA.intact_forest.dataset_id,
+    layerKey: "intact-forest",
     dataset_name: CONTEXT_LAYER_METADATA.intact_forest.dataset_name,
     shortName: "Intact forests",
     context_layer: null,
@@ -729,6 +735,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   {
     // View-only context layer, same pattern as IFL above.
     dataset_id: CONTEXT_LAYER_METADATA.primary_forest.dataset_id,
+    layerKey: "primary-forest",
     dataset_name: CONTEXT_LAYER_METADATA.primary_forest.dataset_name,
     shortName: "Primary forests",
     context_layer: null,
@@ -745,6 +752,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.treeCoverLoss,
+    layerKey: "tcl",
     dataset_name: "Tree cover loss",
     data_layer: "Tree cover loss",
     context_layer: null,
@@ -774,6 +782,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.treeCoverLossDrivers,
+    layerKey: "tcl-drivers",
     dataset_name: "Tree cover loss by dominant driver",
     shortName: "TCL by driver",
     data_layer: "Tree cover loss by dominant driver",
@@ -807,6 +816,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.treeCoverGain,
+    layerKey: "tree-cover-gain",
     dataset_name: "Tree cover gain",
     data_layer: "Tree cover gain",
     context_layer: null,
@@ -834,6 +844,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.treeCover,
+    layerKey: "tree-cover",
     dataset_name: "Tree cover",
     data_layer: "Tree cover",
     context_layer: null,
@@ -859,6 +870,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.treeCoverLossFires,
+    layerKey: "tcl-fires",
     dataset_name: "Tree cover loss due to fires",
     shortName: "TCL from fires",
     data_layer: "Tree cover loss due to fires",
@@ -892,6 +904,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.viirsFireAlerts,
+    layerKey: "viirs-alerts",
     dataset_name: "VIIRS fire alerts",
     shortName: "VIIRS fire alerts",
     featureFlag: VIIRS_FEATURE_FLAG,
@@ -930,6 +943,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   },
   {
     dataset_id: DATASET_IDS.forestGhgNetFlux,
+    layerKey: "forest-net-flux",
     dataset_name: "Forest greenhouse gas net flux (2001-2025)",
     shortName: "GHG net flux",
     data_layer: "Forest greenhouse gas net flux",
@@ -1024,6 +1038,7 @@ export const DATASET_CARDS: (DatasetCardConfig & { img?: string })[] = [
   // layers", but all five sector layers exist and are surfaced here.
   {
     dataset_id: DATASET_IDS.lgms,
+    layerKey: "lgms",
     dataset_name: "Land GHG Monitoring System (LGMS)",
     shortName: "LGMS net flux",
     featureFlag: NET_FLUX_FEATURE_FLAG,

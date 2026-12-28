@@ -8,6 +8,8 @@ import {
   deriveContext,
   diffUiContext,
   emptyContextKeys,
+  humanLineContext,
+  unknownContextKeys,
 } from "@/app/utils/messageContext";
 
 const datasetId = Number(Object.keys(DATASET_BY_ID)[0]);
@@ -376,5 +378,71 @@ describe("diffUiContext", () => {
 
     expect(ui.aoi_selected).toBeDefined();
     expect(ui.dataset_selected).toBeUndefined();
+  });
+
+  it("clears a slot that was sent and that the map no longer has", () => {
+    const before = deriveContext([aiAreaLayer, datasetMainLayer], [], null);
+    const { uiContext, keys } = deriveContext([datasetMainLayer], [], null);
+
+    const ui = diffUiContext(uiContext, keys, before.keys);
+
+    expect(ui).toEqual({ aoi_selected: null });
+  });
+
+  it("sends no clear for a slot that was never sent", () => {
+    const { uiContext, keys } = deriveContext([datasetMainLayer], [], null);
+
+    const ui = diffUiContext(uiContext, keys, emptyContextKeys());
+
+    expect("aoi_selected" in ui).toBe(false);
+    expect("daterange_selected" in ui).toBe(false);
+  });
+
+  it("announces or clears every slot when the agent's selection is unknown", () => {
+    const { uiContext, keys } = deriveContext([aiAreaLayer], [], null);
+
+    const ui = diffUiContext(uiContext, keys, unknownContextKeys());
+
+    expect(ui.aoi_selected).toBeDefined();
+    expect(ui.dataset_selected).toBeNull();
+    expect(ui.daterange_selected).toBeNull();
+  });
+});
+
+describe("humanLineContext", () => {
+  it("takes the area and the dates stored with the message", () => {
+    expect(
+      humanLineContext({
+        aoi_selection: { name: "Pará", aois: [] },
+        start_date: "2018-01-01",
+        end_date: "2022-12-31",
+      })
+    ).toEqual({
+      areas: ["Pará"],
+      daterange: { start_date: "2018-01-01", end_date: "2022-12-31" },
+    });
+  });
+
+  it("labels a concession by its display name, as the live pick does", () => {
+    expect(
+      humanLineContext({
+        aoi_selection: {
+          name: "Cleaned name",
+          aois: [
+            {
+              name: "Cleaned name",
+              display_name: "Picked label",
+              src_id: "c1",
+              source: "concession",
+              subtype: "oil-palm",
+            },
+          ],
+        },
+      })
+    ).toEqual({ areas: ["Picked label"] });
+  });
+
+  it("is empty when the message stored no context", () => {
+    expect(humanLineContext({})).toEqual({});
   });
 });
