@@ -16,13 +16,21 @@ export const NRT_MONITORING = "nrt-monitoring";
 export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
 
 /**
- * The areas the fire alerts list covers: GADM countries, states or provinces
- * and districts, the analytics API's admin levels (project-zeno
- * `ANALYTICS_ADMIN_SUBTYPES`). Custom areas follow with PZB-1634.
+ * The areas the fire alerts list covers (project-zeno
+ * `FIRE_ALERTS_SUBTYPES`): GADM countries, states or provinces and districts,
+ * protected areas, KBAs, Indigenous and community lands, and custom areas.
  */
 const FIRE_ALERTS_AREAS = {
-  sources: ["gadm"],
-  subtypes: ["country", "state-province", "district-county"],
+  sources: ["gadm", "wdpa", "kba", "landmark", "custom"],
+  subtypes: [
+    "country",
+    "state-province",
+    "district-county",
+    "protected-area",
+    "key-biodiversity-area",
+    "indigenous-and-community-land",
+    "custom-area",
+  ],
 } as const;
 
 /**
