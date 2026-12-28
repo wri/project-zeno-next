@@ -13,11 +13,16 @@ import {
 } from "@chakra-ui/react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
+import {
+  useFeatureFlag,
+  VIIRS_FEATURE_FLAG,
+} from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 import { useDashboardAlertsSummary } from "../hooks/useDashboardAlertsSummary";
+import { useFiresFreshness } from "../hooks/useFiresFreshness";
 import { useIntegratedAlertsFreshness } from "../hooks/useIntegratedAlertsFreshness";
-import { hasNewAlerts } from "../lib/alerts-summary";
+import { hasNewAlerts, newAlertSources } from "../lib/alerts-summary";
 import { byRecentlyUpdated, paginate } from "../lib/pagination";
 import DashboardCard, { type CardAlerts } from "./DashboardCard";
 import DashboardCardSkeleton from "./DashboardCardSkeleton";
@@ -75,11 +80,15 @@ export default function DashboardsPage() {
   // the "n of m" line counts across all of them, and the list endpoint has
   // already returned them all.
   const dashboardIds = useMemo(() => ordered.map((d) => d.id), [ordered]);
+  const withFires = useFeatureFlag(VIIRS_FEATURE_FLAG);
   const { data: alertsSummary, isLoading: alertsLoading } =
-    useDashboardAlertsSummary(dashboardIds);
+    useDashboardAlertsSummary(dashboardIds, withFires);
+  const { data: firesFreshness, isLoading: firesFreshnessLoading } =
+    useFiresFreshness(withFires);
   const { data: alertsFreshness, isLoading: freshnessLoading } =
     useIntegratedAlertsFreshness();
-  const alertsPending = alertsLoading || freshnessLoading;
+  const alertsPending =
+    alertsLoading || freshnessLoading || firesFreshnessLoading;
   const alertsWaitOver = useElapsed(ALERTS_WAIT_MS);
   // A failed request settles like a loaded one, so errors never hold the page.
   const showCardSkeletons = isLoading || (alertsPending && !alertsWaitOver);
@@ -110,6 +119,8 @@ export default function DashboardsPage() {
                   summary={alertsSummary}
                   dashboardIds={dashboardIds}
                   freshness={alertsFreshness}
+                  withFires={withFires}
+                  firesFreshness={firesFreshness}
                   loading={isLoading || alertsPending}
                 />
               )}
@@ -154,6 +165,11 @@ export default function DashboardsPage() {
                           key={dashboard.id}
                           dashboard={dashboard}
                           alerts={cardAlerts(dashboard.id)}
+                          alertSources={
+                            withFires && alertsSummary
+                              ? newAlertSources(alertsSummary, dashboard.id)
+                              : undefined
+                          }
                         />
                       ))}
                 </Grid>

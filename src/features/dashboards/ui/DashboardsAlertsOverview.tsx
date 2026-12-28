@@ -11,6 +11,8 @@ import {
   countWithNewAlerts,
   formatFreshness,
   formatPeriodRange,
+  formatSourceFreshness,
+  overallPeriod,
   type AlertsFreshness,
   type AlertsSummary,
 } from "../lib/alerts-summary";
@@ -33,6 +35,8 @@ export default function DashboardsAlertsOverview({
   dashboardIds,
   freshness,
   loading,
+  withFires = false,
+  firesFreshness,
 }: {
   summary: AlertsSummary | undefined;
   dashboardIds: string[];
@@ -46,6 +50,9 @@ export default function DashboardsAlertsOverview({
    * text waits for all, so "0 of n" never flashes before "No alerts detected".
    */
   loading: boolean;
+  /** `?ff=viirs`: the dates are then listed per source. */
+  withFires?: boolean;
+  firesFreshness?: AlertsFreshness;
 }) {
   const { t } = useTranslation();
   const text = useMessageText();
@@ -72,9 +79,33 @@ export default function DashboardsAlertsOverview({
   }
 
   const total = dashboardIds.length;
-  const period = formatPeriodRange(summary.startDate, summary.endDate, locale);
-  const freshnessMessage = freshness && formatFreshness(freshness, locale);
-  const freshnessLabel = freshnessMessage && text(freshnessMessage);
+  const { startDate, endDate } = overallPeriod(summary);
+  const period = formatPeriodRange(startDate, endDate, locale);
+  let freshnessLabel: string | undefined;
+  if (withFires) {
+    // The year once, at the end, unless the two sources' dates differ in it.
+    const sameYearAsFires =
+      firesFreshness?.latestAlertDate.slice(0, 4) ===
+      freshness?.latestAlertDate.slice(0, 4);
+    freshnessLabel = [
+      freshness &&
+        text(
+          formatSourceFreshness(
+            "integrated",
+            freshness,
+            locale,
+            !sameYearAsFires
+          )
+        ),
+      firesFreshness &&
+        text(formatSourceFreshness("fires", firesFreshness, locale, true)),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } else {
+    const message = freshness && formatFreshness(freshness, locale);
+    freshnessLabel = message && text(message);
+  }
 
   return (
     <Flex
@@ -87,6 +118,7 @@ export default function DashboardsAlertsOverview({
     >
       <Text fontSize="14px" lineHeight={LINE_HEIGHT} color="#656E7B">
         {freshness &&
+        !summary.firesPeriod &&
         countWithNewAlerts(summary, dashboardIds) === 0 &&
         awaitingPeriodData(summary.startDate, freshness)
           ? t("dashboards.list.alerts.noneYet", { period })

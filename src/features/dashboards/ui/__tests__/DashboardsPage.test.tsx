@@ -17,17 +17,26 @@ vi.mock("../../hooks/useDashboardAlertsSummary", () => ({
 vi.mock("../../hooks/useIntegratedAlertsFreshness", () => ({
   useIntegratedAlertsFreshness: vi.fn(),
 }));
+vi.mock("../../hooks/useFiresFreshness", () => ({
+  useFiresFreshness: vi.fn(() => ({ data: undefined, isLoading: false })),
+}));
 vi.mock("../NewDashboardScreen", () => ({ NewDashboardScreen: () => null }));
 vi.mock("../DashboardsAlertsOverview", () => ({ default: () => null }));
 vi.mock("../DashboardCard", () => ({
   default: ({
     dashboard,
     alerts,
+    alertSources,
   }: {
     dashboard: Dashboard;
     alerts: string;
+    alertSources?: number;
   }) => (
-    <div data-testid="dashboard-card" data-alerts={alerts}>
+    <div
+      data-testid="dashboard-card"
+      data-alerts={alerts}
+      data-sources={alertSources}
+    >
       {dashboard.name}
     </div>
   ),
@@ -163,5 +172,56 @@ describe("DashboardsPage in the chosen language", () => {
     renderPage();
 
     expect(screen.getByText("Chargement des tableaux de bord…")).toBeTruthy();
+  });
+});
+
+describe("DashboardsPage badges with fires", () => {
+  const ids = ["both", "fires", "integrated", "neither"];
+  const show = (url: string) => {
+    window.history.replaceState({}, "", url);
+    listState({ data: ids.map(dashboard), isLoading: false });
+    alertsState(false);
+    vi.mocked(useDashboardAlertsSummary).mockReturnValue({
+      data: {
+        startDate: "2026-11-07",
+        endDate: "2026-11-13",
+        assessedCount: 4,
+        newAlertAreaHa: { both: 1, integrated: 1 },
+        newFireCounts: { both: 2, fires: 3 },
+      },
+      isLoading: false,
+    } as unknown as ReturnType<typeof useDashboardAlertsSummary>);
+    renderPage();
+    return Object.fromEntries(
+      cards().map((card) => [
+        card.textContent,
+        [card.dataset.alerts, card.dataset.sources],
+      ])
+    );
+  };
+
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("badges news from either source and says how many have it", () => {
+    expect(show("/dashboards?ff=viirs")).toEqual({
+      "Dashboard both": ["new", "2"],
+      "Dashboard fires": ["new", "1"],
+      "Dashboard integrated": ["new", "1"],
+      "Dashboard neither": ["none", "0"],
+    });
+    expect(useDashboardAlertsSummary).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      true
+    );
+  });
+
+  it("asks for no fires and names no sources with the flag off", () => {
+    const badges = show("/dashboards");
+
+    expect(badges["Dashboard both"]).toEqual(["new", undefined]);
+    expect(useDashboardAlertsSummary).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      false
+    );
   });
 });

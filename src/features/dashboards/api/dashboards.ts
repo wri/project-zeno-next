@@ -55,7 +55,8 @@ export const ALERTS_SUMMARY_MAX_IDS = 50;
 // fails, and two requests defaulting separately could each get a different
 // week under the one label.
 export async function fetchDashboardAlertsSummary(
-  dashboardIds: string[]
+  dashboardIds: string[],
+  includeFires = false
 ): Promise<AlertsSummary> {
   if (dashboardIds.length === 0) {
     throw new Error("fetchDashboardAlertsSummary needs at least one id");
@@ -71,7 +72,11 @@ export async function fetchDashboardAlertsSummary(
     const data = await readJson<unknown>("/api/dashboards/alerts-summary", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dashboard_ids: ids, ...week }),
+      body: JSON.stringify({
+        dashboard_ids: ids,
+        ...week,
+        ...(includeFires && { include_fires: true }),
+      }),
     });
     return DashboardAlertsSummaryResponseSchema.parse(data);
   };
@@ -79,8 +84,12 @@ export async function fetchDashboardAlertsSummary(
   const first = await request(firstIds);
   const week = { start_date: first.start_date, end_date: first.end_date };
   const rest = await Promise.all(restIds.map((ids) => request(ids, week)));
+  // A chunk without fires dashboards has no fires period.
+  const fires = [first, ...rest].find((response) => response.fires_end_date);
   return toAlertsSummary({
     ...week,
+    fires_start_date: fires?.fires_start_date,
+    fires_end_date: fires?.fires_end_date,
     dashboards: Object.assign(
       {},
       first.dashboards,

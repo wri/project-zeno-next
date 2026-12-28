@@ -13,8 +13,12 @@ export const dashboardKeys = {
   // (`invalidateAlertsSummaries`).
   alertsSummaries: ["dashboard-alerts-summary"] as const,
   // `ids` sorted by the caller, so one set of dashboards shares one entry.
-  alertsSummary: (ids: readonly string[]) =>
-    ["dashboard-alerts-summary", ids] as const,
+  alertsSummary: (ids: readonly string[], includeFires = false) =>
+    [
+      "dashboard-alerts-summary",
+      ids,
+      ...(includeFires ? ["fires"] : []),
+    ] as const,
   // One live alerts list per area, fetched window and land filter (the
   // alerts widget); no window is the backend's default.
   alerts: (
@@ -47,6 +51,7 @@ export const dashboardKeys = {
   // The dataset's own dates, the same for every user and dashboard, so no
   // dashboard write invalidates them.
   alertsFreshness: ["integrated-alerts-freshness"] as const,
+  firesFreshness: ["viirs-fire-alerts-freshness"] as const,
   // Mutation keys, not query keys: let any mounted card see a template
   // request that is still in flight for this dashboard. `applyTemplates` is
   // the prefix, for filters that match every surface; `applyTemplate` marks

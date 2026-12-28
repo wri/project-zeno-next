@@ -384,6 +384,33 @@ export function firstAlertsWidgetId(dashboard: Dashboard): string | undefined {
   return undefined;
 }
 
+/** VIIRS fire alerts in the dataset catalogue, as `INTEGRATED_ALERTS_DATASET_ID`. */
+const VIIRS_FIRE_ALERTS_DATASET_ID = 13;
+
+/** Whether a chart or map of the widget shows VIIRS fire alerts. */
+function showsViirs({ insight, config }: DashboardWidget): boolean {
+  const map = config.dataset as { dataset_id?: unknown } | undefined;
+  return (
+    map?.dataset_id === VIIRS_FIRE_ALERTS_DATASET_ID ||
+    !!insight?.charts.some(
+      (chart) => chart.dataset_id === VIIRS_FIRE_ALERTS_DATASET_ID
+    )
+  );
+}
+
+/**
+ * Where the alerts banner links for fires: the first fire alerts list on
+ * screen, else the first VIIRS chart or map. Undefined when the dashboard
+ * shows no fires.
+ */
+export function firstFiresWidgetId(dashboard: Dashboard): string | undefined {
+  const widgets = widgetContainers(dashboard).flatMap((c) => c.widgets);
+  const target =
+    widgets.find((widget) => widget.widget_type === "fire_alerts") ??
+    widgets.find(showsViirs);
+  return target?.id;
+}
+
 /**
  * Whether the dashboard page shows the widget grid rather than the empty-state
  * hero: whether the grid has anything to render. That is asked of the grid's

@@ -8,7 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api/dashboards", () => ({
   fetchDashboardAlertsSummary: vi.fn(),
@@ -19,7 +19,10 @@ vi.mock("../../api/dashboards", () => ({
 
 vi.mock("../../api/analytics", () => ({
   fetchIntegratedAlertsFreshness: vi.fn(),
+  fetchFiresFreshness: vi.fn(),
 }));
+
+vi.mock("../../api/fire-alerts", () => ({ fetchFireAlertsList: vi.fn() }));
 
 vi.mock("@/src/shared/ui/toaster", () => ({
   toaster: { create: vi.fn() },
@@ -33,7 +36,11 @@ vi.mock("../scrollToSection", () => ({
 }));
 
 import { toaster } from "@/src/shared/ui/toaster";
-import { fetchIntegratedAlertsFreshness } from "../../api/analytics";
+import {
+  fetchFiresFreshness,
+  fetchIntegratedAlertsFreshness,
+} from "../../api/analytics";
+import { fetchFireAlertsList } from "../../api/fire-alerts";
 import {
   applyAnalysisTemplate,
   fetchDashboardAlertsSummary,
@@ -381,5 +388,173 @@ describe("WeeklyAlertsStrip", () => {
     expect(
       await screen.findByText("142 ha of new integrated alerts, Nov 7–13")
     ).toBeTruthy();
+  });
+});
+
+// Each day of the week to Nov 15 has 9 low, 2 nominal and 3 high detections,
+// and the day before it has some that must not count.
+const fireList = (perDay = { nominal: 2, high: 3 }) => ({
+  latestAlertDate: "2026-11-15",
+  window: { start: "2026-10-17", end: "2026-11-15" },
+  newDay: { start: "2026-11-15", end: "2026-11-15" },
+  rows: [15, 14, 13, 12, 11, 10, 9, 8].map((day) => ({
+    date: `2026-11-${String(day).padStart(2, "0")}`,
+    low: 9,
+    ...perDay,
+    total: 9 + perDay.nominal + perDay.high,
+    isNew: day === 15,
+  })),
+});
+
+const firesWidget = {
+  id: "w-fires",
+  position: 1,
+  widget_type: "fire_alerts",
+  section_id: null,
+  config: {},
+  created_at: "2026-11-16T00:00:00Z",
+};
+
+const FIRES_HEADLINE = "35 new fire alerts (VIIRS), Nov 9–15";
+
+describe("WeeklyAlertsStrip with the viirs flag", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?ff=viirs");
+    localStorage.clear();
+    vi.clearAllMocks();
+    mockedSummary.mockResolvedValue(summaryWith({ d1: 142.3 }));
+    mockedFreshness.mockResolvedValue({
+      latestAlertDate: "2026-11-13",
+      updatedOn: "2026-11-15",
+    });
+    vi.mocked(fetchFiresFreshness).mockResolvedValue({
+      latestAlertDate: "2026-11-15",
+      updatedOn: "2026-11-16",
+    });
+    vi.mocked(fetchFireAlertsList).mockResolvedValue(fireList());
+    mockedTemplates.mockResolvedValue([
+      template("nrt-monitoring"),
+      template("fires-nrt-monitoring"),
+    ]);
+  });
+
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("adds a fires line that links to the fires widget", async () => {
+    renderStrip(dashboardWith([alertsWidget("w-list"), firesWidget]));
+
+    expect(await screen.findByText(FIRES_HEADLINE)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "· High and highest confidence · Data updated Nov 15"
+      )
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "· High and nominal confidence · Data updated Nov 16"
+      )
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "View fire alerts" }));
+    expect(scrollToWidgetWhenRendered).toHaveBeenCalledWith("w-fires");
+    fireEvent.click(
+      screen.getByRole("button", { name: "View integrated alerts" })
+    );
+    expect(scrollToWidgetWhenRendered).toHaveBeenCalledWith("w-list");
+    expect(
+      screen.queryByRole("button", { name: "Add fire alerts monitoring" })
+    ).toBeNull();
+  });
+
+  it("offers the owner of a dashboard without fires the template, and adds it", async () => {
+    mockedApply.mockReturnValue(new Promise(() => {}));
+    renderStrip();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add fire alerts monitoring" })
+    );
+
+    await waitFor(() =>
+      expect(mockedApply).toHaveBeenCalledWith("d1", "fires-nrt-monitoring")
+    );
+  });
+
+  it("shows a viewer the fires count without an add button", async () => {
+    renderStrip(dashboardWith(), { isOwner: false });
+
+    await screen.findByText(FIRES_HEADLINE);
+    await settle();
+    expectOnlyDismiss();
+  });
+
+  it("shows fires alone, with one dismiss for the period", async () => {
+    mockedSummary.mockResolvedValue(summaryWith({}));
+    renderStrip(dashboardWith([firesWidget]));
+
+    await screen.findByText(FIRES_HEADLINE);
+    expect(strip().textContent).not.toMatch(/integrated alerts/);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss alerts notice" })
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(localStorage.getItem("gnw_dashboard_alerts_dismissed:d1")).toBe(
+      "2026-11-13"
+    );
+  });
+
+  it("asks for no fires without either Integrated news or fires on the dashboard", async () => {
+    mockedSummary.mockResolvedValue(summaryWith({}));
+
+    const { container } = renderStrip();
+
+    await waitFor(() => expect(mockedSummary).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(container.textContent).toBe("");
+    expect(fetchFireAlertsList).not.toHaveBeenCalled();
+  });
+
+  it("shows no fires line when the week had no high or nominal fires", async () => {
+    vi.mocked(fetchFireAlertsList).mockResolvedValue(
+      fireList({ nominal: 0, high: 0 })
+    );
+    renderStrip(dashboardWith([firesWidget]));
+
+    await screen.findByText("142 ha of new integrated alerts, Nov 7–13");
+    await settle();
+    expect(strip().textContent).not.toMatch(/fire/i);
+  });
+
+  it("is unchanged with the flag off", async () => {
+    window.history.replaceState({}, "", "/");
+    renderStrip(dashboardWith([alertsWidget("w-list"), firesWidget]));
+
+    await screen.findByRole("button", { name: "View alerts list" });
+    await settle();
+    expect(strip().textContent).not.toMatch(/fire/i);
+    expect(fetchFireAlertsList).not.toHaveBeenCalled();
+  });
+
+  const inArea = (source: string, subtype: string): Dashboard => {
+    const dashboard = dashboardWith();
+    return { ...dashboard, aois: [{ ...dashboard.aois[0], source, subtype }] };
+  };
+
+  it("asks for no fires in an area without fire data", async () => {
+    renderStrip(inArea("wdpa", "protected-area"));
+
+    await screen.findByText("142 ha of new integrated alerts, Nov 7–13");
+    await settle();
+    expect(fetchFireAlertsList).not.toHaveBeenCalled();
+    expect(strip().textContent).not.toMatch(/fire/i);
+  });
+
+  // The template cards don't cover custom areas yet, the fire data does.
+  it("counts fires in a custom area without offering the template", async () => {
+    renderStrip(inArea("custom", "custom-area"));
+
+    await screen.findByText(FIRES_HEADLINE);
+    await settle();
+    expect(
+      screen.queryByRole("button", { name: "Add fire alerts monitoring" })
+    ).toBeNull();
   });
 });

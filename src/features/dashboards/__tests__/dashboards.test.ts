@@ -429,6 +429,43 @@ describe("fetchDashboardAlertsSummary", () => {
     });
   });
 
+  it("asks for fires only when told to, and keeps the period a later chunk has", async () => {
+    const ids = Array.from(
+      { length: ALERTS_SUMMARY_MAX_IDS + 1 },
+      (_, i) => `d${i}`
+    );
+    vi.mocked(apiFetch).mockImplementation(async (_, init) => {
+      // `init` is absent when Vitest runs the reset mock as a teardown.
+      const { dashboard_ids = [] } = JSON.parse(String(init?.body ?? "{}"));
+      const withFires = dashboard_ids.length === 1;
+      return new Response(
+        JSON.stringify({
+          ...week,
+          ...(withFires && {
+            fires_start_date: "2026-10-07",
+            fires_end_date: "2026-10-13",
+          }),
+          dashboards: withFires
+            ? { d50: { integrated_alerts: null, fire_alerts: 3 } }
+            : {},
+        }),
+        { status: 200 }
+      );
+    });
+
+    const summary = await fetchDashboardAlertsSummary(ids, true);
+
+    const bodies = vi
+      .mocked(apiFetch)
+      .mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies.map((body) => body.include_fires)).toEqual([true, true]);
+    expect(summary.newFireCounts).toEqual({ d50: 3 });
+    expect(summary.firesPeriod).toEqual({
+      startDate: "2026-10-07",
+      endDate: "2026-10-13",
+    });
+  });
+
   it("splits a list past the backend's 50-id cap and merges the responses", async () => {
     const ids = Array.from(
       { length: ALERTS_SUMMARY_MAX_IDS + 1 },

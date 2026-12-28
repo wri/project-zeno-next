@@ -138,6 +138,40 @@ export function fireChipRange(
   }
 }
 
+// ── New fires ──────────────────────────────────────────────────────────────
+
+/**
+ * Whether the fire alerts list takes the area (project-zeno
+ * `FIRE_ALERTS_SUBTYPES`). Wider than the areas the template is offered for.
+ */
+export function hasFireAlertsData(aoi: { subtype: string }): boolean {
+  return [
+    "country",
+    "state-province",
+    "district-county",
+    "custom-area",
+  ].includes(aoi.subtype);
+}
+
+/**
+ * The dashboard's new fires, as the alerts banner and the dashboards list
+ * count them: high and nominal confidence detections in the 7 days to the
+ * latest one. Wider than the list's one-day `newDay`.
+ */
+export function newWeekFires(list: FireAlertsList): {
+  count: number;
+  startDate: string;
+  endDate: string;
+} {
+  const endDate = list.latestAlertDate;
+  const startDate = shiftIsoDate(endDate, -6);
+  const count = rowsInRange(list.rows, {
+    start: startDate,
+    end: endDate,
+  }).reduce((sum, row) => sum + row.nominal + row.high, 0);
+  return { count, startDate, endDate };
+}
+
 // ── Confidence ─────────────────────────────────────────────────────────────
 
 /**

@@ -15,12 +15,18 @@ const STALE_TIME_MS = 60 * 60 * 1000;
  * delete changes the id set the previous summary is held, so badges do not
  * blink out and back; lookups are by id, so the held copy stays right.
  */
-export function useDashboardAlertsSummary(dashboardIds: string[]) {
+export function useDashboardAlertsSummary(
+  dashboardIds: string[],
+  includeFires = false
+) {
   const ids = [...dashboardIds].sort();
 
   return useQuery({
-    queryKey: dashboardKeys.alertsSummary(ids),
-    queryFn: () => fetchDashboardAlertsSummary(ids),
+    queryKey: dashboardKeys.alertsSummary(ids, includeFires),
+    queryFn: () =>
+      includeFires
+        ? fetchDashboardAlertsSummary(ids, true)
+        : fetchDashboardAlertsSummary(ids),
     enabled: ids.length > 0,
     staleTime: STALE_TIME_MS,
     gcTime: STALE_TIME_MS,

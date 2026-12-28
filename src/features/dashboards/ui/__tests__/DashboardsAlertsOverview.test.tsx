@@ -102,3 +102,54 @@ describe("DashboardsAlertsOverview", () => {
     expect(container.firstElementChild).not.toBeNull();
   });
 });
+
+describe("DashboardsAlertsOverview with fires", () => {
+  const withFires: AlertsSummary = {
+    ...summary,
+    newFireCounts: { a: 2, b: 7 },
+    firesPeriod: { startDate: "2026-10-07", endDate: "2026-10-13" },
+  };
+  const firesFreshness = {
+    latestAlertDate: "2026-10-13",
+    updatedOn: "2026-10-14",
+  };
+
+  it("counts either source once, over both periods, and dates each source", () => {
+    renderOverview({ summary: withFires, withFires: true, firesFreshness });
+
+    expect(
+      screen.getByText("3 of 4 dashboards have new alerts detected Oct 5–13")
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Integrated alerts updated Oct 11, to Oct 9 · Fires updated Oct 14, to Oct 13, 2026"
+      )
+    ).toBeTruthy();
+  });
+
+  it("leaves out a source whose dates failed", () => {
+    renderOverview({ summary: withFires, withFires: true });
+
+    expect(
+      screen.getByText("Integrated alerts updated Oct 11, to Oct 9, 2026")
+    ).toBeTruthy();
+  });
+
+  it("keeps each year when the two sources' dates fall in different years", () => {
+    renderOverview({
+      summary: withFires,
+      withFires: true,
+      freshness: { latestAlertDate: "2026-12-26", updatedOn: "2026-12-28" },
+      firesFreshness: {
+        latestAlertDate: "2027-01-02",
+        updatedOn: "2027-01-03",
+      },
+    });
+
+    expect(
+      screen.getByText(
+        "Integrated alerts updated Dec 28, to Dec 26, 2026 · Fires updated Jan 3, to Jan 2, 2027"
+      )
+    ).toBeTruthy();
+  });
+});

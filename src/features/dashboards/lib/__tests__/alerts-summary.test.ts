@@ -6,6 +6,8 @@ import {
   alertsStripAction,
   awaitingPeriodData,
   countWithNewAlerts,
+  newAlertSources,
+  overallPeriod,
   formatAlertArea,
   formatDataUpdated,
   formatFreshness,
@@ -267,5 +269,45 @@ describe("alertsStripAction", () => {
     expect(
       alertsStripAction({ alertsWidgetId: undefined, offer: undefined })
     ).toEqual({ kind: "none" });
+  });
+});
+
+describe("with fires", () => {
+  const summary = toAlertsSummary({
+    start_date: "2026-11-07",
+    end_date: "2026-11-13",
+    fires_start_date: "2026-11-09",
+    fires_end_date: "2026-11-15",
+    dashboards: {
+      both: { integrated_alerts: 12, fire_alerts: 3, errors: {} },
+      fires: { integrated_alerts: null, fire_alerts: 4, errors: {} },
+      integrated: { integrated_alerts: 5, fire_alerts: null, errors: {} },
+      quiet: { integrated_alerts: null, fire_alerts: 0, errors: {} },
+      failed: { integrated_alerts: null, fire_alerts: null, errors: {} },
+    },
+  });
+
+  it("keeps the fire counts, their period and counts either source as assessed", () => {
+    expect(summary.newFireCounts).toEqual({ both: 3, fires: 4 });
+    expect(summary.firesPeriod).toEqual({
+      startDate: "2026-11-09",
+      endDate: "2026-11-15",
+    });
+    expect(summary.assessedCount).toBe(4);
+  });
+
+  it("flags a dashboard with news from either source, once", () => {
+    const ids = ["both", "fires", "integrated", "quiet", "failed"];
+    expect(countWithNewAlerts(summary, ids)).toBe(3);
+    expect(ids.map((id) => newAlertSources(summary, id))).toEqual([
+      2, 1, 1, 0, 0,
+    ]);
+  });
+
+  it("spans both periods", () => {
+    expect(overallPeriod(summary)).toEqual({
+      startDate: "2026-11-07",
+      endDate: "2026-11-15",
+    });
   });
 });

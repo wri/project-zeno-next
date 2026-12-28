@@ -28,9 +28,12 @@ export type CardAlerts = "loading" | "new" | "none";
 export default function DashboardCard({
   dashboard,
   alerts,
+  alertSources,
 }: {
   dashboard: Dashboard;
   alerts: CardAlerts;
+  /** How many sources are new; only where the badge names them. */
+  alertSources?: number;
 }) {
   const text = useMessageText();
   const locale = useLocale();
@@ -93,7 +96,7 @@ export default function DashboardCard({
                     <NewAlertsBadge />
                   </Skeleton>
                 ) : (
-                  <NewAlertsBadge />
+                  <NewAlertsBadge sources={alertSources} />
                 )}
               </Box>
             )}

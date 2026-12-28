@@ -219,6 +219,9 @@ export const DashboardCreateRequestSchema = z.object({
 export const DashboardAlertsResponseSchema = z.object({
   // Alert area in hectares over the period.
   integrated_alerts: z.number().nullable(),
+  // High and nominal confidence fire detections; only with `include_fires`,
+  // and absent from a backend before it.
+  fire_alerts: z.number().nullish(),
   errors: z.record(z.string(), z.string()).default({}),
 });
 
@@ -228,6 +231,8 @@ export const DashboardAlertsSummaryResponseSchema = z.object({
   // that date is unavailable.
   start_date: z.string(),
   end_date: z.string(),
+  fires_start_date: z.string().nullish(),
+  fires_end_date: z.string().nullish(),
   dashboards: z.record(z.string(), DashboardAlertsResponseSchema),
 });
 
