@@ -122,11 +122,16 @@ export default function DashboardsAlertsOverview({
         countWithNewAlerts(summary, dashboardIds) === 0 &&
         awaitingPeriodData(summary.startDate, freshness)
           ? t("dashboards.list.alerts.noneYet", { period })
-          : t("dashboards.list.alerts.count", {
-              count: countWithNewAlerts(summary, dashboardIds),
-              total,
-              period,
-            })}
+          : t(
+              withFires
+                ? "dashboards.list.alerts.countWeek"
+                : "dashboards.list.alerts.count",
+              {
+                count: countWithNewAlerts(summary, dashboardIds),
+                total,
+                period,
+              }
+            )}
       </Text>
       {freshnessLabel && <AlertsDataDates size="md" label={freshnessLabel} />}
     </Flex>

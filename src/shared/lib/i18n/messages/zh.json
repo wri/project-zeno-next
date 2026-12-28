@@ -138,6 +138,7 @@
   "dashboards.alertsStrip.fires.add": "添加火情预警监测",
   "dashboards.list.alerts.noneYet": "{period}尚未检测到预警",
   "dashboards.list.alerts.count": "{total, plural, other {# 个仪表板中有 {count} 个}}在 {period} 检测到新预警",
+  "dashboards.list.alerts.countWeek": "{total, plural, other {# 个仪表板中有 {count} 个}}在 {period} 当周有新预警",
   "dashboards.list.title": "我的仪表板",
   "dashboards.list.error": "无法加载仪表板。",
   "dashboards.list.empty": "你还没有仪表板。在下方搜索一个区域来创建仪表板，或让助手帮助你开始。",

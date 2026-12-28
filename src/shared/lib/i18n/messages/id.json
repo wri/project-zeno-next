@@ -138,6 +138,7 @@
   "dashboards.alertsStrip.fires.add": "Tambahkan pemantauan peringatan kebakaran",
   "dashboards.list.alerts.noneYet": "Belum ada peringatan terdeteksi {period}",
   "dashboards.list.alerts.count": "{count} dari {total, plural, other {# dasbor}} memiliki peringatan baru yang terdeteksi {period}",
+  "dashboards.list.alerts.countWeek": "{count} dari {total, plural, other {# dasbor}} memiliki peringatan baru untuk minggu {period}",
   "dashboards.list.title": "Dasbor saya",
   "dashboards.list.error": "Tidak dapat memuat dasbor.",
   "dashboards.list.empty": "Anda belum memiliki dasbor. Cari area di bawah untuk membuatnya, atau minta Asisten membantu Anda memulai.",

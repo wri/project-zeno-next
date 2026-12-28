@@ -118,7 +118,9 @@ describe("DashboardsAlertsOverview with fires", () => {
     renderOverview({ summary: withFires, withFires: true, firesFreshness });
 
     expect(
-      screen.getByText("3 of 4 dashboards have new alerts detected Oct 5–13")
+      screen.getByText(
+        "3 of 4 dashboards have new alerts for the week of Oct 5–13"
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(

@@ -138,6 +138,7 @@
   "dashboards.alertsStrip.fires.add": "Add fire alerts monitoring",
   "dashboards.list.alerts.noneYet": "No alerts detected {period} yet",
   "dashboards.list.alerts.count": "{count} of {total, plural, one {# dashboard has} other {# dashboards have}} new alerts detected {period}",
+  "dashboards.list.alerts.countWeek": "{count} of {total, plural, one {# dashboard has} other {# dashboards have}} new alerts for the week of {period}",
   "dashboards.list.title": "My dashboards",
   "dashboards.list.error": "Could not load dashboards.",
   "dashboards.list.empty": "You have no dashboards yet. Search for an area below to create one, or ask the Assistant to help you get started.",
