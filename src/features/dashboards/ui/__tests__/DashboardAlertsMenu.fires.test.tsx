@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/ui/toaster", () => ({
@@ -24,6 +30,7 @@ vi.mock("../scrollToSection", () => ({
 import { apiFetch } from "@/src/shared/api/api-client";
 import { toaster } from "@/src/shared/ui/toaster";
 import DashboardAlertsMenu from "../DashboardAlertsMenu";
+import DashboardHeader from "../DashboardHeader";
 import { dashboardKeys, useDashboard } from "../dashboardQueries";
 import { scrollToSectionWhenRendered } from "../scrollToSection";
 import { DashboardResponseSchema } from "../../api/schemas";
@@ -81,7 +88,16 @@ function Menu() {
   return data ? <DashboardAlertsMenu dashboard={data} /> : null;
 }
 
-function renderMenu(state: Partial<State> = {}, flags = "viirs") {
+function Header() {
+  const { data } = useDashboard("d1");
+  return data ? <DashboardHeader dashboard={data} isOwner /> : null;
+}
+
+function renderMenu(
+  state: Partial<State> = {},
+  flags = "viirs",
+  Surface: () => React.ReactNode = Menu
+) {
   server = {
     email: false,
     fires: false,
@@ -101,10 +117,11 @@ function renderMenu(state: Partial<State> = {}, flags = "viirs") {
   render(
     <QueryClientProvider client={queryClient}>
       <ChakraProvider value={defaultSystem}>
-        <Menu />
+        <Surface />
       </ChakraProvider>
     </QueryClientProvider>
   );
+  return queryClient;
 }
 
 const trigger = () => screen.getByRole("button", { name: /alerts/i });
@@ -376,4 +393,75 @@ describe("A dashboard that can't have Fires email yet", () => {
       expect(addFires()).toBeNull();
     }
   );
+});
+
+describe("Email turned off by removing the last chart or map", () => {
+  const INTEGRATED = {
+    title: "Integrated alert emails turned off",
+    description:
+      "This dashboard no longer has an integrated alerts chart or map, so its integrated alert emails are off. Add one back to turn them on again.",
+  };
+  const FIRES = {
+    title: "Fire alert emails turned off",
+    description:
+      "This dashboard no longer has a fires chart or map, so its fire alert emails are off. Add one back to turn them on again.",
+  };
+  const BOTH = {
+    title: "Email alerts turned off",
+    description:
+      "This dashboard no longer has an integrated alerts or fires chart or map, so its email alerts are off. Add one back to turn them on again.",
+  };
+  const TODAY = {
+    title: "Email alerts turned off",
+    description:
+      "This dashboard no longer has an integrated alerts chart or map, so its email alerts are off. Add one back to turn them on again.",
+  };
+  const firesGone = { fires: false, firesEligible: false };
+  const integratedGone = { email: false, eligible: false };
+  const bothOn = { email: true, fires: true };
+
+  it.each<
+    [string, string, Partial<State>, Partial<State>, (typeof TODAY)[] | []]
+  >([
+    ["fires goes", "viirs", bothOn, firesGone, [FIRES]],
+    ["integrated goes", "viirs", bothOn, integratedGone, [INTEGRATED]],
+    [
+      "both go at once",
+      "viirs",
+      bothOn,
+      { ...integratedGone, ...firesGone },
+      [BOTH],
+    ],
+    [
+      "both go with only Fires email on",
+      "viirs",
+      { fires: true },
+      { ...integratedGone, ...firesGone },
+      [FIRES],
+    ],
+    ["fires goes with its email off", "viirs", {}, firesGone, []],
+    ["fires goes without the flag", "", bothOn, firesGone, []],
+    [
+      "both go without the flag",
+      "",
+      bothOn,
+      { ...integratedGone, ...firesGone },
+      [TODAY],
+    ],
+  ])("%s (flags: '%s')", async (_case, flags, before, change, expected) => {
+    const queryClient = renderMenu(before, flags, Header);
+
+    Object.assign(server, change);
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: dashboardKeys.detail("d1"),
+      });
+      // The query cache notifies its observers on the next tick.
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    expect(vi.mocked(toaster.create).mock.calls.map(([t]) => t)).toEqual(
+      expected.map((copy) => expect.objectContaining(copy))
+    );
+  });
 });

@@ -14,6 +14,7 @@ import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
 import { toaster } from "@/src/shared/ui/toaster";
 import useAuthStore from "@/app/store/authStore";
 import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
+import { useTranslation } from "@/src/shared/lib/i18n";
 import { Link, useRouter } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";
 import type { DatasetDashboardIds } from "../api/schemas";
@@ -46,6 +47,7 @@ const toastError = (title: string, error: unknown) =>
  * turned off, so Undo turns on those dashboards and no others.
  */
 export default function SubscriptionsPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const withFlags = useWithFlags();
   // Fires has its own column, copy and note; without the flag the page is
@@ -118,10 +120,7 @@ export default function SubscriptionsPage() {
               fontSize="14px"
               color="fg.success"
             >
-              <Text>
-                All alert emails are off. You&apos;ll still see weekly alerts
-                inside Horizon.
-              </Text>
+              <Text>{t("dashboards.subscriptions.allOff")}</Text>
               <Button
                 variant="plain"
                 h="auto"

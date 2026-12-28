@@ -15,6 +15,10 @@ import {
 } from "@phosphor-icons/react";
 
 import { toaster } from "@/src/shared/ui/toaster";
+import {
+  useFeatureFlag,
+  VIIRS_FEATURE_FLAG,
+} from "@/src/shared/lib/feature-flags";
 import { useTranslation } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../api/schemas";
 import { wasJustCreated } from "../lib/dates";
@@ -201,32 +205,52 @@ export default function DashboardHeader({
 }
 
 /**
- * Tells the owner when the email subscription was deleted because the
- * dashboard lost its last integrated alerts widget: the backend deletes it
- * then, and the switch locks off with it.
+ * Tells the owner which alert emails stopped because the dashboard lost the
+ * last chart or map for their dataset: the backend deletes the subscription
+ * then, and the switch locks off with it. One toast, even when both go at once.
  */
 function useEmailTurnedOffNotice(dashboard: Dashboard, enabled: boolean) {
   const { t } = useTranslation();
+  const withFires = useFeatureFlag(VIIRS_FEATURE_FLAG);
   const emailOn = !!dashboard.subscriptions?.emailEnabled;
-  const previous = useRef<{ id: string; emailOn: boolean } | null>(null);
+  const firesOn = withFires && !!dashboard.subscriptions?.firesEmailEnabled;
+  const previous = useRef<{
+    id: string;
+    emailOn: boolean;
+    firesOn: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { id: dashboard.id, emailOn };
-    if (
-      enabled &&
-      before?.id === dashboard.id &&
-      before.emailOn &&
-      !dashboard.eligible_for_subscription
-    ) {
-      // Placeholder copy until product and design settle the wording and
-      // whether to warn before the removal instead.
-      toaster.create({
-        title: t("dashboards.header.emailOff.title"),
-        description: t("dashboards.header.emailOff.description"),
-        type: "info",
-        duration: 6000,
-      });
+    previous.current = { id: dashboard.id, emailOn, firesOn };
+    if (!enabled || before?.id !== dashboard.id) return;
+
+    const lostEmail = before.emailOn && !dashboard.eligible_for_subscription;
+    const lostFires =
+      before.firesOn && !dashboard.eligible_for_viirs_subscription;
+    if (!lostEmail && !lostFires) return;
+
+    // Without the Fires flag there is only one kind of email to name.
+    let title = t("dashboards.header.emailOff.title");
+    let description = t("dashboards.header.emailOff.description");
+    if (lostEmail && lostFires) {
+      description = t("dashboards.header.emailOff.both.description");
+    } else if (lostFires) {
+      title = t("dashboards.header.emailOff.fires.title");
+      description = t("dashboards.header.emailOff.fires.description");
+    } else if (withFires) {
+      title = t("dashboards.header.emailOff.integrated.title");
+      description = t("dashboards.header.emailOff.integrated.description");
     }
-  }, [dashboard.id, dashboard.eligible_for_subscription, emailOn, enabled, t]);
+    toaster.create({ title, description, type: "info", duration: 6000 });
+  }, [
+    dashboard.id,
+    dashboard.eligible_for_subscription,
+    dashboard.eligible_for_viirs_subscription,
+    emailOn,
+    firesOn,
+    withFires,
+    enabled,
+    t,
+  ]);
 }
