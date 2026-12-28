@@ -81,7 +81,13 @@ describe("isTemplateCardOffered", () => {
     ["a GADM country", { source: "gadm", subtype: "country" }, true],
     ["a GADM state", { source: "gadm", subtype: "state-province" }, true],
     ["a GADM district", { source: "gadm", subtype: "district-county" }, true],
-    ["a GADM municipality", { source: "gadm", subtype: "municipality" }, false],
+    ["a GADM municipality", { source: "gadm", subtype: "municipality" }, true],
+    ["a GADM locality", { source: "gadm", subtype: "locality" }, true],
+    [
+      "a GADM neighbourhood",
+      { source: "gadm", subtype: "neighbourhood" },
+      true,
+    ],
     ["a protected area", { source: "wdpa", subtype: "protected-area" }, true],
     ["a KBA", { source: "kba", subtype: "key-biodiversity-area" }, true],
     [

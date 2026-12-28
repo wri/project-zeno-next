@@ -17,8 +17,8 @@ export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
 
 /**
  * The areas the fire alerts list covers (project-zeno
- * `FIRE_ALERTS_SUBTYPES`): GADM countries, states or provinces and districts,
- * protected areas, KBAs, Indigenous and community lands, and custom areas.
+ * `FIRE_ALERTS_SUBTYPES`): GADM areas at every level, protected areas, KBAs,
+ * Indigenous and community lands, and custom areas.
  */
 const FIRE_ALERTS_AREAS = {
   sources: ["gadm", "wdpa", "kba", "landmark", "custom"],
@@ -26,6 +26,9 @@ const FIRE_ALERTS_AREAS = {
     "country",
     "state-province",
     "district-county",
+    "municipality",
+    "locality",
+    "neighbourhood",
     "protected-area",
     "key-biodiversity-area",
     "indigenous-and-community-land",
