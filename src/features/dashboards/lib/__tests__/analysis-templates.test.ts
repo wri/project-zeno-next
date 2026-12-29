@@ -95,7 +95,16 @@ describe("isTemplateCardOffered", () => {
       { source: "landmark", subtype: "indigenous-and-community-land" },
       true,
     ],
-    ["a concession", { source: "concessions", subtype: "concession" }, false],
+    [
+      "a concession",
+      { source: "oil_palm", subtype: "oil-palm-concession" },
+      false,
+    ],
+    [
+      "a protected area with an admin subtype",
+      { source: "wdpa", subtype: "municipality" },
+      false,
+    ],
     ["a custom area", { source: "custom", subtype: "custom-area" }, true],
     ["no area", undefined, false],
   ])(

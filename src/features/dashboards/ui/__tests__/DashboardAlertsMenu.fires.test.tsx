@@ -67,7 +67,12 @@ const wire = (_id?: string) => ({
   updated_at: "2020-01-01T00:00:00Z",
   aois: [
     server.concession
-      ? { ...PARANA, source: "oil_palm", src_id: "7", subtype: "concession" }
+      ? {
+          ...PARANA,
+          source: "oil_palm",
+          src_id: "7",
+          subtype: "oil-palm-concession",
+        }
       : PARANA,
   ],
   subscriptions: {

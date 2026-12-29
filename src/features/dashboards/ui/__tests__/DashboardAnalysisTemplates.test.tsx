@@ -339,7 +339,7 @@ describe("DashboardAnalysisTemplates: the fires template", () => {
   it.each([
     [
       "a concession",
-      { source: "oil_palm", src_id: "7", subtype: "concession" },
+      { source: "oil_palm", src_id: "7", subtype: "oil-palm-concession" },
     ],
   ])("is hidden with ?ff=viirs on %s", async (_area, area) => {
     setFlags("viirs");
