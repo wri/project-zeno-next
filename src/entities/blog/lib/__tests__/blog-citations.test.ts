@@ -8,7 +8,7 @@ import {
   mergeCitedArticlesIntoMap,
   resolveCitedArticle,
 } from "../blog-citations";
-import type { BlogArticle } from "@/app/schemas/api/blogs/get";
+import type { BlogArticle } from "../../model/article";
 
 const URL_A = "https://www.wri.org/insights/amazon-fires-explained";
 const URL_B = "https://www.wri.org/insights/forest-monitoring-tools";

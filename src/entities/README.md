@@ -7,6 +7,7 @@ Each slice exposes a public API through its `index.ts`; import only from there.
 | ------------- | -------------------------------------------------------------------------------------- |
 | `aoi`         | Area of interest types (`AOI`, `AOISelection`) and reference-area search               |
 | `chat`        | Stream, message, `ui_context` and nudge types (types only for now)                     |
+| `blog`        | Cited blog articles, citation parsing and their cards                                  |
 | `custom-area` | User-saved areas                                                                       |
 | `dataset`     | Dataset, layer and parameter types (types only for now)                                |
 | `insight`     | `InsightWidget`, chart colour fields, analysis inputs and insight helpers              |

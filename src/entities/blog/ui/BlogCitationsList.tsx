@@ -1,12 +1,12 @@
 import { Fragment, useState } from "react";
 import { Box, Flex, Text, chakra } from "@chakra-ui/react";
 import { ArrowSquareOutIcon, CaretDownIcon } from "@phosphor-icons/react";
-import type { CitedArticleRef } from "@/app/lib/blog-citations";
+import type { CitedArticleRef } from "../lib/blog-citations";
 import {
   blogSourceBranding,
   inferBlogSource,
   type BlogSource,
-} from "@/app/lib/blog-source-branding";
+} from "../lib/blog-source-branding";
 import { SourcePill } from "./BlogArticleCard";
 import { BlogSourceIcon } from "./BlogSourceIcon";
 
