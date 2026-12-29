@@ -18,10 +18,10 @@ export type ProfileFieldKey =
  * (User Profile, /dashboard).
  *
  * Single source of truth — this list drives all three of:
- *   - Zod validation (`app/dashboard/schema.ts`), which gates the save button
+ *   - Zod validation (`model/account-form.ts`), which gates the save button
  *   - `aria-required` on each `Field.Root`
  *   - the visible marker — a red asterisk, or "(Optional)" — rendered by
- *     `RequirementHint` (`app/components/RequirementHint.tsx`)
+ *     `RequirementHint` (`ui/RequirementHint.tsx`)
  *
  * Any key omitted here is optional. Add or remove a key and the label, the
  * accessibility attribute, and the validation all follow automatically.

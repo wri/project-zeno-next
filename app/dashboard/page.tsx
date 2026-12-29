@@ -20,7 +20,13 @@ import {
   FloppyDiskIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
-import { PatchProfileRequestSchema } from "@/app/schemas/api/auth/profile/patch";
+import {
+  PatchProfileRequestSchema,
+  RequirementHint,
+  getSettingsFormSchema,
+  isProfileFieldRequired,
+  type ProfileConfig,
+} from "@/src/entities/profile";
 import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
 import {
@@ -28,13 +34,9 @@ import {
   submitOrttoProfile,
 } from "@/src/shared/lib/analytics/ortto";
 import { parseAuthMe } from "@/app/lib/auth-me";
-import type { ProfileConfig } from "@/app/schemas/api/profile/config";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
 import useAuthStore from "@/app/store/authStore";
 import SettingsShell from "@/app/components/SettingsShell";
-import { isProfileFieldRequired } from "@/app/config/profile-fields";
-import { getSettingsFormSchema } from "@/app/dashboard/schema";
-import RequirementHint from "@/app/components/RequirementHint";
 import { TopicPills, toggleTopic } from "@/src/shared/ui/TopicPills";
 import { ACCOUNT_DELETION_URL } from "@/app/dashboard/account-deletion";
 import { followPreferredLocale, useTranslation } from "@/src/shared/lib/i18n";

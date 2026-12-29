@@ -2,8 +2,8 @@
  * The in-chat profile card: what it asks for, how a profile found elsewhere
  * (today: MyGFW) seeds it, and what saving it would send.
  */
-import type { PatchProfilePartialRequest } from "@/app/schemas/api/auth/profile/patch";
-import type { ProfileConfig } from "@/app/schemas/api/profile/config";
+import type { PatchProfilePartialRequest } from "@/src/entities/profile";
+import type { ProfileConfig } from "@/src/entities/profile";
 import type { PersonNames } from "../lib/person-names";
 
 /** The option lists the card needs, from GET /api/profile/config. */

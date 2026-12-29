@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 import { apiFetch } from "@/src/shared/api/api-client";
-import { ProfileConfigSchema } from "@/app/schemas/api/profile/config";
+import { ProfileConfigSchema } from "@/src/entities/profile";
 import { responseError } from "./http";
 
 // The code → label maps the table and filters show; other keys are dropped.

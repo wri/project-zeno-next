@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   REQUIRED_PROFILE_FIELDS,
   isProfileFieldRequired,
-} from "@/app/config/profile-fields";
-import { getSettingsFormSchema } from "@/app/dashboard/schema";
+} from "../../config/profile-fields";
+import { getSettingsFormSchema } from "../account-form";
 
 /** A profile that satisfies every required field. Settings has no terms checkbox. */
 const completeForm = {

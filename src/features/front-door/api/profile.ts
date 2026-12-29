@@ -3,8 +3,8 @@ import { parseAuthMe, type AuthMe } from "@/app/lib/auth-me";
 import {
   PatchProfilePartialRequestSchema,
   type PatchProfilePartialRequest,
-} from "@/app/schemas/api/auth/profile/patch";
-import { ProfileConfigSchema } from "@/app/schemas/api/profile/config";
+  ProfileConfigSchema,
+} from "@/src/entities/profile";
 import type { ProfileCardOptions } from "../model/profile-card";
 
 /**
