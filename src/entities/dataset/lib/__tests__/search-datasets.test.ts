@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { DatasetCardConfig } from "@/app/constants/datasets";
-import { searchDatasets } from "@/app/utils/searchDatasets";
+import type { DatasetCardConfig } from "../../config/datasets";
+import { searchDatasets } from "../search-datasets";
 
 const cards: DatasetCardConfig[] = [
   {

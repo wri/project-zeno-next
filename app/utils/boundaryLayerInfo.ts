@@ -1,5 +1,7 @@
-import { BOUNDARY_LAYER_TEXT } from "@/app/constants/dataset-metadata/boundaries";
-import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
+import {
+  BOUNDARY_LAYER_TEXT,
+  type DatasetCardInfo,
+} from "@/src/entities/dataset";
 import { type LayerId, selectLayerOptions } from "@/src/entities/map";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DatasetCardConfig } from "@/app/constants/datasets";
+import type { DatasetCardConfig } from "@/src/entities/dataset";
 import {
   datasetCardLayers,
   getLayerContextFromDatasetCard,

@@ -30,7 +30,7 @@ import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { isAppRoute, mapTabHref } from "@/app/utils/threadNavigation";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import { pendingPrompt } from "@/src/features/front-door";
 import {
   WHATS_NEW_FEATURES as FEATURES,

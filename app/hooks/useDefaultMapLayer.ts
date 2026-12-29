@@ -2,7 +2,7 @@ import useMapStore from "@/app/store/mapStore";
 import {
   DATASET_CARD_BY_ID,
   NET_FLUX_FEATURE_FLAG,
-} from "@/app/constants/datasets";
+} from "@/src/entities/dataset";
 import { datasetCardLayers } from "@/app/utils/datasetCardLayerContext";
 import { getDefaultDatasetId } from "@/app/utils/defaultMapLayers";
 import { useFeatureFlag } from "@/src/shared/lib/feature-flags/use-feature-flag";

@@ -6,7 +6,7 @@ vi.mock("@/app/store/chatStore", () => ({
   default: { getState: () => ({ includeLayerInContext: () => {} }) },
 }));
 
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import {
   getDefaultDatasetId,

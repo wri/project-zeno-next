@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DatasetDivergentColorsSchema } from "@/app/schemas/api/datasets/get";
+import { DatasetDivergentColorsSchema } from "@/src/entities/dataset";
 
 export const DashboardAoiSchema = z.object({
   source: z.string(),

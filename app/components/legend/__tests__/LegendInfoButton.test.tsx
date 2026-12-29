@@ -4,8 +4,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
-import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
-import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import {
+  DATASET_CARD_BY_ID,
+  DATASET_IDS,
+  datasetCardInfo,
+} from "@/src/entities/dataset";
 
 import { LayerEntry } from "../LayerEntry";
 import { LegendInfoButton } from "../LegendInfoButton";

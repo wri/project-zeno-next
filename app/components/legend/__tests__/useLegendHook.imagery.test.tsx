@@ -17,7 +17,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 }));
 
 // A stable stub: useLegendHook depends on `palettesByDatasetId` in an effect.
-vi.mock("@/app/hooks/useDatasetsCatalog", () => {
+vi.mock("@/src/entities/dataset/api/use-datasets-catalog", () => {
   const catalog = { palettesByDatasetId: {}, isLoading: false, error: null };
   return { useDatasetsCatalog: () => catalog };
 });

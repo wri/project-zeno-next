@@ -7,10 +7,8 @@ import {
 
 import type { ImageryInfo, ImageryProvider } from "@/src/entities/map";
 import { i18n, messageText } from "@/src/shared/lib/i18n";
-import type {
-  ImageryLegendGroup,
-  LegendParam,
-} from "@/app/components/legend/types";
+import type { ImageryLegendGroup } from "@/app/components/legend/types";
+import type { LegendParam } from "@/src/entities/dataset";
 import type { Layer, Sentinel2Search } from "@/app/store/layerManagerSlice";
 import {
   CAPTURE_STATUS_COPY,

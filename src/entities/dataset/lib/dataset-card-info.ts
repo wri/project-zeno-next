@@ -1,16 +1,7 @@
-import type {
-  DatasetCardConfig,
-  DatasetCardLayer,
-} from "@/app/constants/datasets";
-import type { DatasetDetails } from "@/src/entities/dataset";
-import { DATASET_FACTS } from "@/app/utils/datasetMeta";
-
-/** What a dataset's row and info modal show: its details and its card image. */
-export interface DatasetCardInfo {
-  dataset: DatasetDetails;
-  /** The row's thumbnail (the dataset glyph when omitted) and the modal's picture. */
-  img?: string;
-}
+import type { DatasetCardConfig, DatasetCardLayer } from "../config/datasets";
+import type { DatasetDetails } from "../model/dataset";
+import type { DatasetCardInfo } from "../model/legend";
+import { DATASET_FACTS } from "./dataset-meta";
 
 /**
  * The details, with each fact they lack taken from the card. The agent sends

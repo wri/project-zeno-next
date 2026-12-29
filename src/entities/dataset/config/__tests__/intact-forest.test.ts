@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CONTEXT_LAYER_METADATA,
-  DATASET_CARDS,
-} from "@/app/constants/datasets";
+import { CONTEXT_LAYER_METADATA, DATASET_CARDS } from "../datasets";
 
 /**
  * The IFL symbology is not ours to invent: the raster tiles ship a fixed

@@ -1,7 +1,7 @@
 import {
   type DatasetCardConfig,
   type DatasetCategoryId,
-} from "@/app/constants/datasets";
+} from "../config/datasets";
 
 /**
  * Filters dataset cards for the Data Catalog panel by category.

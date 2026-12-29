@@ -1,4 +1,4 @@
-import { type DatasetCardConfig } from "@/app/constants/datasets";
+import { type DatasetCardConfig } from "../config/datasets";
 
 /**
  * Drops cards gated behind a feature flag that isn't currently on.

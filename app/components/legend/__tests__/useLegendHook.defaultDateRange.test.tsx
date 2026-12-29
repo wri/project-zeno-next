@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLegendHook } from "../useLegendHook";
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import type { Layer } from "@/app/store/layerManagerSlice";
 
 // See useLegendHook.contextLayer.test.tsx: one stable stub object.
-vi.mock("@/app/hooks/useDatasetsCatalog", () => {
+vi.mock("@/src/entities/dataset/api/use-datasets-catalog", () => {
   const catalog = { palettesByDatasetId: {}, isLoading: false, error: null };
   return { useDatasetsCatalog: () => catalog };
 });

@@ -1,7 +1,7 @@
-import { DatasetInfo } from "@/src/entities/dataset";
-import { DatasetRow } from "@/app/components/DatasetRow";
-import { DATASET_CARDS } from "@/app/constants/datasets";
-import { withCardFacts } from "@/app/utils/datasetCardInfo";
+import { DatasetInfo } from "../model/dataset";
+import { DatasetRow } from "./DatasetRow";
+import { DATASET_CARDS } from "../config/datasets";
+import { withCardFacts } from "../lib/dataset-card-info";
 
 interface DatasetCardWidgetProps {
   dataset: DatasetInfo;

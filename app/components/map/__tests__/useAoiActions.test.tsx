@@ -48,7 +48,7 @@ vi.mock("@/src/features/dashboards", () => ({
 }));
 
 import { toaster } from "@/src/shared/ui/toaster";
-import { DATASET_CARDS } from "@/app/constants/datasets";
+import { DATASET_CARDS } from "@/src/entities/dataset";
 import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";

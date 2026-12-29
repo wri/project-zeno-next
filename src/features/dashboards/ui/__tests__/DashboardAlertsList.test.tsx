@@ -20,7 +20,7 @@ import {
   type AlertsConfidence,
   sinceRange,
 } from "../../lib/alertsWidgets";
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID } from "@/src/entities/dataset";
 import { INTEGRATED_ALERTS_DATASET_ID } from "../../lib/widgets";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { cellsOf, descriptionOf, kpi, renderPane } from "./alertListHarness";

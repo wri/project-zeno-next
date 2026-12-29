@@ -1,4 +1,4 @@
-import { DATASET_BY_ID, NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
+import { DATASET_BY_ID, NET_FLUX_FEATURE_FLAG } from "@/src/entities/dataset";
 
 /**
  * One curated (deterministic, LLM-free) analysis the backend can run for any
@@ -40,7 +40,7 @@ export interface CuratedAnalysisSpec extends CuratedAnalysisEntry {
  * The curated analysis suite, in display order. Mirrors the chart generators
  * registered in project-zeno
  * `src/api/services/charts/registry.py::DETERMINISTIC_GENERATORS`, restricted
- * to datasets present in the FE catalogue (`app/constants/datasets.ts`): the
+ * to datasets present in the FE catalogue (`src/entities/dataset/config/datasets.ts`): the
  * registry also covers 9 (sLUC emission factors), which the FE does not
  * expose, so it is deliberately absent. Keep this list in step with the
  * registry when a generator is added or removed.

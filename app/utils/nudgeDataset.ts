@@ -1,7 +1,6 @@
 import type { Nudge } from "@/src/entities/chat";
-import type { SuggestedDataset } from "@/src/entities/dataset";
+import { type SuggestedDataset, DATASET_BY_ID } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
-import { DATASET_BY_ID } from "@/app/constants/datasets";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 
 /**

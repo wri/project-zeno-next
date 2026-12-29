@@ -1,5 +1,7 @@
 ## Legend Symbology types
 
+`LegendSymbolList`, `LegendCategorical`, `LegendSequential` and `LegendDivergent` live in `src/entities/dataset/ui/legend/`; import them from `@/src/entities/dataset`.
+
 ### Symbol List
 
 Can be:

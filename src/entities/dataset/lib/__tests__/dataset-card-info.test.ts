@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   DATASET_CARD_BY_ID,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
+} from "../../config/datasets";
 import {
   datasetCardInfo,
   supportingLayersOf,
   withCardFacts,
-} from "@/app/utils/datasetCardInfo";
+} from "../dataset-card-info";
 
 const card: DatasetCardConfig = {
   dataset_id: 99,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_BY_ID, DATASET_IDS } from "@/src/entities/dataset";
 import { i18n } from "@/src/shared/lib/i18n";
 import type { GeoJsonEntry, Layer } from "@/app/store/layerManagerSlice";
 import {

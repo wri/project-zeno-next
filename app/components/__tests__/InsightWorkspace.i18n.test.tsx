@@ -17,7 +17,7 @@ import InsightWorkspace from "../InsightWorkspace";
 import WidgetMessage from "../WidgetMessage";
 import { AnalysisCard } from "../AnalysisCard";
 import useInsightStore from "@/app/store/insightStore";
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import type { InsightWidget } from "@/src/entities/insight";
 import { CATEGORY_WIDGET } from "@/src/features/net-flux/model/__tests__/fixtures";
 import {

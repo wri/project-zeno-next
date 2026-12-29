@@ -4,7 +4,7 @@ import {
   buildParams,
   contextLegendFor,
   legendSymbology,
-} from "@/app/components/legend/legendModel";
+} from "../legend-model";
 import {
   CONTEXT_LAYER_METADATA,
   DATASET_CARDS,
@@ -12,7 +12,7 @@ import {
   DATASET_IDS,
   PALETTE_CATEGORY_LABELS,
   type DatasetLegendConfig,
-} from "@/app/constants/datasets";
+} from "../../config/datasets";
 import { catalogs, i18n } from "@/src/shared/lib/i18n";
 
 /** Every legend the catalogue ships: cards, their sub-layers, context layers. */

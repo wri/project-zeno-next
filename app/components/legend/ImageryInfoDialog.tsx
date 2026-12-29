@@ -12,7 +12,7 @@ import {
 } from "@chakra-ui/react";
 import { XIcon } from "@phosphor-icons/react";
 import ReactMarkdown from "react-markdown";
-import { markdownComponents } from "@/app/components/DatasetInfoModal";
+import { markdownComponents } from "@/src/entities/dataset";
 import type { ImageryMetadata } from "@/app/constants/planet-metadata";
 import { imageryCitation } from "@/app/utils/imagery";
 import { useTranslation } from "@/src/shared/lib/i18n";

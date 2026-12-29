@@ -20,7 +20,7 @@ import {
   ChartBarIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react";
-import { DatasetInfo } from "@/src/entities/dataset";
+import { DatasetInfo, DatasetCardWidget } from "@/src/entities/dataset";
 import InsightCaption from "./InsightCaption";
 import InsightChartPills from "./InsightChartPills";
 import {
@@ -32,7 +32,6 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { AI_PROVIDER_ICONS } from "@/src/shared/ui/AIProviderIcons";
 import { Tooltip } from "@/src/shared/ui/tooltip";
 import TableWidget from "./widgets/TableWidget";
-import DatasetCardWidget from "./widgets/DatasetCardWidget";
 import { ImageryCard } from "./ImageryCard";
 import type { ImageryCardData } from "@/app/utils/imagery";
 import ChartWidget, { AXIS_FIT_TYPES } from "./widgets/ChartWidget";

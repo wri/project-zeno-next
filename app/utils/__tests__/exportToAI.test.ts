@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DATASET_BY_ID } from "@/app/constants/datasets";
+import { DATASET_BY_ID } from "@/src/entities/dataset";
 import type { InsightWidget } from "@/src/entities/insight";
 import type { AnalysisInputs } from "@/src/entities/insight";
 import { buildExportPrompt } from "../exportToAI";

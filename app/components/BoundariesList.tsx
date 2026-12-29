@@ -25,7 +25,7 @@ import {
   KIND_INFO_LABEL,
 } from "@/src/shared/ui/entity-card";
 
-import { DatasetInfoModal } from "./DatasetInfoModal";
+import { DatasetInfoModal } from "@/src/entities/dataset";
 import { PanelList } from "@/src/shared/ui/panel-list/PanelList";
 
 // Phosphor has no pickaxe or palm-oil icon: mining is a shovel, and RSPO

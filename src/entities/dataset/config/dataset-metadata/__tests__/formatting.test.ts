@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import * as metadata from "@/app/constants/dataset-metadata";
-import { BOUNDARY_LAYER_TEXT } from "@/app/constants/dataset-metadata/boundaries";
-import type { DatasetMetadata } from "@/app/constants/dataset-metadata/types";
+import * as metadata from "..";
+import { BOUNDARY_LAYER_TEXT } from "../boundaries";
+import type { DatasetMetadata } from "../types";
 
 // DatasetInfoModal renders each field with react-markdown + remark-breaks and
 // no remark-gfm. These checks catch text that renders badly there.

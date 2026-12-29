@@ -16,12 +16,11 @@ import {
 import { messageText, useTranslation } from "@/src/shared/lib/i18n";
 
 import { ColorBar } from "@/src/shared/ui/legend-primitives/ColorBar";
-import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
-import { LegendSequential } from "@/app/components/legend/LegendSequential";
+import { LegendDivergent, LegendSequential } from "@/src/entities/dataset";
 import { OpacityControl } from "@/src/shared/ui/legend-primitives/OpacityControl";
 import { makeColorRamp } from "@/src/shared/ui/legend-primitives/makeColorRamp";
 import { LegendInfoButton } from "@/app/components/legend/LegendInfoButton";
-import type { ContextLegend } from "@/app/components/legend/types";
+import type { ContextLegend } from "@/src/entities/dataset";
 import {
   mapLegendFor,
   type MapLegend,

@@ -2,10 +2,10 @@ import {
   buildParams,
   contextLegendFor,
   legendSymbology,
-} from "@/app/components/legend/legendModel";
-import type { ContextLegend, LegendInfo } from "@/app/components/legend/types";
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
-import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+  DATASET_CARD_BY_ID,
+  datasetCardInfo,
+} from "@/src/entities/dataset";
+import type { ContextLegend, LegendInfo } from "@/src/entities/dataset";
 import type { MapWidgetLayer } from "./mapWidgets";
 
 /** One colour class in a dashboard map's legend. */

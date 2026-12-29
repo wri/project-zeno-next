@@ -5,7 +5,7 @@ import {
   DatasetCatalogResponseSchema,
   type DatasetCatalogResponse,
   type DatasetPalette,
-} from "@/app/schemas/api/datasets/get";
+} from "./schemas";
 
 async function fetchDatasetsCatalog(): Promise<DatasetCatalogResponse> {
   const res = await apiFetch("/api/datasets/catalog");

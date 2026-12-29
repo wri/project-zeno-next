@@ -6,7 +6,7 @@ import {
   resolveAnalysisWindow,
 } from "../default-analysis-window";
 
-// Catalogue ids under test (app/constants/datasets.ts).
+// Catalogue ids under test (src/entities/dataset/config/datasets.ts).
 const LGMS_ID = 12; // declares 2016–2024
 const TCL_ID = 4; // declares 2001–2025 — same as the catalogue-wide default
 const INTEGRATED_ALERTS_ID = 11; // declares no coverage of its own

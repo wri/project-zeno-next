@@ -11,7 +11,13 @@ import {
   type DatasetCardConfig,
   type DatasetCardLayer,
   type DatasetCategoryId,
-} from "@/app/constants/datasets";
+  datasetCardInfo,
+  supportingLayersOf,
+  filterDatasetsByCategory,
+  filterDatasetsByFeatureFlag,
+  searchDatasets,
+  DatasetRow,
+} from "@/src/entities/dataset";
 import {
   getCatalogColumnMotionStyle,
   getCatalogColumnPanelFlexProps,
@@ -20,21 +26,13 @@ import { getCatalogLeftPx } from "@/src/shared/lib/exploration-layout/exploratio
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import {
-  datasetCardInfo,
-  supportingLayersOf,
-} from "@/app/utils/datasetCardInfo";
-import {
   datasetCardLayers,
   selectDatasetCardLayer,
 } from "@/app/utils/datasetCardLayerContext";
 import { datasetLayerId } from "@/app/utils/datasetLayerContext";
-import { filterDatasetsByCategory } from "@/app/utils/filterDatasetsByCategory";
-import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
-import { searchDatasets } from "@/app/utils/searchDatasets";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import { catalogCardAnchor } from "@/src/shared/lib/tour-anchors";
 
-import { DatasetRow } from "./DatasetRow";
 import {
   PanelEmpty,
   PanelList,

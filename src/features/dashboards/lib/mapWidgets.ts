@@ -1,5 +1,4 @@
-import { DATASET_CARDS } from "@/app/constants/datasets";
-import type { DatasetParameter } from "@/src/entities/dataset";
+import { DATASET_CARDS, type DatasetParameter } from "@/src/entities/dataset";
 import type { ImageryInfo } from "@/src/entities/map";
 import { legendParameters } from "@/app/utils/datasetLayerContext";
 import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";

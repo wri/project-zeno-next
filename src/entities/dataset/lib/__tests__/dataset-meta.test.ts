@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { datasetMeta } from "@/app/utils/datasetMeta";
+import { datasetMeta } from "../dataset-meta";
 
 describe("datasetMeta", () => {
   it("joins cadence, coverage and provider with middots", () => {

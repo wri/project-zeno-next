@@ -1,8 +1,8 @@
 import {
   DATASET_CATEGORY_LABELS,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
-import { DATASET_META_FIELDS } from "@/app/utils/datasetMeta";
+} from "../config/datasets";
+import { DATASET_META_FIELDS } from "./dataset-meta";
 
 /** The text a catalogue search matches against: name, meta and category labels. */
 function searchText(card: DatasetCardConfig): string {

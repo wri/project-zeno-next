@@ -1,4 +1,4 @@
-import type { DatasetCardConfig } from "@/app/constants/datasets";
+import type { DatasetCardConfig } from "@/src/entities/dataset";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import {
   buildDatasetLayers,

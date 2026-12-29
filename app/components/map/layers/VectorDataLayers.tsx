@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Layer, Source } from "react-map-gl/maplibre";
 import useMapStore from "@/app/store/mapStore";
 import { isStyledVectorLayer } from "@/app/store/layerManagerSlice";
-import type { VectorStyleSpec } from "@/app/constants/datasets";
+import type { VectorStyleSpec } from "@/src/entities/dataset";
 import { layerId, RASTER_TOP_SENTINEL_ID } from "./DynamicTileLayers";
 
 /**

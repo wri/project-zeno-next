@@ -16,7 +16,7 @@ import { i18n } from "@/src/shared/lib/i18n";
 // The stub must hand back one stable object: useLegendHook takes
 // `palettesByDatasetId` as a useEffect dependency, so a fresh literal per
 // render spins forever.
-vi.mock("@/app/hooks/useDatasetsCatalog", () => {
+vi.mock("@/src/entities/dataset/api/use-datasets-catalog", () => {
   const catalog = { palettesByDatasetId: {}, isLoading: false, error: null };
   return { useDatasetsCatalog: () => catalog };
 });

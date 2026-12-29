@@ -16,8 +16,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { DatasetDetails, DatasetInfo } from "@/src/entities/dataset";
-import { DATASET_CARDS } from "@/app/constants/datasets";
+import type { DatasetDetails, DatasetInfo } from "../../model/dataset";
+import { DATASET_CARDS } from "../../config/datasets";
 
 import { DatasetInfoModal } from "../DatasetInfoModal";
 

@@ -59,7 +59,7 @@ import {
 } from "@/src/entities/session";
 import useInsightStore from "./insightStore";
 import { isFeatureEnabled } from "@/src/shared/lib/feature-flags";
-import { NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
+import { NET_FLUX_FEATURE_FLAG } from "@/src/entities/dataset";
 import useViewContextStore from "./viewContextStore";
 
 interface ChatState {

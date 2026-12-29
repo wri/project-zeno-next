@@ -9,7 +9,7 @@ vi.mock("@/app/store/mapStore", () => ({
   },
 }));
 
-vi.mock("@/app/constants/datasets", () => ({
+vi.mock("@/src/entities/dataset/config/datasets", () => ({
   DATASET_BY_ID: {
     4: {
       dataset_id: 4,

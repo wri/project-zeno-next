@@ -1,13 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { applyPaletteOverride } from "../applyPaletteOverride";
-import { legendSymbology } from "../legendModel";
-import {
-  DATASET_IDS,
-  type DatasetLegendConfig,
-} from "@/app/constants/datasets";
+import { applyPaletteOverride } from "../apply-palette-override";
+import { legendSymbology } from "../legend-model";
+import { DATASET_IDS, type DatasetLegendConfig } from "../../config/datasets";
 import { i18n } from "@/src/shared/lib/i18n";
-import type { DatasetPalette } from "@/app/schemas/api/datasets/get";
+import type { DatasetPalette } from "../../api/schemas";
 
 function makeLegend(
   type: DatasetLegendConfig["type"],

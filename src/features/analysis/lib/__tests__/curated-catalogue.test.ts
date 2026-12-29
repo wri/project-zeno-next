@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET_BY_ID, NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
+import { DATASET_BY_ID, NET_FLUX_FEATURE_FLAG } from "@/src/entities/dataset";
 import {
   CURATED_ANALYSES,
   curatedCatalogue,
