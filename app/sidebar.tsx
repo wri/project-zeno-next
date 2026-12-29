@@ -22,7 +22,7 @@ import {
   UserIcon,
 } from "@phosphor-icons/react";
 import useSidebarStore from "./store/sidebarStore";
-import useAuthStore from "./store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { useLogout } from "./hooks/useLogout";
 import { useStartNewConversation } from "./hooks/useStartNewConversation";
 import ConversationHistoryList from "./components/ConversationHistoryList";

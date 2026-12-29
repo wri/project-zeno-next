@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shouldShowPromptMeter } from "../usePromptQuota";
+import { shouldShowPromptMeter } from "../use-prompt-quota";
 
 describe("shouldShowPromptMeter", () => {
   it("stays hidden below 75% of the daily quota", () => {

@@ -1,4 +1,4 @@
-import { UserTypeEnum, type UserType } from "@/app/schemas/api/admin/users/get";
+import { UserTypeEnum, type UserType } from "./schemas/user";
 
 /** What `AuthBootstrapper` puts in `authStore` from GET /api/auth/me. */
 export interface AuthMeStatus {

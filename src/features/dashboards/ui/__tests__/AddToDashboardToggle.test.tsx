@@ -23,7 +23,7 @@ import { deleteWidget } from "../../api/dashboards";
 import { dashboardKeys } from "../dashboardQueries";
 import AddToDashboardToggle from "../AddToDashboardToggle";
 import type { Dashboard } from "../../api/schemas";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 
 function dashboardWith(config: Record<string, unknown>): Dashboard {

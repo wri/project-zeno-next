@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import useAuthStore from "../authStore";
+import useAuthStore from "../auth-store";
 
 const BASE = {
   email: "maria@example.org",

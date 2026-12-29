@@ -29,7 +29,7 @@ import {
   isWhatsNewUnread,
   openWhatsNew,
 } from "@/app/hooks/useWhatsNew";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";

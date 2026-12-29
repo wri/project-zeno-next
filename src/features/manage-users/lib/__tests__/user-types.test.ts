@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UserTypeEnum } from "@/app/schemas/api/admin/users/get";
+import { UserTypeEnum } from "@/src/entities/session";
 import { AssignableUserTypeEnum } from "@/app/schemas/api/admin/users/patch";
 import { ASSIGNABLE_USER_TYPES, USER_TYPES } from "../user-types";
 

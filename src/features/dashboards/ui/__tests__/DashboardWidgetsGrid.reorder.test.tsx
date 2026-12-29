@@ -49,7 +49,7 @@ vi.mock("react-map-gl/maplibre", () => {
 
 import DashboardWidgetsGrid from "../DashboardWidgetsGrid";
 import type { Dashboard, DashboardWidget } from "../../api/schemas";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 const mapWidget = (id: string, position: number): DashboardWidget => ({
   id,

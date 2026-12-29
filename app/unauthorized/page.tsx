@@ -8,7 +8,7 @@ import {
   Link as ChakraLink,
 } from "@chakra-ui/react";
 import { useEffect } from "react";
-import useAuthStore from "../store/authStore";
+import { fetchMetadata, useAuthStore } from "@/src/entities/session";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
 
 const LANDING_PAGE_VERSION = import.meta.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
@@ -19,7 +19,7 @@ const commonStyles = {
 };
 
 export default function UnauthorizedPage() {
-  const { isSignupOpen, fetchMetadata } = useAuthStore();
+  const { isSignupOpen } = useAuthStore();
 
   useEffect(() => {
     fetchMetadata().catch((error) => {
@@ -29,7 +29,7 @@ export default function UnauthorizedPage() {
           "Unable to check if signup is currently open. Please try again later.",
       });
     });
-  }, [fetchMetadata]);
+  }, []);
 
   return (
     <Box

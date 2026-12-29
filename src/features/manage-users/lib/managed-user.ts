@@ -1,4 +1,4 @@
-import type { UserModel, UserType } from "@/app/schemas/api/admin/users/get";
+import type { UserModel, UserType } from "@/src/entities/session";
 import { audienceOf, type Audience } from "@/src/entities/user";
 
 // The filters read the type from here.

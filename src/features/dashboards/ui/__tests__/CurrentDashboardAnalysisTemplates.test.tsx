@@ -16,7 +16,7 @@ vi.mock("../../api/dashboards", async (importOriginal) => ({
   applyAnalysisTemplate: vi.fn(() => new Promise(() => {})),
 }));
 
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { i18n } from "@/src/shared/lib/i18n";
 import {

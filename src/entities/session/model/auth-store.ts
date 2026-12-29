@@ -1,6 +1,5 @@
 import { create } from "zustand";
-import { API_CONFIG } from "@/src/shared/config/api";
-import { type UserType } from "@/app/schemas/api/admin/users/get";
+import type { UserType } from "../api/schemas/user";
 
 interface AuthState {
   userId: string | null;
@@ -34,7 +33,6 @@ interface AuthState {
   }) => void;
   setAuthLoaded: () => void;
   clearAuth: () => void;
-  fetchMetadata: () => Promise<void>;
 }
 
 const useAuthStore = create<AuthState>()((set) => ({
@@ -126,29 +124,6 @@ const useAuthStore = create<AuthState>()((set) => ({
       termsAccepted: false,
       authLoaded: true,
     });
-  },
-  fetchMetadata: async () => {
-    set({ isLoadingMetadata: true });
-    try {
-      if (!API_CONFIG.ENDPOINTS.METADATA) {
-        throw new Error("API_METADATA_URL is not configured");
-      }
-      const response = await fetch(API_CONFIG.ENDPOINTS.METADATA);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
-      set({
-        isSignupOpen: data.is_signup_open,
-        isLoadingMetadata: false,
-      });
-    } catch (error) {
-      console.error("Failed to fetch metadata:", error);
-      set({
-        isLoadingMetadata: false,
-        isSignupOpen: false, // Keep default false on error
-      });
-    }
   },
 }));
 

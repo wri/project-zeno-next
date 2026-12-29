@@ -1,4 +1,4 @@
-import useAuthStore from "../store/authStore";
+import useAuthStore from "../model/auth-store";
 
 /** Share of the daily quota at which the header starts showing the meter. */
 export const PROMPT_METER_THRESHOLD = 0.75;

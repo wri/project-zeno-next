@@ -37,7 +37,7 @@ import {
   type CuratedAnalysisSpec,
 } from "@/src/features/analysis";
 import type { Chart } from "@/src/entities/insight";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 
 const spec: CuratedAnalysisSpec = {

@@ -1,7 +1,4 @@
-import type {
-  UserModel,
-  UserModelSchema,
-} from "@/app/schemas/api/admin/users/get";
+import type { UserModel, UserModelSchema } from "@/src/entities/session";
 import { rowsToCsv } from "@/src/shared/lib/csv";
 import { todayIso } from "@/src/shared/lib/iso-date";
 

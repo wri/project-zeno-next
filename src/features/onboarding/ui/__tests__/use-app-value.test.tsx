@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useMapStore from "@/app/store/mapStore";
 
 import { dailyPromptQuota, isMapReady } from "../../api/app-adapter";

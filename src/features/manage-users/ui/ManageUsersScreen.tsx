@@ -14,7 +14,7 @@ import {
   UserSwitchIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { toaster } from "@/src/shared/ui/toaster";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import { useAdminUsersList } from "../api/admin-users-list";

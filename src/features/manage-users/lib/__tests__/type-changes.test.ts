@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { UserType } from "@/app/schemas/api/admin/users/get";
+import type { UserType } from "@/src/entities/session";
 import { toManagedUser } from "../managed-user";
 import {
   BULK_USER_TYPES,

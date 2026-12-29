@@ -8,7 +8,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import system from "@/src/shared/ui/theme";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { i18n } from "@/src/shared/lib/i18n";
 
 const changeLocale = vi.hoisted(() =>

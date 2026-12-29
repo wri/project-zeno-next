@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { Box, type BoxProps, Flex, Text } from "@chakra-ui/react";
 
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import {
   useMessageText,
   useTranslation,

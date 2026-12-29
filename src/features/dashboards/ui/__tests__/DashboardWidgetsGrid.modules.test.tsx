@@ -34,7 +34,7 @@ vi.mock("../DashboardFireAlertsWidget", () => ({
 
 import DashboardWidgetsGrid from "../DashboardWidgetsGrid";
 import type { Dashboard, DashboardWidget } from "../../api/schemas";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 const insightWidget: DashboardWidget = {
   id: "w-ins",

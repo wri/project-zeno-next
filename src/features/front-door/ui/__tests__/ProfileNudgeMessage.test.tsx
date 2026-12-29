@@ -12,7 +12,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
   Toaster: () => null,
 }));
 
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import { ProfileNudgeMessage } from "../ProfileNudgeMessage";
 

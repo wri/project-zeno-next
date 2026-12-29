@@ -11,7 +11,7 @@ import { useTranslation, type MessageKey } from "@/src/shared/lib/i18n";
 
 import InsightCaption from "@/app/components/InsightCaption";
 import { toaster } from "@/src/shared/ui/toaster";
-import { usePromptQuota } from "@/app/hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import {

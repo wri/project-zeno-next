@@ -41,7 +41,7 @@ import system from "@/src/shared/ui/theme";
 import MessageBubble from "@/app/components/MessageBubble";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/src/shared/api/query-client";
