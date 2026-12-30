@@ -16,14 +16,23 @@ export const NRT_MONITORING = "nrt-monitoring";
 export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
 
 /**
- * The areas the fire alerts list covers: GADM countries, states or provinces
- * and districts, the analytics API's admin levels (project-zeno
- * `ANALYTICS_ADMIN_SUBTYPES`). Custom areas follow with PZB-1634.
+ * The areas the fire alerts list covers (project-zeno
+ * `FIRE_ALERTS_SUBTYPES`), as the subtypes of each source.
  */
-const FIRE_ALERTS_AREAS = {
-  sources: ["gadm"],
-  subtypes: ["country", "state-province", "district-county"],
-} as const;
+const FIRE_ALERTS_AREAS: Readonly<Record<string, readonly string[]>> = {
+  gadm: [
+    "country",
+    "state-province",
+    "district-county",
+    "municipality",
+    "locality",
+    "neighbourhood",
+  ],
+  wdpa: ["protected-area"],
+  kba: ["key-biodiversity-area"],
+  landmark: ["indigenous-and-community-land"],
+  custom: ["custom-area"],
+};
 
 /**
  * A card in the "Add an analysis template" row (Figma node 3938:12209).
@@ -38,10 +47,10 @@ export interface AnalysisTemplateCard {
   /** Offered only with this `?ff=` flag on. */
   featureFlag?: string;
   /**
-   * Offered only on a dashboard whose area is from one of `sources` and,
-   * when given, of one of `subtypes`: the areas the template's data covers.
+   * Offered only on a dashboard whose area is of one of the subtypes listed
+   * for its source: the areas the template's data covers.
    */
-  areas?: { sources: readonly string[]; subtypes?: readonly string[] };
+  areas?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The line above the template cards, in the footer and the Analyses pane. */
@@ -96,11 +105,7 @@ export function isTemplateCardOffered(
   if (card.featureFlag && !enabledFlags.has(card.featureFlag)) return false;
   const { areas } = card;
   if (!areas) return true;
-  return (
-    !!aoi &&
-    areas.sources.includes(aoi.source) &&
-    (!areas.subtypes || areas.subtypes.includes(aoi.subtype))
-  );
+  return !!aoi && !!areas[aoi.source]?.includes(aoi.subtype);
 }
 
 /** The card for template `name`; undefined for a template without one. */
