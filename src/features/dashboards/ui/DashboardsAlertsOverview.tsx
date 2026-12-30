@@ -118,7 +118,6 @@ export default function DashboardsAlertsOverview({
     >
       <Text fontSize="14px" lineHeight={LINE_HEIGHT} color="#656E7B">
         {freshness &&
-        !summary.firesPeriod &&
         countWithNewAlerts(summary, dashboardIds) === 0 &&
         awaitingPeriodData(summary.startDate, freshness)
           ? t("dashboards.list.alerts.noneYet", { period })

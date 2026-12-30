@@ -69,7 +69,9 @@ export function toAlertsSummary(
 /**
  * The summary with the fire alerts added, the one place their wire payload is
  * interpreted. Either side may be missing (not asked for, still loading or
- * failed): fires alone are summarised over their own period.
+ * failed): fires alone are summarised over their own period. With no
+ * Integrated total assessed they are added only when they have news, since
+ * they cannot say that all is clear.
  */
 export function withFireAlerts(
   summary: AlertsSummary | undefined,
@@ -83,6 +85,9 @@ export function withFireAlerts(
     if (fires === null) continue;
     assessed += 1;
     if (fires > 0) newFireCounts[id] = fires;
+  }
+  if (!summary?.assessedCount && Object.keys(newFireCounts).length === 0) {
+    return summary;
   }
   const base = summary ?? {
     startDate,

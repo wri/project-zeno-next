@@ -307,6 +307,22 @@ describe("with fires", () => {
     ).toBeUndefined();
   });
 
+  it("gives no all clear from fires alone", () => {
+    const quiet = {
+      ...fires,
+      dashboards: { quiet: { fire_alerts: 0, errors: {} } },
+    };
+    // Every area failed, in a request that did not.
+    const failed = toAlertsSummary({
+      start_date: "2026-11-07",
+      end_date: "2026-11-13",
+      dashboards: { quiet: { integrated_alerts: null, errors: {} } },
+    });
+
+    expect(withFireAlerts(undefined, quiet)).toBeUndefined();
+    expect(withFireAlerts(failed, quiet)).toBe(failed);
+  });
+
   it("reports fires on their own, over their period, without integrated alerts", () => {
     expect(withFireAlerts(undefined, fires)).toEqual({
       startDate: "2026-11-09",

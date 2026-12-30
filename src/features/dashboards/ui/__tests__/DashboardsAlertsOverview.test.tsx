@@ -129,6 +129,18 @@ describe("DashboardsAlertsOverview with fires", () => {
     ).toBeTruthy();
   });
 
+  it("keeps saying none were detected yet when Integrated data is behind the period", () => {
+    renderOverview({
+      summary: { ...withFires, newAlertAreaHa: {}, newFireCounts: {} },
+      withFires: true,
+      freshness: { latestAlertDate: "2026-10-04", updatedOn: "2026-10-06" },
+      firesFreshness,
+    });
+
+    expect(screen.getByText("No alerts detected Oct 5–13 yet")).toBeTruthy();
+    expect(screen.queryByText(/dashboards have new alerts/)).toBeNull();
+  });
+
   it("leaves out a source whose dates failed", () => {
     renderOverview({ summary: withFires, withFires: true });
 
