@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/src/shared/lib/i18n";
 import type { Dashboard } from "../../api/schemas";
 import { useDashboardAlertsSummary } from "../../hooks/useDashboardAlertsSummary";
+import { useDashboardFireAlertsSummary } from "../../hooks/useDashboardFireAlertsSummary";
 import { useIntegratedAlertsFreshness } from "../../hooks/useIntegratedAlertsFreshness";
 import DashboardsPage from "../DashboardsPage";
 import { useDashboards } from "../dashboardQueries";
@@ -14,6 +15,12 @@ vi.mock("../dashboardQueries", () => ({ useDashboards: vi.fn() }));
 vi.mock("../../hooks/useDashboardAlertsSummary", () => ({
   useDashboardAlertsSummary: vi.fn(),
 }));
+vi.mock("../../hooks/useDashboardFireAlertsSummary", () => ({
+  useDashboardFireAlertsSummary: vi.fn(() => ({
+    data: undefined,
+    isLoading: false,
+  })),
+}));
 vi.mock("../../hooks/useIntegratedAlertsFreshness", () => ({
   useIntegratedAlertsFreshness: vi.fn(),
 }));
@@ -21,7 +28,11 @@ vi.mock("../../hooks/useFiresFreshness", () => ({
   useFiresFreshness: vi.fn(() => ({ data: undefined, isLoading: false })),
 }));
 vi.mock("../NewDashboardScreen", () => ({ NewDashboardScreen: () => null }));
-vi.mock("../DashboardsAlertsOverview", () => ({ default: () => null }));
+vi.mock("../DashboardsAlertsOverview", () => ({
+  default: ({ loading }: { loading: boolean }) => (
+    <div data-testid="overview" data-loading={String(loading)} />
+  ),
+}));
 vi.mock("../DashboardCard", () => ({
   default: ({
     dashboard,
@@ -177,21 +188,44 @@ describe("DashboardsPage in the chosen language", () => {
 
 describe("DashboardsPage badges with fires", () => {
   const ids = ["both", "fires", "integrated", "neither"];
-  const show = (url: string) => {
+  const integratedData = {
+    startDate: "2026-11-07",
+    endDate: "2026-11-13",
+    assessedCount: 4,
+    newAlertAreaHa: { both: 1, integrated: 1 },
+  };
+  const firesData = {
+    start_date: "2026-11-09",
+    end_date: "2026-11-15",
+    dashboards: {
+      both: { fire_alerts: 2, errors: {} },
+      fires: { fire_alerts: 3, errors: {} },
+    },
+  };
+  type State = { data?: unknown; isLoading?: boolean };
+
+  const show = (
+    url: string,
+    integrated: State = { data: integratedData },
+    fires: State = { data: firesData }
+  ) => {
     window.history.replaceState({}, "", url);
     listState({ data: ids.map(dashboard), isLoading: false });
     alertsState(false);
     vi.mocked(useDashboardAlertsSummary).mockReturnValue({
-      data: {
-        startDate: "2026-11-07",
-        endDate: "2026-11-13",
-        assessedCount: 4,
-        newAlertAreaHa: { both: 1, integrated: 1 },
-        newFireCounts: { both: 2, fires: 3 },
-      },
       isLoading: false,
-    } as unknown as ReturnType<typeof useDashboardAlertsSummary>);
+      ...integrated,
+    } as ReturnType<typeof useDashboardAlertsSummary>);
+    vi.mocked(useDashboardFireAlertsSummary).mockReturnValue({
+      isLoading: false,
+      ...fires,
+    } as ReturnType<typeof useDashboardFireAlertsSummary>);
+    vi.useFakeTimers();
     renderPage();
+    // Past the wait, so the cards show whatever is still loading.
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     return Object.fromEntries(
       cards().map((card) => [
         card.textContent,
@@ -199,8 +233,12 @@ describe("DashboardsPage badges with fires", () => {
       ])
     );
   };
+  const overviewLoading = () => screen.getByTestId("overview").dataset.loading;
 
-  afterEach(() => window.history.replaceState({}, "", "/"));
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState({}, "", "/");
+  });
 
   it("badges news from either source and says how many have it", () => {
     expect(show("/dashboards?ff=viirs")).toEqual({
@@ -209,17 +247,44 @@ describe("DashboardsPage badges with fires", () => {
       "Dashboard integrated": ["new", "1"],
       "Dashboard neither": ["none", "0"],
     });
-    expect(useDashboardAlertsSummary).toHaveBeenLastCalledWith(
+    expect(useDashboardFireAlertsSummary).toHaveBeenLastCalledWith(
       expect.any(Array),
       true
     );
   });
 
+  it("shows integrated news while fires are still loading", () => {
+    const badges = show("/dashboards?ff=viirs", undefined, {
+      isLoading: true,
+    });
+
+    expect(badges["Dashboard integrated"][0]).toBe("new");
+    expect(badges["Dashboard neither"][0]).toBe("loading");
+    expect(overviewLoading()).toBe("false");
+  });
+
+  it("shows fires news when integrated alerts failed", () => {
+    const badges = show("/dashboards?ff=viirs", {});
+
+    expect(badges["Dashboard fires"]).toEqual(["new", "1"]);
+    expect(badges["Dashboard integrated"][0]).toBe("none");
+  });
+
+  it("does not report zero while the other source is loading", () => {
+    show(
+      "/dashboards?ff=viirs",
+      { data: { ...integratedData, newAlertAreaHa: {} } },
+      { isLoading: true }
+    );
+
+    expect(overviewLoading()).toBe("true");
+  });
+
   it("asks for no fires and names no sources with the flag off", () => {
-    const badges = show("/dashboards");
+    const badges = show("/dashboards", undefined, {});
 
     expect(badges["Dashboard both"]).toEqual(["new", undefined]);
-    expect(useDashboardAlertsSummary).toHaveBeenLastCalledWith(
+    expect(useDashboardFireAlertsSummary).toHaveBeenLastCalledWith(
       expect.any(Array),
       false
     );

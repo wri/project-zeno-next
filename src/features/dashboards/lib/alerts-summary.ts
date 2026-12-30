@@ -5,6 +5,7 @@ import { formatNumber } from "@/src/shared/lib/number-format";
 
 import type {
   DashboardAlertsSummaryResponse,
+  DashboardFireAlertsSummaryResponse,
   IntegratedAlertsLatestResponse,
 } from "../api/schemas";
 import type { TemplateStatus } from "./analysis-templates";
@@ -26,9 +27,9 @@ export interface AlertsSummary {
   startDate: string;
   endDate: string;
   /**
-   * Dashboards whose alert total (either source) the backend obtained, quiet
-   * periods (zero) included. A `null` total is not an assessment, so a
-   * response of only failures counts none.
+   * Alert totals the backend obtained, quiet periods (zero) included, one per
+   * dashboard and source. A `null` total is not an assessment, so a response
+   * of only failures counts none.
    */
   assessedCount: number;
   /** Alert area in hectares by dashboard id, for the dashboards whose period carried alerts. */
@@ -49,25 +50,51 @@ export function toAlertsSummary(
   wire: DashboardAlertsSummaryResponse
 ): AlertsSummary {
   const newAlertAreaHa: Record<string, number> = {};
-  const newFireCounts: Record<string, number> = {};
   let assessedCount = 0;
   for (const [id, row] of Object.entries(wire.dashboards)) {
-    const { integrated_alerts: area, fire_alerts: fires } = row;
-    if (area !== null || fires != null) assessedCount += 1;
-    if (area !== null && area > 0) newAlertAreaHa[id] = area;
-    if (fires != null && fires > 0) newFireCounts[id] = fires;
+    if (row.integrated_alerts === null) continue;
+    assessedCount += 1;
+    if (row.integrated_alerts > 0) {
+      newAlertAreaHa[id] = row.integrated_alerts;
+    }
   }
-  const { fires_start_date: firesStart, fires_end_date: firesEnd } = wire;
   return {
     startDate: wire.start_date,
     endDate: wire.end_date,
     assessedCount,
     newAlertAreaHa,
-    ...(firesStart &&
-      firesEnd && {
-        newFireCounts,
-        firesPeriod: { startDate: firesStart, endDate: firesEnd },
-      }),
+  };
+}
+
+/**
+ * The summary with the fire alerts added, the one place their wire payload is
+ * interpreted. Either side may be missing (not asked for, still loading or
+ * failed): fires alone are summarised over their own period.
+ */
+export function withFireAlerts(
+  summary: AlertsSummary | undefined,
+  wire: DashboardFireAlertsSummaryResponse | undefined
+): AlertsSummary | undefined {
+  const { start_date: startDate, end_date: endDate } = wire ?? {};
+  if (!wire || !startDate || !endDate) return summary;
+  const newFireCounts: Record<string, number> = {};
+  let assessed = 0;
+  for (const [id, { fire_alerts: fires }] of Object.entries(wire.dashboards)) {
+    if (fires === null) continue;
+    assessed += 1;
+    if (fires > 0) newFireCounts[id] = fires;
+  }
+  const base = summary ?? {
+    startDate,
+    endDate,
+    assessedCount: 0,
+    newAlertAreaHa: {},
+  };
+  return {
+    ...base,
+    assessedCount: base.assessedCount + assessed,
+    newFireCounts,
+    firesPeriod: { startDate, endDate },
   };
 }
 

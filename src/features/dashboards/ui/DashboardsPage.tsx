@@ -20,9 +20,15 @@ import {
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 import { useDashboardAlertsSummary } from "../hooks/useDashboardAlertsSummary";
+import { useDashboardFireAlertsSummary } from "../hooks/useDashboardFireAlertsSummary";
 import { useFiresFreshness } from "../hooks/useFiresFreshness";
 import { useIntegratedAlertsFreshness } from "../hooks/useIntegratedAlertsFreshness";
-import { hasNewAlerts, newAlertSources } from "../lib/alerts-summary";
+import {
+  countWithNewAlerts,
+  hasNewAlerts,
+  newAlertSources,
+  withFireAlerts,
+} from "../lib/alerts-summary";
 import { byRecentlyUpdated, paginate } from "../lib/pagination";
 import DashboardCard, { type CardAlerts } from "./DashboardCard";
 import DashboardCardSkeleton from "./DashboardCardSkeleton";
@@ -81,20 +87,32 @@ export default function DashboardsPage() {
   // already returned them all.
   const dashboardIds = useMemo(() => ordered.map((d) => d.id), [ordered]);
   const withFires = useFeatureFlag(VIIRS_FEATURE_FLAG);
-  const { data: alertsSummary, isLoading: alertsLoading } =
-    useDashboardAlertsSummary(dashboardIds, withFires);
+  const { data: integrated, isLoading: integratedLoading } =
+    useDashboardAlertsSummary(dashboardIds);
+  const { data: fires, isLoading: firesLoading } =
+    useDashboardFireAlertsSummary(dashboardIds, withFires);
+  // News from either source shows as it arrives; "none" waits for both.
+  const alertsSummary = withFireAlerts(
+    integrated,
+    withFires ? fires : undefined
+  );
+  const summaryLoading = integratedLoading || firesLoading;
   const { data: firesFreshness, isLoading: firesFreshnessLoading } =
     useFiresFreshness(withFires);
   const { data: alertsFreshness, isLoading: freshnessLoading } =
     useIntegratedAlertsFreshness();
-  const alertsPending =
-    alertsLoading || freshnessLoading || firesFreshnessLoading;
+  const datesLoading = freshnessLoading || firesFreshnessLoading;
+  const alertsPending = summaryLoading || datesLoading;
+  const overviewLoading =
+    datesLoading ||
+    (summaryLoading &&
+      !(alertsSummary && countWithNewAlerts(alertsSummary, dashboardIds) > 0));
   const alertsWaitOver = useElapsed(ALERTS_WAIT_MS);
   // A failed request settles like a loaded one, so errors never hold the page.
   const showCardSkeletons = isLoading || (alertsPending && !alertsWaitOver);
   const cardAlerts = (id: string): CardAlerts => {
-    if (alertsLoading) return "loading";
-    return alertsSummary && hasNewAlerts(alertsSummary, id) ? "new" : "none";
+    if (alertsSummary && hasNewAlerts(alertsSummary, id)) return "new";
+    return summaryLoading ? "loading" : "none";
   };
 
   // `page` is the clamped result, not `requestedPage`, because a delete can
@@ -121,7 +139,7 @@ export default function DashboardsPage() {
                   freshness={alertsFreshness}
                   withFires={withFires}
                   firesFreshness={firesFreshness}
-                  loading={isLoading || alertsPending}
+                  loading={isLoading || overviewLoading}
                 />
               )}
             </Box>

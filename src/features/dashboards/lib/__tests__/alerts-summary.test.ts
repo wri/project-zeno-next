@@ -15,6 +15,7 @@ import {
   hasNewAlerts,
   toAlertsFreshness,
   toAlertsSummary,
+  withFireAlerts,
 } from "../alerts-summary";
 
 /** A helper's message as a reader of `locale` sees it. */
@@ -273,18 +274,48 @@ describe("alertsStripAction", () => {
 });
 
 describe("with fires", () => {
-  const summary = toAlertsSummary({
+  const integrated = toAlertsSummary({
     start_date: "2026-11-07",
     end_date: "2026-11-13",
-    fires_start_date: "2026-11-09",
-    fires_end_date: "2026-11-15",
     dashboards: {
-      both: { integrated_alerts: 12, fire_alerts: 3, errors: {} },
-      fires: { integrated_alerts: null, fire_alerts: 4, errors: {} },
-      integrated: { integrated_alerts: 5, fire_alerts: null, errors: {} },
-      quiet: { integrated_alerts: null, fire_alerts: 0, errors: {} },
-      failed: { integrated_alerts: null, fire_alerts: null, errors: {} },
+      both: { integrated_alerts: 12, errors: {} },
+      integrated: { integrated_alerts: 5, errors: {} },
+      quiet: { integrated_alerts: null, errors: {} },
     },
+  });
+  const fires = {
+    start_date: "2026-11-09",
+    end_date: "2026-11-15",
+    dashboards: {
+      both: { fire_alerts: 3, errors: {} },
+      fires: { fire_alerts: 4, errors: {} },
+      quiet: { fire_alerts: 0, errors: {} },
+      failed: { fire_alerts: null, errors: {} },
+    },
+  };
+  const summary = withFireAlerts(integrated, fires)!;
+
+  it("leaves the integrated summary alone without fires, and is nothing without either", () => {
+    expect(withFireAlerts(integrated, undefined)).toBe(integrated);
+    expect(withFireAlerts(undefined, undefined)).toBeUndefined();
+    expect(
+      withFireAlerts(undefined, {
+        start_date: null,
+        end_date: null,
+        dashboards: {},
+      })
+    ).toBeUndefined();
+  });
+
+  it("reports fires on their own, over their period, without integrated alerts", () => {
+    expect(withFireAlerts(undefined, fires)).toEqual({
+      startDate: "2026-11-09",
+      endDate: "2026-11-15",
+      assessedCount: 3,
+      newAlertAreaHa: {},
+      newFireCounts: { both: 3, fires: 4 },
+      firesPeriod: { startDate: "2026-11-09", endDate: "2026-11-15" },
+    });
   });
 
   it("keeps the fire counts, their period and counts either source as assessed", () => {
@@ -293,7 +324,7 @@ describe("with fires", () => {
       startDate: "2026-11-09",
       endDate: "2026-11-15",
     });
-    expect(summary.assessedCount).toBe(4);
+    expect(summary.assessedCount).toBe(5);
   });
 
   it("flags a dashboard with news from either source, once", () => {

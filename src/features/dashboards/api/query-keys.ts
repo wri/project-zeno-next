@@ -13,12 +13,11 @@ export const dashboardKeys = {
   // (`invalidateAlertsSummaries`).
   alertsSummaries: ["dashboard-alerts-summary"] as const,
   // `ids` sorted by the caller, so one set of dashboards shares one entry.
-  alertsSummary: (ids: readonly string[], includeFires = false) =>
-    [
-      "dashboard-alerts-summary",
-      ids,
-      ...(includeFires ? ["fires"] : []),
-    ] as const,
+  alertsSummary: (ids: readonly string[]) =>
+    ["dashboard-alerts-summary", ids] as const,
+  // Under the same prefix, so the writes that stale one stale both.
+  fireAlertsSummary: (ids: readonly string[]) =>
+    ["dashboard-alerts-summary", "fires", ids] as const,
   // One live alerts list per area, fetched window and land filter (the
   // alerts widget); no window is the backend's default.
   alerts: (
