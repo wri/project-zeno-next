@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { AlertsFreshness, AlertsSummary } from "../../lib/alerts-summary";
@@ -114,13 +114,11 @@ describe("DashboardsAlertsOverview with fires", () => {
     updatedOn: "2026-10-14",
   };
 
-  it("counts either source once, over both periods, and dates each source", () => {
+  it("counts either source once, with no dates, and dates each source", () => {
     renderOverview({ summary: withFires, withFires: true, firesFreshness });
 
     expect(
-      screen.getByText(
-        "3 of 4 dashboards have new alerts for the week of Oct 5–13"
-      )
+      screen.getByText("3 of 4 dashboards have new alerts this week")
     ).toBeTruthy();
     expect(
       screen.getByText(
@@ -137,8 +135,38 @@ describe("DashboardsAlertsOverview with fires", () => {
       firesFreshness,
     });
 
-    expect(screen.getByText("No alerts detected Oct 5–13 yet")).toBeTruthy();
+    expect(screen.getByText("No alerts detected this week yet")).toBeTruthy();
     expect(screen.queryByText(/dashboards have new alerts/)).toBeNull();
+  });
+
+  const openTooltip = () =>
+    fireEvent.pointerMove(
+      screen.getByRole("img", { name: "About the alerts data" }),
+      { pointerType: "mouse" }
+    );
+
+  it("gives each source's exact week in the tooltip", async () => {
+    renderOverview({ summary: withFires, withFires: true, firesFreshness });
+    openTooltip();
+
+    expect(
+      await screen.findByText("Integrated alerts counted: Oct 5–11")
+    ).toBeTruthy();
+    expect(screen.getByText("Fire alerts counted: Oct 7–13")).toBeTruthy();
+  });
+
+  it("dates no Integrated week while only fires are summarised", async () => {
+    renderOverview({
+      summary: { ...withFires, firesOnly: true },
+      withFires: true,
+      firesFreshness,
+    });
+    openTooltip();
+
+    expect(
+      await screen.findByText("Fire alerts counted: Oct 7–13")
+    ).toBeTruthy();
+    expect(screen.queryByText(/Integrated alerts counted/)).toBeNull();
   });
 
   it("leaves out a source whose dates failed", () => {

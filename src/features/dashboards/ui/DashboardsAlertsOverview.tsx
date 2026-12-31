@@ -12,7 +12,6 @@ import {
   formatFreshness,
   formatPeriodRange,
   formatSourceFreshness,
-  overallPeriod,
   type AlertsFreshness,
   type AlertsSummary,
 } from "../lib/alerts-summary";
@@ -24,7 +23,9 @@ const LINE_HEIGHT = "18px";
 /**
  * The line under the "My dashboards" heading per the Figma cards list: how
  * many dashboards have new alerts detected over which days and, right-aligned,
- * how current the integrated alerts data is. Shimmers while either loads, so
+ * how current the integrated alerts data is. With fires the line says "this
+ * week" and each source's exact days are in the info tooltip, since their
+ * weeks differ. Shimmers while either loads, so
  * the row never looks absent. Silent when the backend could assess no
  * dashboard. When the period starts after the latest detection (the data has
  * stalled, or the backend fell back to a calendar week) it says none were
@@ -79,8 +80,36 @@ export default function DashboardsAlertsOverview({
   }
 
   const total = dashboardIds.length;
-  const { startDate, endDate } = overallPeriod(summary);
-  const period = formatPeriodRange(startDate, endDate, locale);
+  const period = formatPeriodRange(summary.startDate, summary.endDate, locale);
+  const count = countWithNewAlerts(summary, dashboardIds);
+  const noneYet =
+    !!freshness &&
+    count === 0 &&
+    awaitingPeriodData(summary.startDate, freshness);
+  let line: string;
+  if (withFires) {
+    line = noneYet
+      ? t("dashboards.list.alerts.noneYetWeek")
+      : t("dashboards.list.alerts.countWeek", { count, total });
+  } else {
+    line = noneYet
+      ? t("dashboards.list.alerts.noneYet", { period })
+      : t("dashboards.list.alerts.count", { count, total, period });
+  }
+  const countedPeriods = withFires
+    ? [
+        !summary.firesOnly &&
+          t("dashboards.list.alerts.countedIntegrated", { period }),
+        summary.firesPeriod &&
+          t("dashboards.list.alerts.countedFires", {
+            period: formatPeriodRange(
+              summary.firesPeriod.startDate,
+              summary.firesPeriod.endDate,
+              locale
+            ),
+          }),
+      ].filter((counted): counted is string => !!counted)
+    : undefined;
   let freshnessLabel: string | undefined;
   if (withFires) {
     // The year once, at the end, unless the two sources' dates differ in it.
@@ -117,22 +146,15 @@ export default function DashboardsAlertsOverview({
       wrap="wrap"
     >
       <Text fontSize="14px" lineHeight={LINE_HEIGHT} color="#656E7B">
-        {freshness &&
-        countWithNewAlerts(summary, dashboardIds) === 0 &&
-        awaitingPeriodData(summary.startDate, freshness)
-          ? t("dashboards.list.alerts.noneYet", { period })
-          : t(
-              withFires
-                ? "dashboards.list.alerts.countWeek"
-                : "dashboards.list.alerts.count",
-              {
-                count: countWithNewAlerts(summary, dashboardIds),
-                total,
-                period,
-              }
-            )}
+        {line}
       </Text>
-      {freshnessLabel && <AlertsDataDates size="md" label={freshnessLabel} />}
+      {freshnessLabel && (
+        <AlertsDataDates
+          size="md"
+          label={freshnessLabel}
+          periods={countedPeriods}
+        />
+      )}
     </Flex>
   );
 }

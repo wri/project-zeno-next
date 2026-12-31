@@ -38,6 +38,8 @@ export interface AlertsSummary {
   newFireCounts?: Record<string, number>;
   /** The days the fire detections were counted over. */
   firesPeriod?: Period;
+  /** No Integrated summary: `startDate` and `endDate` are the fires'. */
+  firesOnly?: boolean;
 }
 
 export interface Period {
@@ -94,6 +96,7 @@ export function withFireAlerts(
     endDate,
     assessedCount: 0,
     newAlertAreaHa: {},
+    firesOnly: true,
   };
   return {
     ...base,
@@ -111,19 +114,6 @@ export function newAlertSources(
   return [summary.newAlertAreaHa, summary.newFireCounts ?? {}].filter(
     (news) => dashboardId in news
   ).length;
-}
-
-/** The summary's period, widened to take in the fires period. */
-export function overallPeriod({
-  startDate,
-  endDate,
-  firesPeriod = { startDate, endDate },
-}: AlertsSummary): Period {
-  return {
-    startDate:
-      firesPeriod.startDate < startDate ? firesPeriod.startDate : startDate,
-    endDate: firesPeriod.endDate > endDate ? firesPeriod.endDate : endDate,
-  };
 }
 
 /**

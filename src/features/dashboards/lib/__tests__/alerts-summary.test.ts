@@ -7,7 +7,6 @@ import {
   awaitingPeriodData,
   countWithNewAlerts,
   newAlertSources,
-  overallPeriod,
   formatAlertArea,
   formatDataUpdated,
   formatFreshness,
@@ -329,6 +328,7 @@ describe("with fires", () => {
       endDate: "2026-11-15",
       assessedCount: 3,
       newAlertAreaHa: {},
+      firesOnly: true,
       newFireCounts: { both: 3, fires: 4 },
       firesPeriod: { startDate: "2026-11-09", endDate: "2026-11-15" },
     });
@@ -349,12 +349,5 @@ describe("with fires", () => {
     expect(ids.map((id) => newAlertSources(summary, id))).toEqual([
       2, 1, 1, 0, 0,
     ]);
-  });
-
-  it("spans both periods", () => {
-    expect(overallPeriod(summary)).toEqual({
-      startDate: "2026-11-07",
-      endDate: "2026-11-15",
-    });
   });
 });
