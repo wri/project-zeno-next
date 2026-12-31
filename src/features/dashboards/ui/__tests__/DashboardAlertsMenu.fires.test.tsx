@@ -39,8 +39,8 @@ type State = {
   fires: boolean;
   eligible: boolean;
   firesEligible: boolean;
-  /** A drawn or uploaded area, which the fire alerts data does not cover. */
-  customArea: boolean;
+  /** A concession, which the fire alerts data does not cover. */
+  concession: boolean;
 };
 let server: State;
 
@@ -66,8 +66,13 @@ const wire = (_id?: string) => ({
   created_at: "2020-01-01T00:00:00Z",
   updated_at: "2020-01-01T00:00:00Z",
   aois: [
-    server.customArea
-      ? { ...PARANA, source: "custom", src_id: "c1", subtype: "custom-area" }
+    server.concession
+      ? {
+          ...PARANA,
+          source: "oil_palm",
+          src_id: "7",
+          subtype: "oil-palm-concession",
+        }
       : PARANA,
   ],
   subscriptions: {
@@ -87,7 +92,7 @@ function renderMenu(state: Partial<State> = {}, flags = "viirs") {
     fires: false,
     eligible: true,
     firesEligible: true,
-    customArea: false,
+    concession: false,
     ...state,
   };
   window.history.replaceState({}, "", flags ? `/?ff=${flags}` : "/");
@@ -354,8 +359,8 @@ describe("A dashboard that can't have Fires email yet", () => {
   // no Fires button means none is offered, not that it is still to come.
   it.each([
     [
-      "on a custom area, which the fire alerts data does not cover",
-      { customArea: true },
+      "on a concession, which the fire alerts data does not cover",
+      { concession: true },
       [NRT_MONITORING, FIRES_NRT_MONITORING],
     ],
     [

@@ -17,6 +17,7 @@ import {
   withTileParam,
   type MapWidgetLayer,
 } from "./mapWidgets";
+import { FIRE_ALERTS_AREAS } from "./analysis-templates";
 
 /**
  * The `widget_type: "fire_alerts"` widget (PZB-1756): a live list of VIIRS
@@ -140,17 +141,12 @@ export function fireChipRange(
 
 // ── New fires ──────────────────────────────────────────────────────────────
 
-/**
- * Whether the fire alerts list takes the area (project-zeno
- * `FIRE_ALERTS_SUBTYPES`). Wider than the areas the template is offered for.
- */
-export function hasFireAlertsData(aoi: { subtype: string }): boolean {
-  return [
-    "country",
-    "state-province",
-    "district-county",
-    "custom-area",
-  ].includes(aoi.subtype);
+/** Whether the fire alerts list takes the area. */
+export function hasFireAlertsData(aoi: {
+  source: string;
+  subtype: string;
+}): boolean {
+  return !!FIRE_ALERTS_AREAS[aoi.source]?.includes(aoi.subtype);
 }
 
 /**

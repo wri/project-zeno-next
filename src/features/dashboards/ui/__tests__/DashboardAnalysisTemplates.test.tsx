@@ -338,8 +338,8 @@ describe("DashboardAnalysisTemplates: the fires template", () => {
   // The full area table is the registry's, in lib/__tests__/analysis-templates.test.ts.
   it.each([
     [
-      "a protected area",
-      { source: "wdpa", src_id: "555", subtype: "protected-area" },
+      "a concession",
+      { source: "oil_palm", src_id: "7", subtype: "oil-palm-concession" },
     ],
   ])("is hidden with ?ff=viirs on %s", async (_area, area) => {
     setFlags("viirs");

@@ -539,7 +539,7 @@ describe("WeeklyAlertsStrip with the viirs flag", () => {
   };
 
   it("asks for no fires in an area without fire data", async () => {
-    renderStrip(inArea("wdpa", "protected-area"));
+    renderStrip(inArea("basins", "river-basin"));
 
     await screen.findByText("142 ha of new integrated alerts, Nov 7–13");
     await settle();
@@ -547,14 +547,15 @@ describe("WeeklyAlertsStrip with the viirs flag", () => {
     expect(strip().textContent).not.toMatch(/fire/i);
   });
 
-  // The template cards don't cover custom areas yet, the fire data does.
-  it("counts fires in a custom area without offering the template", async () => {
-    renderStrip(inArea("custom", "custom-area"));
+  it.each([
+    ["custom", "custom-area"],
+    ["wdpa", "protected-area"],
+  ])("offers the template on a %s area", async (source, subtype) => {
+    renderStrip(inArea(source, subtype));
 
     await screen.findByText(FIRES_HEADLINE);
-    await settle();
     expect(
-      screen.queryByRole("button", { name: "Add fire alerts monitoring" })
-    ).toBeNull();
+      await screen.findByRole("button", { name: "Add fire alerts monitoring" })
+    ).toBeTruthy();
   });
 });
