@@ -6,9 +6,10 @@ import { useTranslation } from "@/src/shared/lib/i18n";
  * "New alerts": the Figma Badge (sm, pill colour, dot, error) a dashboard
  * card carries when its area had integrated alerts in the summary's period.
  * One badge per dashboard whatever the alert sources; the dashboard itself
- * tells them apart.
+ * tells them apart. `sources`, given where fires count too (`?ff=viirs`),
+ * makes it read "New alerts this week", with "· 2 sources" for both.
  */
-export default function NewAlertsBadge() {
+export default function NewAlertsBadge({ sources }: { sources?: number }) {
   const { t } = useTranslation();
   return (
     <Flex
@@ -34,9 +35,14 @@ export default function NewAlertsBadge() {
         fontSize="10px"
         lineHeight="18px"
         color="#B91C1C"
-        whiteSpace="nowrap"
+        // The "this week" labels outgrow a card in several languages.
+        whiteSpace={sources ? "normal" : "nowrap"}
       >
-        {t("dashboards.card.newAlerts")}
+        {!sources
+          ? t("dashboards.card.newAlerts")
+          : sources > 1
+            ? t("dashboards.card.newAlertsSources", { count: sources })
+            : t("dashboards.card.newAlertsWeek")}
       </Text>
     </Flex>
   );

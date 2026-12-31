@@ -5,6 +5,7 @@ import { formatNumber } from "@/src/shared/lib/number-format";
 
 import type {
   DashboardAlertsSummaryResponse,
+  DashboardFireAlertsSummaryResponse,
   IntegratedAlertsLatestResponse,
 } from "../api/schemas";
 import type { TemplateStatus } from "./analysis-templates";
@@ -26,13 +27,24 @@ export interface AlertsSummary {
   startDate: string;
   endDate: string;
   /**
-   * Dashboards whose alert total the backend obtained, quiet periods (0 ha)
-   * included. A `null` total is not an assessment, so a response of only
-   * failures counts none.
+   * Alert totals the backend obtained, quiet periods (zero) included, one per
+   * dashboard and source. A `null` total is not an assessment, so a response
+   * of only failures counts none.
    */
   assessedCount: number;
   /** Alert area in hectares by dashboard id, for the dashboards whose period carried alerts. */
   newAlertAreaHa: Record<string, number>;
+  /** Fire detections by dashboard id, for those with any; only when asked for. */
+  newFireCounts?: Record<string, number>;
+  /** The days the fire detections were counted over. */
+  firesPeriod?: Period;
+  /** No Integrated summary: `startDate` and `endDate` are the fires'. */
+  firesOnly?: boolean;
+}
+
+export interface Period {
+  startDate: string;
+  endDate: string;
 }
 
 /** The one place the alerts-summary wire payload is interpreted. */
@@ -57,6 +69,54 @@ export function toAlertsSummary(
 }
 
 /**
+ * The summary with the fire alerts added, the one place their wire payload is
+ * interpreted. Either side may be missing (not asked for, still loading or
+ * failed): fires alone are summarised over their own period. With no
+ * Integrated total assessed they are added only when they have news, since
+ * they cannot say that all is clear.
+ */
+export function withFireAlerts(
+  summary: AlertsSummary | undefined,
+  wire: DashboardFireAlertsSummaryResponse | undefined
+): AlertsSummary | undefined {
+  const { start_date: startDate, end_date: endDate } = wire ?? {};
+  if (!wire || !startDate || !endDate) return summary;
+  const newFireCounts: Record<string, number> = {};
+  let assessed = 0;
+  for (const [id, { fire_alerts: fires }] of Object.entries(wire.dashboards)) {
+    if (fires === null) continue;
+    assessed += 1;
+    if (fires > 0) newFireCounts[id] = fires;
+  }
+  if (!summary?.assessedCount && Object.keys(newFireCounts).length === 0) {
+    return summary;
+  }
+  const base = summary ?? {
+    startDate,
+    endDate,
+    assessedCount: 0,
+    newAlertAreaHa: {},
+    firesOnly: true,
+  };
+  return {
+    ...base,
+    assessedCount: base.assessedCount + assessed,
+    newFireCounts,
+    firesPeriod: { startDate, endDate },
+  };
+}
+
+/** How many sources had news for the dashboard: none, one or both. */
+export function newAlertSources(
+  summary: AlertsSummary,
+  dashboardId: string
+): number {
+  return [summary.newAlertAreaHa, summary.newFireCounts ?? {}].filter(
+    (news) => dashboardId in news
+  ).length;
+}
+
+/**
  * "New" is the backend's rule: alert dates inside the summary's period, not
  * the date the alerts reached GNW.
  */
@@ -64,7 +124,7 @@ export function hasNewAlerts(
   summary: AlertsSummary,
   dashboardId: string
 ): boolean {
-  return dashboardId in summary.newAlertAreaHa;
+  return newAlertSources(summary, dashboardId) > 0;
 }
 
 /**
@@ -214,6 +274,29 @@ export function formatDataUpdated(
   return {
     key: "dashboards.alerts.freshness.updated",
     values: { date: releaseDate(updatedOn, locale, against, order) },
+  };
+}
+
+/**
+ * One source's dates where both sources are listed: "Fires updated Oct 14,
+ * to Oct 13". The year is for the last of them only.
+ */
+export function formatSourceFreshness(
+  source: "integrated" | "fires",
+  { latestAlertDate, updatedOn }: AlertsFreshness,
+  locale: Locale,
+  withYear: boolean
+): Message {
+  return {
+    key: `dashboards.alerts.freshness.${source}`,
+    values: {
+      updated: releaseDate(updatedOn, locale, latestAlertDate, "month-first"),
+      date: formatDate(
+        parseISO(latestAlertDate),
+        { month: "short", year: withYear, order: "month-first" },
+        locale
+      ),
+    },
   };
 }
 

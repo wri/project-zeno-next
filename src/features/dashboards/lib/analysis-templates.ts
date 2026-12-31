@@ -19,7 +19,7 @@ export const FIRES_NRT_MONITORING = "fires-nrt-monitoring";
  * The areas the fire alerts list covers (project-zeno
  * `FIRE_ALERTS_SUBTYPES`), as the subtypes of each source.
  */
-const FIRE_ALERTS_AREAS: Readonly<Record<string, readonly string[]>> = {
+export const FIRE_ALERTS_AREAS: Readonly<Record<string, readonly string[]>> = {
   gadm: [
     "country",
     "state-province",

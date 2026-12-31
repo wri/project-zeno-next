@@ -6,6 +6,7 @@ import {
   alertsStripAction,
   awaitingPeriodData,
   countWithNewAlerts,
+  newAlertSources,
   formatAlertArea,
   formatDataUpdated,
   formatFreshness,
@@ -13,6 +14,7 @@ import {
   hasNewAlerts,
   toAlertsFreshness,
   toAlertsSummary,
+  withFireAlerts,
 } from "../alerts-summary";
 
 /** A helper's message as a reader of `locale` sees it. */
@@ -267,5 +269,85 @@ describe("alertsStripAction", () => {
     expect(
       alertsStripAction({ alertsWidgetId: undefined, offer: undefined })
     ).toEqual({ kind: "none" });
+  });
+});
+
+describe("with fires", () => {
+  const integrated = toAlertsSummary({
+    start_date: "2026-11-07",
+    end_date: "2026-11-13",
+    dashboards: {
+      both: { integrated_alerts: 12, errors: {} },
+      integrated: { integrated_alerts: 5, errors: {} },
+      quiet: { integrated_alerts: null, errors: {} },
+    },
+  });
+  const fires = {
+    start_date: "2026-11-09",
+    end_date: "2026-11-15",
+    dashboards: {
+      both: { fire_alerts: 3, errors: {} },
+      fires: { fire_alerts: 4, errors: {} },
+      quiet: { fire_alerts: 0, errors: {} },
+      failed: { fire_alerts: null, errors: {} },
+    },
+  };
+  const summary = withFireAlerts(integrated, fires)!;
+
+  it("leaves the integrated summary alone without fires, and is nothing without either", () => {
+    expect(withFireAlerts(integrated, undefined)).toBe(integrated);
+    expect(withFireAlerts(undefined, undefined)).toBeUndefined();
+    expect(
+      withFireAlerts(undefined, {
+        start_date: null,
+        end_date: null,
+        dashboards: {},
+      })
+    ).toBeUndefined();
+  });
+
+  it("gives no all clear from fires alone", () => {
+    const quiet = {
+      ...fires,
+      dashboards: { quiet: { fire_alerts: 0, errors: {} } },
+    };
+    // Every area failed, in a request that did not.
+    const failed = toAlertsSummary({
+      start_date: "2026-11-07",
+      end_date: "2026-11-13",
+      dashboards: { quiet: { integrated_alerts: null, errors: {} } },
+    });
+
+    expect(withFireAlerts(undefined, quiet)).toBeUndefined();
+    expect(withFireAlerts(failed, quiet)).toBe(failed);
+  });
+
+  it("reports fires on their own, over their period, without integrated alerts", () => {
+    expect(withFireAlerts(undefined, fires)).toEqual({
+      startDate: "2026-11-09",
+      endDate: "2026-11-15",
+      assessedCount: 3,
+      newAlertAreaHa: {},
+      firesOnly: true,
+      newFireCounts: { both: 3, fires: 4 },
+      firesPeriod: { startDate: "2026-11-09", endDate: "2026-11-15" },
+    });
+  });
+
+  it("keeps the fire counts, their period and counts either source as assessed", () => {
+    expect(summary.newFireCounts).toEqual({ both: 3, fires: 4 });
+    expect(summary.firesPeriod).toEqual({
+      startDate: "2026-11-09",
+      endDate: "2026-11-15",
+    });
+    expect(summary.assessedCount).toBe(5);
+  });
+
+  it("flags a dashboard with news from either source, once", () => {
+    const ids = ["both", "fires", "integrated", "quiet", "failed"];
+    expect(countWithNewAlerts(summary, ids)).toBe(3);
+    expect(ids.map((id) => newAlertSources(summary, id))).toEqual([
+      2, 1, 1, 0, 0,
+    ]);
   });
 });

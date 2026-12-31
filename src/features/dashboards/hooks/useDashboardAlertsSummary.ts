@@ -9,6 +9,16 @@ import { dashboardKeys } from "../api/query-keys";
 // long too, so a detour through the map does not cost a new request on return.
 const STALE_TIME_MS = 60 * 60 * 1000;
 
+/** Shared with the fire alerts summary. */
+export const SUMMARY_QUERY_OPTIONS = {
+  staleTime: STALE_TIME_MS,
+  gcTime: STALE_TIME_MS,
+  // Analytics-backed on the backend, so a failure is not re-run three
+  // times with all the ids, as the curated analyses also decided.
+  retry: false,
+  placeholderData: keepPreviousData,
+};
+
 /**
  * Integrated alerts over the backend's default period for the given dashboards.
  * Disabled for an empty list (the backend rejects one). While a create or
@@ -22,11 +32,6 @@ export function useDashboardAlertsSummary(dashboardIds: string[]) {
     queryKey: dashboardKeys.alertsSummary(ids),
     queryFn: () => fetchDashboardAlertsSummary(ids),
     enabled: ids.length > 0,
-    staleTime: STALE_TIME_MS,
-    gcTime: STALE_TIME_MS,
-    // Analytics-backed on the backend, so a failure is not re-run three
-    // times with all the ids, as the curated analyses also decided.
-    retry: false,
-    placeholderData: keepPreviousData,
+    ...SUMMARY_QUERY_OPTIONS,
   });
 }

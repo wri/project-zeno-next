@@ -231,12 +231,31 @@ export const DashboardAlertsSummaryResponseSchema = z.object({
   dashboards: z.record(z.string(), DashboardAlertsResponseSchema),
 });
 
+// POST /api/dashboards/fire-alerts-summary. One entry per dashboard with a fire
+// alerts chart or map and a supported area.
+export const DashboardFireAlertsSummaryResponseSchema = z.object({
+  // Inclusive ISO dates of the 7 days counted; null when nothing was.
+  start_date: z.string().nullable(),
+  end_date: z.string().nullable(),
+  dashboards: z.record(
+    z.string(),
+    z.object({
+      // High and nominal confidence fire detections; null when not fetched.
+      fire_alerts: z.number().nullable(),
+      errors: z.record(z.string(), z.string()).default({}),
+    })
+  ),
+});
+
 // GET /v0/land_change/integrated_alerts/latest on the analytics API, not the
 // GNW backend; `lib/alerts-summary` reads the release date from `version`.
 export const IntegratedAlertsLatestResponseSchema = z.object({
   data: z.object({ alert_date: z.iso.date(), version: z.string() }),
 });
 
+export type DashboardFireAlertsSummaryResponse = z.infer<
+  typeof DashboardFireAlertsSummaryResponseSchema
+>;
 export type DashboardAoi = z.infer<typeof DashboardAoiSchema>;
 export type Dashboard = z.infer<typeof DashboardResponseSchema>;
 export type DashboardWidget = z.infer<typeof DashboardWidgetResponseSchema>;

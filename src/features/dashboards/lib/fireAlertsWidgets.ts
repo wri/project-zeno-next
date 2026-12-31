@@ -17,6 +17,7 @@ import {
   withTileParam,
   type MapWidgetLayer,
 } from "./mapWidgets";
+import { FIRE_ALERTS_AREAS } from "./analysis-templates";
 
 /**
  * The `widget_type: "fire_alerts"` widget (PZB-1756): a live list of VIIRS
@@ -136,6 +137,35 @@ export function fireChipRange(
         custom
       );
   }
+}
+
+// ── New fires ──────────────────────────────────────────────────────────────
+
+/** Whether the fire alerts list takes the area. */
+export function hasFireAlertsData(aoi: {
+  source: string;
+  subtype: string;
+}): boolean {
+  return !!FIRE_ALERTS_AREAS[aoi.source]?.includes(aoi.subtype);
+}
+
+/**
+ * The dashboard's new fires, as the alerts banner and the dashboards list
+ * count them: high and nominal confidence detections in the 7 days to the
+ * latest one. Wider than the list's one-day `newDay`.
+ */
+export function newWeekFires(list: FireAlertsList): {
+  count: number;
+  startDate: string;
+  endDate: string;
+} {
+  const endDate = list.latestAlertDate;
+  const startDate = shiftIsoDate(endDate, -6);
+  const count = rowsInRange(list.rows, {
+    start: startDate,
+    end: endDate,
+  }).reduce((sum, row) => sum + row.nominal + row.high, 0);
+  return { count, startDate, endDate };
 }
 
 // ── Confidence ─────────────────────────────────────────────────────────────

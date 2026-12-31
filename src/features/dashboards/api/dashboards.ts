@@ -3,12 +3,14 @@ import {
   BulkSubscriptionsResponseSchema,
   DashboardAlertsSummaryResponseSchema,
   DashboardCreateRequestSchema,
+  DashboardFireAlertsSummaryResponseSchema,
   DashboardListResponseSchema,
   DashboardResponseSchema,
   SectionFromTemplateResponseSchema,
   type AnalysisTemplate,
   type Dashboard,
   type DashboardCreateRequest,
+  type DashboardFireAlertsSummaryResponse,
   type DatasetDashboardIds,
   type SectionFromTemplateResponse,
   type SubscriptionDataset,
@@ -87,6 +89,37 @@ export async function fetchDashboardAlertsSummary(
       ...rest.map((r) => r.dashboards)
     ),
   });
+}
+
+// VIIRS fire alerts over the week to the latest fire alert date for the given
+// dashboards, split at the same cap. Its own request, so that slow or failed
+// fires never hold back the integrated alerts. No dates go out, so the chunks
+// need not wait for one another.
+export async function fetchDashboardFireAlertsSummary(
+  dashboardIds: string[]
+): Promise<DashboardFireAlertsSummaryResponse> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < dashboardIds.length; i += ALERTS_SUMMARY_MAX_IDS) {
+    chunks.push(dashboardIds.slice(i, i + ALERTS_SUMMARY_MAX_IDS));
+  }
+  const responses = await Promise.all(
+    chunks.map(async (ids) =>
+      DashboardFireAlertsSummaryResponseSchema.parse(
+        await readJson<unknown>("/api/dashboards/fire-alerts-summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dashboard_ids: ids }),
+        })
+      )
+    )
+  );
+  // A chunk without fires dashboards has no period.
+  const counted = responses.find((response) => response.end_date);
+  return {
+    start_date: counted?.start_date ?? null,
+    end_date: counted?.end_date ?? null,
+    dashboards: Object.assign({}, ...responses.map((r) => r.dashboards)),
+  };
 }
 
 export async function createDashboard(

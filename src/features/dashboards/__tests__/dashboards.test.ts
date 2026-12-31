@@ -12,6 +12,7 @@ import {
   addTextWidget,
   applyAnalysisTemplate,
   fetchDashboardAlertsSummary,
+  fetchDashboardFireAlertsSummary,
   setEmailSubscription,
 } from "../api/dashboards";
 import {
@@ -506,5 +507,45 @@ describe("fetchDashboardAlertsSummary", () => {
       /at least one id/
     );
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchDashboardFireAlertsSummary", () => {
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("posts only the ids, split at the cap, and keeps the period a later chunk has", async () => {
+    const ids = Array.from(
+      { length: ALERTS_SUMMARY_MAX_IDS + 1 },
+      (_, i) => `d${i}`
+    );
+    vi.mocked(apiFetch).mockImplementation(async (_, init) => {
+      // `init` is absent when Vitest runs the reset mock as a teardown.
+      const { dashboard_ids = [] } = JSON.parse(String(init?.body ?? "{}"));
+      const counted = dashboard_ids.length === 1;
+      return new Response(
+        JSON.stringify({
+          start_date: counted ? "2026-10-07" : null,
+          end_date: counted ? "2026-10-13" : null,
+          dashboards: counted ? { d50: { fire_alerts: 3, errors: {} } } : {},
+        }),
+        { status: 200 }
+      );
+    });
+
+    const fires = await fetchDashboardFireAlertsSummary(ids);
+
+    const calls = vi.mocked(apiFetch).mock.calls;
+    expect(calls.map(([url]) => url)).toEqual(
+      Array(2).fill("/api/dashboards/fire-alerts-summary")
+    );
+    expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { dashboard_ids: ids.slice(0, ALERTS_SUMMARY_MAX_IDS) },
+      { dashboard_ids: ids.slice(ALERTS_SUMMARY_MAX_IDS) },
+    ]);
+    expect(fires).toEqual({
+      start_date: "2026-10-07",
+      end_date: "2026-10-13",
+      dashboards: { d50: { fire_alerts: 3, errors: {} } },
+    });
   });
 });

@@ -26,10 +26,13 @@ export function AlertsDataDates({
   label,
   size = "sm",
   tooltip = INTEGRATED_TOOLTIP,
+  periods = [],
 }: {
   label: string;
   size?: keyof typeof SIZES;
   tooltip?: { labelKey: MessageKey; bodyKey: MessageKey };
+  /** Lines under the tooltip's text: the exact days counted, per source. */
+  periods?: string[];
 }) {
   const { t } = useTranslation();
   const s = SIZES[size];
@@ -39,6 +42,11 @@ export function AlertsDataDates({
           so the tooltip says how often new data arrives. */}
       <InfoTooltip label={t(tooltip.labelKey)} size={s.icon}>
         {t(tooltip.bodyKey)}
+        {periods.map((period, index) => (
+          <Text key={period} mt={index === 0 ? "8px" : undefined}>
+            {period}
+          </Text>
+        ))}
       </InfoTooltip>
       <Text
         fontFamily="mono"
