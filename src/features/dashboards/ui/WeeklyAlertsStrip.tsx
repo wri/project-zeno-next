@@ -353,15 +353,27 @@ function AlertLine({
   withFires: boolean;
   children?: React.ReactNode;
 }) {
+  const dot = (
+    <Box
+      as="span"
+      aria-hidden
+      display="block"
+      flexShrink={0}
+      boxSize="8px"
+      rounded="full"
+      bg={withFires ? "#B91C1C" : "#EF4444"}
+      // With fires it hangs beside the headline's first row, so it stays
+      // there when the line wraps.
+      {...(withFires && {
+        position: "absolute",
+        left: "-20px",
+        top: "0.4em",
+      })}
+    />
+  );
   return (
-    <Flex align="center" gap="12px">
-      <Box
-        aria-hidden
-        flexShrink={0}
-        boxSize="8px"
-        rounded="full"
-        bg={withFires ? "#B91C1C" : "#EF4444"}
-      />
+    <Flex align="center" gap="12px" pl={withFires ? "20px" : undefined}>
+      {!withFires && dot}
       <Flex flex="1" minW={0} align="center" gap="12px" wrap="wrap">
         {/* Without the flag the two sit in the row like the action does. */}
         <Flex
@@ -370,7 +382,13 @@ function AlertLine({
           columnGap="4px"
           wrap="wrap"
         >
-          <Text fontSize="14px" fontWeight="medium" color="#B91C1C">
+          <Text
+            position="relative"
+            fontSize="14px"
+            fontWeight="medium"
+            color="#B91C1C"
+          >
+            {withFires && dot}
             {headline}
           </Text>
           <Text fontSize={withFires ? "14px" : "13px"} color="#565E7B">
