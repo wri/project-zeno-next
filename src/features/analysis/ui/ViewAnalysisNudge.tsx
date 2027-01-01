@@ -10,12 +10,10 @@ import { analysisErrorKey } from "../model/analysis-error";
 import { useAnalysis } from "./use-analysis";
 
 /**
- * Direct-analysis "View Analysis" nudge — the in-chat replacement for the old
- * map popup (AnalysisCTA). Accepting it runs the analysis straight against the
- * analytics API (useAnalysis) and renders the result in the insight workspace,
- * rather than sending a generative prompt to the agent like AnalyseNudge.
- *
- * Styled to match AnalyseNudge so the two cards read as a pair in the thread.
+ * Direct-analysis "View Analysis" nudge, shown in the chat. Accepting it runs
+ * the analysis straight against the analytics API (useAnalysis) and renders
+ * the result in the insight workspace, rather than sending a prompt to the
+ * agent, so it uses no daily prompt.
  */
 export default function ViewAnalysisNudge({
   messageId,

@@ -52,7 +52,6 @@ describe("data catalog show-on-map wiring (mapStore layers)", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
   });

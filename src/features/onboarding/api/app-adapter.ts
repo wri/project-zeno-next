@@ -58,8 +58,7 @@ export function closeExplorationPanels(): void {
 }
 
 function clearSelectionAndCharts(): void {
-  // The analysis feature keeps its own copy of the selection; clear it too or
-  // the "View analysis" nudge re-offers the old area.
+  // Clear the selection, or the View Analysis nudge re-offers the old area.
   useSelectionStore.getState().clear();
   // A chart still loading (e.g. the hand-run analysis, left before it
   // finished) would otherwise land on the cleared map, in the next question.
@@ -81,10 +80,9 @@ export function clearMap(): void {
   // row the first step points at.
   useSidebarStore.getState().setCatalogCategory("all");
   const map = useMapStore.getState();
-  // Clear layers, area geometry, the map's analysis selection and any drawing
-  // mode, and show the whole world. setSelectAreaLayer resets the opacity.
+  // Clear layers, area geometry and any drawing mode, and show the whole
+  // world. setSelectAreaLayer resets the opacity.
   useMapStore.setState({ layers: [], geoJsonRegistry: [] });
-  map.clearAnalysis();
   map.clearSelectionMode();
   map.mapRef?.getMap().flyTo({ center: [15, -10], zoom: 2 });
   map.setSelectAreaLayer(null);
@@ -95,7 +93,7 @@ export function clearMap(): void {
  * Takes the areas and charts off the map but keeps the dataset, before the
  * chat question: its dataset tag shows what goes with a question, while the
  * place comes from what the user types (an old Kenya tag would contradict a
- * changed place). The offers for the old area go too (Generate … Insight,
+ * changed place). The offers for the old area go too (View … Analysis,
  * Create Dashboard for …): they would offer a place no longer on the map.
  */
 export function clearAreasAndCharts(): void {
@@ -104,7 +102,6 @@ export function clearAreasAndCharts(): void {
   for (const layer of map.layers.filter(isAreaLayer)) {
     map.removeLayer(layer.id);
   }
-  map.clearAnalysis();
   clearSelectionAndCharts();
   withdrawPendingAreaOffers();
 }
@@ -116,7 +113,6 @@ function withdrawPendingAreaOffers(): void {
   const chat = useChatStore.getState();
   for (const m of chat.messages) {
     const pending =
-      (m.type === "analyse-nudge" && !m.analyseSuggestion?.accepted) ||
       (m.type === "view-analysis-nudge" &&
         !m.viewAnalysisSuggestion?.accepted) ||
       m.type === "create-dashboard-nudge";

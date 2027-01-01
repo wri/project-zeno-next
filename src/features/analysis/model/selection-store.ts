@@ -9,9 +9,10 @@ interface SelectionState {
 }
 
 /**
- * Ephemeral UI state for the analysis nudge — deliberately separate from the
+ * Ephemeral UI state for the area nudges — deliberately separate from the
  * chat-context store (ADR 0007). Holds only the current selection; the
- * ViewAnalysisTrigger reacts to it to surface the in-chat "View Analysis" nudge.
+ * ViewAnalysisTrigger and the Create Dashboard trigger react to it to surface
+ * their in-chat nudges.
  */
 const useSelectionStore = create<SelectionState>((set) => ({
   selection: null,

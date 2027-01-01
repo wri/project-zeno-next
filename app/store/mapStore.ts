@@ -5,10 +5,6 @@ import center from "@turf/center";
 import type { LayerId } from "@/src/entities/map";
 import { DrawAreaSlice, createDrawAreaSlice } from "./drawAreaSlice";
 import { UploadAreaSlice, createUploadAreaSlice } from "./uploadAreaSlice";
-import {
-  SelectAnalysisSlice,
-  createSelectAnalysisSlice,
-} from "./selectAnalysisSlice";
 import { StateCreator } from "zustand";
 import type { MapViewport } from "@/app/utils/mapUrlState";
 import { showError } from "@/src/shared/lib/notify/error-handler";
@@ -70,8 +66,7 @@ interface MapSlice {
 export type MapState = MapSlice &
   DrawAreaSlice &
   UploadAreaSlice &
-  LayerManagerSlice &
-  SelectAnalysisSlice;
+  LayerManagerSlice;
 
 type MapInstance = ReturnType<MapRef["getMap"]>;
 type Bounds = [[number, number], [number, number]];
@@ -296,7 +291,6 @@ const useMapStore = create<MapState>()((...a) => ({
   ...createDrawAreaSlice(...a),
   ...createUploadAreaSlice(...a),
   ...createLayerManagerSlice(...a),
-  ...createSelectAnalysisSlice(...a),
 }));
 
 export default useMapStore;

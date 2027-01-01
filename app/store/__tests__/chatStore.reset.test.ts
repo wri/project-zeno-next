@@ -22,7 +22,6 @@ function clearMapWorkspace() {
   useMapStore.setState({
     layers: [],
     geoJsonRegistry: [],
-    analysisSelection: null,
     selectionMode: undefined,
   });
   useInsightStore.getState().clearInsights();

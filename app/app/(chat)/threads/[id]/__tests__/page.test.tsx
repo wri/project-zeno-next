@@ -24,7 +24,6 @@ describe("SingleThread (/app/threads/:id)", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useChatStore.getState().reset();

@@ -8,7 +8,7 @@ import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { useCreateDashboardForArea } from "./useCreateDashboardForArea";
 
 /**
- * In-chat "Create Dashboard" nudge — presentational sibling of AnalyseNudge /
+ * In-chat "Create Dashboard" nudge — presentational sibling of
  * ViewAnalysisNudge.
  *
  * The label is derived, not stored: it asks the dashboards list whether this

@@ -200,7 +200,7 @@ function PlaceRow({ place }: { place: AoiSearchResult }) {
 
   async function handleToggle(checked: boolean) {
     if (!checked) {
-      if (layer) removePlaceFromMap(layer, aoi);
+      if (layer) removePlaceFromMap(layer.id, aoi);
       return;
     }
     if (layer) {

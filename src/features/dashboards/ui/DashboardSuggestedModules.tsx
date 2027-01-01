@@ -225,7 +225,7 @@ function CuratedModuleTile({
  * 3938:11934), under the analysis templates. The lime row is
  * `SUGGESTED_MODULES`: the curated cards run a deterministic analysis for the
  * dashboard's area and add it directly; the prompt ones inject a canned prompt
- * into the chat pipeline (same MVP approach as `runAnalysis` /
+ * into the chat pipeline (same MVP approach as
  * `DashboardChatNudges`). The grey row under it holds the non-analysis cards:
  * "Summarize this dashboard" (a prompt too), "Add a text block" (an empty note
  * widget, no chat round-trip) and "Create new section" (an empty section,

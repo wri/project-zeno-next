@@ -11,6 +11,7 @@ vi.mock("@/app/store/chatStore", () => ({
 }));
 
 import useMapStore from "@/app/store/mapStore";
+import { useSelectionStore } from "@/src/features/analysis";
 import type { PendingDrawnArea } from "@/app/store/drawAreaSlice";
 
 import { AreaActionBar } from "../AreaActionBar";
@@ -55,6 +56,7 @@ describe("AreaActionBar", () => {
       validationError: null,
       layers: [],
     });
+    useSelectionStore.getState().clear();
   });
 
   it("starts drawing from a labelled button", () => {
@@ -122,7 +124,7 @@ describe("AreaActionBar", () => {
       "Nakuru County, Kenya",
     ]);
     // Selected for analysis, so the chat nudges as for a boundary click.
-    expect(useMapStore.getState().analysisSelection).toEqual({
+    expect(useSelectionStore.getState().selection).toEqual({
       name: "Nakuru County, Kenya",
       source: "custom",
       srcId: "a1",

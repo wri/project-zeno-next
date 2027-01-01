@@ -47,7 +47,6 @@ describe("renameCustomArea", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       flyToGeoJson: vi.fn(),
     });
     useSelectionStore.getState().clear();
@@ -80,7 +79,6 @@ describe("renameCustomArea", () => {
 
     renameCustomArea({ id: "a1", name: "New" });
 
-    expect(useMapStore.getState().analysisSelection?.name).toBe("New");
     expect(useSelectionStore.getState().selection?.name).toBe("New");
   });
 
@@ -90,7 +88,7 @@ describe("renameCustomArea", () => {
     renameCustomArea({ id: "a1", name: "New" });
 
     expect(useMapStore.getState().layers[0].name).toBe("Old");
-    expect(useMapStore.getState().analysisSelection?.name).toBe("Old");
+    expect(useSelectionStore.getState().selection?.name).toBe("Old");
   });
 
   it("renames only its own area when two on the map share the old name", () => {

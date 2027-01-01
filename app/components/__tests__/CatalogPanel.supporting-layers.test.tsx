@@ -54,7 +54,6 @@ describe("Data Catalog panel — LGMS supporting layers", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
@@ -121,7 +120,6 @@ describe("Data Catalog panel — view-only datasets", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
@@ -146,7 +144,6 @@ describe("Data Catalog panel — compact rows", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });

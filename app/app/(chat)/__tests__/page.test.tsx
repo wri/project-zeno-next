@@ -25,7 +25,6 @@ describe("NewThread (/app)", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useChatStore.getState().reset();

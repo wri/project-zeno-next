@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import useMapStore from "@/app/store/mapStore";
 import type { LayerId } from "@/src/entities/map";
 import { useSelectionStore } from "@/src/features/analysis";
 
@@ -46,13 +45,11 @@ function publish(layerId: LayerId, featureProps: Record<string, unknown>) {
 }
 
 function expectSelected(expected: object | null) {
-  expect(useMapStore.getState().analysisSelection).toEqual(expected);
   expect(useSelectionStore.getState().selection).toEqual(expected);
 }
 
 describe("publishAreaSelection", () => {
   beforeEach(() => {
-    useMapStore.getState().clearAnalysis();
     useSelectionStore.getState().clear();
   });
 
@@ -192,7 +189,6 @@ describe("publishAreaSelection", () => {
 
   it("clears the selection for a feature without a backend id", () => {
     useSelectionStore.getState().select(PREVIOUS);
-    useMapStore.getState().setAnalysis(PREVIOUS);
 
     // A `latest` WDPA tile: the id moved to `site_pid`.
     publish("WDPA", { site_pid: "33922", name: "Waimiri-Atroari" });

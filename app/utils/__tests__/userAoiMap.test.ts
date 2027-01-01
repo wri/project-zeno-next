@@ -9,6 +9,7 @@ vi.mock("@/app/store/chatStore", () => ({
 
 import { apiFetch } from "@/src/shared/api/api-client";
 import useMapStore from "@/app/store/mapStore";
+import { useSelectionStore } from "@/src/features/analysis";
 import type { UserAoi } from "@/src/entities/user-aoi";
 import bbox from "@turf/bbox";
 import { addCustomAreaToMap } from "../addCustomAreaToMap";
@@ -85,11 +86,11 @@ describe("user AOIs on the map", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       flyToGeoJsonWithRetry: vi.fn(),
       flyToGeoJson: vi.fn(),
       flyToBounds: vi.fn(),
     });
+    useSelectionStore.getState().clear();
   });
 
   it("adds an owned area beside the others, keyed by its id", async () => {
@@ -103,10 +104,11 @@ describe("user AOIs on the map", () => {
 
     await addUserAoiToMap(owned);
 
-    const { layers, analysisSelection } = useMapStore.getState();
+    const { layers } = useMapStore.getState();
+    const { selection } = useSelectionStore.getState();
     expect(layers.map((l) => l.id)).toEqual(["Pará", "ca-1"]);
     expect(mockedFetch.mock.calls[0][0]).toBe("/api/custom_areas/ca-1");
-    expect(analysisSelection).toBeNull();
+    expect(selection).toBeNull();
     expect(findUserAoiLayer(layers, owned)?.id).toBe("ca-1");
   });
 
@@ -140,9 +142,10 @@ describe("user AOIs on the map", () => {
 
     await addUserAoiToMap(saved);
 
-    const { layers, analysisSelection } = useMapStore.getState();
+    const { layers } = useMapStore.getState();
+    const { selection } = useSelectionStore.getState();
     expect(layers.map((l) => l.id)).toEqual(["Brazil"]);
-    expect(analysisSelection).toMatchObject({ source: "gadm", srcId: "BRA" });
+    expect(selection).toMatchObject({ source: "gadm", srcId: "BRA" });
     expect(findUserAoiLayer(layers, saved)?.id).toBe("Brazil");
   });
 
@@ -150,8 +153,8 @@ describe("user AOIs on the map", () => {
   it("clears the analysis selection when it takes an owned area off", async () => {
     await addUserAoiToMap(owned);
     const layer = findUserAoiLayer(useMapStore.getState().layers, owned);
-    useMapStore.setState({
-      analysisSelection: {
+    useSelectionStore.setState({
+      selection: {
         name: owned.name,
         source: "custom",
         srcId: owned.src_id,
@@ -161,7 +164,7 @@ describe("user AOIs on the map", () => {
 
     removeUserAoiFromMap(layer!, owned);
 
-    expect(useMapStore.getState().analysisSelection).toBeNull();
+    expect(useSelectionStore.getState().selection).toBeNull();
   });
 
   it("takes an area off the map again", async () => {

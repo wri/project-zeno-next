@@ -24,7 +24,6 @@ import {
 } from "../../model/onboarding-progress";
 import useOnboardingStore from "../../model/onboarding-store";
 import {
-  analyseNudgeLabel,
   BOUNDARIES_TAB_LABEL,
   DATA_CATALOG_LABEL,
 } from "@/src/shared/config/ui-labels";
@@ -81,7 +80,6 @@ import type { UiTour } from "../types";
 // the copy too (checked by tests/architecture/tour-contract.test.ts).
 const TCL_NAME = TREE_COVER_LOSS_CARD.dataset_name;
 const VIEW_NUDGE_VALUES = { dataset: TCL_NAME, area: "…" };
-const GENERATE_NUDGE = analyseNudgeLabel(TCL_NAME, "…");
 
 /**
  * The step count the welcome states. `tours.test.ts` checks it against the
@@ -170,12 +168,6 @@ function AskStepBody({ removed }: { removed: () => string | null }) {
         <InlineIcon icon={ArrowBendRightUpIcon} weight="bold" /> to send the
         question.
       </p>
-      <Tip>
-        <InlineIcon icon={SparkleIcon} weight="thin" /> <b>{GENERATE_NUDGE}</b>{" "}
-        asks the <UiLabel i18nKey="chat.header.title" /> a set question about
-        the dataset and area on the map. Here you write your own question. Both
-        use a daily prompt.
-      </Tip>
       <Tip>
         Your question also includes the tags at the top of the chat box.{" "}
         {TAG_REMOVE_TEXT}
@@ -473,12 +465,6 @@ export function createFirstRunTour(): UiTour {
               This button does not use any of your daily prompts: the questions
               you can ask each day.
             </p>
-            <Tip>
-              <InlineIcon icon={SparkleIcon} weight="thin" />{" "}
-              <b>{GENERATE_NUDGE}</b> asks the{" "}
-              <UiLabel i18nKey="chat.header.title" /> instead, and uses 1 of
-              your daily prompts.
-            </Tip>
           </>
         ),
         waitFor: hasAcceptedViewAnalysis,

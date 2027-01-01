@@ -22,14 +22,12 @@ const target: AoiActionsTarget = {
 
 const baseActions = (): AoiActions => ({
   areaName: "Paraná, Brazil",
-  hasDataset: true,
   canViewAnalysis: true,
   canSaveArea: true,
   canUseDashboard: true,
   dashboardLabel: "Create Dashboard",
   isCreatingDashboard: false,
   isSavingArea: false,
-  generateInsights: vi.fn(),
   viewAnalysis: vi.fn(),
   openOrCreateDashboard: vi.fn(),
   saveArea: vi.fn().mockResolvedValue(undefined),
@@ -74,12 +72,11 @@ describe("AoiActionsMenu", () => {
     ).toBeTruthy();
   });
 
-  it("offers all five actions when everything is available", async () => {
+  it("offers all four actions when everything is available", async () => {
     renderMenu();
     await openMenu();
 
     for (const label of [
-      "Generate Insights",
       "View Analysis",
       "Create Dashboard",
       "Save Area",
@@ -89,23 +86,14 @@ describe("AoiActionsMenu", () => {
     }
   });
 
-  it("hides the analysis pair when no dataset is active", async () => {
-    actions = { ...baseActions(), hasDataset: false };
-    renderMenu();
-    await openMenu();
-
-    expect(screen.queryByText("Generate Insights")).toBeNull();
-    expect(screen.queryByText("View Analysis")).toBeNull();
-    expect(screen.getByText("Create Dashboard")).toBeTruthy();
-  });
-
-  it("hides View Analysis where the analysis can't run for this area", async () => {
+  it("hides the ANALYSIS group where the analysis can't run for this area", async () => {
     actions = { ...baseActions(), canViewAnalysis: false };
     renderMenu();
     await openMenu();
 
+    expect(screen.queryByText("ANALYSIS")).toBeNull();
     expect(screen.queryByText("View Analysis")).toBeNull();
-    expect(screen.getByText("Generate Insights")).toBeTruthy();
+    expect(screen.getByText("Create Dashboard")).toBeTruthy();
   });
 
   it("hides the dashboard item when it isn't available", async () => {

@@ -7,7 +7,6 @@
  * this barrel.
  */
 export type {
-  AnalyseSuggestion,
   ChatAPIRequest,
   ChatMessage,
   ChatPrompt,

@@ -52,7 +52,6 @@ describe("Data Catalog panel — search", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
@@ -130,7 +129,6 @@ describe("Data Catalog panel — On map section", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });
@@ -174,7 +172,6 @@ describe("Data Catalog panel — keyboard focus across a move", () => {
     useMapStore.setState({
       layers: [],
       geoJsonRegistry: [],
-      analysisSelection: null,
       selectionMode: undefined,
     });
     useSidebarStore.setState({ dataCatalogOpen: true, isChatFullSize: true });

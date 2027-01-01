@@ -13,10 +13,6 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("@/app/lib/analysis/runAnalysis", () => ({
-  runAnalysis: vi.fn(),
-}));
-
 const runDirectAnalysis = vi.fn();
 let analysisStatus: "idle" | "running" | "done" | "error" = "idle";
 vi.mock("@/src/features/analysis", async (importOriginal) => ({
@@ -48,10 +44,9 @@ vi.mock("@/src/features/dashboards", () => ({
 }));
 
 import { toaster } from "@/src/shared/ui/toaster";
-import { DATASET_CARDS } from "@/app/constants/datasets";
-import { runAnalysis } from "@/app/lib/analysis/runAnalysis";
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
+import { useSelectionStore } from "@/src/features/analysis";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import { useAoiActions } from "../useAoiActions";
 
@@ -106,8 +101,8 @@ describe("useAoiActions", () => {
       isCreating: false,
       create: createDashboardForArea,
     };
+    useSelectionStore.setState({ selection });
     useMapStore.setState({
-      analysisSelection: selection,
       layers: [datasetLayer],
       geoJsonRegistry: [],
     });
@@ -122,22 +117,10 @@ describe("useAoiActions", () => {
     const { result } = render();
 
     expect(result.current?.areaName).toBe("Paraná, Brazil");
-    expect(result.current?.hasDataset).toBe(true);
+    expect(result.current?.canViewAnalysis).toBe(true);
     expect(result.current?.canSaveArea).toBe(true);
     expect(result.current?.canUseDashboard).toBe(true);
     expect(result.current?.dashboardLabel).toBe("Create Dashboard");
-  });
-
-  it("reports no dataset when none is active", () => {
-    useMapStore.setState({ layers: [] });
-    expect(render().result.current?.hasDataset).toBe(false);
-  });
-
-  it("ignores a context sub-layer as the active dataset", () => {
-    useMapStore.setState({
-      layers: [{ ...datasetLayer, parentLayerId: "dataset-9" }],
-    });
-    expect(render().result.current?.hasDataset).toBe(false);
   });
 
   it("cannot save an area the user already owns", () => {
@@ -190,18 +173,6 @@ describe("useAoiActions", () => {
 
     expect(createDashboardForArea).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-  });
-
-  it("sends the generative prompt for Generate Insights", () => {
-    const { result } = render();
-
-    act(() => result.current!.generateInsights());
-
-    expect(runAnalysis).toHaveBeenCalledWith({
-      areaName: "Paraná, Brazil",
-      datasetId: 4,
-      datasetName: "Tree cover loss",
-    });
   });
 
   it("runs the direct analysis for View Analysis", () => {
@@ -307,30 +278,6 @@ describe("useAoiActions", () => {
     expect(render().result.current!.canViewAnalysis).toBe(true);
   });
 
-  it("withholds View Analysis for a view-only dataset", () => {
-    // Taken from the catalogue rather than hard-coded: an id can stop being
-    // view-only (dataset 13 did when it became an LGMS supporting layer).
-    const viewOnly = DATASET_CARDS.find((c) => c.viewOnly);
-    expect(viewOnly).toBeDefined();
-    const datasetId = viewOnly!.dataset_id;
-    useMapStore.setState({
-      layers: [
-        {
-          id: `dataset-${datasetId}`,
-          name: "View-only layer",
-          type: "raster",
-          visible: true,
-          datasetId,
-        },
-      ],
-    });
-    const { result } = render();
-    expect(result.current!.hasDataset).toBe(true);
-    expect(result.current!.canViewAnalysis).toBe(false);
-    act(() => result.current!.viewAnalysis());
-    expect(runDirectAnalysis).not.toHaveBeenCalled();
-  });
-
   it("offers View Analysis for a protected area on a dataset that covers it", () => {
     const { result } = render({ source: "WDPA", srcId: "33922" });
     expect(result.current!.canViewAnalysis).toBe(true);
@@ -360,17 +307,6 @@ describe("useAoiActions", () => {
         type: "error",
       })
     );
-  });
-
-  it("does not analyse without a dataset", () => {
-    useMapStore.setState({ layers: [] });
-    const { result } = render();
-
-    act(() => result.current!.generateInsights());
-    act(() => result.current!.viewAnalysis());
-
-    expect(runAnalysis).not.toHaveBeenCalled();
-    expect(runDirectAnalysis).not.toHaveBeenCalled();
   });
 
   it("saves the area by reference to its source area, not as geometry", async () => {
@@ -413,8 +349,10 @@ describe("useAoiActions", () => {
   it("leaves another area's ephemeral selection alone when removed", () => {
     // The label renders per area layer, so removing one must not retract the
     // nudges standing for a different one.
+    useSelectionStore.setState({
+      selection: { ...selection, name: "Acre, Brazil", srcId: "BRA.1_1" },
+    });
     useMapStore.setState({
-      analysisSelection: { ...selection, name: "Acre, Brazil" },
       layers: [
         {
           id: "Paraná, Brazil",
@@ -430,7 +368,7 @@ describe("useAoiActions", () => {
 
     const state = useMapStore.getState();
     expect(state.layers.some((l) => l.id === "Paraná, Brazil")).toBe(false);
-    expect(state.analysisSelection?.name).toBe("Acre, Brazil");
+    expect(useSelectionStore.getState().selection?.name).toBe("Acre, Brazil");
   });
 
   it("removes the area's layer and clears the selection", () => {
@@ -465,7 +403,7 @@ describe("useAoiActions", () => {
     act(() => result.current!.removeFromMap());
 
     const state = useMapStore.getState();
-    expect(state.analysisSelection).toBeNull();
+    expect(useSelectionStore.getState().selection).toBeNull();
     expect(state.layers.some((l) => l.id === "Paraná, Brazil")).toBe(false);
     expect(state.geoJsonRegistry).toHaveLength(0);
     // The dataset layer is untouched — only the area is removed.

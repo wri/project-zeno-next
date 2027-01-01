@@ -3,7 +3,6 @@ import {
   ChartLineIcon,
   DotsThreeVerticalIcon,
   FloppyDiskIcon,
-  SparkleIcon,
   SquaresFourIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -26,8 +25,8 @@ const ITEM_ICON_COLOR = "var(--chakra-colors-primary-solid)";
  * the existing bbox-anchored `Tag` in `GeoJsonLayers`, which already sits on
  * the area and already knows how to remove it. Presentation only — every
  * action comes from `useAoiActions`, which delegates in turn to behaviour that
- * already exists (the analyse CTA, the direct-analysis hook, the dashboards
- * create hook, the custom-areas mutation).
+ * already exists (the direct-analysis hook, the dashboards create hook, the
+ * custom-areas mutation).
  *
  * Items whose preconditions aren't met are hidden rather than disabled, the
  * same choice `AddToDashboardToggle` makes. A greyed-out row the user can't
@@ -64,27 +63,18 @@ export default function AoiActionsMenu({
       <Portal>
         <Menu.Positioner>
           <Menu.Content minW="14rem">
-            {actions.hasDataset && (
+            {actions.canViewAnalysis && (
               <Menu.ItemGroup>
                 <Menu.ItemGroupLabel fontSize="2xs" color="fg.muted">
                   ANALYSIS
                 </Menu.ItemGroupLabel>
                 <Menu.Item
-                  value="generate insights"
-                  onSelect={actions.generateInsights}
+                  value="view analysis"
+                  onSelect={actions.viewAnalysis}
                 >
-                  <SparkleIcon size={16} color={ITEM_ICON_COLOR} />
-                  Generate Insights
+                  <ChartLineIcon size={16} color={ITEM_ICON_COLOR} />
+                  View Analysis
                 </Menu.Item>
-                {actions.canViewAnalysis && (
-                  <Menu.Item
-                    value="view analysis"
-                    onSelect={actions.viewAnalysis}
-                  >
-                    <ChartLineIcon size={16} color={ITEM_ICON_COLOR} />
-                    View Analysis
-                  </Menu.Item>
-                )}
               </Menu.ItemGroup>
             )}
             <Menu.ItemGroup>
