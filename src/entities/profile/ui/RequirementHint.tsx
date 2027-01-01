@@ -2,7 +2,7 @@ import { Text } from "@chakra-ui/react";
 import {
   isProfileFieldRequired,
   type ProfileFieldKey,
-} from "@/app/config/profile-fields";
+} from "../config/profile-fields";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**

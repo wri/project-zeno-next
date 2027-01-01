@@ -2,7 +2,7 @@ import z from "zod";
 import {
   isProfileFieldRequired,
   type ProfileFieldKey,
-} from "@/app/config/profile-fields";
+} from "../config/profile-fields";
 
 const optionalString = () =>
   z.preprocess(

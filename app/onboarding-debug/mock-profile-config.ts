@@ -1,4 +1,4 @@
-import type { ProfileConfig } from "@/app/schemas/api/profile/config";
+import type { ProfileConfig } from "@/src/entities/profile";
 
 // Representative mock so every control renders populated without the API.
 // Kept here (not fetched) so the debug pages stay fully offline.

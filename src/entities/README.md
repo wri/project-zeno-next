@@ -10,6 +10,7 @@ Each slice exposes a public API through its `index.ts`; import only from there.
 | `custom-area` | User-saved areas                                                                       |
 | `dataset`     | Dataset, layer and parameter types (types only for now)                                |
 | `insight`     | `InsightWidget`, chart colour fields, analysis inputs and insight helpers              |
+| `profile`     | Profile fields, their wire schemas, account-form validation and the requirement marker |
 | `map`         | Boundary layers (`selectLayerOptions`, concession styles) and the imagery payload type |
 | `user`        | Account rules features share: internal or external audience (`audienceOf`)             |
 | `user-aoi`    | Areas a user has picked or saved                                                       |
