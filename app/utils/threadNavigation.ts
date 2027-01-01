@@ -67,7 +67,7 @@ export function firstMessageRedirectPath(
  * loads the thread into the global chat store in place, keeping the user on
  * the dashboard. Everywhere else (map, dashboards list — which has no chat
  * panel) the click navigates to the thread's canonical map URL, carrying
- * any remaining hidden-feature `?ff=…` (e.g. `voice`) along.
+ * any remaining hidden-feature `?ff=…` (e.g. `viirs`) along.
  */
 export function threadClickTarget(
   pathname: string | null,

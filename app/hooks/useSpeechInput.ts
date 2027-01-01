@@ -5,39 +5,55 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { canDictate } from "../utils/dictationSupport";
+import {
+  loadDictationLang,
+  saveDictationLang,
+} from "../utils/dictationLangStorage";
 
-export type VoicePhase = "idle" | "listening" | "error";
 export type VoiceErrorType = "denied" | "no-speech" | "no-mic" | "other";
+/** Narrow on `phase`: the error type exists only in the error phase. */
+type VoiceStatus =
+  | { phase: "idle" }
+  | { phase: "listening" }
+  | { phase: "error"; errorType: VoiceErrorType };
 
 interface UseSpeechInputOptions {
-  /** Resolved BCP-47 language tag to start from (from profile / browser). */
+  /**
+   * Resolved BCP-47 language tag to start from (from profile / browser) when
+   * this device has no remembered dictation language.
+   */
   initialLang: string;
   /**
    * Called with the final transcript when a listening session ends (the user
-   * pressed stop, or recognition ended on its own). Not called on error.
+   * pressed Stop & use, or recognition ended on its own). Also called
+   * when an error cuts a take short and words were heard. Not called on
+   * Cancel.
    */
   onCommit: (transcript: string) => void;
-  /** Called when a listening session begins, before any transcript arrives. */
-  onStart?: () => void;
 }
 
 export interface SpeechInput {
-  phase: VoicePhase;
+  status: VoiceStatus;
   /** Finalised transcript so far. */
   committed: string;
   /** In-flight (interim) words, shown greyed. */
   interim: string;
   /** Elapsed listening time in whole seconds. */
   seconds: number;
-  errorType: VoiceErrorType | null;
   /** Active recognition language (BCP-47). */
   lang: string;
-  /** Override the language; restarts recognition in place if listening. */
+  /**
+   * Choose the language, remembered on this device. While listening it
+   * restarts recognition in place and keeps the transcript.
+   */
   setLang: (code: string) => void;
   /** Begin a fresh listening session. */
   start: () => void;
   /** Stop listening and commit the transcript. */
   stop: () => void;
+  /** Stop listening and discard this session's transcript. */
+  cancel: () => void;
   /** Recover from an error (restart on no-speech, otherwise return to idle). */
   retry: () => void;
   /** Dismiss an error and return to idle (e.g. "Type instead"). */
@@ -62,11 +78,44 @@ function mapError(error: string): VoiceErrorType {
   }
 }
 
+/** Reads a `SpeechRecognitionResultList` once: final text, and the words still in flight. */
+function readResults(results: SpeechRecognitionResultList): {
+  finalText: string;
+  interim: string;
+} {
+  let finalText = "";
+  let interim = "";
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].isFinal) finalText += results[i][0].transcript;
+    else interim += results[i][0].transcript;
+  }
+  return { finalText, interim };
+}
+
+/** Ends a recognition instance without letting it commit or report errors. */
+function discard(recognition: SpeechRecognition): void {
+  recognition.onend = null;
+  recognition.onerror = null;
+  recognition.onresult = null;
+  recognition.abort();
+}
+
+/** localStorage, or null off the browser or where site data is blocked. */
+function deviceStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 // API support never changes after load, so a no-op subscription is enough; the
 // server snapshot is false, matching the first client render (avoids hydration
 // mismatch) before the real value resolves.
 const noopSubscribe = () => () => {};
-const getSupported = () => Boolean(getCtor());
+const getSupported = () =>
+  canDictate(Boolean(getCtor()), navigator.userAgent, "brave" in navigator);
 const getSupportedServer = () => false;
 
 /**
@@ -81,41 +130,42 @@ const getSupportedServer = () => false;
 export default function useSpeechInput(
   options: UseSpeechInputOptions
 ): SpeechInput | null {
-  const { initialLang, onCommit, onStart } = options;
+  const { initialLang, onCommit } = options;
 
   const supported = useSyncExternalStore(
     noopSubscribe,
     getSupported,
     getSupportedServer
   );
-  const [phase, setPhase] = useState<VoicePhase>("idle");
+  const [status, setStatus] = useState<VoiceStatus>({ phase: "idle" });
   const [committed, setCommitted] = useState("");
   const [interim, setInterim] = useState("");
   const [seconds, setSeconds] = useState(0);
-  const [errorType, setErrorType] = useState<VoiceErrorType | null>(null);
-  // Session-only language override. When null, the resolved profile default
-  // (`initialLang`) applies — so `lang` tracks auth loading automatically and
-  // needs no syncing effect.
-  const [langOverride, setLangOverride] = useState<string | null>(null);
+  // The language chosen on this device. When null, the resolved profile
+  // default (`initialLang`) applies, so `lang` tracks auth loading
+  // automatically and needs no syncing effect.
+  const [langOverride, setLangOverride] = useState<string | null>(() =>
+    loadDictationLang(deviceStorage())
+  );
   const lang = langOverride ?? initialLang;
 
-  // Latest callbacks, so the live recognition instance always calls current
-  // closures. Updated in an effect (not render) per React's ref rules; the
-  // recognition events that read them only fire after effects have run.
+  // Latest callback, so the live recognition instance always calls the
+  // current closure. Updated in an effect (not render) per React's ref rules;
+  // the recognition events that read it only fire after effects have run.
   const onCommitRef = useRef(onCommit);
-  const onStartRef = useRef(onStart);
   useEffect(() => {
     onCommitRef.current = onCommit;
-    onStartRef.current = onStart;
   });
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Transcript carried across a mid-session language switch (which tears down
-  // and recreates the recognition instance).
+  // Transcript carried into this take: the text before a mid-session language
+  // switch (which tears down and recreates the recognition instance).
   const carryRef = useRef("");
   // Latest full transcript, read synchronously when the session ends.
   const transcriptRef = useRef("");
+  // This take's language, to tell a real switch from choosing the same one.
+  const takeLangRef = useRef(lang);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -123,6 +173,31 @@ export default function useSpeechInput(
       timerRef.current = null;
     }
   }, []);
+
+  /** Clears everything a take holds and moves to `next`. */
+  const resetTake = useCallback(
+    (next: VoiceStatus) => {
+      clearTimer();
+      recognitionRef.current = null;
+      carryRef.current = "";
+      transcriptRef.current = "";
+      setCommitted("");
+      setInterim("");
+      setSeconds(0);
+      setStatus(next);
+    },
+    [clearTimer]
+  );
+
+  /** Ends the take: commits what was heard, resets it and moves to `next`. */
+  const endTake = useCallback(
+    (next: VoiceStatus) => {
+      const text = transcriptRef.current.trim();
+      resetTake(next);
+      if (text) onCommitRef.current(text);
+    },
+    [resetTake]
+  );
 
   const openRecognition = useCallback(
     (langCode: string) => {
@@ -132,16 +207,11 @@ export default function useSpeechInput(
       recognition.lang = langCode;
       recognition.interimResults = true;
       recognition.continuous = true;
+      takeLangRef.current = langCode;
 
       recognition.onresult = (event) => {
-        let final = "";
-        let live = "";
-        for (let i = 0; i < event.results.length; i++) {
-          const text = event.results[i][0].transcript;
-          if (event.results[i].isFinal) final += text;
-          else live += text;
-        }
-        const nextCommitted = (carryRef.current + final)
+        const { finalText, interim: live } = readResults(event.results);
+        const nextCommitted = (carryRef.current + finalText)
           .replace(/\s+/g, " ")
           .trimStart();
         setCommitted(nextCommitted);
@@ -149,109 +219,94 @@ export default function useSpeechInput(
         transcriptRef.current = `${nextCommitted} ${live}`.trim();
       };
       recognition.onerror = (event) => {
-        clearTimer();
-        recognitionRef.current = null;
-        setInterim("");
-        setErrorType(mapError(event.error));
-        setPhase("error");
+        // Browsers always fire `end` after `error`; detach it so it cannot
+        // set the phase back to idle over the error panel.
+        recognition.onend = null;
+        recognition.onresult = null;
+        // Words heard before the error are kept in the draft.
+        endTake({ phase: "error", errorType: mapError(event.error) });
       };
-      recognition.onend = () => {
-        clearTimer();
-        recognitionRef.current = null;
-        const text = transcriptRef.current.trim();
-        setCommitted("");
-        setInterim("");
-        setPhase("idle");
-        if (text) onCommitRef.current(text);
-      };
+      recognition.onend = () => endTake({ phase: "idle" });
 
       recognitionRef.current = recognition;
       try {
         recognition.start();
       } catch {
         // start() throws if a prior session is still winding down.
-        recognitionRef.current = null;
+        resetTake({ phase: "error", errorType: "other" });
       }
     },
-    [clearTimer]
+    [endTake, resetTake]
   );
 
   const start = useCallback(() => {
     if (!getCtor() || recognitionRef.current) return;
-    clearTimer();
-    carryRef.current = "";
-    transcriptRef.current = "";
-    setCommitted("");
-    setInterim("");
-    setSeconds(0);
-    setErrorType(null);
-    setPhase("listening");
-    onStartRef.current?.();
+    resetTake({ phase: "listening" });
     timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     openRecognition(lang);
-  }, [lang, clearTimer, openRecognition]);
+  }, [lang, resetTake, openRecognition]);
 
   const stop = useCallback(() => {
     // stop() triggers onend, which commits the transcript.
     recognitionRef.current?.stop();
   }, []);
 
+  const cancel = useCallback(() => {
+    const current = recognitionRef.current;
+    resetTake({ phase: "idle" });
+    if (current) discard(current);
+  }, [resetTake]);
+
   const setLang = useCallback(
     (code: string) => {
+      saveDictationLang(deviceStorage(), code);
       setLangOverride(code);
       const current = recognitionRef.current;
-      if (phase !== "listening" || !current) return;
-      // Carry the transcript so far, then restart recognition in the new
-      // language. Detach handlers first so the abort can't commit or error.
+      if (status.phase !== "listening" || !current) return;
+      // Choosing the language already in use keeps listening as it is.
+      if (code === takeLangRef.current) return;
+      // The new instance starts its results from zero: carry what was heard.
       carryRef.current = transcriptRef.current
         ? `${transcriptRef.current} `
         : "";
-      setCommitted(carryRef.current.trim());
+      transcriptRef.current = carryRef.current.trim();
+      setCommitted(transcriptRef.current);
       setInterim("");
-      current.onend = null;
-      current.onerror = null;
-      current.onresult = null;
       recognitionRef.current = null;
-      current.abort();
+      discard(current);
       openRecognition(code);
     },
-    [phase, openRecognition]
+    [status.phase, openRecognition]
   );
 
   const dismissError = useCallback(() => {
-    setErrorType(null);
-    setPhase("idle");
+    setStatus({ phase: "idle" });
   }, []);
 
   const retry = useCallback(() => {
-    if (errorType === "no-speech") start();
+    if (status.phase === "error" && status.errorType === "no-speech") start();
     else dismissError();
-  }, [errorType, start, dismissError]);
+  }, [status, start, dismissError]);
 
   // Tear down any in-flight recognition and timer on unmount.
   useEffect(() => {
     return () => {
       clearTimer();
-      const current = recognitionRef.current;
-      if (current) {
-        current.onend = null;
-        current.onerror = null;
-        current.abort();
-      }
+      if (recognitionRef.current) discard(recognitionRef.current);
     };
   }, [clearTimer]);
 
   return supported
     ? {
-        phase,
+        status,
         committed,
         interim,
         seconds,
-        errorType,
         lang,
         setLang,
         start,
         stop,
+        cancel,
         retry,
         dismissError,
       }

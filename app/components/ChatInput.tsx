@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Button,
   Flex,
@@ -33,7 +33,6 @@ import useSpeechInput from "../hooks/useSpeechInput";
 import { useDraftPrompt } from "../hooks/useDraftPrompt";
 import usePrefersReducedMotion from "@/src/shared/lib/hooks/use-prefers-reduced-motion";
 import { speechLangForLocale } from "../utils/speechLang";
-import { useFeatureFlag } from "@/src/shared/lib/feature-flags";
 import { useLocale, useTranslation } from "@/src/shared/lib/i18n";
 import { useRouter, usePathname } from "@/src/shared/lib/router";
 import {
@@ -72,6 +71,16 @@ export default function ChatInput({
   } = useDisclosure();
 
   const [focusEl, setFocusEl] = useState<HTMLTextAreaElement | null>(null);
+  // Set when the panel that replaced the textarea closes (Cancel, Stop & use,
+  // Type instead), so the textarea takes focus back as it remounts.
+  const refocusRef = useRef(false);
+  const textareaRef = useCallback((el: HTMLTextAreaElement | null) => {
+    setFocusEl(el);
+    if (el && refocusRef.current) {
+      refocusRef.current = false;
+      el.focus();
+    }
+  }, []);
 
   const {
     sendMessage,
@@ -96,28 +105,31 @@ export default function ChatInput({
   const excludedLayerIds = useChatStore((s) => s.excludedContextLayerIds);
   const excludedSet = new Set(excludedLayerIds);
 
-  // Voice dictation, gated behind the `ff=voice` hidden-feature flag while it's
-  // still being rolled out. `speech` is null when the browser lacks the Web
-  // Speech API, in which case the mic control is not rendered. The committed
+  // Voice dictation. `speech` is null when the browser lacks the Web Speech
+  // API, in which case the mic control is not rendered. The committed
   // transcript is appended to whatever is already typed, so we snapshot that
   // text when a session starts. The Web Speech API can't detect the spoken
-  // language, so it follows the resolved UI locale, with an in-listening
-  // override menu.
-  const voiceInputEnabled = useFeatureFlag("voice");
+  // language, so it follows the language chosen on this device, else the
+  // resolved UI locale, with an in-listening menu to change it.
   const { t } = useTranslation();
   const locale = useLocale();
   const prefersReducedMotion = usePrefersReducedMotion();
   const dictationBaseRef = useRef("");
   const speech = useSpeechInput({
     initialLang: speechLangForLocale(locale, navigator.languages ?? []),
-    onStart: () => {
-      dictationBaseRef.current = inputValue.trim()
-        ? `${inputValue.trim()} `
-        : "";
-    },
     onCommit: (transcript) =>
       setInputValue(dictationBaseRef.current + transcript),
   });
+
+  const startDictation = (draft: string) => {
+    dictationBaseRef.current = draft.trim() ? `${draft.trim()} ` : "";
+    speech?.start();
+  };
+
+  const closeVoicePanel = (close: () => void) => {
+    refocusRef.current = true;
+    close();
+  };
 
   // Pills reflect layers/dates active in chat context. Dismissing a pill
   // removes it from context only; the map layer stays visible.
@@ -275,30 +287,29 @@ export default function ChatInput({
           )}
         </Flex>
       )}
-      {voiceInputEnabled && speech && speech.phase === "listening" ? (
+      {speech?.status.phase === "listening" ? (
         <VoiceListeningPanel
           seconds={speech.seconds}
           committed={speech.committed}
           interim={speech.interim}
           lang={speech.lang}
           onLangChange={speech.setLang}
-          onStop={speech.stop}
+          onCancel={() => closeVoicePanel(speech.cancel)}
+          onStop={() => closeVoicePanel(speech.stop)}
           reducedMotion={prefersReducedMotion}
         />
-      ) : voiceInputEnabled &&
-        speech &&
-        speech.phase === "error" &&
-        speech.errorType ? (
+      ) : speech?.status.phase === "error" ? (
         <VoiceErrorPanel
-          errorType={speech.errorType}
+          errorType={speech.status.errorType}
+          draft={inputValue.trim()}
           onRetry={speech.retry}
-          onDismiss={speech.dismissError}
+          onDismiss={() => closeVoicePanel(speech.dismissError)}
           reducedMotion={prefersReducedMotion}
         />
       ) : (
         <>
           <Textarea
-            ref={setFocusEl}
+            ref={textareaRef}
             aria-label={t("chat.input.label")}
             placeholder={message}
             // 16px on mobile — iOS Safari auto-zooms focused inputs below 16px.
@@ -352,7 +363,7 @@ export default function ChatInput({
                 )}
             </Flex>
             <Flex gap="2" ml="auto" alignItems="center">
-              {voiceInputEnabled && speech && (
+              {speech && (
                 <Button
                   p="0"
                   borderRadius="full"
@@ -364,7 +375,7 @@ export default function ChatInput({
                   size="xs"
                   aria-label={t("chat.input.startVoice")}
                   title={t("chat.input.startVoice")}
-                  onClick={speech.start}
+                  onClick={() => startDictation(inputValue)}
                   disabled={disabled}
                 >
                   <MicrophoneIcon />
@@ -542,7 +553,11 @@ export default function ChatInput({
       {/* Input Modal appears on tap when on mobile device */}
       <Dialog.Root
         open={inputModalOpen}
-        onOpenChange={onInputModalClose}
+        onOpenChange={(e) => {
+          // Never keep listening behind a closed modal.
+          if (!e.open) speech?.cancel();
+          onInputModalClose();
+        }}
         initialFocusEl={focusEl ? () => focusEl : undefined}
         placement="center"
         motionPreset="slide-in-bottom"
