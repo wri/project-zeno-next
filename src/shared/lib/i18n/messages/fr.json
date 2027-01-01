@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "Ce tableau de bord n’existe plus, ou il ne vous appartient pas.",
   "dashboards.templates.error.data.title": "Impossible d’obtenir les données pour ce modèle",
   "dashboards.templates.error.data": "L’analyse a échoué : rien n’a été ajouté. Veuillez réessayer dans un instant.",
+  "dashboards.templates.error.areaTooSmall": "Cette zone est trop petite pour être analysée. Choisissez une zone plus grande.",
   "dashboards.templates.warning": "Une partie du modèle a été omise",
   "dashboards.templates.building.title": "Création de la section. Cela peut prendre jusqu’à une minute.",
   "dashboards.templates.building": "Création...",

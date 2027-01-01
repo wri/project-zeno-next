@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "Este tablero ya no existe o no es tuyo.",
   "dashboards.templates.error.data.title": "No se pudieron obtener los datos para esta plantilla",
   "dashboards.templates.error.data": "El análisis falló, así que no se añadió nada. Vuelve a intentarlo en un momento.",
+  "dashboards.templates.error.areaTooSmall": "Esta área es demasiado pequeña para analizarla. Elige un área más grande.",
   "dashboards.templates.warning": "Se omitió parte de la plantilla",
   "dashboards.templates.building.title": "Creando la sección. Puede tardar hasta un minuto.",
   "dashboards.templates.building": "Creando...",

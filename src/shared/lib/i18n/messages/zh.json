@@ -427,6 +427,7 @@
   "dashboards.templates.error.notFound": "此仪表板已不存在，或不属于你。",
   "dashboards.templates.error.data.title": "无法获取此模板的数据",
   "dashboards.templates.error.data": "分析失败，因此未添加任何内容。请稍后重试。",
+  "dashboards.templates.error.areaTooSmall": "该区域太小，无法分析。请选择更大的区域。",
   "dashboards.templates.warning": "模板的部分内容未添加",
   "dashboards.templates.building.title": "正在构建该部分，最多可能需要一分钟。",
   "dashboards.templates.building": "构建中...",
