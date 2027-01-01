@@ -15,7 +15,7 @@ import {
   ViewAnalysisSuggestion,
   CreateDashboardSuggestion,
 } from "@/src/entities/chat";
-import { BlogArticle } from "@/app/schemas/api/blogs/get";
+import { BlogArticle, mergeCitedArticlesIntoMap } from "@/src/entities/blog";
 import useMapStore from "./mapStore";
 import {
   aoiContextKey,
@@ -33,7 +33,6 @@ import { enrichMapViewContext } from "@/app/utils/viewContext";
 import { readDataStream } from "@/src/shared/lib/ndjson/read-data-stream";
 import { parseStreamMessage } from "@/app/lib/parse-stream-message";
 import { buildInsightChatMessages } from "@/app/lib/insight-chat-messages";
-import { mergeCitedArticlesIntoMap } from "@/app/lib/blog-citations";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { getToolErrorMessage, isKnownTool } from "@/app/lib/tool-display";
 import { generateInsightsTool } from "./chat-tools/generateInsights";

@@ -8,8 +8,8 @@
  * (metadata from `cited_articles` agent state updates).
  */
 
-import type { BlogArticle } from "@/app/schemas/api/blogs/get";
-import { normalizeCitedArticles } from "@/app/schemas/api/blogs/get";
+import type { BlogArticle } from "../model/article";
+import { normalizeCitedArticles } from "../model/article";
 
 const INSIGHTS_HOSTS = "(?:www\\.)?(?:wri\\.org|landcarbonlab\\.org)";
 

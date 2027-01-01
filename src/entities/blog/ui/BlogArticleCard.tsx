@@ -1,11 +1,11 @@
 import { Box, Flex, Image, Text, chakra } from "@chakra-ui/react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
-import type { BlogArticle } from "@/app/schemas/api/blogs/get";
+import type { BlogArticle } from "../model/article";
 import {
   blogSourceBranding,
   inferBlogSource,
-} from "@/app/lib/blog-source-branding";
+} from "../lib/blog-source-branding";
 import { BlogSourceIcon } from "./BlogSourceIcon";
 
 function formatLastmod(lastmod: string): string {

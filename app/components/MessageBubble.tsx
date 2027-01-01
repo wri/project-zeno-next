@@ -42,13 +42,13 @@ import {
   ProfileNudgeMessage,
   ProfilePromptMessage,
 } from "@/src/features/front-door";
-import BlogCitation from "./BlogCitation";
-import BlogCitationsList from "./BlogCitationsList";
 import {
+  BlogCitation,
+  BlogCitationsList,
   getCitedArticleRefsInOrder,
   isBlogCitation,
   resolveCitedArticle,
-} from "@/app/lib/blog-citations";
+} from "@/src/entities/blog";
 import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 
 function nodeToText(children: ReactNode): string {

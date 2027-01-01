@@ -1,9 +1,9 @@
 import { Flex, HoverCard, Portal, Text, chakra } from "@chakra-ui/react";
-import type { BlogArticle } from "@/app/schemas/api/blogs/get";
+import type { BlogArticle } from "../model/article";
 import {
   blogSourceBranding,
   inferBlogSource,
-} from "@/app/lib/blog-source-branding";
+} from "../lib/blog-source-branding";
 import { BlogArticleCard, SourcePill } from "./BlogArticleCard";
 import { BlogSourceIcon } from "./BlogSourceIcon";
 

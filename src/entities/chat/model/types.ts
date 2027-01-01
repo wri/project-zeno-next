@@ -1,4 +1,4 @@
-import type { BlogArticle } from "@/app/schemas/api/blogs/get";
+import type { BlogArticle } from "@/src/entities/blog";
 import type { AOISelection } from "@/src/entities/aoi";
 import type { DatasetInfo, SuggestedDataset } from "@/src/entities/dataset";
 import type { CodeActPart, InsightWidget } from "@/src/entities/insight";

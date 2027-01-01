@@ -3,7 +3,7 @@ import LclLogo from "@/src/shared/ui/LclLogo";
 import {
   blogSourceBranding,
   type BlogSource,
-} from "@/app/lib/blog-source-branding";
+} from "../lib/blog-source-branding";
 
 interface BlogSourceIconProps {
   source: BlogSource;
