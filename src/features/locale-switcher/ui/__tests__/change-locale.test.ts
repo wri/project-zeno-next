@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { i18n } from "@/src/shared/lib/i18n";
 import { changeLocale } from "../change-locale";
 

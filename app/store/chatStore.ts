@@ -53,12 +53,14 @@ import {
   showError,
   showServiceUnavailableError,
 } from "@/src/shared/lib/notify/error-handler";
-import useAuthStore from "./authStore";
+import {
+  useAuthStore,
+  chatFeatureFlag,
+  useAgentProfileStore,
+} from "@/src/entities/session";
 import useInsightStore from "./insightStore";
-import { chatFeatureFlag } from "@/app/config/feature-flags";
 import { isFeatureEnabled } from "@/src/shared/lib/feature-flags";
 import { NET_FLUX_FEATURE_FLAG } from "@/app/constants/datasets";
-import useAgentProfileStore from "./agentProfileStore";
 import useViewContextStore from "./viewContextStore";
 
 interface ChatState {

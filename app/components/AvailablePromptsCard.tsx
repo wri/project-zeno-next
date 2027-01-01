@@ -1,6 +1,6 @@
 import { Box, Text } from "@chakra-ui/react";
 
-import { usePromptQuota } from "../hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**

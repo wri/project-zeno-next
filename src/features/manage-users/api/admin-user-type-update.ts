@@ -13,7 +13,7 @@ import {
   UserModelSchema,
   type ListUsersResponse,
   type UserModel,
-} from "@/app/schemas/api/admin/users/get";
+} from "@/src/entities/session";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { ADMIN_USERS_QUERY_KEY } from "./admin-users-list";
 import { responseError } from "./http";

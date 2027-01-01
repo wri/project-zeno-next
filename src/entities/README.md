@@ -12,5 +12,6 @@ Each slice exposes a public API through its `index.ts`; import only from there.
 | `insight`     | `InsightWidget`, chart colour fields, analysis inputs and insight helpers              |
 | `profile`     | Profile fields, their wire schemas, account-form validation and the requirement marker |
 | `map`         | Boundary layers (`selectLayerOptions`, concession styles) and the imagery payload type |
+| `session`     | Auth state, signup metadata, agent profile, user-type flags and the prompt quota       |
 | `user`        | Account rules features share: internal or external audience (`audienceOf`)             |
 | `user-aoi`    | Areas a user has picked or saved                                                       |

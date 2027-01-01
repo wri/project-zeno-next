@@ -27,7 +27,7 @@ import { toaster } from "@/src/shared/ui/toaster";
 import { dashboardKeys } from "../dashboardQueries";
 import { useAddInsightToDashboard } from "../useAddInsightToDashboard";
 import type { Dashboard } from "../../api/schemas";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 
 const dashboard: Dashboard = {

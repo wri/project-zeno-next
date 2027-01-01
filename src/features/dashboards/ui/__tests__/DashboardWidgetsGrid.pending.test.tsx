@@ -27,7 +27,7 @@ import type {
   DashboardWidget,
 } from "../../api/schemas";
 import { usePendingInsightWidgetsStore } from "../../model/pending-insight-widgets-store";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 const note = (
   id: string,

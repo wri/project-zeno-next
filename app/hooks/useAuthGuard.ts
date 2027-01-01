@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "@/src/shared/lib/router";
 import { getToken } from "@/src/shared/api/api-client";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { API_CONFIG } from "@/src/shared/config/api";
 
 /**

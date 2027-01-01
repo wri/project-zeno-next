@@ -16,8 +16,7 @@ import {
   DATASET_IDS,
   NET_FLUX_FEATURE_FLAG,
 } from "@/app/constants/datasets";
-import { isQuotaExhausted } from "@/app/hooks/usePromptQuota";
-import useAuthStore from "@/app/store/authStore";
+import { isQuotaExhausted, useAuthStore } from "@/src/entities/session";
 import useChatStore, { isClarifyingTurn } from "@/app/store/chatStore";
 import useInsightStore from "@/app/store/insightStore";
 import { isAreaLayer } from "@/app/store/layerManagerSlice";
@@ -295,7 +294,7 @@ export const dailyPromptQuota = () => useAuthStore.getState().totalPrompts;
 
 // Whether an allowance is a real limit (not unset, not effectively
 // unlimited): the header meter's rule.
-export { hasLimitedQuota } from "@/app/hooks/usePromptQuota";
+export { hasLimitedQuota } from "@/src/entities/session";
 
 /**
  * Calls `onChange` on every change to the stores the getters and the

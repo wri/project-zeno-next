@@ -21,8 +21,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 
 import useChatStore from "../chatStore";
 import useViewContextStore from "../viewContextStore";
-import useAuthStore from "../authStore";
-import useAgentProfileStore from "../agentProfileStore";
+import { useAuthStore, useAgentProfileStore } from "@/src/entities/session";
 import useMapStore from "../mapStore";
 import { findRegistryEntry } from "../layerManagerSlice";
 import useInsightStore from "../insightStore";

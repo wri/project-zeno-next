@@ -3,7 +3,7 @@
 import { memo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { profileOptionsQuery, profilePrefillQuery } from "../api/queries";
 import { personNames } from "../lib/person-names";
 import type { ProfileCardPatch } from "../model/profile-card";

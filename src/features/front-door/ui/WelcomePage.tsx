@@ -9,7 +9,7 @@ import { WelcomeHeader } from "./WelcomeHeader";
 import { WelcomePageShell } from "./WelcomePageShell";
 import { TERMS_VERSION } from "@/src/shared/config/terms";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { patchProfile } from "../api/profile";
 import { profilePrefillQuery } from "../api/queries";
 import { pendingPrompt } from "../lib/pending-prompt";

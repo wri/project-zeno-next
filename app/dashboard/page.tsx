@@ -33,9 +33,8 @@ import {
   orttoTopicLabels,
   submitOrttoProfile,
 } from "@/src/shared/lib/analytics/ortto";
-import { parseAuthMe } from "@/app/lib/auth-me";
+import { parseAuthMe, useAuthStore } from "@/src/entities/session";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
-import useAuthStore from "@/app/store/authStore";
 import SettingsShell from "@/app/components/SettingsShell";
 import { TopicPills, toggleTopic } from "@/src/shared/ui/TopicPills";
 import { ACCOUNT_DELETION_URL } from "@/app/dashboard/account-deletion";

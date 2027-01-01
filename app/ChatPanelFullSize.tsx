@@ -9,7 +9,7 @@ import ChatPanelDisclaimer from "./ChatPanelDisclaimer";
 import PromptQuotaNotice from "./PromptQuotaNotice";
 import { chatPanelCardStyle } from "@/src/shared/ui/exploration-panel/chat-panel-shared";
 import { FULLSIZE_CHAT_PANEL_WIDTH_PX } from "@/src/shared/lib/exploration-layout/exploration-layout";
-import { usePromptQuota } from "./hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import useSidebarStore from "./store/sidebarStore";
 import { TOUR_ANCHORS, tourAnchor } from "@/src/shared/lib/tour-anchors";
 

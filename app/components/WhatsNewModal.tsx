@@ -19,7 +19,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { usePromptQuota } from "@/app/hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import {
   WHATS_NEW_OPEN_EVENT,
   isWhatsNewUnread,

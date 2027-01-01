@@ -36,7 +36,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 import { apiFetch } from "@/src/shared/api/api-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
 import { TERMS_VERSION } from "@/src/shared/config/terms";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { WelcomePage } from "../WelcomePage";
 
 /** The PATCH response: the updated user, terms now accepted. */

@@ -20,7 +20,7 @@ vi.mock("@/src/shared/lib/router", async (importOriginal) => ({
 
 import { toaster } from "@/src/shared/ui/toaster";
 import { apiFetch } from "@/src/shared/api/api-client";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import SubscriptionsPage from "../SubscriptionsPage";
 
 type Row = {

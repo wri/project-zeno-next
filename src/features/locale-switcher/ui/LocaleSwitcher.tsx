@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Box, Button, Flex, Menu, Portal, Text } from "@chakra-ui/react";
 import { CaretDownIcon, CheckIcon, GlobeIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import {
   htmlLang,
   isLocale,

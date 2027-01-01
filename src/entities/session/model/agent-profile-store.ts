@@ -9,7 +9,7 @@ import { create } from "zustand";
  * param) — reading the live URL would silently disable the profile mid-thread.
  *
  * Whether the flag is actually sent is gated by user type (see
- * `chatFeatureFlag` in config/feature-flags), since the backend only honours
+ * `chatFeatureFlag` in ./feature-flags), since the backend only honours
  * `ff` for admin/superuser/machine users.
  */
 

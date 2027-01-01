@@ -44,7 +44,7 @@ import {
   type AnalysisService,
 } from "@/src/features/analysis";
 import type { Chart } from "@/src/entities/insight";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { i18n } from "@/src/shared/lib/i18n";

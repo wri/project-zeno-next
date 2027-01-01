@@ -77,7 +77,7 @@ On mobile, the map is full-screen and the chat panel is a draggable bottom sheet
 
 ### State Management
 
-App-wide state lives in Zustand stores under `app/store/` (PZB-1704 to PZB-1710 move them into `src/`). A store that one slice owns lives in that slice's `model/` segment, for example `src/features/analysis/model/selection-store.ts`. The app-wide stores:
+App-wide state lives in Zustand stores under `app/store/` (PZB-1704 to PZB-1710 move them into `src/`; `authStore` is in `src/entities/session/model/`). A store that one slice owns lives in that slice's `model/` segment, for example `src/features/analysis/model/selection-store.ts`. The app-wide stores:
 
 | Store          | Owns                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------ |

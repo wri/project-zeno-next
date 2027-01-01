@@ -27,7 +27,7 @@ import PromptQuotaMeter from "./PromptQuotaMeter";
 import WhatsNewModal from "./WhatsNewModal";
 import MenuSideBar from "./MenuSideBar";
 
-import useAuthStore from "../store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "../store/chatStore";
 import useSidebarStore from "../store/sidebarStore";
 import { Link } from "@/src/shared/lib/router";

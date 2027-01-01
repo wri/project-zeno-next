@@ -3,7 +3,7 @@ import {
   ListUsersResponseSchema,
   type ListUsersResponse,
   type UserModel,
-} from "@/app/schemas/api/admin/users/get";
+} from "@/src/entities/session";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { toManagedUser } from "../lib/managed-user";
 import { responseError } from "./http";

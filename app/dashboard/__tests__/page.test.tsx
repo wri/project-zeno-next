@@ -14,7 +14,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import system from "@/src/shared/ui/theme";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { catalogs, i18n, rememberLocale } from "@/src/shared/lib/i18n";
 
 vi.mock("@/src/shared/ui/toaster", () => ({

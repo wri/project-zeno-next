@@ -3,7 +3,7 @@ import { Box, Flex, Text, chakra } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { usePromptQuota } from "../hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 // Semantics/Error/500 in the design (GlobalHeader - Phase 6).

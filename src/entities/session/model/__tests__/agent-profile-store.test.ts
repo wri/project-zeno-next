@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import useAgentProfileStore from "../agentProfileStore";
+import useAgentProfileStore from "../agent-profile-store";
 
 const STORAGE_KEY = "agent_profile";
 

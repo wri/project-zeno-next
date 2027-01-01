@@ -24,7 +24,7 @@ import { useMapUrlState } from "@/app/hooks/useMapUrlState";
 import DraggableBottomSheet from "@/src/shared/ui/BottomSheet";
 import { ListIcon } from "@phosphor-icons/react";
 import useSidebarStore from "@/app/store/sidebarStore";
-import useAgentProfileStore from "@/app/store/agentProfileStore";
+import { useAgentProfileStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { AnalysisCtaTrigger } from "@/app/lib/analysis/AnalysisCtaTrigger";
 import { CATALOG_COLUMN_Z_INDEX } from "@/src/shared/lib/exploration-layout/exploration-layout";

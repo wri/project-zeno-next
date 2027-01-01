@@ -14,7 +14,7 @@ vi.mock("@/src/shared/ui/toaster", () => ({
 import { act } from "react";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { queryClient } from "@/src/shared/api/query-client";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import { ProfileAskTrigger } from "../ProfileAskTrigger";
 

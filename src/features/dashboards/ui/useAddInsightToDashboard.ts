@@ -1,6 +1,6 @@
 import { useTranslation } from "@/src/shared/lib/i18n";
 import { toaster } from "@/src/shared/ui/toaster";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useViewContextStore from "@/app/store/viewContextStore";
 import { httpStatus } from "../api/http";
 import { hasWidgetCustomization } from "../lib/widgets";

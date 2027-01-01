@@ -1,4 +1,4 @@
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 type AuthState = ReturnType<typeof useAuthStore.getState>;
 

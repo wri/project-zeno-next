@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 import { DATASET_IDS } from "@/app/constants/datasets";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import useInsightStore from "@/app/store/insightStore";
 import type { Layer } from "@/app/store/layerManagerSlice";

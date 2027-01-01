@@ -69,7 +69,7 @@ import type {
   DashboardSection,
   DashboardWidget,
 } from "../../api/schemas";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 const note = (
   id: string,

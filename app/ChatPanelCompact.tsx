@@ -13,7 +13,7 @@ import {
   COMPACT_CHAT_PANEL_WIDTH_PX,
   getCompactChatLeftPx,
 } from "@/src/shared/lib/exploration-layout/exploration-layout";
-import { usePromptQuota } from "./hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 import useSidebarStore from "./store/sidebarStore";
 import { isAppRoute, isDashboardDetailRoute } from "./utils/threadNavigation";
 import { usePathname } from "@/src/shared/lib/router";

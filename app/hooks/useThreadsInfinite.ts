@@ -3,7 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/src/shared/api/api-client";
 import { registerQueryErrorHandler } from "@/src/shared/api/query-client";
 import { showApiError } from "@/src/shared/lib/notify/error-handler";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 
 const PAGE_SIZE = 100;
 

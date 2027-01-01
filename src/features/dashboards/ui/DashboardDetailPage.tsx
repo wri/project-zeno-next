@@ -5,8 +5,7 @@ import { Box, Container, Flex, Spinner, Text } from "@chakra-ui/react";
 
 import ChatPanel from "@/app/ChatPanel";
 import { getDashboardContentLeftPx } from "@/src/shared/lib/exploration-layout/exploration-layout";
-import useAgentProfileStore from "@/app/store/agentProfileStore";
-import useAuthStore from "@/app/store/authStore";
+import { useAgentProfileStore, useAuthStore } from "@/src/entities/session";
 import useSidebarStore from "@/app/store/sidebarStore";
 import useViewContextStore from "@/app/store/viewContextStore";
 import usePinnedHeader from "../hooks/usePinnedHeader";

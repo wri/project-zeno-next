@@ -12,7 +12,7 @@ import {
 import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
 
 import { toaster } from "@/src/shared/ui/toaster";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { useFeatureFlag, useWithFlags } from "@/src/shared/lib/feature-flags";
 import { Link, useRouter } from "@/src/shared/lib/router";
 import { httpDetail } from "../api/http";

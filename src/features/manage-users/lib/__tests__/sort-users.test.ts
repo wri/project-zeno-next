@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { UserModel } from "@/app/schemas/api/admin/users/get";
+import type { UserModel } from "@/src/entities/session";
 import { toManagedUser } from "../managed-user";
 import { nextSort, sortUsers, type UserSort } from "../sort-users";
 

@@ -6,7 +6,7 @@ import {
 } from "@/src/shared/lib/analytics/ortto";
 import { trackEvent } from "@/src/shared/lib/analytics/track-event";
 import { queryClient } from "@/src/shared/api/query-client";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import useChatStore from "@/app/store/chatStore";
 import { followPreferredLocale } from "@/src/shared/lib/i18n";
 import { patchProfile } from "../api/profile";

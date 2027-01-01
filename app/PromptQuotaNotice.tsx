@@ -2,7 +2,7 @@ import { Box, BoxProps, Text, Link as ChLink } from "@chakra-ui/react";
 import { Link } from "@/src/shared/lib/router";
 
 import ChatStatusInfo from "@/src/shared/ui/ChatStatusInfo";
-import { usePromptQuota } from "./hooks/usePromptQuota";
+import { usePromptQuota } from "@/src/entities/session";
 
 /**
  * The "you've hit today's prompt limit" banner shown above the chat input.

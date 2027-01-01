@@ -1,7 +1,7 @@
 import { Center, Heading, Text, VStack } from "@chakra-ui/react";
 import SettingsShell from "@/app/components/SettingsShell";
 import { useAuthGuard } from "@/app/hooks/useAuthGuard";
-import useAuthStore from "@/app/store/authStore";
+import { useAuthStore } from "@/src/entities/session";
 import { EvalsScreen } from "@/src/features/evals";
 
 export default function EvalsPage() {
