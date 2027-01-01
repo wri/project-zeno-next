@@ -157,6 +157,8 @@ const emailSwitch = (name: string) =>
   screen.getByRole("checkbox", { name: `Email alerts for ${name}` });
 const firesSwitch = (name: string) =>
   screen.getByRole("checkbox", { name: `Fires email alerts for ${name}` });
+const BANNER =
+  "All alert emails are off. You'll still see new alerts inside Horizon.";
 const turnOffAll = () =>
   screen.getByRole("button", { name: "Turn off all alert emails" });
 
@@ -216,9 +218,7 @@ describe("SubscriptionsPage", () => {
 
     fireEvent.click(turnOffAll());
 
-    await screen.findByText(
-      "All alert emails are off. You'll still see weekly alerts inside Horizon."
-    );
+    await screen.findByText(BANNER);
     const bulkCalls = vi
       .mocked(apiFetch)
       .mock.calls.filter(([, init]) => init?.method === "DELETE");
@@ -444,6 +444,16 @@ describe("SubscriptionsPage with Fires alerts", () => {
       channels: ["email"],
     });
     await waitFor(() => expect(isOn(firesSwitch("Darién"))).toBe(true));
+  });
+
+  it("says new alerts, not weekly ones, once every email is off", async () => {
+    withFlag("email-subscriptions,viirs");
+    renderPage();
+    await screen.findByRole("link", { name: "Paraná" });
+
+    fireEvent.click(turnOffAll());
+
+    await screen.findByText(BANNER);
   });
 
   it("turns off both emails with one request, and Undo restores each dashboard's own", async () => {
