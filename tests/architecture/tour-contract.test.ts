@@ -15,7 +15,7 @@ import { cruise } from "dependency-cruiser";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import * as datasets from "@/app/constants/datasets";
+import * as datasets from "@/src/entities/dataset";
 import type { MessageKey } from "@/src/shared/lib/i18n";
 import en from "@/src/shared/lib/i18n/messages/en.json";
 import { TOUR_ANCHORS } from "@/src/shared/lib/tour-anchors";
@@ -412,7 +412,7 @@ function scanStepTargets() {
 
 /**
  * The dataset id passed to `catalogCardAnchor`: a number, or a constant from
- * datasets.ts, imported from there or through a constant set from one (the
+ * the dataset catalogue, imported from there or through a constant set from one (the
  * onboarding app adapter's `TREE_COVER_LOSS_ID`).
  */
 function catalogIdValue(
@@ -439,7 +439,7 @@ function catalogIdValue(
         : undefined;
     if (!el) continue;
     const imported = (el.propertyName ?? el.name).text;
-    if (st.moduleSpecifier.text === "@/app/constants/datasets")
+    if (st.moduleSpecifier.text === "@/src/entities/dataset")
       return (datasets as Record<string, unknown>)[imported];
     const moduleFile = resolveModule(sf.fileName, st.moduleSpecifier.text);
     const decl = moduleFile ? resolveExport(moduleFile, imported) : null;
@@ -718,7 +718,7 @@ describe("tour contract: anchors", () => {
     const problems = steps.catalogIds.flatMap(({ id, at }) => {
       if (typeof id !== "number")
         return [
-          `${at}: dataset id must be a number or a constant from @/app/constants/datasets`,
+          `${at}: dataset id must be a number or a constant from @/src/entities/dataset`,
         ];
       const card = datasets.DATASET_CARD_BY_ID[id];
       if (!card) return [`${at}: no catalogue card with dataset_id ${id}`];

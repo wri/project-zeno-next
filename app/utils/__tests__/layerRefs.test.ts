@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/src/shared/api/api-client", () => ({ apiFetch: vi.fn() }));
 
 import { apiFetch } from "@/src/shared/api/api-client";
-import { DATASET_CARDS } from "@/app/constants/datasets";
+import { DATASET_CARDS, type DatasetInfo } from "@/src/entities/dataset";
 import { selectDatasetCardLayer } from "@/app/utils/datasetCardLayerContext";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import {
@@ -13,7 +13,6 @@ import {
   resolveLayerRefs,
   type ResolvedLayer,
 } from "@/app/utils/layerRefs";
-import type { DatasetInfo } from "@/src/entities/dataset";
 
 const TCL: ResolvedLayer = {
   key: "tcl",

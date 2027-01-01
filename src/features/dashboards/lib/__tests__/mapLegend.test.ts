@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { contextLegendFor } from "@/app/components/legend/legendModel";
-import { DATASET_CARD_BY_ID, DATASET_IDS } from "@/app/constants/datasets";
+import {
+  contextLegendFor,
+  DATASET_CARD_BY_ID,
+  DATASET_IDS,
+} from "@/src/entities/dataset";
 import { i18n } from "@/src/shared/lib/i18n";
 import { mapLegendFor } from "../mapLegend";
 import type { MapWidgetLayer } from "../mapWidgets";

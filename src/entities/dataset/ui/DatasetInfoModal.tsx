@@ -14,8 +14,8 @@ import {
   useClipboard,
 } from "@chakra-ui/react";
 import { CheckIcon, CopyIcon, XIcon } from "@phosphor-icons/react";
-import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
-import { DATASET_FACTS } from "@/app/utils/datasetMeta";
+import type { DatasetCardInfo } from "../model/legend";
+import { DATASET_FACTS } from "../lib/dataset-meta";
 import { ENTITY_KINDS, EYEBROW_TEXT_STYLE } from "@/src/shared/ui/entity-card";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";

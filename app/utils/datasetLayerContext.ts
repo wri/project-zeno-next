@@ -1,8 +1,9 @@
-import type { DatasetInfo, DatasetParameter } from "@/src/entities/dataset";
 import {
+  type DatasetInfo,
+  type DatasetParameter,
   DATASET_CARDS,
   CONTEXT_LAYER_METADATA,
-} from "@/app/constants/datasets";
+} from "@/src/entities/dataset";
 import type { Layer } from "@/app/store/layerManagerSlice";
 import type { LayerRef } from "@/app/utils/mapUrlState";
 import { patchPrimaryForestTileUrl } from "@/src/shared/lib/maplibre/primary-forest-tile-protocol";

@@ -1,6 +1,6 @@
 import useChatStore from "@/app/store/chatStore";
 import useMapStore from "@/app/store/mapStore";
-import { DATASET_BY_ID, isViewOnlyDataset } from "@/app/constants/datasets";
+import { DATASET_BY_ID, isViewOnlyDataset } from "@/src/entities/dataset";
 import type { AnalysisSelection } from "@/app/store/selectAnalysisSlice";
 import { isAnalysableForSource } from "@/src/features/analysis";
 

@@ -21,7 +21,7 @@ vi.mock("@/app/components/widgets/ChartWidget", async (importOriginal) => ({
 }));
 
 import WidgetMessage from "../WidgetMessage";
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import type { InsightWidget } from "@/src/entities/insight";
 import type { AnalysisInputs } from "@/src/entities/insight";
 

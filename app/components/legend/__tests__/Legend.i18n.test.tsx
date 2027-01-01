@@ -5,8 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Legend } from "../Legend";
 import { LegendDatasetsButton } from "../LegendDatasetsButton";
-import { LegendSequential } from "../LegendSequential";
-import { buildParams } from "../legendModel";
+import { LegendSequential, buildParams } from "@/src/entities/dataset";
 import type { ImageryLegendGroup, LegendEntry, LegendLayer } from "../types";
 import {
   captureMetaLabel,

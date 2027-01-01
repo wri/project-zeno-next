@@ -84,7 +84,7 @@ vi.mock("@/src/features/imagery", async (importOriginal) => ({
   Sentinel2Layers: () => null,
 }));
 
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import {
   DEFAULT_MAX_CLOUD_COVER,
   DEFAULT_MAX_ITEMS,

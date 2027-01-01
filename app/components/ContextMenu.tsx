@@ -21,7 +21,12 @@ import {
 } from "@/src/shared/ui/ContextButton";
 import { DatePicker, DatePickerProps } from "@/src/shared/ui/DatePicker";
 import useChatStore from "../store/chatStore";
-import { DatasetRow } from "./DatasetRow";
+import {
+  DatasetRow,
+  ORDERED_DATASET_CARDS,
+  DatasetCardConfig,
+  filterDatasetsByFeatureFlag,
+} from "@/src/entities/dataset";
 
 // Constants for navigation and dummy content
 const CONTEXT_NAV = (Object.keys(ChatContextOptions) as ChatContextType[])
@@ -31,11 +36,6 @@ const CONTEXT_NAV = (Object.keys(ChatContextOptions) as ChatContextType[])
     icon: ChatContextOptions[type].icon,
   }));
 
-import {
-  ORDERED_DATASET_CARDS,
-  DatasetCardConfig,
-} from "../constants/datasets";
-import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
 import { useEnabledFlags } from "@/src/shared/lib/feature-flags";
 import { toaster } from "@/src/shared/ui/toaster";
 import useMapStore from "../store/mapStore";

@@ -1,4 +1,4 @@
-import { DATASET_CARDS, DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_CARDS, DATASET_IDS } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 
 import { getLayerContextFromDatasetCard } from "./datasetCardLayerContext";

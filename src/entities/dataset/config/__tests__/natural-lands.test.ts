@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CONTEXT_LAYER_METADATA,
-  DATASET_CARDS,
-} from "@/app/constants/datasets";
+import { CONTEXT_LAYER_METADATA, DATASET_CARDS } from "../datasets";
 
 const naturalLands = CONTEXT_LAYER_METADATA.natural_lands;
 const sbtnCard = DATASET_CARDS.find((card) => card.dataset_id === 3);

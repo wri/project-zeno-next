@@ -23,7 +23,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import system from "@/src/shared/ui/theme";
-import { DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_IDS } from "@/src/entities/dataset";
 import {
   WHATS_NEW_STORAGE_KEY,
   isWhatsNewUnread,

@@ -3,7 +3,7 @@ import { StateCreator } from "zustand";
 import { FeatureCollection, Feature } from "geojson";
 import type { AOISelection } from "@/src/entities/aoi";
 import type { LayerImagery } from "@/app/utils/imagery";
-import type { VectorStyleSpec } from "@/app/constants/datasets";
+import type { VectorStyleSpec } from "@/src/entities/dataset";
 import type { MapState } from "./mapStore";
 import type {
   SceneSearchResult,

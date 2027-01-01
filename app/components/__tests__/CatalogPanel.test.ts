@@ -7,11 +7,11 @@ vi.mock("@/src/shared/ui/toaster", () => ({
   Toaster: () => null,
 }));
 
-import { filterDatasetsByCategory } from "@/app/utils/filterDatasetsByCategory";
 import {
+  filterDatasetsByCategory,
   DATASET_CARDS,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
+} from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import { getLayerContextFromDatasetCard } from "@/app/utils/datasetCardLayerContext";
 import { buildDatasetLayers } from "@/app/utils/datasetLayerContext";

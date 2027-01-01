@@ -4,7 +4,7 @@
  * cards (ids 13-16); they're now folded into dataset 12's `layers[1:]` and
  * disclosed as "supporting layers" under the LGMS card itself (PZB-1346,
  * project-zeno PR #830 — see the comment above the LGMS entry in
- * app/constants/datasets.ts). This covers the new disclosure UI end to end.
+ * src/entities/dataset/config/datasets.ts). This covers the new disclosure UI end to end.
  */
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -23,7 +23,7 @@ vi.mock("@/app/store/chatStore", () => ({
 afterEach(() => vi.dynamicImportSettled());
 
 import DataCatalogPanel from "../CatalogPanel";
-import { DATASET_CARDS, DATASET_IDS } from "@/app/constants/datasets";
+import { DATASET_CARDS, DATASET_IDS } from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import useSidebarStore from "@/app/store/sidebarStore";
 import { catalogCardAnchor } from "@/src/shared/lib/tour-anchors";

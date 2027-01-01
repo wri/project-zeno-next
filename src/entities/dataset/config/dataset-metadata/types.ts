@@ -1,5 +1,5 @@
-import type { DatasetCardConfig } from "@/app/constants/datasets";
-import type { DatasetDetails } from "@/src/entities/dataset";
+import type { DatasetCardConfig } from "../datasets";
+import type { DatasetDetails } from "../../model/dataset";
 
 export type DatasetMetadata = Pick<
   DatasetCardConfig,

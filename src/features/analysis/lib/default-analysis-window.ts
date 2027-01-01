@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID } from "@/src/entities/dataset";
 
 /**
  * The analysis window used when the user hasn't pinned a date range in context

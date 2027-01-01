@@ -1,8 +1,8 @@
 import {
   PALETTE_CATEGORY_LABELS,
   type DatasetLegendConfig,
-} from "@/app/constants/datasets";
-import type { DatasetPalette } from "@/app/schemas/api/datasets/get";
+} from "../config/datasets";
+import type { DatasetPalette } from "../api/schemas";
 
 /**
  * Legend types whose `items` are a flat list of discrete swatches, and so can

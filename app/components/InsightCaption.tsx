@@ -2,12 +2,12 @@ import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react";
 import {
   DATASET_CARD_BY_ID,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
-import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+  datasetCardInfo,
+  DatasetInfoModal,
+} from "@/src/entities/dataset";
 import type { AnalyzedDataset } from "@/src/entities/insight";
 import { VERIFICATION_EYEBROW } from "@/src/shared/ui/entity-card";
 import { Tooltip } from "@/src/shared/ui/tooltip";
-import { DatasetInfoModal } from "./DatasetInfoModal";
 import { i18n, useTranslation } from "@/src/shared/lib/i18n";
 
 // A curated chart can sit beside text the model wrote, so the note

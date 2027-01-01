@@ -15,7 +15,7 @@ import {
   DATASET_CARD_BY_ID,
   DATASET_IDS,
   NET_FLUX_FEATURE_FLAG,
-} from "@/app/constants/datasets";
+} from "@/src/entities/dataset";
 import { isQuotaExhausted, useAuthStore } from "@/src/entities/session";
 import useChatStore, { isClarifyingTurn } from "@/app/store/chatStore";
 import useInsightStore from "@/app/store/insightStore";

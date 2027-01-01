@@ -7,10 +7,10 @@ import {
   NET_FLUX_FEATURE_FLAG,
   isViewOnlyDataset,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
+} from "../../config/datasets";
 import { VIIRS_FEATURE_FLAG } from "@/src/shared/lib/feature-flags";
-import { filterDatasetsByFeatureFlag } from "@/app/utils/filterDatasetsByFeatureFlag";
-import { legendSymbology } from "@/app/components/legend/legendModel";
+import { filterDatasetsByFeatureFlag } from "../filter-datasets-by-feature-flag";
+import { legendSymbology } from "../legend-model";
 
 const IFL_DATASET_ID = 101;
 const LGMS_DATASET_ID = 12;

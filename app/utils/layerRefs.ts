@@ -10,9 +10,9 @@
 import {
   DATASET_CARDS,
   type DatasetCardConfig,
-} from "@/app/constants/datasets";
+  type DatasetInfo,
+} from "@/src/entities/dataset";
 import type { Layer } from "@/app/store/layerManagerSlice";
-import type { DatasetInfo } from "@/src/entities/dataset";
 import { datasetMapLayers } from "@/app/utils/datasetLayerContext";
 import type { LayerParamValue, LayerRef } from "@/app/utils/mapUrlState";
 import { apiFetch } from "@/src/shared/api/api-client";

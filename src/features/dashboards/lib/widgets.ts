@@ -365,7 +365,7 @@ export function findCuratedWidgetForDataset(
 }
 
 /**
- * Integrated alerts in the dataset catalogue (`app/constants/datasets.ts`);
+ * Integrated alerts in the dataset catalogue (`src/entities/dataset/config/datasets.ts`);
  * the backend's alerts summary keys its "has an integrated alerts chart"
  * rule on the same id.
  */

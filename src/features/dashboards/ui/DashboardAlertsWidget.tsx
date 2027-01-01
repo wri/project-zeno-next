@@ -12,7 +12,7 @@ import {
   alertsParamChips,
   type ParamChipData,
 } from "@/app/components/widgets/analysis-params-utils";
-import { DATASET_CARD_BY_ID } from "@/app/constants/datasets";
+import { DATASET_CARD_BY_ID } from "@/src/entities/dataset";
 import { downloadCsv } from "@/src/shared/lib/csv";
 import type { DateRange } from "@/src/shared/lib/iso-date";
 import { fetchAlertsList, type AlertsListError } from "../api/alerts";

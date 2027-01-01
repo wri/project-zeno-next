@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 
-import { DATASET_BY_ID } from "@/app/constants/datasets";
+import { DATASET_BY_ID } from "@/src/entities/dataset";
 import {
   findRegistryEntry,
   isAreaLayer,

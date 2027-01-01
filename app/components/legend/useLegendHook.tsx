@@ -7,13 +7,26 @@ import {
   LayerActionHandler,
   LegendContextLayer,
   LegendEntry,
-  LegendInfo,
   LegendLayer,
 } from "@/app/components/legend/types";
-import { LegendSequential } from "@/app/components/legend/LegendSequential";
-import { LegendSymbolList } from "@/app/components/legend/LegendSymbolList";
-import { LegendCategorical } from "@/app/components/legend/LegendCategorical";
-import { LegendDivergent } from "@/app/components/legend/LegendDivergent";
+import type { LegendInfo } from "@/src/entities/dataset";
+import {
+  LegendSequential,
+  LegendSymbolList,
+  LegendCategorical,
+  LegendDivergent,
+  CONTEXT_LAYER_METADATA,
+  DATASET_CARDS,
+  type DatasetLegendConfig,
+  useDatasetsCatalog,
+  buildParams,
+  contextLegendFor,
+  type DateRange,
+  defaultDateRangeUrlFor,
+  legendSymbology,
+  applyPaletteOverride,
+  datasetCardInfo,
+} from "@/src/entities/dataset";
 import useMapStore from "@/app/store/mapStore";
 import { showPlanetMonth } from "@/app/store/planetCaptures";
 import {
@@ -28,11 +41,6 @@ import {
 } from "@/app/store/chat-tools/imageryLayers";
 import useChatStore from "@/app/store/chatStore";
 import {
-  CONTEXT_LAYER_METADATA,
-  DATASET_CARDS,
-} from "@/app/constants/datasets";
-import type { DatasetLegendConfig } from "@/app/constants/datasets";
-import {
   CONCESSION_STYLES,
   type ConcessionStyle,
   selectLayerOptions,
@@ -44,17 +52,7 @@ import {
   buildImageryGroup,
   IMAGERY_LEGEND_GROUP_ID,
 } from "@/app/utils/imagery";
-import { useDatasetsCatalog } from "@/app/hooks/useDatasetsCatalog";
-import {
-  buildParams,
-  contextLegendFor,
-  type DateRange,
-  defaultDateRangeUrlFor,
-  legendSymbology,
-} from "@/app/components/legend/legendModel";
-import { applyPaletteOverride } from "@/app/components/legend/applyPaletteOverride";
 import { defaultDateRangeQuery } from "@/app/components/legend/defaultDateRangeQuery";
-import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
 import { BOUNDARY_LAYER_INFO } from "@/app/utils/boundaryLayerInfo";
 import { i18n, useLocale } from "@/src/shared/lib/i18n";
 

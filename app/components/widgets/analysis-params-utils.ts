@@ -1,6 +1,6 @@
 import type { RecordedAnalysisInputs } from "@/src/entities/insight";
 import { ParamChipColorScheme } from "@/src/shared/ui/ParamChip";
-import { shortDatasetName } from "@/app/constants/datasets";
+import { shortDatasetName } from "@/src/entities/dataset";
 import { yearParam } from "@/src/shared/lib/format-year-range/format-year-range";
 import { i18n } from "@/src/shared/lib/i18n";
 import { formatCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";

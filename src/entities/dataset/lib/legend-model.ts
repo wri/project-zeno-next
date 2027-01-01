@@ -1,9 +1,6 @@
-import type { ContextLegend, LegendParam } from "@/app/components/legend/types";
-import {
-  CONTEXT_LAYER_METADATA,
-  DATASET_CARD_BY_ID,
-} from "@/app/constants/datasets";
-import { datasetCardInfo } from "@/app/utils/datasetCardInfo";
+import type { ContextLegend, LegendParam } from "../model/legend";
+import { CONTEXT_LAYER_METADATA, DATASET_CARD_BY_ID } from "../config/datasets";
+import { datasetCardInfo } from "./dataset-card-info";
 import { formatCanopyThreshold } from "@/src/shared/lib/format-canopy-threshold/format-canopy-threshold";
 import {
   buildDatesParam,
@@ -14,7 +11,7 @@ import type {
   DatasetCardConfig,
   DatasetLegendConfig,
   LegendLabel,
-} from "@/app/constants/datasets";
+} from "../config/datasets";
 import { i18n, type MessageKey } from "@/src/shared/lib/i18n";
 
 export interface LegendClass {

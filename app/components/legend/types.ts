@@ -5,28 +5,11 @@ import type {
   Scene,
   Sentinel2Request,
 } from "@/src/features/imagery";
-import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
-import type { ParamChipValue } from "@/src/shared/ui/ParamChip";
-
-/**
- * A single read-only parameter chip shown beneath a layer title.
- * e.g. { label: "YEAR", value: "2025" } or { label: "CANOPY", value: "> 30%" }
- */
-export type LegendParam = ParamChipValue;
-
-/**
- * What a legend row's info button opens: the details and image of the dataset
- * card the row comes from (or of a boundary layer), with an optional "On this
- * map" note (how the map uses it, e.g. the filter a "within" row applies).
- */
-export type LegendInfo = DatasetCardInfo & { note?: string };
-
-/** The context layer the data sits within, e.g. "Primary Forests (2001)". */
-export interface ContextLegend {
-  title: string;
-  color: string;
-  info?: LegendInfo;
-}
+import type {
+  ContextLegend,
+  LegendInfo,
+  LegendParam,
+} from "@/src/entities/dataset";
 
 /**
  * A contextual sub-layer shown indented under a parent layer card with a

@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { DateRange } from "@/app/components/legend/legendModel";
+import type { DateRange } from "@/src/entities/dataset";
 
 const DefaultDateRangeResponseSchema = z.object({
   data: z.object({ start_date: z.string(), end_date: z.string() }),

@@ -30,7 +30,7 @@ export const selectLayerOptions = Object.freeze([
     // /api/analyze and /api/dashboards know. Later releases renamed it
     // `site_pid`. Bump together with the backend ingest, and update the
     // release named in the cautions of
-    // app/constants/dataset-metadata/boundaries/protected-areas.ts.
+    // src/entities/dataset/config/dataset-metadata/boundaries/protected-areas.ts.
     url: "https://tiles.globalforestwatch.org/wdpa_protected_areas/v202407/default/{z}/{x}/{y}.pbf",
     sourceLayer: "wdpa_protected_areas",
     nameKeys: ["name"],
@@ -44,7 +44,7 @@ export const selectLayerOptions = Object.freeze([
     // its features carry `landmark_id`, the id the backend addresses them by.
     // Bump together with the backend ingest, and update the release named
     // in the cautions of
-    // app/constants/dataset-metadata/boundaries/indigenous-lands.ts.
+    // src/entities/dataset/config/dataset-metadata/boundaries/indigenous-lands.ts.
     url: "https://tiles.globalforestwatch.org/landmark_ip_lc_and_indicative_poly/v20250625/default/{z}/{x}/{y}.pbf",
     sourceLayer: "landmark_ip_lc_and_indicative_poly",
     nameKeys: ["name"],

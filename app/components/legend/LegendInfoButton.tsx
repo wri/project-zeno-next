@@ -2,8 +2,8 @@ import { IconButton, useDisclosure } from "@chakra-ui/react";
 import type { IconButtonProps } from "@chakra-ui/react";
 import { InfoIcon } from "@phosphor-icons/react";
 
-import { DatasetInfoModal } from "@/app/components/DatasetInfoModal";
-import type { LegendInfo } from "@/app/components/legend/types";
+import { DatasetInfoModal } from "@/src/entities/dataset";
+import type { LegendInfo } from "@/src/entities/dataset";
 import { useTranslation } from "@/src/shared/lib/i18n";
 
 /**

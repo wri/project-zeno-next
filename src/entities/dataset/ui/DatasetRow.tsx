@@ -1,7 +1,7 @@
 import { Image, useDisclosure } from "@chakra-ui/react";
 
-import type { DatasetCardInfo } from "@/app/utils/datasetCardInfo";
-import { datasetMeta } from "@/app/utils/datasetMeta";
+import type { DatasetCardInfo } from "../model/legend";
+import { datasetMeta } from "../lib/dataset-meta";
 import type { TourAnchorId } from "@/src/shared/lib/tour-anchors";
 import { EntityCard, type CardInteraction } from "@/src/shared/ui/entity-card";
 
